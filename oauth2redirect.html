@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SixCast — App khul raha hai…</title>
+<style>
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background:#0A1931; color:#fff; display:flex; align-items:center; justify-content:center;
+         min-height:100vh; text-align:center; padding:24px; box-sizing:border-box; }
+  .card { max-width:420px; }
+  h1 { font-size:22px; margin:0 0 8px; }
+  p { color:#c9d4e8; margin:0 0 20px; line-height:1.5; }
+  a.btn { display:inline-block; background:#F5C542; color:#0A1931; font-weight:700;
+          padding:14px 22px; border-radius:12px; text-decoration:none; font-size:16px; }
+  .small { font-size:13px; color:#8fa3c4; margin-top:16px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>App khul raha hai…</h1>
+  <p>YouTube login ho gaya hai. SixCast app apne aap khul jayegi — ek pal ruko.</p>
+  <a class="btn" id="openApp" href="#">SixCast App Kholo</a>
+  <p class="small">App na khule to upar wala button dabao. Phir bhi na khule to SixCast app kholkar dobara "YouTube Account Jodo" dabao.</p>
+</div>
+<script>
+  (function () {
+    var q = window.location.search || "";
+    var target = "in.sixcast.app:/oauth2redirect" + q;
+    document.getElementById("openApp").setAttribute("href", target);
+    // Turant app kholo
+    window.location.replace(target);
+    // Kuch browser pehli koshish rok dein to dobara koshish
+    setTimeout(function () { window.location.href = target; }, 600);
+  })();
+</script>
+</body>
+</html>
