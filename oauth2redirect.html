@@ -26,7 +26,12 @@
 <script>
   (function () {
     var q = window.location.search || "";
-    var target = "in.sixcast.app:/oauth2redirect" + q;
+    // Google app-login (id_token) fragment me aata hai — use bhi query
+    // bana kar app tak bhejo, warna login token kho jayega.
+    var h = window.location.hash ? window.location.hash.substring(1) : "";
+    var params = q;
+    if (h) params = params ? params + "&" + h : "?" + h;
+    var target = "in.sixcast.app:/oauth2redirect" + params;
     document.getElementById("openApp").setAttribute("href", target);
     // Open the app immediately
     window.location.replace(target);
