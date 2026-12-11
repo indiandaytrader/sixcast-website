@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SixCast — App khul raha hai…</title>
+<title>SixCast — Opening the app…</title>
 <style>
   body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
          background:#0A1931; color:#fff; display:flex; align-items:center; justify-content:center;
@@ -18,19 +18,19 @@
 </head>
 <body>
 <div class="card">
-  <h1>App khul raha hai…</h1>
-  <p>YouTube login ho gaya hai. SixCast app apne aap khul jayegi — ek pal ruko.</p>
-  <a class="btn" id="openApp" href="#">SixCast App Kholo</a>
-  <p class="small">App na khule to upar wala button dabao. Phir bhi na khule to SixCast app kholkar dobara "YouTube Account Jodo" dabao.</p>
+  <h1>Opening the app…</h1>
+  <p>You are signed in to YouTube. The SixCast app will open automatically — just a moment.</p>
+  <a class="btn" id="openApp" href="#">Open the SixCast App</a>
+  <p class="small">If the app does not open, tap the button above. If it still does not open, open the SixCast app and tap “Connect YouTube Account” again.</p>
 </div>
 <script>
   (function () {
     var q = window.location.search || "";
     var target = "in.sixcast.app:/oauth2redirect" + q;
     document.getElementById("openApp").setAttribute("href", target);
-    // Turant app kholo
+    // Open the app immediately
     window.location.replace(target);
-    // Kuch browser pehli koshish rok dein to dobara koshish
+    // Retry once in case the browser blocks the first attempt
     setTimeout(function () { window.location.href = target; }, 600);
   })();
 </script>
