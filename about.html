@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>About Us — SixCast | Every Match, Live Like TV</title>
+<meta name="description" content="SixCast is India's cricket live streaming app for local tennis-ball tournaments — TV-style scorebug, animations and replay straight from your phone.">
+<style>
+:root{--navy:#0A1931;--gold:#E0A81C;--gold2:#F5C542;--muted:#B9C4D6;--card:#0F2347;--line:rgba(255,255,255,.10)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--navy);color:#fff;line-height:1.6}
+a{color:var(--gold2);text-decoration:none;font-weight:700}
+.wrap{max-width:820px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;background:rgba(10,25,49,.94);border-bottom:1px solid var(--line);z-index:50}
+.nav{display:flex;align-items:center;gap:14px;padding:12px 0;position:relative}
+.brand{font-size:22px;font-weight:1000;color:#fff}.brand span{color:var(--gold2)}
+.nav .sp{margin-left:auto}
+main{padding:44px 0 60px}
+h1{font-size:clamp(28px,4.5vw,40px);font-weight:900;margin-bottom:10px}
+h1 .gold{color:var(--gold2)}
+.lead{color:var(--muted);font-size:17px;margin-bottom:26px}
+h2{font-size:20px;margin:26px 0 8px;color:var(--gold2)}
+p,li{color:var(--muted);font-size:15.5px} ul{margin:8px 0 8px 20px} li{margin:5px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px 0}
+.btn{display:inline-flex;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#241a02;font-weight:800;border-radius:999px;padding:12px 22px;margin-top:14px}
+.btn-wa{background:#25D366;color:#06280f}
+footer{border-top:1px solid var(--line);padding:26px 0 70px;color:#8FA1BC;font-size:14px;text-align:center}
+
+.menu-btn{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;width:42px;height:42px;font-size:20px;cursor:pointer;line-height:1}
+.menu-drop{display:none;position:absolute;right:20px;top:64px;background:#0F2347;border:1px solid rgba(224,168,28,.5);border-radius:14px;padding:8px;min-width:220px;box-shadow:0 18px 44px rgba(0,0,0,.5);z-index:80}
+.menu-drop.open{display:block}
+.menu-drop a{display:block;padding:10px 14px;border-radius:9px;color:#E8EEF7;font-size:15px;font-weight:600}
+.menu-drop a:hover{background:rgba(224,168,28,.16);color:#F5C542}
+
+</style></head><body>
+<header><div class="wrap nav"><a class="brand" href="/">Six<span>Cast</span></a><span class="sp"></span><button class="menu-btn" aria-label="Menu" onclick="document.getElementById('siteMenu').classList.toggle('open')">☰</button>
+<div class="menu-drop" id="siteMenu">
+  <a href="/">Home</a>
+  <a href="/#features">Features</a>
+  <a href="/#pricing">Pricing</a>
+  <a href="/#download">Download App</a>
+  <a href="/about.html">About Us</a>
+  <a href="/contact.html">Contact</a>
+  <a href="/terms.html">Terms &amp; Conditions</a>
+  <a href="/privacy.html">Privacy Policy</a>
+  <a href="/refund.html">Refund Policy</a>
+</div>
+<script>document.addEventListener('click',function(e){var m=document.getElementById('siteMenu');if(m&&!e.target.closest('.menu-btn')&&!e.target.closest('.menu-drop'))m.classList.remove('open')});</script>
+</div></header>
+<main><div class="wrap">
+<h1>About <span class="gold">SixCast</span></h1>
+<p class="lead">SixCast makes every local cricket match look like a TV broadcast — straight from one phone.</p>
+<p>Across India, thousands of tennis-ball cricket tournaments are played every week, but only a handful are ever seen live. Big broadcast setups cost lakhs. SixCast changes that: keep scoring on CricHeroes as always, paste the match link into SixCast, tap Go Live — and your match streams to YouTube with a professional TV-style scorebug, player cards, celebration animations and one-tap replay.</p>
+<h2>What SixCast does</h2>
+<ul>
+<li><b>Automatic scorebug</b> — score, overs, batters, bowler, this-over balls, run rate and runs needed, updated ball by ball.</li>
+<li><b>10 celebration animations</b> — SIX, FOUR, WICKET, FREE HIT, FIFTY, HUNDRED, HAT-TRICK, NO BALL, RUN OUT and REPLAY.</li>
+<li><b>4 colour themes</b> — Classic, Navy Gold, Red Black, Green Gold and Purple Neon for the strip and cards together.</li>
+<li><b>Camera filters and innings-break pause</b> — change the look live, pause between innings on the same stream link.</li>
+<li><b>Sponsor logo and ticker</b> — give your tournament sponsors TV-style visibility.</li>
+<li><b>6 thumbnail designs</b> — a professional YouTube thumbnail before the first ball.</li>
+</ul>
+<h2>Simple, honest pricing</h2>
+<p>Your first match is completely free. After that: ₹99 per match, ₹499 per day, ₹999 per week and ₹1,599 per month — unlimited matches on day, week and month plans.</p>
+<h2>Our promise</h2>
+<p>No computer, no OBS, no complicated setup. Just your phone, your ground, and a broadcast your whole village or city can watch live.</p>
+<a class="btn" href="/#download">Download the App</a>
+</div></main>
+<footer>SixCast · sixcast.in · Every match, live like TV.<br>
+<a href="/about.html">About Us</a> · <a href="/contact.html">Contact</a> · <a href="/terms.html">Terms &amp; Conditions</a> · <a href="/privacy.html">Privacy Policy</a> · <a href="/refund.html">Refund Policy</a></footer>
+</body></html>

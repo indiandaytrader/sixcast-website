@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /oauth2redirect.html
+
+Sitemap: https://sixcast.in/sitemap.xml

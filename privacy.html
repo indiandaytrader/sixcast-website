@@ -53,6 +53,12 @@ td{color:var(--muted)}
 footer{border-top:1px solid var(--line);padding:30px 0 44px;color:var(--muted2);font-size:14px}
 .foot{display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .foot a{color:var(--gold2)}
+
+.menu-btn{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;width:42px;height:42px;font-size:20px;cursor:pointer;line-height:1}
+.menu-drop{display:none;position:absolute;right:20px;top:64px;background:#0F2347;border:1px solid rgba(224,168,28,.5);border-radius:14px;padding:8px;min-width:220px;box-shadow:0 18px 44px rgba(0,0,0,.5);z-index:80}
+.menu-drop.open{display:block}
+.menu-drop a{display:block;padding:10px 14px;border-radius:9px;color:#E8EEF7;font-size:15px;font-weight:600}
+.menu-drop a:hover{background:rgba(224,168,28,.16);color:#F5C542}
 </style>
 </head>
 <body>
@@ -192,5 +198,18 @@ footer{border-top:1px solid var(--line);padding:30px 0 44px;color:var(--muted2);
   </div>
 </footer>
 
-</body>
+<div style="position:fixed;top:12px;right:14px;z-index:90"><button class="menu-btn" aria-label="Menu" onclick="document.getElementById('siteMenu').classList.toggle('open')">☰</button>
+<div class="menu-drop" id="siteMenu">
+  <a href="/">Home</a>
+  <a href="/#features">Features</a>
+  <a href="/#pricing">Pricing</a>
+  <a href="/#download">Download App</a>
+  <a href="/about.html">About Us</a>
+  <a href="/contact.html">Contact</a>
+  <a href="/terms.html">Terms &amp; Conditions</a>
+  <a href="/privacy.html">Privacy Policy</a>
+  <a href="/refund.html">Refund Policy</a>
+</div>
+<script>document.addEventListener('click',function(e){var m=document.getElementById('siteMenu');if(m&&!e.target.closest('.menu-btn')&&!e.target.closest('.menu-drop'))m.classList.remove('open')});</script>
+</div></body>
 </html>
