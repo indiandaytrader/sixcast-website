@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SixCast Admin</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+  :root{--navy:#0a1a33;--navy2:#10264a;--gold:#f5b921;--gold2:#ffd75e;--ink:#eaf0fa;--mut:#9db2d0;--ok:#2ecc71;--bad:#e74c3c;--card:#12294f;--line:#23406e}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:linear-gradient(160deg,var(--navy),#060f20);color:var(--ink);min-height:100vh}
+  header{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:2px solid var(--gold);background:rgba(10,26,51,.85);position:sticky;top:0;z-index:5}
+  header .logo{font-size:24px;font-weight:900;letter-spacing:.5px}
+  header .logo span{color:var(--gold)}
+  header .tag{color:var(--mut);font-size:13px}
+  header .sp{flex:1}
+  button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 16px;font-weight:700}
+  .btn-gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#231a00}
+  .btn-ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  .btn-sm{padding:7px 11px;font-size:13px;border-radius:8px}
+  .btn-danger{background:#5a1d16;color:#ffb3a7;border:1px solid #8a2f22}
+  main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
+  .login{max-width:420px;margin:8vh auto;text-align:center}
+  .login h1{font-size:28px;margin-bottom:6px}
+  .login p{color:var(--mut);margin-bottom:20px;font-size:14px}
+  input,select{font:inherit;width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0b1e3c;color:var(--ink);margin-bottom:12px}
+  input:focus,select:focus{outline:2px solid var(--gold)}
+  .or{color:var(--mut);margin:14px 0;font-size:13px}
+  .err{color:#ff9d8f;font-size:14px;min-height:20px;margin-top:10px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center}
+  .stat b{font-size:30px;color:var(--gold);display:block}
+  .stat span{color:var(--mut);font-size:13px}
+  .tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .tools input{flex:1;min-width:180px;margin:0}
+  .tools select{width:auto;margin:0}
+  .user{border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px;background:#0e2244}
+  .user .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .user .email{font-weight:800;font-size:16px;word-break:break-all}
+  .badge{font-size:12px;font-weight:800;padding:4px 10px;border-radius:99px}
+  .b-on{background:#123f27;color:#5eeaa0;border:1px solid #1f7a48}
+  .b-off{background:#3a2a12;color:#ffc46b;border:1px solid #7a5a1f}
+  .b-free{background:#1c2f52;color:var(--mut);border:1px solid var(--line)}
+  .meta{color:var(--mut);font-size:13px;margin-top:8px;line-height:1.7;word-break:break-all}
+  .meta b{color:var(--ink)}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .planbox{display:none;margin-top:14px;border-top:1px dashed var(--line);padding-top:14px}
+  .planbox.open{display:block}
+  .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}
+  .plan{border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;background:#0b1e3c;cursor:pointer}
+  .plan.sel{border-color:var(--gold);background:#1a2f14;box-shadow:0 0 0 1px var(--gold)}
+  .plan b{display:block;font-size:17px}
+  .plan span{color:var(--gold);font-weight:800}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row input{flex:1;min-width:120px;margin:0}
+  .msg{font-size:14px;margin-top:10px;min-height:20px}
+  .msg.ok{color:#5eeaa0}.msg.bad{color:#ff9d8f}
+  .hidden{display:none!important}
+  .muted{color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Six<span>Cast</span></div>
+  <div class="tag">Admin Dashboard</div>
+  <div class="sp"></div>
+  <span id="who" class="muted"></span>
+  <button id="logoutBtn" class="btn-ghost btn-sm hidden">Logout</button>
+</header>
+<main>
+  <!-- LOGIN -->
+  <section id="loginView" class="card login">
+    <h1>Admin Login</h1>
+    <p>Only the SixCast owner can open this page.<br>Use your own Google account — no separate ID or password.</p>
+    <button id="googleBtn" class="btn-gold" style="width:100%">Login with Google</button>
+    <div class="or">— or with email &amp; password —</div>
+    <input id="emailIn" type="email" placeholder="Email" autocomplete="username">
+    <input id="passIn" type="password" placeholder="Password" autocomplete="current-password">
+    <button id="emailBtn" class="btn-ghost" style="width:100%">Login</button>
+    <div id="loginErr" class="err"></div>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section id="dashView" class="hidden">
+    <div class="stats">
+      <div class="stat"><b id="stUsers">–</b><span>Total Users</span></div>
+      <div class="stat"><b id="stPremium">–</b><span>Premium Active</span></div>
+      <div class="stat"><b id="stFreeUsed">–</b><span>Free Match Used</span></div>
+      <div class="stat"><b id="stExpiring">–</b><span>Expiring in 3 Days</span></div>
+    </div>
+    <div class="tools">
+      <input id="searchIn" type="search" placeholder="Search email, channel, device…">
+      <select id="filterSel">
+        <option value="all">All users</option>
+        <option value="premium">Premium active</option>
+        <option value="free">Free / no premium</option>
+        <option value="freeused">Free match used</option>
+      </select>
+      <button id="refreshBtn" class="btn-gold btn-sm">Refresh</button>
+    </div>
+    <div id="listMsg" class="msg"></div>
+    <div id="userList"></div>
+    <p class="muted" style="margin-top:16px">Premium changes apply the next time the user opens the app or taps GO LIVE.</p>
+  </section>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({
+  apiKey: "AIzaSyCVtq6aTuVakcI5E_IIiEpsKHABxqWh2XU",
+  authDomain: "sixcast-b9af2.firebaseapp.com",
+  projectId: "sixcast-b9af2",
+  appId: "1:484046537114:web:admin"
+});
+const auth = firebase.auth(), db = firebase.firestore();
+const OWNERS = ["pubgbhabhutsingh@gmail.com", "selgoyt@gmail.com"];
+const PLANS = [
+  {id:"match", label:"1 Match", price:99,   matches:1},
+  {id:"day",   label:"1 Day",   price:499,  days:1},
+  {id:"week",  label:"1 Week",  price:999,  days:7},
+  {id:"month", label:"1 Month", price:1599, days:30}
+];
+const $ = id => document.getElementById(id);
+let users = [];
+
+function fmtDate(ms){ if(!ms) return "—"; const d=new Date(ms);
+  return d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}) +
+         " " + d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}); }
+function isPremium(u){ const now=Date.now();
+  return u.premiumActive===true && ((u.premiumUntilMs||0)>now || (u.matchesLeft||0)>0); }
+function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* ---------- login ---------- */
+$("googleBtn").onclick = async () => {
+  $("loginErr").textContent = "";
+  try { await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }
+  catch(e){ $("loginErr").textContent = e.message; }
+};
+$("emailBtn").onclick = async () => {
+  $("loginErr").textContent = "";
+  try { await auth.signInWithEmailAndPassword($("emailIn").value.trim(), $("passIn").value); }
+  catch(e){ $("loginErr").textContent = "Login failed — check email and password."; }
+};
+$("logoutBtn").onclick = () => auth.signOut();
+
+auth.onAuthStateChanged(async user => {
+  const email = (user && user.email || "").toLowerCase();
+  if (user && OWNERS.includes(email)) {
+    $("loginView").classList.add("hidden");
+    $("dashView").classList.remove("hidden");
+    $("logoutBtn").classList.remove("hidden");
+    $("who").textContent = email;
+    loadUsers();
+  } else {
+    if (user) { $("loginErr").textContent = "This account is not the SixCast owner. Access denied."; await auth.signOut(); }
+    $("loginView").classList.remove("hidden");
+    $("dashView").classList.add("hidden");
+    $("logoutBtn").classList.add("hidden");
+    $("who").textContent = "";
+  }
+});
+
+/* ---------- users ---------- */
+async function loadUsers(){
+  $("listMsg").textContent = "Loading users…"; $("listMsg").className = "msg";
+  try {
+    const snap = await db.collection("users").get();
+    users = snap.docs.map(d => ({id:d.id, ...d.data()}));
+    users.sort((a,b)=>(b.lastSeenMs||0)-(a.lastSeenMs||0));
+    $("listMsg").textContent = users.length ? "" : "No users yet. Users appear here after they log in to the app.";
+    render();
+  } catch(e){
+    $("listMsg").textContent = "Could not load users: " + e.message;
+    $("listMsg").className = "msg bad";
+  }
+}
+$("refreshBtn").onclick = loadUsers;
+$("searchIn").oninput = render;
+$("filterSel").onchange = render;
+
+function render(){
+  const now = Date.now();
+  $("stUsers").textContent = users.length;
+  $("stPremium").textContent = users.filter(isPremium).length;
+  $("stFreeUsed").textContent = users.filter(u=>u.freeUsed).length;
+  $("stExpiring").textContent = users.filter(u=>isPremium(u) && u.premiumUntilMs>now && u.premiumUntilMs-now < 3*864e5).length;
+
+  const q = $("searchIn").value.trim().toLowerCase(), f = $("filterSel").value;
+  const shown = users.filter(u=>{
+    if (f==="premium" && !isPremium(u)) return false;
+    if (f==="free" && isPremium(u)) return false;
+    if (f==="freeused" && !u.freeUsed) return false;
+    if (!q) return true;
+    return [u.email,u.name,u.channelTitle,u.channelId,u.deviceId].join(" ").toLowerCase().includes(q);
+  });
+
+  $("userList").innerHTML = shown.map(u=>{
+    const prem = isPremium(u);
+    const planTxt = u.premiumPlan ? (PLANS.find(p=>p.id===u.premiumPlan)?.label || u.premiumPlan) : "—";
+    return `<div class="user" id="u-${esc(u.id)}">
+      <div class="top">
+        <span class="email">${esc(u.email||"(no email)")}</span>
+        ${prem ? '<span class="badge b-on">PREMIUM ACTIVE</span>' : '<span class="badge b-off">NO PREMIUM</span>'}
+        <span class="badge b-free">${u.freeUsed ? "Free match used" : "Free match available"}</span>
+      </div>
+      <div class="meta">
+        ${u.name?`Name: <b>${esc(u.name)}</b> · `:""}
+        Channel: <b>${esc(u.channelTitle||"—")}</b>${u.channelId?` (${esc(u.channelId)})`:""}<br>
+        Device: ${esc(u.deviceId||"—")} · First seen: ${fmtDate(u.firstSeenMs)} · Last seen: ${fmtDate(u.lastSeenMs)}<br>
+        Plan: <b>${esc(planTxt)}</b> · Valid till: <b>${fmtDate(u.premiumUntilMs)}</b> · Matches left: <b>${u.matchesLeft||0}</b>
+        ${u.premiumNote?`<br>Note: ${esc(u.premiumNote)}`:""}
+      </div>
+      <div class="actions">
+        <button class="btn-gold btn-sm" onclick="togglePlan('${esc(u.id)}')">${prem?"Extend / Change Plan":"Activate Premium"}</button>
+        ${prem?`<button class="btn-danger btn-sm" onclick="deactivate('${esc(u.id)}')">Deactivate</button>`:""}
+      </div>
+      <div class="planbox" id="plan-${esc(u.id)}">
+        <div class="plans">
+          ${PLANS.map(p=>`<div class="plan" data-plan="${p.id}" onclick="pickPlan('${esc(u.id)}','${p.id}',this)">
+            <b>${p.label}</b><span>₹${p.price}</span></div>`).join("")}
+        </div>
+        <div class="row">
+          <input type="number" min="0" placeholder="Custom days" id="days-${esc(u.id)}">
+          <input type="number" min="0" placeholder="Custom matches" id="matches-${esc(u.id)}">
+          <input type="text" placeholder="Note (e.g. paid on UPI)" id="note-${esc(u.id)}" style="flex:2">
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn-gold btn-sm" onclick="activate('${esc(u.id)}')">Save Premium</button>
+          <span class="muted">Plan adds on top of current validity. Custom days/matches add extra.</span>
+        </div>
+        <div class="msg" id="msg-${esc(u.id)}"></div>
+      </div>
+    </div>`;
+  }).join("") || '<p class="muted">No users match.</p>';
+}
+
+/* ---------- actions ---------- */
+const picked = {};
+function togglePlan(id){ $("plan-"+id).classList.toggle("open"); }
+function pickPlan(id, planId, el){
+  picked[id] = picked[id]===planId ? null : planId;
+  el.parentElement.querySelectorAll(".plan").forEach(p=>p.classList.toggle("sel", p.dataset.plan===picked[id]));
+}
+async function activate(id){
+  const u = users.find(x=>x.id===id), msg = $("msg-"+id);
+  const plan = PLANS.find(p=>p.id===picked[id]);
+  const extraDays = parseInt($("days-"+id).value||"0",10)||0;
+  const extraMatches = parseInt($("matches-"+id).value||"0",10)||0;
+  if (!plan && !extraDays && !extraMatches){ msg.textContent="Choose a plan or enter custom days/matches."; msg.className="msg bad"; return; }
+  const now = Date.now();
+  const base = Math.max(now, u.premiumUntilMs||0);
+  const days = (plan?.days||0) + extraDays;
+  const update = {
+    premiumActive: true,
+    premiumPlan: plan ? plan.id : (u.premiumPlan || "custom"),
+    premiumUntilMs: days ? base + days*864e5 : (u.premiumUntilMs||0),
+    matchesLeft: (u.matchesLeft||0) + (plan?.matches||0) + extraMatches,
+    premiumUpdatedMs: now,
+    premiumNote: $("note-"+id).value.trim() || u.premiumNote || ""
+  };
+  try {
+    await db.collection("users").doc(id).set(update, {merge:true});
+    Object.assign(u, update);
+    msg.textContent = "Premium saved ✓"; msg.className = "msg ok";
+    setTimeout(render, 600);
+  } catch(e){ msg.textContent = "Failed: " + e.message; msg.className = "msg bad"; }
+}
+async function deactivate(id){
+  const u = users.find(x=>x.id===id);
+  if (!confirm("Deactivate premium for " + (u.email||id) + "?")) return;
+  try {
+    const update = {premiumActive:false, premiumUntilMs:0, matchesLeft:0, premiumUpdatedMs:Date.now()};
+    await db.collection("users").doc(id).set(update, {merge:true});
+    Object.assign(u, update); render();
+  } catch(e){ alert("Failed: " + e.message); }
+}
+</script>
+</body>
+</html>
