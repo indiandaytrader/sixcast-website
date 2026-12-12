@@ -161,6 +161,11 @@ footer{border-top:1px solid var(--line);padding:34px 0 90px;color:var(--muted2);
 .menu-drop.open{display:block}
 .menu-drop a{display:block;padding:10px 14px;border-radius:9px;color:#E8EEF7;font-size:15px;font-weight:600}
 .menu-drop a:hover{background:rgba(224,168,28,.16);color:#F5C542}
+
+/* back to top */
+.to-top{position:fixed;right:16px;bottom:84px;z-index:61;width:52px;height:52px;border-radius:50%;border:1px solid rgba(224,168,28,.65);background:#0F2347;color:#F5C542;font-size:26px;font-weight:900;line-height:1;cursor:pointer;box-shadow:0 10px 26px rgba(0,0,0,.45);display:none;align-items:center;justify-content:center}
+.to-top.show{display:flex}
+.to-top:hover{background:#17315f}
 </style>
 <meta name="google-site-verification" content="x1qxxsa2EosIqaF9r1fFqdnlLwodVA5tYAZ5GcA4gHQ" />
 </head>
@@ -202,7 +207,7 @@ footer{border-top:1px solid var(--line);padding:34px 0 90px;color:var(--muted2);
       <h1>Every Match,<br><span class="gold">Live Like TV.</span></h1>
       <p class="lead">Keep <b>scoring on CricHeroes</b> — <b>SixCast</b> turns that same score into a professional live stream, straight to <b>YouTube</b>. Scorebug, ball-by-ball chips, 10 celebration animations, 100+ Themes, camera filters, innings-break pause, replay and highlights — all automatic, straight from your phone.</p>
       <div class="hero-ctas">
-        <a class="btn btn-gold" href="#download">Download the App</a>
+        <a class="btn btn-gold" href="/SixCast.apk" download>Download The App</a>
         <a class="btn btn-ghost" href="#pricing">See Pricing</a>
       </div>
       <p class="hero-note">🎁 <b>Your first match is completely free</b> — no card, no hassle. Pay only if you love it.</p>
@@ -505,6 +510,16 @@ footer{border-top:1px solid var(--line);padding:34px 0 90px;color:var(--muted2);
   setInterval(nextBall, 1600);
   var v=128;
   setInterval(function(){ v+=Math.floor(Math.random()*7)-2; if(v<90)v=90; viewersEl.textContent=v; },3000);
+})();
+</script>
+<button class="to-top" id="toTop" type="button" aria-label="Back To Top" title="Back To Top">↑</button>
+<script>
+(function(){
+  var b=document.getElementById('toTop');
+  function toggle(){ b.classList.toggle('show', window.scrollY>400); }
+  window.addEventListener('scroll',toggle,{passive:true});
+  toggle();
+  b.addEventListener('click',function(){ window.scrollTo({top:0,behavior:'smooth'}); });
 })();
 </script>
 </body>
