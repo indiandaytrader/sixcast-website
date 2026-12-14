@@ -1,0 +1,25 @@
+name: Release SixCast v1.5.77
+on:
+  push:
+    paths:
+      - '.github/workflows/release-v1.5.77.yml'
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download APK parts and verify hash
+        run: |
+          curl -fL -o part-00 "https://muse.ai/files/1490722954122319/1712505830226818/5lpccbveox9frlzuashnpnfh/SixCast.apk.part-00"
+          curl -fL -o part-01 "https://muse.ai/files/1490722954122319/2299997537529598/b3ocvd1d0lc6sa2x2inorids/SixCast.apk.part-01"
+          curl -fL -o part-02 "https://muse.ai/files/1490722954122319/1169146245817166/6iyb45fhdgnigy23ds7k15t8/SixCast.apk.part-02"
+          curl -fL -o part-03 "https://muse.ai/files/1490722954122319/1660368892776113/pzvs8kr4iwcsxgcm6pafc07t/SixCast.apk.part-03"
+          cat part-00 part-01 part-02 part-03 > SixCast.apk
+          echo "04b6e5866d4d82e8ded93b36c78af1b9ae3bcc651b44e356509f0eebdbf27e75  SixCast.apk" | sha256sum -c -
+          ls -lh SixCast.apk
+      - name: Create GitHub release v1.5.77
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.5.77 SixCast.apk --repo indiandaytrader/sixcast-website --title "SixCast v1.5.77" --notes "SixCast v1.5.77 (versionCode 105)."
