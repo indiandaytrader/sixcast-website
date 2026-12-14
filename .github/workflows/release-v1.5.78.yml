@@ -1,0 +1,38 @@
+name: Release SixCast v1.5.78
+on:
+  push:
+    paths:
+      - '.github/workflows/release-v1.5.78.yml'
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download APK parts and verify hash
+        run: |
+          curl -fL -o part-00 "https://muse.ai/files/1490722954122319/1726029558938664/02e7mtysjt0fhmefi4t1x4oa/SixCast.apk.part-00"
+          curl -fL -o part-01 "https://muse.ai/files/1490722954122319/1024230367416511/zqdfh0weyllxhhb03v1kq024/SixCast.apk.part-01"
+          curl -fL -o part-02 "https://muse.ai/files/1490722954122319/1857927195355493/n12mu694pij6cxah1lrb413h/SixCast.apk.part-02"
+          curl -fL -o part-03 "https://muse.ai/files/1490722954122319/2135526850422572/wk8b18n85eerf3256h9u2a9x/SixCast.apk.part-03"
+          cat part-00 part-01 part-02 part-03 > SixCast.apk
+          echo "a6bb02c013b0e822e6d66c81f7bba8cf03f6e241428ede3656f9e644a0d88d2f  SixCast.apk" | sha256sum -c -
+          ls -lh SixCast.apk
+      - name: Create GitHub release v1.5.78
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.5.78 SixCast.apk --repo indiandaytrader/sixcast-website --title "SixCast v1.5.78" --notes "SixCast v1.5.78 (versionCode 106)."
+      - name: Publish website brand and version 106
+        run: |
+          curl -fL -o website-brand.zip "https://muse.ai/files/1490722954122319/1489073013332082/tm0of859j90ru9dtd0if3l7d/website-brand.zip"
+          echo "f67b299b4d3f4f3a0cf81de767678d67690059fbf3661c5aaf40b760729206e5  website-brand.zip" | sha256sum -c -
+          unzip -o website-brand.zip
+          printf '{"versionCode":106,"versionName":"1.5.78"}' > version.json
+          rm -f part-00 part-01 part-02 part-03 SixCast.apk website-brand.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add brand index.html about.html animations.html contact.html privacy.html refund.html templates.html terms.html thumbnails.html version.json
+          git commit -m "SixCast v1.5.78 website brand and version 106"
+          git push
