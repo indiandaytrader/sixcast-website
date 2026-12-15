@@ -1,0 +1,23 @@
+name: SixCast Website Premium Graphics
+on:
+  push:
+    paths:
+      - '.github/workflows/website-premium-graphics.yml'
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish premium graphics on website
+        run: |
+          curl -fL -o website-premium-graphics.zip "https://muse.ai/files/1490722954122319/4693516000918879/mvc61ezmky1yd0d1fs6p0187/website-premium-graphics.zip"
+          echo "220fcd77aa1b429a25d8aa5da17b8aa390be7de3da09d72d606c4fd743a7d477  website-premium-graphics.zip" | sha256sum -c -
+          unzip -o website-premium-graphics.zip
+          rm -f website-premium-graphics.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html site-assets
+          git commit -m "SixCast website premium graphics"
+          git push
