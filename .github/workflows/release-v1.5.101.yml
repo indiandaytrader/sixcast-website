@@ -1,0 +1,35 @@
+name: Release SixCast v1.5.101
+on:
+  push:
+    paths:
+      - '.github/workflows/release-v1.5.101.yml'
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download APK parts and verify hash
+        run: |
+          curl -fL -o part-00 "https://muse.ai/files/1490722954122319/1160233519984627/52oj2zvpqi3e0vtbh3vinrwl/SixCast.apk.part-00"
+          curl -fL -o part-01 "https://muse.ai/files/1490722954122319/1906122890559100/wdemr0snl7bkg3fu5auvcf3p/SixCast.apk.part-01"
+          curl -fL -o part-02 "https://muse.ai/files/1490722954122319/1045471785268888/w6ic1gflaw14aka4gvedjfv5/SixCast.apk.part-02"
+          curl -fL -o part-03 "https://muse.ai/files/1490722954122319/1230257746629474/ie0l80ubrwb2cka1leq5kpu1/SixCast.apk.part-03"
+          cat part-00 part-01 part-02 part-03 > SixCast.apk
+          echo "f24c20fab4cd76cef67fba399969d156f40b36b13af14d825ef6a973dc802b74  SixCast.apk" | sha256sum -c -
+          ls -lh SixCast.apk
+      - name: Create GitHub release v1.5.101
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.5.101 SixCast.apk --repo indiandaytrader/sixcast-website --title "SixCast v1.5.101" --notes "SixCast v1.5.101 (versionCode 129) — Emergency Home crash fix: unproven v98-v100 Home helper removed, phone-proven Home base, safe recovery screen, Studio flow retained."
+      - name: Publish version 129
+        run: |
+          printf '{"versionCode":129,"versionName":"1.5.101"}' > version.json
+          rm -f part-00 part-01 part-02 part-03 SixCast.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          git commit -m "SixCast v1.5.101 version 129"
+          git push
