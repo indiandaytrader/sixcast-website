@@ -1,0 +1,23 @@
+name: SixCast Website Light Clean All Pages
+on:
+  push:
+    paths:
+      - '.github/workflows/website-light-all.yml'
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish Light Clean all pages
+        run: |
+          curl -fL -o website-light-all.zip "https://muse.ai/files/1490722954122319/2847389245655529/5u8z53xkwmw3cjwc0zet54bo/website-light-all.zip"
+          echo "b464529bf8531962a0393f9906de720598243802c5af8d141a1b365bcc6dc5ed  website-light-all.zip" | sha256sum -c -
+          unzip -o website-light-all.zip
+          rm -f website-light-all.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html about.html animations.html contact.html privacy.html refund.html templates.html terms.html thumbnails.html site-assets
+          git commit -m "SixCast website Light Clean all pages premium graphics"
+          git push
