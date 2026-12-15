@@ -1,0 +1,23 @@
+name: SixCast Website Premium V3
+on:
+  push:
+    paths:
+      - '.github/workflows/website-premium-v3.yml'
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace double-strip graphics with clean premium
+        run: |
+          curl -fL -o website-premium-v3.zip "https://muse.ai/files/1490722954122319/1909052863613296/m4dltpvewvsuti0p51azrula/website-premium-v3.zip"
+          echo "6b2a44db13320013a53321c348db5c3840d76fa3e199042c10102a5cb6a2ed62  website-premium-v3.zip" | sha256sum -c -
+          unzip -o website-premium-v3.zip
+          rm -f website-premium-v3.zip site-assets/premium-solar-strip-20261215.jpg site-assets/premium-volt-strip-20261215.jpg site-assets/premium-aurora-strip-20261215.jpg site-assets/premium-jade-live-20261215.jpg site-assets/premium-jade-scorecard-20261215.png site-assets/premium-plum-scorecard-20261215.png site-assets/premium-classic-scorecard-20261215.jpg site-assets/premium-classic-players-20261215.jpg
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html site-assets
+          git commit -m "SixCast website clean premium graphics single strip"
+          git push
