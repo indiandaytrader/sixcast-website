@@ -1,0 +1,29 @@
+name: SixCast Website Light Clean
+on:
+  push:
+    paths:
+      - '.github/workflows/website-light-clean.yml'
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish Light Clean website and root favicon
+        run: |
+          curl -fL -o website-light-clean.zip "https://muse.ai/files/1490722954122319/3455958297922424/hertdznf5vuxhy95u3sckbfr/website-light-clean.zip"
+          echo "db88f303af79fe17811320719b548149d448d31cff282acb122a5235dba5ce62  website-light-clean.zip" | sha256sum -c -
+          unzip -o website-light-clean.zip
+          rm -f website-light-clean.zip
+          for f in about.html animations.html contact.html privacy.html refund.html templates.html terms.html thumbnails.html; do
+            if [ -f "$f" ]; then
+              sed -i 's|/brand/favicon.ico|/favicon.ico|g; s|/brand/apple-touch-icon.png|/apple-touch-icon.png|g' "$f"
+              grep -q 'favicon-48x48' "$f" || sed -i 's|</head>|<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png"><link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png"></head>|' "$f"
+            fi
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html favicon.ico favicon-48x48.png favicon-96x96.png favicon-192x192.png apple-touch-icon.png site-assets about.html animations.html contact.html privacy.html refund.html templates.html terms.html thumbnails.html
+          git commit -m "SixCast website Light Clean redesign and root favicon"
+          git push
