@@ -1,0 +1,35 @@
+name: Release SixCast v1.5.91
+on:
+  push:
+    paths:
+      - '.github/workflows/release-v1.5.91.yml'
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download APK parts and verify hash
+        run: |
+          curl -fL -o part-00 "https://muse.ai/files/1490722954122319/1699142048261726/nhkjtuwsz3hvtjdfod05c1tt/SixCast.apk.part-00"
+          curl -fL -o part-01 "https://muse.ai/files/1490722954122319/1904384420898824/tvg2s1zfbzyk469icelbi9bd/SixCast.apk.part-01"
+          curl -fL -o part-02 "https://muse.ai/files/1490722954122319/1682614270241350/4vwaen0wujng6nkomz1317xw/SixCast.apk.part-02"
+          curl -fL -o part-03 "https://muse.ai/files/1490722954122319/1619756906502591/nbcozsy8dq72p19f8ik96m7t/SixCast.apk.part-03"
+          cat part-00 part-01 part-02 part-03 > SixCast.apk
+          echo "0e50cf174ebb0606949707d9bceb480117724b1f167d7d0547ce6b4834f7d8e9  SixCast.apk" | sha256sum -c -
+          ls -lh SixCast.apk
+      - name: Create GitHub release v1.5.91
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.5.91 SixCast.apk --repo indiandaytrader/sixcast-website --title "SixCast v1.5.91" --notes "SixCast v1.5.91 (versionCode 119) — purani v1.5.88 app wapas."
+      - name: Publish version 119
+        run: |
+          printf '{"versionCode":119,"versionName":"1.5.91"}' > version.json
+          rm -f part-00 part-01 part-02 part-03 SixCast.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          git commit -m "SixCast v1.5.91 version 119"
+          git push
