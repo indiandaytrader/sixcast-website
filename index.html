@@ -1,529 +1,105 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SixCast — Every Match, Live Like TV | Cricket Live Streaming App</title>
-<meta name="description" content="SixCast: keep scoring on CricHeroes and stream professionally to YouTube. TV-style scorebug, ball-by-ball chips, 10 celebration animations, 100+ Themes, camera filters, innings-break pause, replay and highlights — straight from your phone. First match free.">
-<meta property="og:title" content="SixCast — Every Match, Live Like TV">
-<meta property="og:description" content="CricHeroes scoring + a professional YouTube live stream. Scorebug, animations, replay and highlights — straight from your phone. First match free.">
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://sixcast.in/">
-<style>
-:root{
-  --navy:#0A1931; --navy2:#10264A; --navy3:#16305C;
-  --gold:#E0A81C; --gold2:#F5C542; --gold-dark:#B98412;
-  --ink:#FFFFFF; --muted:#B9C4D6; --muted2:#8FA1BC;
-  --card:#0F2347; --line:rgba(255,255,255,.10);
-  --green:#25D366;
-  --radius:18px;
-}
-*{margin:0;padding:0;box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;background:var(--navy);color:var(--ink);line-height:1.55;overflow-x:hidden}
-a{color:inherit;text-decoration:none}
-img{max-width:100%;display:block}
-.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
-.gold{color:var(--gold2)}
-/* header */
-header{position:sticky;top:0;z-index:50;background:rgba(10,25,49,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.nav{display:flex;align-items:center;gap:18px;padding:10px 0}
-.logo-badge{background:transparent;border-radius:12px;padding:2px 4px;display:flex;align-items:center}
-.logo-badge img{width:160px;height:60px;object-fit:contain}@media(max-width:640px){.logo-badge img{width:128px;height:48px}}
-.nav nav{display:flex;gap:20px;margin-left:auto;font-size:15px;color:var(--muted)}
-.nav nav a:hover{color:#fff}
-.btn{display:inline-flex;align-items:center;gap:8px;font-weight:700;border-radius:999px;padding:11px 20px;font-size:15px;border:2px solid transparent;cursor:pointer;transition:.15s}
-.btn-gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#241a02}
-.btn-gold:hover{filter:brightness(1.06)}
-.btn-wa{background:var(--green);color:#06280f}
-.btn-ghost{border-color:rgba(255,255,255,.35);color:#fff}
-.btn-ghost:hover{border-color:#fff}
-.nav .btn{padding:9px 16px;font-size:14px}
-@media(max-width:760px){.nav nav{display:none}}
-/* hero */
-.hero{position:relative;padding:56px 0 40px;background:radial-gradient(900px 480px at 85% -10%,rgba(224,168,28,.18),transparent 60%),radial-gradient(700px 500px at -10% 20%,rgba(38,84,160,.35),transparent 60%)}
-.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:center}
-@media(max-width:880px){.hero-grid{grid-template-columns:1fr}}
-.eyebrow{display:inline-block;background:rgba(224,168,28,.15);border:1px solid rgba(224,168,28,.45);color:var(--gold2);font-weight:700;font-size:13px;letter-spacing:.06em;padding:6px 12px;border-radius:999px;text-transform:uppercase}
-h1{font-size:clamp(34px,5.4vw,56px);line-height:1.08;margin:16px 0 14px;font-weight:900;letter-spacing:-.01em}
-.lead{font-size:clamp(16px,2.2vw,19px);color:var(--muted);max-width:34em}
-.lead b{color:#fff}
-.hero-ctas{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0 14px}
-.hero-note{font-size:14px;color:var(--muted2)}
-.hero-note b{color:var(--gold2)}
-.hero-points{display:flex;gap:18px;flex-wrap:wrap;margin-top:18px;font-size:14px;color:var(--muted)}
-.hero-points span{display:flex;gap:7px;align-items:center}
-.tick{color:var(--gold2);font-weight:900}
-/* phone + strip demo */
-.phone{background:#060f22;border:2px solid rgba(255,255,255,.14);border-radius:28px;padding:12px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
-.phone-screen{border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#1c4d2e 0%,#276b3f 45%,#1a4529 100%);position:relative;aspect-ratio:16/10}
-.pitch{position:absolute;left:50%;top:8%;width:16%;height:84%;transform:translateX(-50%);background:linear-gradient(180deg,#d9c08a,#c9ab6d);border-radius:6px;opacity:.9}
-.live-badge{position:absolute;top:10px;left:10px;background:#e02424;color:#fff;font-weight:800;font-size:12px;padding:4px 10px;border-radius:6px;letter-spacing:.08em}
-.viewers{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;padding:4px 9px;border-radius:6px}
-.stream-symbol{position:absolute;top:46px;right:10px;width:36px;height:auto;opacity:.95;filter:drop-shadow(0 2px 6px rgba(0,0,0,.55))}
-.event-flash{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(30px,6vw,52px);font-weight:1000;letter-spacing:.04em;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.35),0 0 34px rgba(245,197,66,.65);opacity:0;pointer-events:none;transform:scale(.8)}
-.event-flash.show{animation:flash 1.5s ease forwards}
-@keyframes flash{0%{opacity:0;transform:scale(.7)}18%{opacity:1;transform:scale(1.05)}30%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:scale(1)}}
-.strip{position:absolute;left:8px;right:8px;bottom:8px;background:linear-gradient(180deg,#0d2147,#08162f);border:2px solid var(--gold);border-radius:10px;padding:7px 10px;font-size:12.5px}
-.strip-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
-.strip-team{font-weight:900;font-size:15px;letter-spacing:.02em}
-.strip-score{font-weight:1000;font-size:19px;color:#fff}
-.strip-score small{font-size:12px;color:var(--muted);font-weight:700}
-.strip-mid{display:flex;justify-content:space-between;gap:8px;color:var(--muted);margin-top:2px;flex-wrap:wrap}
-.strip-mid b{color:#fff}
-.chips{display:flex;gap:4px;align-items:center;margin-top:5px;flex-wrap:wrap}
-.chips .lbl{color:var(--muted2);font-size:11px;margin-right:2px}
-.chip{min-width:21px;height:21px;padding:0 4px;border-radius:50%;background:#22386a;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;border:1px solid rgba(255,255,255,.18)}
-.chip.four{background:#1d7fd1}.chip.six{background:var(--gold);color:#241a02}.chip.wkt{background:#e02424}.chip.wd,.chip.nb{background:#7a5c12}
-.strip-need{color:var(--gold2);font-weight:800}
-.demo-caption{text-align:center;color:var(--muted2);font-size:13px;margin-top:10px}
-/* sections */
-section{padding:54px 0}
-.sec-head{text-align:center;max-width:640px;margin:0 auto 34px}
-.sec-head h2{font-size:clamp(26px,3.6vw,36px);font-weight:900;margin-bottom:8px}
-.sec-head p{color:var(--muted)}
-.grid{display:grid;gap:16px}
-.grid-3{grid-template-columns:repeat(3,1fr)}
-.grid-4{grid-template-columns:repeat(4,1fr)}
-@media(max-width:880px){.grid-3,.grid-4{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:540px){.grid-3,.grid-4{grid-template-columns:1fr}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
-.card h3{font-size:17px;margin:10px 0 6px}
-.card p{color:var(--muted);font-size:14.5px}
-.ico{width:44px;height:44px;border-radius:12px;background:rgba(224,168,28,.14);border:1px solid rgba(224,168,28,.4);display:flex;align-items:center;justify-content:center;font-size:21px}
-.badge-soon{display:inline-block;background:rgba(224,168,28,.16);color:var(--gold2);border:1px solid rgba(224,168,28,.5);font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:2px} .premium-tag{display:inline-block;background:linear-gradient(135deg,#f5c542,#e0a81c);color:#0a1931;border:1px solid #f5c542;font-size:12px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;padding:3px 10px;border-radius:999px;margin-left:8px;vertical-align:3px}
-/* steps */
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-@media(max-width:760px){.steps{grid-template-columns:1fr}}
-.step{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px;text-align:left;position:relative}
-.step-num{width:40px;height:40px;border-radius:50%;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#241a02;font-weight:1000;display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:12px}
-.step h3{margin-bottom:6px;font-size:17px}
-.step p{color:var(--muted);font-size:14.5px}
-/* camera */
-.camera-box{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-@media(max-width:760px){.camera-box{grid-template-columns:1fr}}
-.cam-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
-.cam-card h3{font-size:18px;margin-bottom:8px}
-.cam-card p{color:var(--muted);font-size:14.5px}
-.cam-card ul{margin:12px 0 0 18px;color:var(--muted);font-size:14.5px}
-.cam-card li{margin:4px 0}
-/* pricing */
-.price-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:26px;text-align:center;position:relative}
-.price-card.pop{border:2px solid var(--gold);background:linear-gradient(180deg,#122a58,#0d2147)}
-.pop-tag{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:linear-gradient(180deg,var(--gold2),var(--gold));color:#241a02;font-weight:900;font-size:12.5px;padding:4px 14px;border-radius:999px;white-space:nowrap}
-.price{font-size:38px;font-weight:1000;margin:8px 0 2px}
-.price small{font-size:15px;color:var(--muted);font-weight:700}
-.price-card ul{list-style:none;margin:14px 0 18px;color:var(--muted);font-size:14.5px;text-align:left}
-.price-card li{margin:7px 0;padding-left:22px;position:relative}
-.price-card li::before{content:"✓";position:absolute;left:0;color:var(--gold2);font-weight:900}
-.compare-note{text-align:center;color:var(--muted);margin-top:20px;font-size:15px}
-.compare-note b{color:#fff}
-/* download */
-.download{background:linear-gradient(180deg,#0d2147,#0A1931);border:1px solid var(--line);border-radius:22px;padding:36px 26px;text-align:center}
-.download img.appicon{width:84px;height:84px;border-radius:20px;margin:0 auto 14px;border:2px solid rgba(224,168,28,.55)}
-.download h2{font-size:clamp(24px,3.4vw,32px);font-weight:900;margin-bottom:8px}
-.download p{color:var(--muted);max-width:560px;margin:0 auto 20px}
-.install-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:820px;margin:26px auto 6px;text-align:left}
-.install-step{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:16px}
-.install-step .num{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#241a02;font-weight:900;margin-bottom:8px}
-.install-step h3{font-size:15.5px;font-weight:800;margin-bottom:4px}
-.install-step p{font-size:13.5px;color:var(--muted);margin:0}
-@media(max-width:760px){.install-steps{grid-template-columns:1fr}}
-.launch-note{display:inline-block;background:rgba(224,168,28,.14);border:1px solid rgba(224,168,28,.5);color:var(--gold2);font-weight:800;padding:7px 14px;border-radius:999px;font-size:14px;margin-bottom:18px}
-/* faq */
-.faq{max-width:760px;margin:0 auto}
-.faq details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:10px}
-.faq summary{font-weight:800;cursor:pointer;font-size:15.5px}
-.faq p{color:var(--muted);font-size:14.5px;margin-top:8px}
-/* footer */
-footer{border-top:1px solid var(--line);padding:34px 0 90px;color:var(--muted2);font-size:14px}
-.foot{display:flex;gap:20px;flex-wrap:wrap;align-items:center;justify-content:space-between}
-.foot .logo-badge img{width:128px;height:48px}
-
-.show-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
-@media(max-width:760px){.show-grid{grid-template-columns:1fr}}
-.show-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
-.show-card img{width:100%;height:auto}
-.show-card figcaption{padding:12px 16px;font-weight:800;font-size:15px}
-.show-card figcaption span{display:block;font-weight:500;color:var(--muted);font-size:13.5px;margin-top:2px}
-.thumb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-@media(max-width:760px){.thumb-grid{grid-template-columns:repeat(2,1fr)}}
-.thumb-grid figure{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.thumb-grid img{width:100%;height:auto}
-.anim-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0 22px}
-.anim-chip{background:rgba(224,168,28,.14);border:1px solid rgba(224,168,28,.5);color:var(--gold2);font-weight:900;font-size:13.5px;padding:7px 14px;border-radius:999px;letter-spacing:.03em}
-/* floating whatsapp */
-.wa-float{position:fixed;right:16px;bottom:16px;z-index:60;background:var(--green);color:#06280f;font-weight:900;padding:13px 18px;border-radius:999px;box-shadow:0 10px 26px rgba(0,0,0,.4);display:flex;gap:8px;align-items:center;font-size:15px}
-
-.menu-btn{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;width:42px;height:42px;font-size:20px;cursor:pointer;line-height:1}
-.menu-drop{display:none;position:absolute;right:20px;top:64px;background:#0F2347;border:1px solid rgba(224,168,28,.5);border-radius:14px;padding:8px;min-width:220px;box-shadow:0 18px 44px rgba(0,0,0,.5);z-index:80}
-.menu-drop.open{display:block}
-.menu-drop a{display:block;padding:10px 14px;border-radius:9px;color:#E8EEF7;font-size:15px;font-weight:600}
-.menu-drop a:hover{background:rgba(224,168,28,.16);color:#F5C542}
-
-/* back to top */
-.to-top{position:fixed;right:16px;bottom:84px;z-index:61;width:52px;height:52px;border-radius:50%;border:1px solid rgba(224,168,28,.65);background:#0F2347;color:#F5C542;font-size:26px;font-weight:900;line-height:1;cursor:pointer;box-shadow:0 10px 26px rgba(0,0,0,.45);display:none;align-items:center;justify-content:center}
-.to-top.show{display:flex}
-.to-top:hover{background:#17315f}
-</style>
-<meta name="google-site-verification" content="x1qxxsa2EosIqaF9r1fFqdnlLwodVA5tYAZ5GcA4gHQ" />
-<link rel="icon" href="/brand/favicon.ico" sizes="any">
-<link rel="icon" type="image/svg+xml" href="/brand/favicon.svg">
+<meta name="description" content="SixCast turns your CricHeroes match into a professional YouTube live stream from one mobile phone — score strip, scorecard, animations, replay and review. First match free.">
+<link rel="canonical" href="https://sixcast.in/">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png">
+<meta property="og:title" content="SixCast — Every Match, Live Like TV">
+<meta property="og:description" content="Professional cricket live streaming from one mobile phone. First match free.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://sixcast.in/">
 <meta property="og:image" content="https://sixcast.in/brand/Share_card_1200x630.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://sixcast.in/brand/Share_card_1200x630.png">
-</head>
-<body>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"SixCast","url":"https://sixcast.in/","logo":"https://sixcast.in/favicon-192x192.png"}</script>
+<style>
+*{box-sizing:border-box;margin:0;font-family:Inter,Arial,sans-serif}body{background:#ffffff;color:#0b1e3a}
+.wrap{max-width:1180px;margin:auto;padding:0 28px}nav{display:flex;justify-content:space-between;align-items:center;padding:20px 0}
+nav img{height:52px}.links a{color:#4a5a75;text-decoration:none;margin:0 16px;font-weight:600;font-size:15px}
+.btn{display:inline-block;background:#e8a400;color:#111;padding:14px 28px;border-radius:999px;font-weight:800;text-decoration:none}
+.btn2{display:inline-block;border:1px solid #4a5a75;color:#0b1e3a;padding:13px 26px;border-radius:999px;font-weight:700;text-decoration:none;margin-left:12px}
+.hero{background:radial-gradient(1000px 500px at 80% -10%,#ffe9b0 0,transparent 55%),linear-gradient(180deg,#ffffff,#eef3fb);border-radius:28px;padding:64px 56px 0;overflow:hidden}
+.tag{color:#e8a400;font-weight:800;letter-spacing:2px;font-size:13px}h1{font-size:58px;line-height:1.05;margin:16px 0;max-width:760px}
+.sub{color:#4a5a75;font-size:20px;line-height:1.5;max-width:680px}.cta{margin:30px 0 42px}
+.heroimg{width:100%;border-radius:18px 18px 0 0;display:block;box-shadow:0 -10px 60px rgba(0,0,0,.35)}
+section{padding:72px 0 8px}h2{font-size:42px;line-height:1.15;margin:12px 0}p.lead{color:#4a5a75;font-size:18px;line-height:1.6;max-width:720px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:34px}.card{background:#ffffff;border:1px solid rgba(128,145,175,.25);border-radius:20px;padding:22px}
+.card img{width:100%;border-radius:14px;display:block}.card h3{font-size:22px;margin:18px 0 8px}.card p{color:#4a5a75;line-height:1.55}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;margin-top:34px}
+.stats{display:flex;gap:56px;margin-top:36px}.stats b{font-size:38px;color:#e8a400;display:block}.stats span{color:#4a5a75}
+.price{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:34px}.p{background:#ffffff;border:1px solid rgba(128,145,175,.3);border-radius:20px;padding:28px;text-align:center}
+.p b{font-size:40px;display:block;margin:10px 0}.p span{color:#4a5a75}.hot{border:2px solid #e8a400}
+footer{margin-top:80px;padding:36px 0 48px;border-top:1px solid rgba(128,145,175,.3);color:#4a5a75;display:flex;justify-content:space-between}
+footer a{color:#4a5a75}.badge{display:inline-block;background:#e8a400;color:#111;font-weight:800;border-radius:999px;padding:6px 14px;font-size:13px}
 
-<header>
-  <div class="wrap nav">
-    <a class="logo-badge" href="#" aria-label="SixCast home"><img src="/brand/Logo_on_dark.svg" alt="SixCast logo" width="160" height="60"></a>
-    <nav>
-      <a href="#features">Features</a>
-      <a href="#how">How It Works</a>
-      <a href="#themes">Themes</a>
-      <a href="#animations">Animations</a>
-      <a href="#camera">Camera</a>
-      <a href="#pricing">Pricing</a>
-      <a href="#download">Download</a>
-    </nav>
-    <a class="btn btn-wa" href="https://wa.me/918005746070?text=Hello%2C%20I%20want%20to%20live-stream%20my%20match%20with%20SixCast.%20Please%20share%20the%20free%20first-match%20trial." target="_blank" rel="noopener">Chat on WhatsApp</a>
-    <button class="menu-btn" aria-label="Menu" onclick="document.getElementById('siteMenu').classList.toggle('open')">☰</button>
-<div class="menu-drop" id="siteMenu">
-  <a href="/">Home</a>
-  <a href="/#features">Features</a>
-  <a href="/#pricing">Pricing</a>
-  <a href="/#download">Download App</a>
-  <a href="/about.html">About Us</a>
-  <a href="/contact.html">Contact</a>
-  <a href="/terms.html">Terms &amp; Conditions</a>
-  <a href="/privacy.html">Privacy Policy</a>
-  <a href="/refund.html">Refund Policy</a>
+.btn{background:linear-gradient(135deg,#f6c453,#d4a017 45%,#b8860b);color:#1a1200!important;box-shadow:0 10px 30px rgba(212,160,23,.45),inset 0 1px 0 rgba(255,255,255,.7);border:1px solid rgba(255,220,120,.8);letter-spacing:.3px}
+.sticky-dl{display:none}
+@media(max-width:640px){
+ .wrap{padding:0 16px} nav{padding:14px 0} nav img{height:38px} .links{display:none}
+ nav .btn{padding:11px 18px;font-size:14px}
+ .hero{padding:34px 20px 0;border-radius:22px} h1{font-size:34px} .sub{font-size:16px}
+ .cta{display:flex;flex-direction:column;gap:12px;margin:24px 0 28px}
+ .cta .btn,.cta .btn2{text-align:center;margin:0;padding:16px 20px;font-size:16px}
+ section{padding:44px 0 4px} h2{font-size:28px} p.lead{font-size:15px}
+ .grid,.grid3{grid-template-columns:1fr;gap:16px;margin-top:22px}
+ .price{grid-template-columns:1fr 1fr;gap:12px} .p{padding:18px 10px} .p b{font-size:28px}
+ .stats{flex-wrap:wrap;gap:22px} .stats b{font-size:26px}
+ footer{flex-direction:column;gap:10px;padding-bottom:110px}
+ .sticky-dl{display:block;position:fixed;left:14px;right:14px;bottom:14px;z-index:50;text-align:center;background:linear-gradient(135deg,#ffe08a,#f6c453 35%,#d4a017 70%,#b8860b);color:#1a1200;font-weight:900;font-size:17px;padding:17px 20px;border-radius:18px;text-decoration:none;box-shadow:0 14px 38px rgba(0,0,0,.5),0 6px 22px rgba(212,160,23,.55),inset 0 1px 0 rgba(255,255,255,.85);border:1px solid rgba(255,230,150,.9)}
+ .sticky-dl small{display:block;font-size:11px;font-weight:700;opacity:.75;margin-top:2px}
+}
+</style></head><body><div class="wrap">
+<nav><div style="text-align:left"><img src="site-assets/logo-light.png" alt="SixCast"><div style="font-weight:800;letter-spacing:3px;font-size:13px;margin-top:2px">SixCast Studio</div></div><div class="links"><a href="#graphics">Graphics</a><a href="#animations">Animations</a><a href="#pricing">Pricing</a><a href="https://sixcast.in/privacy.html">Privacy Policy</a></div><a class="btn" href="https://github.com/indiandaytrader/sixcast-website/releases/latest/download/SixCast.apk">Download App</a></nav>
+<div class="hero"><div class="tag">CRICKET LIVE STREAMING APP</div><h1>Your Village Match,<br>Live Like International Cricket</h1>
+<p class="sub">One mobile phone. Professional score strip, scorecard, animations, replay and review — straight to YouTube Live with your CricHeroes match link.</p>
+<div class="cta"><a class="btn" href="https://github.com/indiandaytrader/sixcast-website/releases/latest/download/SixCast.apk">Download SixCast Free</a><a class="btn2" href="#graphics">See Graphics</a></div>
+<img class="heroimg" src="site-assets/hero-strip.jpg" alt="SixCast live cricket score strip"></div>
+
+<section id="graphics"><div class="tag">BROADCAST GRAPHICS</div><h2>Classic Score Strip And Scorecard,<br>Ready On Every Ball</h2>
+<p class="lead">Paste the CricHeroes link and the score updates ball by ball. Premium Classic strip, full team scorecard, batsman and bowler cards — all automatic.</p>
+<div class="grid">
+<div class="card"><img src="site-assets/hero-strip.jpg" alt="SixCast broadcast graphics"><h3>Premium Classic Strip</h3><p>Score, overs, batsmen, bowler, This Over and runs needed — clean and readable on every phone.</p></div>
+<div class="card"><img src="site-assets/scorecard.jpg" alt="SixCast broadcast graphics"><h3>Full Team Scorecard</h3><p>Complete batting and bowling card, shown at the right moment without stopping the stream.</p></div>
+<div class="card"><img src="site-assets/players.jpg" alt="SixCast broadcast graphics"><h3>Batsman And Bowler Cards</h3><p>New batsman, new bowler and returning bowler cards appear automatically with live figures.</p></div>
+<div class="card"><img src="site-assets/designs.jpg" alt="SixCast broadcast graphics"><h3>More Premium Designs</h3><p>Choose the design that fits your tournament. Change anytime, even in the middle of a stream.</p></div>
+</div></section>
+
+<section id="animations"><div class="tag">EVENT ANIMATIONS</div><h2>Six, Four And Wicket —<br>Celebrated Like TV</h2>
+<p class="lead">Full-screen professional animations fire automatically on the exact ball, with Smart Replay and Review built in.</p>
+<div class="grid3">
+<div class="card"><img src="site-assets/anim-six.gif"><h3>Six Animation</h3><p>Automatic on every six.</p></div>
+<div class="card"><img src="site-assets/anim-four.gif"><h3>Four Animation</h3><p>Automatic on every boundary.</p></div>
+<div class="card"><img src="site-assets/anim-wicket.gif"><h3>Wicket Animation</h3><p>Automatic on every wicket.</p></div>
 </div>
-<script>document.addEventListener('click',function(e){var m=document.getElementById('siteMenu');if(m&&!e.target.closest('.menu-btn')&&!e.target.closest('.menu-drop'))m.classList.remove('open')});</script>
-  </div>
-</header>
+<div class="stats"><div><b>1</b><span>Mobile Phone Only</span></div><div><b>1080p</b><span>Full HD Live</span></div><div><b>Auto</b><span>Replay And Review</span></div><div><b>Free</b><span>First Match</span></div></div>
+</section>
 
-<div class="hero">
-  <div class="wrap hero-grid">
-    <div>
-      <span class="eyebrow">Cricket Live Streaming App</span>
-      <h1>Every Match,<br><span class="gold">Live Like TV.</span></h1>
-      <p class="lead">Keep <b>scoring on CricHeroes</b> — <b>SixCast</b> turns that same score into a professional live stream, straight to <b>YouTube</b>. Scorebug, ball-by-ball chips, 10 celebration animations, 100+ Themes, camera filters, innings-break pause, replay and highlights — all automatic, straight from your phone.</p>
-      <div class="hero-ctas">
-        <a class="btn btn-gold" href="https://github.com/indiandaytrader/sixcast-website/releases/latest/download/SixCast.apk" download>Download The App</a>
-        <a class="btn btn-ghost" href="#pricing">See Pricing</a>
-      </div>
-      <p class="hero-note">🎁 <b>Your first match is completely free</b> — no card, no hassle. Pay only if you love it.</p>
-      <div class="hero-points">
-        <span><span class="tick">✓</span> Just your phone</span>
-        <span><span class="tick">✓</span> No computer or OBS</span>
-        <span><span class="tick">✓</span> Keep scoring on CricHeroes</span>
-      </div>
-    </div>
-    <div>
-      <div class="phone">
-        <div class="phone-screen">
-          <div class="pitch"></div>
-          <span class="live-badge">● LIVE</span>
-          <span class="viewers">👁 <span id="viewers">128</span> watching</span>
-          <img class="stream-symbol" src="/brand/Six_on_dark_4096.png" alt="SixCast">
-          <div class="event-flash" id="flash">SIX!</div>
-          <div class="strip">
-            <div class="strip-top">
-              <span class="strip-team">GIRDHAR 11</span>
-              <span class="strip-score"><span id="score">142/4</span> <small>(<span id="overs">16.3</span> ov)</small></span>
-            </div>
-            <div class="strip-mid">
-              <span>Rk24 Saran <b id="bat1">48*</b> (29) &nbsp;·&nbsp; Jassu <b id="bat2">21</b> (14)</span>
-              <span>Jograj <b>3/24</b></span>
-            </div>
-            <div class="chips"><span class="lbl">This over:</span><span id="chips"></span>
-              <span style="margin-left:auto" class="strip-need" id="need">38 runs to win · 21 balls</span>
-            </div>
-          </div>
-        </div>
-      </div>
-      <p class="demo-caption">Live demo — the scorebug updates itself on every ball. This is exactly what your match will look like.</p>
-    </div>
-  </div>
+
+<section><div class="tag">EVERY ANGLE COVERED</div><h2>Broadcast, Preview And Studio —<br>Professional From Every Angle</h2>
+<p class="lead">The streamer preview, the viewer broadcast and studio control — all three angles in one app, with no extra setup.</p>
+<div class="grid">
+<div class="card"><img src="site-assets/hero-strip.jpg" alt="SixCast broadcast graphics"><h3>Broadcast Angle</h3><p>What viewers see on YouTube — the Classic score strip, This Over, need line and SixCast logo over the camera, just like a TV broadcast.</p></div>
+<div class="card"><img src="site-assets/players.jpg" alt="SixCast broadcast graphics"><h3>Preview Angle</h3><p>The streamer checks the preview on the phone first — strip, cards and controls in place, then one tap to Go Live.</p></div>
+<div class="card"><img src="site-assets/scorecard.jpg" alt="SixCast broadcast graphics"><h3>Studio Angle</h3><p>SixCast Studio control — Title, Description, Thumbnail, CricHeroes link, designs and menu, all managed from one place.</p></div>
+<div class="card"><img src="site-assets/anim-six.gif"><h3>Viewer Angle</h3><p>Full-screen Six, Four and Wicket animations, Smart Replay and Review for viewers — every big moment looks big.</p></div>
+</div></section>
+<section><div class="tag">HOW IT WORKS</div><h2>Go Live In Three Simple Steps</h2>
+<div class="grid3">
+<div class="card"><span class="badge">Step 1</span><h3>Paste Match Link</h3><p>Paste your CricHeroes match link. Title, description and thumbnail are ready automatically.</p></div>
+<div class="card"><span class="badge">Step 2</span><h3>Tap Go Live</h3><p>Connect your YouTube channel once and start streaming from the back camera.</p></div>
+<div class="card"><span class="badge">Step 3</span><h3>Enjoy The Match</h3><p>Score strip, animations, replay, review and highlights run on their own.</p></div>
+</div></section>
+
+<section id="pricing"><div class="tag">PRICING</div><h2>First Match Free,<br>Then Starting At Just ₹99</h2>
+<div class="price">
+<div class="p"><span>Per Match</span><b>₹99</b><span>One full match</span></div>
+<div class="p"><span>Per Day</span><b>₹499</b><span>All matches in a day</span></div>
+<div class="p hot"><span>Per Week</span><b>₹999</b><span>Best for tournaments</span></div>
+<div class="p"><span>Per Month</span><b>₹1,599</b><span>Full season value</span></div>
 </div>
-
-<section id="features">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2>What You Get <span class="gold">With SixCast</span></h2>
-      <p>A broadcast that looks like a big TV channel — without the big budget, and without a computer.</p>
-    </div>
-    <div class="grid grid-4">
-      <div class="card"><div class="ico">🔗</div><h3>Just Paste Your CricHeroes Link</h3><p>Paste your match link once. The score flows onto the scorebug automatically — with ball-by-ball chips, including W, WD and NB.</p></div>
-      <div class="card"><div class="ico">📺</div><h3>A TV-Style Scorebug</h3><p>Score, overs, both batters, the bowler’s figures, this over’s balls, run rate and runs needed to win — everything, crystal clear.</p></div>
-      <div class="card"><div class="ico">🎆</div><h3>5 Animation Designs — Orbit By Default</h3><p>Orbit, Impact, Seam, Split and Matchplay. Orbit is ready by default with no download wait; SIX, FOUR, WICKET, FREE HIT, FIFTY, HUNDRED, HAT-TRICK, NO BALL, RUN OUT and REPLAY fire automatically on the exact ball.</p></div>
-      <div class="card"><div class="ico">↩️</div><h3>Replay With Live Review</h3><p>One tap replays the last 4 seconds in slow motion, with a small LIVE REVIEW badge in the corner so viewers know a review is running.</p></div>
-      <div class="card"><div class="ico">🎬</div><h3>Match-Wise Highlights</h3><p>Highlights save match by match in Team vs Team folders, with preview photos. Play inside the app, select one or all, delete or share.</p></div>
-      <div class="card"><div class="ico">📣</div><h3>Sponsor Logo + Ticker</h3><p>Drag your sponsor’s logo anywhere on screen, pinch to resize, and run a moving sponsor ticker through the match. Happy sponsors, a more prestigious tournament.</p></div>
-      <div class="card"><div class="ico">📱</div><h3>Just Your Phone — Nothing Else</h3><p>No computer, no OBS, no PRISM. Pick up your phone, paste the link, tap Go Live — you are streaming on YouTube.</p></div>
-      <div class="card"><div class="ico">🎨</div><h3>100+ Themes</h3><p>Premium Classic and many more — select any theme and the strip, player cards and team card change together, even mid-stream.</p></div>
-      <div class="card"><div class="ico">✨</div><h3>Filter Button On Top</h3><p>The Filter button sits clearly at the top of the live screen — Match, Dusk and Lite, plus None, Vivid, Warm, Cool and Sharp. Switch while streaming; the stream never stops.</p></div>
-      <div class="card"><div class="ico">⏸️</div><h3>Innings-Break Pause</h3><p>Pause between innings: viewers see a smart break poster with the scorecard, and the same stream link continues into the second innings.</p></div>
-      <div class="card"><div class="ico">🖼️</div><h3>12 Thumbnail Designs</h3><p>Pick a ready-made YouTube thumbnail design, add both team names, and your live looks professional before the first ball.</p></div>
-      <div class="card"><div class="ico">⚡</div><h3>Reconnects Itself</h3><p>If the ground’s network drops, the stream reconnects on its own. You watch the match — SixCast watches the stream.</p></div>
-      <div class="card"><div class="ico">🎚️</div><h3>Auto Review On Or Off</h3><p>Auto Review sits at the top of the live menu. Keep it on for automatic animations and highlights, or switch it off mid-stream — manual Replay still works.</p></div>
-      <div class="card"><div class="ico">▶️</div><h3>Resume Same Stream</h3><p>Stream stopped or app closed? Resume Same Stream brings back the same live link — no new live, no lost viewers.</p></div>
-      <div class="card"><div class="ico">🏏</div><h3>Ultra Premium Animated Strips</h3><p>Ultra Premium Indigo (blue, by default) and Ultra Premium Emerald on top — animated shine, full team scorecard, bowler name, runs and over number on the strip, with a small Ultra Premium badge. Solar Alloy, Volt Graphite and Aurora Pearl in Premium; Titanium Cyan, Platinum Blaze and Stealth Volt in Normal — strip, batsman card, bowler card and team card together.</p></div>
-      <div class="card"><div class="ico">✨</div><h3>App Opening Intro</h3><p>SixCast opens with a royal logo intro animation, so the app feels premium from the first second.</p></div>
-    </div>
-  </div>
+<div class="cta" style="text-align:center;margin-top:44px"><a class="btn" href="https://github.com/indiandaytrader/sixcast-website/releases/latest/download/SixCast.apk">Download SixCast App</a></div>
 </section>
-
-<section id="how" style="padding-top:10px">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2>How It Works — <span class="gold">Just 3 Steps</span></h2>
-      <p>Your scorer keeps scoring on CricHeroes. Nobody has to switch apps.</p>
-    </div>
-    <div class="steps">
-      <div class="step"><div class="step-num">1</div><h3>Paste Your CricHeroes Link</h3><p>Open SixCast and paste your match’s CricHeroes link. The app recognises the match — teams and score appear instantly.</p></div>
-      <div class="step"><div class="step-num">2</div><h3>Tap Go Live</h3><p>Set your phone in landscape facing the ground and tap Go Live. Your stream starts straight on your YouTube channel.</p></div>
-      <div class="step"><div class="step-num">3</div><h3>Run The Match — The Scorebug Runs Itself</h3><p>The scorebug updates on every ball and the animations fire on their own. Tap REPLAY whenever you like — SixCast handles the rest.</p></div>
-    </div>
-  </div>
-</section>
-
-<section id="camera" style="padding-top:10px">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2>Camera — <span class="gold">Start With One Phone, Grow To Two Cameras</span></h2>
-      <p>From a small local match to a big tournament, SixCast is ready for both.</p>
-    </div>
-    <div class="camera-box">
-      <div class="cam-card">
-        <h3>📱 1 Camera — Your Phone</h3>
-        <p>One phone is your camera. It streams and runs the scorebug at the same time. Put it on a tripod and forget about it.</p>
-        <ul>
-          <li>Crisp 720p video, live straight to YouTube</li>
-          <li>Scorebug, animations and replay — all in one phone</li>
-          <li>The stream reconnects itself if the network drops</li>
-        </ul>
-      </div>
-      <div class="cam-card">
-        <h3>🎥 Dual Camera <span class="badge-soon">COMING SOON</span></h3>
-        <p>A second phone joins the same match as <b>Camera 2</b> — one angle from behind the bowler, another from the side.</p>
-        <ul>
-          <li>Switch with CAM 1 / CAM 2 buttons on the main phone</li>
-          <li>The scorebug keeps running seamlessly on both cameras</li>
-          <li>A premium feature for big tournaments</li>
-        </ul>
-      </div>
-    </div>
-  </div>
-</section>
-
-
-<section id="themes" style="padding-top:10px">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2>100+ Themes — <span class="gold">Select Any You Like</span></h2>
-      <p>Select any theme from 100+ designs. The score strip, batsman card, bowler card and team card all change together — even while the match is live.</p>
-    </div>
-    <div class="show-grid" style="margin-bottom:28px"><figure class="show-card"><img src="premium-classic-need.jpg" alt="Premium Classic" loading="lazy"><figcaption>Premium Classic<span class="premium-tag" style="display:inline-block">Premium</span><span>Our Main Broadcast Look</span></figcaption></figure><figure class="show-card"><img src="copper-live.png" alt="Plum Copper" loading="lazy"><figcaption>Plum Copper<span class="premium-tag" style="display:inline-block">Premium</span><span>New Premium Look</span></figcaption></figure><figure class="show-card"><img src="jade-live.jpg" alt="Jade Chrome" loading="lazy"><figcaption>Jade Chrome<span class="premium-tag" style="display:inline-block">Premium</span><span>New Premium Look</span></figcaption></figure><figure class="show-card"><img src="template-royal-blue.jpg" alt="Royal Blue" loading="lazy"><figcaption>Royal Blue<span class="premium-tag" style="display:inline-block">Premium</span><span>New Premium Look</span></figcaption></figure></div><div style="text-align:center;margin:8px 0 10px"><a href="templates.html" style="display:inline-block;background:linear-gradient(135deg,#f5c542,#e0a81c);color:#0a1931;font-weight:900;font-size:17px;padding:13px 34px;border-radius:999px;text-decoration:none">More Templates &#8594;</a></div>
-  <h3 style="text-align:center;font-size:22px;margin:28px 0 14px">New Score Strips On A Live Stream</h3><div class="show-grid"><figure class="show-card"><img src="strip-ultra-indigo.jpg" alt="Ultra Premium Indigo — Default" loading="lazy"><figcaption>Ultra Premium Indigo · Default</figcaption></figure><figure class="show-card"><img src="strip-ultra-emerald.jpg" alt="Ultra Premium Emerald" loading="lazy"><figcaption>Ultra Premium Emerald</figcaption></figure><figure class="show-card"><img src="strip-solar-alloy.jpg" alt="Solar Alloy — Premium" loading="lazy"><figcaption>Solar Alloy — Premium</figcaption></figure><figure class="show-card"><img src="strip-volt-graphite.jpg" alt="Volt Graphite — Premium" loading="lazy"><figcaption>Volt Graphite — Premium</figcaption></figure><figure class="show-card"><img src="strip-aurora-pearl.jpg" alt="Aurora Pearl — Premium" loading="lazy"><figcaption>Aurora Pearl — Premium</figcaption></figure><figure class="show-card"><img src="strip-titanium-cyan.jpg" alt="Titanium Cyan — Normal" loading="lazy"><figcaption>Titanium Cyan — Normal</figcaption></figure><figure class="show-card"><img src="strip-platinum-blaze.jpg" alt="Platinum Blaze — Normal" loading="lazy"><figcaption>Platinum Blaze — Normal</figcaption></figure><figure class="show-card"><img src="strip-stealth-volt.jpg" alt="Stealth Volt — Normal" loading="lazy"><figcaption>Stealth Volt — Normal</figcaption></figure></div>
-  </div>
-</section>
-
-<section id="animations" style="padding-top:10px">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2>Celebration Animations — <span class="gold">Automatic, Every Big Moment</span></h2>
-      <p>Five animation designs fire on the exact ball — once, never repeated, never stuck. Orbit is the permanent default and ready instantly; select Impact, Seam, Split or Matchplay before you go live.</p>
-    </div>
-    <div class="show-grid"><figure class="show-card"><img src="anim-split-six.jpg" alt="Split — SIX" loading="lazy"><figcaption>Split — SIX</figcaption></figure><figure class="show-card"><img src="anim-matchplay-six.jpg" alt="Matchplay — SIX" loading="lazy"><figcaption>Matchplay — SIX</figcaption></figure><figure class="show-card"><img src="anim-02-six.jpg" alt="Orbit — SIX, Default Design" loading="lazy"><figcaption>Orbit — SIX · Default</figcaption></figure><figure class="show-card"><img src="anim-split-wicket.jpg" alt="Split — WICKET" loading="lazy"><figcaption>Split — WICKET</figcaption></figure><figure class="show-card"><img src="anim-matchplay-wicket.jpg" alt="Matchplay — WICKET" loading="lazy"><figcaption>Matchplay — WICKET</figcaption></figure><figure class="show-card"><img src="anim-matchplay-replay.jpg" alt="Matchplay — Replay With Live Review Badge" loading="lazy"><figcaption>Matchplay — Replay + Live Review</figcaption></figure></div>
-    <p style="text-align:center;margin-top:24px"><a class="btn btn-gold" href="animations.html">More Animations →</a></p>
-  </div>
-</section>
-
-<section id="thumbnails" style="padding-top:10px">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2>One Click Upload — <span class="gold">Thumbnail, Tag, Title, Description All One Click</span></h2>
-      <p>12 professional thumbnail designs with both team names fitted automatically. Thumbnail, tag, title and description — all uploaded in one click. Or use your own image from the gallery.</p>
-    </div>
-    <div class="thumb-grid" style="margin-bottom:28px"><figure><img src="thumb6-1-emerald-blue.png" alt="SixCast premium thumbnail design" loading="lazy"></figure><figure><img src="thumb6-2-scarlet-cobalt.png" alt="SixCast premium thumbnail design" loading="lazy"></figure><figure><img src="thumb6-3-amethyst-cyan.png" alt="SixCast premium thumbnail design" loading="lazy"></figure><figure><img src="thumb6-4-amber-royal.png" alt="SixCast premium thumbnail design" loading="lazy"></figure></div><div style="text-align:center;margin:8px 0 10px"><a href="thumbnails.html" style="display:inline-block;background:linear-gradient(135deg,#f5c542,#e0a81c);color:#0a1931;font-weight:900;font-size:17px;padding:13px 34px;border-radius:999px;text-decoration:none">More Thumbnails &#8594;</a></div>
-  </div>
-</section>
-
-<section id="pricing" style="padding-top:10px">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2>Pricing — <span class="gold">Simple And Affordable</span></h2>
-      <p>Your first match is free. After that, pick the plan that suits you. No hidden charges, ever.</p>
-    </div>
-    <div class="grid grid-4">
-      <div class="price-card">
-        <h3>Single Match</h3>
-        <div class="price">₹99<small> /match</small></div>
-        <ul>
-          <li>One full match, live</li>
-          <li>Scorebug + animations</li>
-          <li>Replay button</li>
-          <li>Highlights</li>
-        </ul>
-        <a class="btn btn-ghost" href="https://wa.me/918005746070?text=Hello%2C%20I%20want%20the%20SixCast%20%E2%82%B999%20single-match%20plan." target="_blank" rel="noopener">Get This Plan</a>
-      </div>
-      <div class="price-card">
-        <h3>Full Day</h3>
-        <div class="price">₹499<small> /day</small></div>
-        <ul>
-          <li>Unlimited matches for one day</li>
-          <li>Scorebug + animations + replay</li>
-          <li>Sponsor logo on the scorebug</li>
-          <li>Highlights from every match</li>
-          <li>WhatsApp support on match day</li>
-        </ul>
-        <a class="btn btn-ghost" href="https://wa.me/918005746070?text=Hello%2C%20I%20want%20the%20SixCast%20%E2%82%B9499%20full-day%20plan." target="_blank" rel="noopener">Get This Plan</a>
-      </div>
-      <div class="price-card pop">
-        <span class="pop-tag">BEST FOR TOURNAMENTS</span>
-        <h3>Full Week</h3>
-        <div class="price">₹999<small> /week</small></div>
-        <ul>
-          <li>Unlimited matches for 7 days</li>
-          <li>Every match of your tournament</li>
-          <li>Scorebug + animations + replay</li>
-          <li>Sponsor logo + highlights</li>
-          <li>WhatsApp support on match day</li>
-        </ul>
-        <a class="btn btn-gold" href="https://wa.me/918005746070?text=Hello%2C%20I%20want%20the%20SixCast%20%E2%82%B9999%20full-week%20plan." target="_blank" rel="noopener">Get This Plan</a>
-      </div>
-      <div class="price-card">
-        <h3>Full Month</h3>
-        <div class="price">₹1,599<small> /month</small></div>
-        <ul>
-          <li>Unlimited matches for a full month</li>
-          <li>Scorebug + animations</li>
-          <li>Replay + highlights</li>
-          <li>Sponsor logo on the scorebug</li>
-          <li>Perfect for weekly Sunday matches</li>
-        </ul>
-        <a class="btn btn-ghost" href="https://wa.me/918005746070?text=Hello%2C%20I%20want%20the%20SixCast%20%E2%82%B91%2C599%20full-month%20plan." target="_blank" rel="noopener">Get This Plan</a>
-      </div>
-    </div>
-    <p class="compare-note">CricHeroes streaming costs <b>₹199/match</b> and <b>₹4,499/month</b> — SixCast does the same job for <b>₹99/match</b> and <b>₹1,599/month</b>, with replay and sponsor logo included. And your <b>first match is completely free</b>.</p>
-  </div>
-</section>
-
-<section id="download" style="padding-top:10px">
-  <div class="wrap">
-    <div class="download">
-      <img class="appicon" src="/brand/icon_512.png" alt="SixCast app icon">
-      <span class="launch-note">🚀 Now live — streaming real tournaments</span>
-      <h2>Download The SixCast App</h2>
-      <p>The app is ready! Download the APK with the button below and install it on your Android phone. Your first match is completely free.</p>
-      <a class="btn btn-gold" href="https://github.com/indiandaytrader/sixcast-website/releases/latest/download/SixCast.apk" download>⬇ Download SixCast App (APK)</a>
-      <div class="install-steps">
-        <div class="install-step"><span class="num">1</span><h3>Download The APK</h3><p>Tap the button above — the SixCast.apk file will download to your phone.</p></div>
-        <div class="install-step"><span class="num">2</span><h3>Tap The File And Install</h3><p>Tap the downloaded SixCast.apk file, then tap <b>Install</b>.</p></div>
-        <div class="install-step"><span class="num">3</span><h3>Allow If A Warning Appears</h3><p>If an “unknown app” warning appears, tap <b>Allow / Install anyway</b> — the app will install right away.</p></div>
-      </div>
-      <p style="margin-top:14px;font-size:13.5px">An Android phone is required. Coming soon to the Play Store too. Any trouble installing? <a href="https://wa.me/918005746070?text=Hello%2C%20I%20need%20help%20installing%20the%20SixCast%20app." target="_blank" rel="noopener" style="color:var(--gold2);font-weight:800">Message us on WhatsApp</a> and we will help.</p>
-    </div>
-  </div>
-</section>
-
-<section style="padding-top:10px">
-  <div class="wrap">
-    <div class="sec-head"><h2>Frequently Asked <span class="gold">Questions</span></h2></div>
-    <div class="faq">
-      <details><summary>Does the scorer have to leave CricHeroes?</summary><p>No. Your scorer keeps scoring on CricHeroes, exactly as always. SixCast takes that same score and builds the scorebug from it. Nobody has to switch apps.</p></details>
-      <details><summary>Do I need a computer or OBS?</summary><p>No. All you need is one Android phone. Camera, scorebug, animations and replay are all inside the phone, and the stream goes straight to YouTube.</p></details>
-      <details><summary>Will the score stay in sync with the video?</summary><p>Yes. YouTube video runs a few seconds behind, so SixCast matches the scorebug to the video — the scorebug changes the moment the ball appears on screen.</p></details>
-      <details><summary>Is the first match really free?</summary><p>Yes — your first match is completely free, with no card required. Buy a plan only if you love the experience.</p></details>
-      <details><summary>What do plans cost after the free match?</summary><p>After your free first match: ₹99 for a single match, ₹499 for a full day, ₹999 for a full week and ₹1,599 for a full month — with unlimited matches on the day, week and month plans. Every plan includes the scorebug, animations, replay and highlights.</p></details>
-      <details><summary>How will dual camera work?</summary><p>The dual-camera feature is coming soon — a second phone will join as Camera 2, and you will switch between CAM 1 and CAM 2 from the main phone. For now, the single-camera version is live.</p></details>
-    </div>
-  </div>
-</section>
-
-<footer>
-  <div class="wrap foot">
-    <a class="logo-badge" href="#"><img src="/brand/Logo_on_dark.svg" alt="SixCast" width="160" height="60"></a>
-    <span>SixCast · sixcast.in · Every match, live like TV.</span>
-    <span><a href="/privacy.html" style="color:var(--gold2);font-weight:800">Privacy Policy</a> · <a href="/terms.html" style="color:var(--gold2);font-weight:800">Terms of Use</a></span>
-    <span>Contact: <a href="https://wa.me/918005746070" target="_blank" rel="noopener" style="color:var(--gold2);font-weight:800">WhatsApp 8005746070</a></span>
-  </div>
-</footer>
-
-<a class="wa-float" href="https://wa.me/918005746070?text=Hello%2C%20I%20want%20to%20live-stream%20my%20match%20with%20SixCast." target="_blank" rel="noopener">💬 Chat on WhatsApp</a>
-
-<script>
-// Live scorebug demo — score and chips update on every ball
-(function(){
-  var balls=[
-    {r:1,label:'1',cls:''},{r:4,label:'4',cls:'four'},{r:0,label:'0',cls:''},
-    {r:6,label:'6',cls:'six'},{r:1,label:'WD',cls:'wd',extra:true},
-    {r:0,label:'W',cls:'wkt',wkt:true},{r:2,label:'2',cls:''},{r:1,label:'1',cls:''},
-    {r:4,label:'4',cls:'four'},{r:6,label:'6',cls:'six'},{r:0,label:'0',cls:''},{r:1,label:'1',cls:''}
-  ];
-  var runs=142, wkts=4, legal=99; // 16.3 overs = 99 balls
-  var bat1=48, bat2=21, striker=1;
-  var i=0, chipsEl=document.getElementById('chips');
-  var scoreEl=document.getElementById('score'), oversEl=document.getElementById('overs'),
-      needEl=document.getElementById('need'), flashEl=document.getElementById('flash'),
-      bat1El=document.getElementById('bat1'), bat2El=document.getElementById('bat2'),
-      viewersEl=document.getElementById('viewers');
-  var overChips=[];
-  function oversText(){ return Math.floor(legal/6)+'.'+(legal%6); }
-  function render(){
-    scoreEl.textContent=runs+'/'+wkts;
-    oversEl.textContent=oversText();
-    bat1El.textContent=bat1+(striker===1?'*':'');
-    bat2El.textContent=bat2+(striker===2?'*':'');
-    var need=Math.max(0,180-runs), ballsLeft=Math.max(0,120-legal);
-    needEl.textContent = need>0 ? (need+' runs to win · '+ballsLeft+' balls') : 'GIRDHAR 11 WINS! 🏆';
-    chipsEl.innerHTML=overChips.map(function(c){return '<span class="chip '+c.cls+'">'+c.label+'</span>';}).join('');
-  }
-  function flash(txt){
-    flashEl.textContent=txt;
-    flashEl.classList.remove('show'); void flashEl.offsetWidth; flashEl.classList.add('show');
-  }
-  function nextBall(){
-    var b=balls[i % balls.length]; i++;
-    if(b.extra){ runs+=1; }
-    else{
-      legal++; runs+=b.r;
-      if(b.wkt){ wkts++; if(striker===1){bat1=0;}else{bat2=0;} }
-      else if(striker===1){ bat1+=b.r; } else { bat2+=b.r; }
-      if(b.r%2===1){ striker = striker===1?2:1; }
-      if(legal%6===0){ striker = striker===1?2:1; }
-    }
-    overChips.push(b);
-    if(legal%6===0 && !b.extra){ setTimeout(function(){overChips=[];render();},900); }
-    if(b.label==='4') flash('FOUR!');
-    if(b.label==='6') flash('SIX!');
-    if(b.wkt) flash('WICKET!');
-    if(runs>=180){ flash('THEY WIN! 🏆'); }
-    render();
-    if(runs>=180 || legal>=120){
-      setTimeout(function(){ runs=142; wkts=4; legal=99; bat1=48; bat2=21; striker=1; overChips=[]; render(); },2600);
-    }
-  }
-  render();
-  setInterval(nextBall, 1600);
-  var v=128;
-  setInterval(function(){ v+=Math.floor(Math.random()*7)-2; if(v<90)v=90; viewersEl.textContent=v; },3000);
-})();
-</script>
-<button class="to-top" id="toTop" type="button" aria-label="Back To Top" title="Back To Top">↑</button>
-<script>
-(function(){
-  var b=document.getElementById('toTop');
-  function toggle(){ b.classList.toggle('show', window.scrollY>400); }
-  window.addEventListener('scroll',toggle,{passive:true});
-  toggle();
-  b.addEventListener('click',function(){ window.scrollTo({top:0,behavior:'smooth'}); });
-})();
-</script>
-</body>
-</html>
+<footer><span>© SixCast · sixcast.in</span><span><a href="https://sixcast.in/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms</a> · <a href="/contact.html">Contact</a></span></footer>
+</div><a class="sticky-dl" href="https://github.com/indiandaytrader/sixcast-website/releases/latest/download/SixCast.apk">⬇ Download SixCast App<small>First Match Free · Android</small></a></body></html>
