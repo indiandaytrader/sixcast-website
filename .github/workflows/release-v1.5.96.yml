@@ -1,0 +1,35 @@
+name: Release SixCast v1.5.96
+on:
+  push:
+    paths:
+      - '.github/workflows/release-v1.5.96.yml'
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download APK parts and verify hash
+        run: |
+          curl -fL -o part-00 "https://muse.ai/files/1490722954122319/1032508699918217/h904btfzc9fqnmsl1zy9klze/SixCast.apk.part-00"
+          curl -fL -o part-01 "https://muse.ai/files/1490722954122319/2354568521755744/76ye5fws51qqtfmjfbkbx7gv/SixCast.apk.part-01"
+          curl -fL -o part-02 "https://muse.ai/files/1490722954122319/1912272913467737/6evdfhupefp43dodlj9gx1of/SixCast.apk.part-02"
+          curl -fL -o part-03 "https://muse.ai/files/1490722954122319/841105079098309/tld07hkzipofa1l9no0puj0h/SixCast.apk.part-03"
+          cat part-00 part-01 part-02 part-03 > SixCast.apk
+          echo "9b6b5991620f035b81143096f0a6c622af386dc9dffaaa15990eb8e9b134ea38  SixCast.apk" | sha256sum -c -
+          ls -lh SixCast.apk
+      - name: Create GitHub release v1.5.96
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.5.96 SixCast.apk --repo indiandaytrader/sixcast-website --title "SixCast v1.5.96" --notes "SixCast v1.5.96 (versionCode 124) — Navy & Gold V3 portrait design, T result hide, phone heat warning, Live GO LIVE direct camera fix."
+      - name: Publish version 124
+        run: |
+          printf '{"versionCode":124,"versionName":"1.5.96"}' > version.json
+          rm -f part-00 part-01 part-02 part-03 SixCast.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          git commit -m "SixCast v1.5.96 version 124"
+          git push
