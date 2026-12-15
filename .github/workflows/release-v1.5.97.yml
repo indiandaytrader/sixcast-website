@@ -1,0 +1,35 @@
+name: Release SixCast v1.5.97
+on:
+  push:
+    paths:
+      - '.github/workflows/release-v1.5.97.yml'
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download APK parts and verify hash
+        run: |
+          curl -fL -o part-00 "https://muse.ai/files/1490722954122319/1185464180585600/o6js2hvqewgcsaj7kgc2idtr/SixCast.apk.part-00"
+          curl -fL -o part-01 "https://muse.ai/files/1490722954122319/1699633395206014/g1l17v1eaiiz6rk3pwe86qrq/SixCast.apk.part-01"
+          curl -fL -o part-02 "https://muse.ai/files/1490722954122319/1142032795499098/rx0swi39h46sfpeoz2uruua7/SixCast.apk.part-02"
+          curl -fL -o part-03 "https://muse.ai/files/1490722954122319/2359957381425454/bnn2xvnpajl0c1o8bkuvyko7/SixCast.apk.part-03"
+          cat part-00 part-01 part-02 part-03 > SixCast.apk
+          echo "3a63d8d0cd7bb145de479f0925054b6dd33dad6c42a4b7515b9843a6a1e21085  SixCast.apk" | sha256sum -c -
+          ls -lh SixCast.apk
+      - name: Create GitHub release v1.5.97
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.5.97 SixCast.apk --repo indiandaytrader/sixcast-website --title "SixCast v1.5.97" --notes "SixCast v1.5.97 (versionCode 125) — Pro Lens Engine V1 nine camera filters replacing old filter selector."
+      - name: Publish version 125
+        run: |
+          printf '{"versionCode":125,"versionName":"1.5.97"}' > version.json
+          rm -f part-00 part-01 part-02 part-03 SixCast.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          git commit -m "SixCast v1.5.97 version 125"
+          git push
