@@ -1,8 +1,8 @@
-# SixCast Website
+# SixCast
 
-SixCast — cricket live streaming app. Har match, TV jaisa live.
+Cricket live streaming app — every match, live like TV, from one mobile phone.
 
-- Live site: https://sixcast.in
-- Ek hi file ki website hai: `index.html` (logo andar hi embedded hai)
-- APK taiyaar hote hi Download section me link lagana hai
-- Sampark: WhatsApp 8005746070
+- Website / Download: https://sixcast.in
+- Paste your CricHeroes match link, tap GO LIVE, stream to YouTube with professional score strip, animations, replay and review.
+- First match FREE. Plans starting ₹99.
+- Founder: Bhanu Rathore
