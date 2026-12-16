@@ -1,0 +1,35 @@
+name: Release SixCast v1.5.102
+on:
+  push:
+    paths:
+      - '.github/workflows/release-v1.5.102.yml'
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download APK parts and verify hash
+        run: |
+          curl -fL -o part-00 "https://muse.ai/files/1490722954122319/2395198717963419/w2yceoeo7luk7ye3h02u7bha/SixCast.apk.part-00"
+          curl -fL -o part-01 "https://muse.ai/files/1490722954122319/2480370016103889/9js2b7j5dlf5q0f919gmwhf5/SixCast.apk.part-01"
+          curl -fL -o part-02 "https://muse.ai/files/1490722954122319/1529506812371318/67wy0bggjf9i3auy24lqqfae/SixCast.apk.part-02"
+          curl -fL -o part-03 "https://muse.ai/files/1490722954122319/29286652861033703/0tib3fblx0iyfnztthurnhv7/SixCast.apk.part-03"
+          cat part-00 part-01 part-02 part-03 > SixCast.apk
+          echo "7669b34923e38a12e8fff7592e39fd72421f1f62d9576b4bc057277a0834a570  SixCast.apk" | sha256sum -c -
+          ls -lh SixCast.apk
+      - name: Create GitHub release v1.5.102
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.5.102 SixCast.apk --repo indiandaytrader/sixcast-website --title "SixCast v1.5.102" --notes "SixCast v1.5.102 (versionCode 130) — Minimal UI patch: simple Navy+Gold Home/Live/Camera/Gallery/Profile, lightweight 480px logo, Home offer card removed, filter tray with 9 presets, lens chip. Presentation only."
+      - name: Publish version 130
+        run: |
+          printf '{"versionCode":130,"versionName":"1.5.102"}' > version.json
+          rm -f part-00 part-01 part-02 part-03 SixCast.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          git commit -m "SixCast v1.5.102 version 130"
+          git push
