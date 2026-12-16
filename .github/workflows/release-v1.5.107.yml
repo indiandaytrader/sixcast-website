@@ -1,0 +1,35 @@
+name: Release SixCast v1.5.107
+on:
+  push:
+    paths:
+      - '.github/workflows/release-v1.5.107.yml'
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download APK parts and verify hash
+        run: |
+          curl -fL -o part-00 "https://muse.ai/files/1490722954122319/3047051082340835/gbsf4yf6v79pal7qosxwhzea/SixCast.apk.part-00"
+          curl -fL -o part-01 "https://muse.ai/files/1490722954122319/1621765082972053/4908mprpyw1euvok976wm0co/SixCast.apk.part-01"
+          curl -fL -o part-02 "https://muse.ai/files/1490722954122319/1702023608285824/xkyhy445du9g9dgflj0jc6x7/SixCast.apk.part-02"
+          curl -fL -o part-03 "https://muse.ai/files/1490722954122319/2187874818765259/1mxwtx15s908dm5smimwwwbt/SixCast.apk.part-03"
+          cat part-00 part-01 part-02 part-03 > SixCast.apk
+          echo "dc845b5a04ea15ddbfe795e774977316c37d516014140679ea16b84c0e368d99  SixCast.apk" | sha256sum -c -
+          ls -lh SixCast.apk
+      - name: Create GitHub release v1.5.107
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.5.107 SixCast.apk --repo indiandaytrader/sixcast-website --title "SixCast v1.5.107" --notes "SixCast v1.5.107 (versionCode 135) — Facebook direct login: login with Facebook, choose Page or profile, GO LIVE creates the Facebook live automatically. Stream key option kept as fallback."
+      - name: Publish version 135
+        run: |
+          printf '{"versionCode":135,"versionName":"1.5.107"}' > version.json
+          rm -f part-00 part-01 part-02 part-03 SixCast.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          git commit -m "SixCast v1.5.107 version 135"
+          git push
