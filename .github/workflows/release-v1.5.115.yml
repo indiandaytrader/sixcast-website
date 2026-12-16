@@ -1,0 +1,35 @@
+name: Release SixCast v1.5.115
+on:
+  push:
+    paths:
+      - '.github/workflows/release-v1.5.115.yml'
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download APK parts and verify hash
+        run: |
+          curl -fL -o part-00 "https://muse.ai/files/1490722954122319/1126758550393237/43ty9g0rfuj1f4yjtjrg0oeq/SixCast.apk.part-00"
+          curl -fL -o part-01 "https://muse.ai/files/1490722954122319/2185244895414737/wzbp8rkznq9xyffa8wo7vn59/SixCast.apk.part-01"
+          curl -fL -o part-02 "https://muse.ai/files/1490722954122319/1195969962777285/sw06mhkux6cgfc980fs8df7z/SixCast.apk.part-02"
+          curl -fL -o part-03 "https://muse.ai/files/1490722954122319/1205954675206340/yzgbh4k2liuvzyn0tdtgiqjm/SixCast.apk.part-03"
+          cat part-00 part-01 part-02 part-03 > SixCast.apk
+          echo "d3e90769f4c85ab3e05f0d3a039b5d464d85908f05cab7c83c3e0f1ffd19b3a2  SixCast.apk" | sha256sum -c -
+          ls -lh SixCast.apk
+      - name: Create GitHub release v1.5.115
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.5.115 SixCast.apk --repo indiandaytrader/sixcast-website --title "SixCast v1.5.115" --notes "SixCast v1.5.115 (versionCode 143) - Animation and auto replay fix, partnership runs fix."
+      - name: Publish version 143
+        run: |
+          printf '{"versionCode":143,"versionName":"1.5.115"}' > version.json
+          rm -f part-00 part-01 part-02 part-03 SixCast.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          git commit -m "SixCast v1.5.115 version 143"
+          git push
