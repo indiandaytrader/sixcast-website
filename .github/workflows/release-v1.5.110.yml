@@ -1,0 +1,35 @@
+name: Release SixCast v1.5.110
+on:
+  push:
+    paths:
+      - '.github/workflows/release-v1.5.110.yml'
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download APK parts and verify hash
+        run: |
+          curl -fL -o part-00 "https://muse.ai/files/1490722954122319/1879964940019310/zeel90szemb7g1icr5n2q2hf/SixCast.apk.part-00"
+          curl -fL -o part-01 "https://muse.ai/files/1490722954122319/1726995912477384/ehuxavqn4ra361qbfasu3hvk/SixCast.apk.part-01"
+          curl -fL -o part-02 "https://muse.ai/files/1490722954122319/1162770563050993/141hsv0drvptc9cbalhhky0t/SixCast.apk.part-02"
+          curl -fL -o part-03 "https://muse.ai/files/1490722954122319/1487666496095816/gv6yjgiya3ltj9br73auf9xj/SixCast.apk.part-03"
+          cat part-00 part-01 part-02 part-03 > SixCast.apk
+          echo "892f2301539bc7580798ec84d4895e58323a94b10b25da3d1957af9c5958345e  SixCast.apk" | sha256sum -c -
+          ls -lh SixCast.apk
+      - name: Create GitHub release v1.5.110
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.5.110 SixCast.apk --repo indiandaytrader/sixcast-website --title "SixCast v1.5.110" --notes "SixCast v1.5.110 (versionCode 138) - Replay crash fix, stream stability, innings break highlights, default theme scorecard, false SIX and This Over chip fixes."
+      - name: Publish version 138
+        run: |
+          printf '{"versionCode":138,"versionName":"1.5.110"}' > version.json
+          rm -f part-00 part-01 part-02 part-03 SixCast.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          git commit -m "SixCast v1.5.110 version 138"
+          git push
