@@ -1,0 +1,38 @@
+name: Release SixCast v1.5.128
+
+on:
+  push:
+    paths:
+      - '.github/workflows/release-v1.5.128.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download parts, verify and publish SixCast v1.5.128
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 "https://muse.ai/files/1490722954122319/1508018554605747/uy3twdok7tjc8u1k0u8v040t/SixCast.apk.part-00" -o part-00
+          curl -fL --retry 3 "https://muse.ai/files/1490722954122319/1656679368794587/ji1j1s0o84xpo772upnfwogn/SixCast.apk.part-01" -o part-01
+          curl -fL --retry 3 "https://muse.ai/files/1490722954122319/2110454129603955/oajzp66gbzadaf50gb16hldr/SixCast.apk.part-02" -o part-02
+          curl -fL --retry 3 "https://muse.ai/files/1490722954122319/1786233149111689/v9aap2sznuixy5mczv1p5vue/SixCast.apk.part-03" -o part-03
+          cat part-00 part-01 part-02 part-03 > SixCast.apk
+          echo "181a774a8c95d833d2a1e7a5d80d95de2a89e6311c6c181bdbd084875a1d8f54  SixCast.apk" | sha256sum -c -
+          ls -lh SixCast.apk
+          printf '{"versionCode":156,"versionName":"1.5.128","apkUrl":"https://github.com/indiandaytrader/sixcast-website/releases/download/v1.5.128/SixCast.apk","sha256":"181a774a8c95d833d2a1e7a5d80d95de2a89e6311c6c181bdbd084875a1d8f54"}\n' > version.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add SixCast.apk version.json
+          git commit -m "Release SixCast v1.5.128 (156)" || true
+          git push
+          gh release create v1.5.128 SixCast.apk version.json --title "SixCast v1.5.128" --notes "SixCast Android v1.5.128 (versionCode 156). SHA-256: 181a774a8c95d833d2a1e7a5d80d95de2a89e6311c6c181bdbd084875a1d8f54" || gh release upload v1.5.128 SixCast.apk version.json --clobber
