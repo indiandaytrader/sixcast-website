@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>SixCast Premium</title>
+<style>
+  body{font-family:sans-serif;background:#0b1226;color:#fff;display:flex;
+    flex-direction:column;align-items:center;justify-content:center;
+    min-height:100vh;margin:0;padding:20px;box-sizing:border-box;text-align:center}
+  h2{color:#f5c542;margin:0 0 8px}
+  .card{border:2px solid #f5c542;border-radius:16px;padding:20px 28px;background:#111c3a}
+  .price{font-size:34px;font-weight:bold;color:#f5c542}
+  p{color:#cbd5e1}
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>👑 SixCast Premium</h2>
+  <p id="plan">Premium Plan</p>
+  <div class="price" id="price"></div>
+  <p>🔒 Secure Payment by Razorpay</p>
+  <p id="msg">Opening secure payment…</p>
+</div>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+  // Ye page SIRF SixCast app ke WebView me khulta hai.
+  // Razorpay payment tabhi allow karta hai jab checkout page registered
+  // website (sixcast.in) se khule — workers.dev se khulne par
+  // "Payment blocked as website does not match registered website(s)"
+  // aata tha. Isliye checkout page yahan hai; order/verify/webhook
+  // server (Cloudflare Worker) par hi rehte hain.
+  // key_id public hota hai (secret kabhi nahi); amount/order server
+  // banata hai aur payment ke baad server signature + amount verify
+  // karke hi Premium active karta hai.
+  (function () {
+    var q = new URLSearchParams(location.search);
+    var orderId = (q.get("order_id") || "").replace(/[^\w-]/g, "");
+    var amount = parseInt(q.get("amount") || "0", 10) || 0;
+    var label = (q.get("plan_label") || "Premium").replace(/[<>&"]/g, "").slice(0, 40);
+    var key = (q.get("key") || "").replace(/[^\w]/g, "");
+    var digits = (q.get("contact") || "").replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
+    var contact = /^[6-9]\d{9}$/.test(digits) ? digits : "";
+    var msg = document.getElementById("msg");
+    document.getElementById("plan").textContent = label + " Plan";
+    document.getElementById("price").textContent = amount > 0 ? "₹" + (amount / 100) : "";
+    if (!orderId || !amount || !/^rzp_(live|test)_/.test(key)) {
+      msg.textContent = "Please open the SixCast app to buy Premium.";
+      return;
+    }
+    var rzp = new Razorpay({
+      key: key,
+      amount: amount,
+      currency: "INR",
+      name: "SixCast",
+      description: label,
+      order_id: orderId,
+      // App WebView me UPI (GPay/PhonePe/Paytm) dikhne ke liye zaroori.
+      webview_intent: true,
+      prefill: { contact: contact },
+      theme: { color: "#f5c542" },
+      handler: function (r) {
+        msg.textContent = "Payment done — activating Premium…";
+        if (window.SixCastPay) SixCastPay.onSuccess(
+          r.razorpay_order_id, r.razorpay_payment_id, r.razorpay_signature);
+      },
+      modal: { ondismiss: function () {
+        if (window.SixCastPay) SixCastPay.onDismiss();
+      } }
+    });
+    rzp.on("payment.failed", function () {
+      msg.textContent = "Payment failed — please try again.";
+      if (window.SixCastPay) SixCastPay.onFailed();
+    });
+    rzp.open();
+  })();
+</script>
+</body>
+</html>
