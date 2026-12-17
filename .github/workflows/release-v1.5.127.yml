@@ -1,0 +1,44 @@
+name: Release SixCast v1.5.127
+
+on:
+  push:
+    paths:
+      - '.github/workflows/release-v1.5.127.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts, verify and publish SixCast v1.5.127
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/apk
+          curl -fL --retry 3 -o /tmp/apk/part-00 "https://muse.ai/files/1490722954122319/2729500930814351/4md2uaa22i6pqtjh4eoglqk0/SixCast.apk.part-00"
+          curl -fL --retry 3 -o /tmp/apk/part-01 "https://muse.ai/files/1490722954122319/1552670200020691/pnnucf1mlhpr4boqgncd9sax/SixCast.apk.part-01"
+          curl -fL --retry 3 -o /tmp/apk/part-02 "https://muse.ai/files/1490722954122319/1177195101445724/nnifi22x68jn7a155rkq585k/SixCast.apk.part-02"
+          curl -fL --retry 3 -o /tmp/apk/part-03 "https://muse.ai/files/1490722954122319/2259124438320798/jcahrdjqdqnluyt9xafsnu85/SixCast.apk.part-03"
+          cat /tmp/apk/part-00 /tmp/apk/part-01 /tmp/apk/part-02 /tmp/apk/part-03 > SixCast.apk
+          echo "0b7a8def635c98a4457bd3a4561ce473908edcd3077096b33189dd376fa47d40  SixCast.apk" | sha256sum -c -
+          ls -lh SixCast.apk
+          python3 - <<'PY'
+          import json, re
+          s=open('version.json').read()
+          s=re.sub(r'"versionCode"\s*:\s*\d+', '"versionCode": 155', s)
+          s=re.sub(r'"versionName"\s*:\s*"[^"]*"', '"versionName": "1.5.127"', s)
+          s=re.sub(r'"sha256"\s*:\s*"[^"]*"', '"sha256": "0b7a8def635c98a4457bd3a4561ce473908edcd3077096b33189dd376fa47d40"', s)
+          open('version.json','w').write(s)
+          print(open('version.json').read())
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add SixCast.apk version.json
+          git commit -m "Release SixCast v1.5.127 (155)" || echo "nothing to commit"
+          git push
+          gh release create v1.5.127 SixCast.apk --title "SixCast v1.5.127" --notes "SixCast Android v1.5.127 (versionCode 155). SHA-256: 0b7a8def635c98a4457bd3a4561ce473908edcd3077096b33189dd376fa47d40" || gh release upload v1.5.127 SixCast.apk --clobber
