@@ -50,11 +50,27 @@ footer a{color:#4a5a75}.badge{display:inline-block;background:#e8a400;color:#111
  .sticky-dl{display:block;position:fixed;left:14px;right:14px;bottom:14px;z-index:50;text-align:center;background:linear-gradient(135deg,#ffe08a,#f6c453 35%,#d4a017 70%,#b8860b);color:#1a1200;font-weight:900;font-size:17px;padding:17px 20px;border-radius:18px;text-decoration:none;box-shadow:0 14px 38px rgba(0,0,0,.5),0 6px 22px rgba(212,160,23,.55),inset 0 1px 0 rgba(255,255,255,.85);border:1px solid rgba(255,230,150,.9)}
  .sticky-dl small{display:block;font-size:11px;font-weight:700;opacity:.75;margin-top:2px}
 }
+
+.cta{display:flex;gap:12px;flex-wrap:wrap}.cta .btn2{margin-left:0}
+.logo-home{text-decoration:none;color:#0b1e3a;text-align:left;display:block}
+.burger{display:none;background:#fff;border:1px solid rgba(128,145,175,.45);border-radius:12px;width:46px;height:46px;cursor:pointer;padding:11px 10px;flex:none}
+.burger span{display:block;height:3px;background:#0b1e3a;border-radius:2px;margin:5px 0}
+.mobile-menu{display:none}
+@media(max-width:640px){
+ .burger{display:block}
+ nav{gap:10px}
+ .mobile-menu{flex-direction:column;background:#fff;border:1px solid rgba(128,145,175,.35);border-radius:16px;padding:8px;margin:0 0 14px;box-shadow:0 14px 34px rgba(11,30,58,.12)}
+ .mobile-menu.open{display:flex}
+ .mobile-menu a{color:#0b1e3a;text-decoration:none;font-weight:700;font-size:16px;padding:13px 14px;border-radius:10px}
+ .mobile-menu a:active{background:#eef3fb}
+ .mobile-menu a.obs-link{background:linear-gradient(135deg,#f6c453,#d4a017);color:#1a1200;text-align:center;margin-top:6px}
+}
 </style></head><body><div class="wrap">
-<nav><div style="text-align:left"><img src="site-assets/logo-light.png" alt="SixCast"><div style="font-weight:800;letter-spacing:3px;font-size:13px;margin-top:2px">SixCast Studio</div></div><div class="links"><a href="#graphics">Graphics</a><a href="#animations">Animations</a><a href="/obs.html">OBS Graphics</a><a href="#pricing">Pricing</a><a href="https://sixcast.in/privacy.html">Privacy Policy</a></div><a class="btn" href="https://github.com/indiandaytrader/sixcast-website/releases/latest/download/SixCast.apk">Download App</a></nav>
+<nav><a class="logo-home" href="/" aria-label="SixCast Home"><img src="site-assets/logo-light.png" alt="SixCast"><div style="font-weight:800;letter-spacing:3px;font-size:13px;margin-top:2px">SixCast Studio</div></a><div class="links"><a href="#graphics">Graphics</a><a href="#animations">Animations</a><a href="/obs.html">OBS Graphics</a><a href="#pricing">Pricing</a><a href="https://sixcast.in/privacy.html">Privacy Policy</a></div><a class="btn" href="https://github.com/indiandaytrader/sixcast-website/releases/latest/download/SixCast.apk">Download App</a><button class="burger" type="button" aria-label="Open Menu" aria-expanded="false" onclick="var m=document.getElementById('mobileMenu');m.classList.toggle('open');this.setAttribute('aria-expanded',m.classList.contains('open'))"><span></span><span></span><span></span></button></nav>
+<div class="mobile-menu" id="mobileMenu"><a href="/">Home</a><a href="#graphics">Graphics</a><a href="#animations">Animations</a><a href="#pricing">Pricing</a><a href="https://sixcast.in/privacy.html">Privacy Policy</a><a class="obs-link" href="/obs.html">OBS Graphics</a></div>
 <div class="hero"><div class="tag">CRICKET LIVE STREAMING APP</div><h1>Your Village Match,<br>Live Like International Cricket</h1>
 <p class="sub">One mobile phone. Professional score strip, scorecard, animations, replay and review — straight to YouTube Live with your CricHeroes match link.</p>
-<div class="cta"><a class="btn" href="https://github.com/indiandaytrader/sixcast-website/releases/latest/download/SixCast.apk">Download SixCast Free</a><a class="btn2" href="#graphics">See Graphics</a></div>
+<div class="cta"><a class="btn" href="https://github.com/indiandaytrader/sixcast-website/releases/latest/download/SixCast.apk">Download SixCast Free</a><a class="btn" href="/obs.html">OBS Graphics</a><a class="btn2" href="#graphics">See Graphics</a></div>
 <img class="heroimg" src="site-assets/clean-solar-strip.jpg" alt="SixCast live cricket score strip"></div>
 
 <section id="graphics"><div class="tag">BROADCAST GRAPHICS</div><h2>Premium Score Strip And Scorecard,<br>Ready On Every Ball</h2>
