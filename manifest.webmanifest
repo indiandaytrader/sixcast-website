@@ -1,0 +1,20 @@
+{
+  "name": "SixCast",
+  "short_name": "SixCast",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#031834",
+  "theme_color": "#031834",
+  "icons": [
+    {
+      "src": "/brand/icon_192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/brand/icon_512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
