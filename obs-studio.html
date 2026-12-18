@@ -133,7 +133,10 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
     <small class="note" id="streamNote"></small>
     <label for="matchLink" id="matchLabel">CricHeroes Match Link</label>
     <input id="matchLink" placeholder="Paste CricHeroes Match Link Here">
-    <div class="row"><button class="btn ghost" id="connectBtn" type="button">Connect Match</button></div>
+    <label for="tournamentLink">CricHeroes Tournament Link</label>
+    <div class="linkbox"><input id="tournamentLink" placeholder="Paste CricHeroes Tournament Link Here"><button class="btn ghost" id="saveTournamentBtn" type="button" style="margin-top:0">Save Tournament</button><button class="btn ghost hidden" id="removeTournamentBtn" type="button" style="margin-top:0">Remove</button></div>
+    <small class="note" id="tournamentNote"></small>
+<div class="row"><button class="btn ghost" id="connectBtn" type="button">Connect Match</button></div>
     <div class="preview" id="preview"><p>Match Preview Will Appear Here After Connect.</p></div>
     <label>Select Template — Tap The Photo You Like</label>
     <div class="pickGrid" id="templateGrid"></div>
@@ -150,19 +153,6 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
       <p class="note" style="display:block;margin:12px 0 0" id="prevCardsNote"></p>
       <div class="cardRow" id="prevCards"></div>
     </div>
-        <div id="cardArea">
-      <h3 style="margin:18px 0 8px">Live Cards &amp; Replay</h3>
-      <p class="note" style="display:block;margin:0 0 10px">Press A Card Button And It Shows On The Selected Stream Only. Everything Runs From Your SixCast Link Only — No Files To Download Or Install.</p>
-<div class="row" style="flex-wrap:wrap;gap:8px">
-        <button class="btn ghost cardBtn" type="button" data-card="team">Team Scorecard</button>
-        <button class="btn ghost cardBtn" type="button" data-card="batsman">Batsman Card</button>
-        <button class="btn ghost cardBtn" type="button" data-card="bowler">Bowler Card</button>
-        <button class="btn ghost cardBtn" type="button" data-card="thisover">This Over</button>
-        <button class="btn ghost cardBtn" type="button" data-card="innings">Innings Card</button>
-        <button class="btn ghost cardBtn" type="button" data-card="hide">Hide Card</button>
-      </div>      <div class="row"><button class="btn gold" id="replayBtn" type="button" style="font-size:20px;padding:16px 34px">▶ REPLAY</button></div>
-      <small class="note">Replay: Press REPLAY Here And The Replay Animation Plays On Stream First, Then Play Your Replay In OBS. Tip: Add The Same SixCast Link As Browser Source In Your Replay Scene Too — When You Switch To That Scene, The Replay Animation Plays Automatically.</small>
-    </div>
     <div class="stickyBar"><div class="row" style="margin:0">
       <button class="btn gold" id="startBtn" type="button" style="flex:1;margin-top:0;font-size:18px">▶ Start Now — Get My OBS Link</button>
       <button class="btn ghost small" id="logoutBtn2" type="button" style="margin-top:0">Logout</button>
@@ -172,6 +162,26 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
       <p class="note" style="display:block;margin:0 0 10px;font-weight:700;color:var(--gold)">🔒 This Link Is Permanent For Your Plan Period. A New Link Cannot Be Created And This Link Will Not Change — Save It In OBS Once And Use The Same Link For Every Match.</p>
       <label for="obsLink" id="obsLinkLabel">Your Secure OBS Browser Source Link</label>
       <div class="linkbox"><input id="obsLink" readonly><button class="btn gold" id="copyBtn" type="button" style="margin-top:0">Copy Link</button></div>
+      <div id="cardArea">
+<style>
+#cardArea{margin:14px 0;padding:14px;background:#0a1628;border:1px solid #354765;border-radius:14px;color:#fff}
+#cardArea [hidden]{display:none!important}
+#cardArea fieldset{border:0;padding:0;margin:10px 0;min-width:0}
+#cardArea legend{color:#ffd359;font-size:13px;font-weight:700}
+#cardArea .buttons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(142px,100%),1fr));gap:6px}
+#cardArea .btn{font-size:14px;margin:4px 0;padding:10px 8px;min-height:42px;line-height:1.3;white-space:normal}
+#cardArea small{color:#b5c6dd;display:block}
+</style>
+<strong>Live Cards</strong> <button type="button" class="btn gold" data-card="hide">Hide Card</button>
+<small id="scStatus" role="status">Waiting For Match Data</small>
+<fieldset hidden><legend>Match</legend><div class="buttons"><button hidden type="button" class="btn ghost" data-card="preview">Match Preview</button><button hidden type="button" class="btn ghost" data-card="xi">Playing XI</button><button hidden type="button" class="btn ghost" data-card="stand">Current Partnership</button><button hidden type="button" class="btn ghost" data-card="need">Runs Needed</button><button hidden type="button" class="btn ghost" data-card="ticker">Bottom Ticker</button><button hidden type="button" class="btn ghost" data-card="duck">DUCK</button></div></fieldset>
+<fieldset hidden><legend>Players</legend><div class="buttons"><button hidden type="button" class="btn ghost" data-card="striker">Striker</button><button hidden type="button" class="btn ghost" data-card="partner">Non-Striker</button><button hidden type="button" class="btn ghost" data-card="bowler">Current Bowler</button><button hidden type="button" class="btn ghost" data-card="last">Previous Bowler</button></div></fieldset>
+<fieldset hidden><legend>Batting &amp; Bowling Scorecards</legend><div class="buttons"><button hidden type="button" class="btn ghost" data-card="i1">1st Innings</button><button hidden type="button" class="btn ghost" data-card="i2">2nd Innings</button><button hidden type="button" class="btn ghost" data-card="i3">3rd Innings</button><button hidden type="button" class="btn ghost" data-card="i4">4th Innings</button></div></fieldset>
+<fieldset hidden><legend>Result</legend><div class="buttons"><button hidden type="button" class="btn ghost" data-card="summary">Match Summary</button><button hidden type="button" class="btn ghost" data-card="potm">Player Of The Match</button></div></fieldset>
+      <div class="row"><button class="btn gold" id="replayBtn" type="button" style="font-size:20px;padding:16px 34px">▶ REPLAY</button></div>
+      <small class="note">Replay: Press REPLAY Here And The Replay Animation Plays On Stream First, Then Play Your Replay In OBS. Tip: Add The Same SixCast Link As Browser Source In Your Replay Scene Too — When You Switch To That Scene, The Replay Animation Plays Automatically.</small>
+    </div>
+
       <small class="note">Paste This Link In OBS / Streamlabs / vMix / XSplit As Browser Source (1920 × 1080). It Locks To Your Channel Account And Network — It Will Not Run Anywhere Else. Do Not Share This Link.</small>
       <div class="row" style="margin-top:4px">
         <button class="btn ghost small" id="resetLockBtn" type="button">Reset Stream Lock</button>
@@ -195,6 +205,8 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="sc-manual/data.js?v=191"></script>
+<script src="sc-manual/studio.js?v=191"></script>
 <script>
 "use strict";
 /* SixCast OBS Studio — purchase-gated portal.
@@ -591,7 +603,7 @@ function obsUrl(){
     "&tpl="+encodeURIComponent(s.template||$("templateSel").value)+
     "&anim="+encodeURIComponent(s.animation||$("animSel").value);
 }
-function showLink(){$("obsLink").value=obsUrl();$("linkArea").classList.remove("hidden");setStep(4);}
+function showLink(){$("obsLink").value=obsUrl();$("linkArea").classList.remove("hidden");setStep(4);SCPanel.start();}
 /* Permanent link sync: Firestore rules block unauthenticated overlay reads,
    so also write settings to Worker KV keyed by the same token. Overlay polls
    it and swaps match/template/animation live — link in OBS never changes. */
@@ -609,7 +621,7 @@ $("startBtn").onclick=async()=>{
   saveDraft();
   const slot=activeStream();
   const settings={matchLink:$("matchLink").value.trim(),matchId,
-    template:$("templateSel").value,animation:$("animSel").value,startedAt:Date.now()};
+    template:$("templateSel").value,animation:$("animSel").value,tournamentUrl:tournamentUrl(),startedAt:Date.now()};
   slot.settings=settings;
   $("startBtn").disabled=true;
   /* KV first: the overlay polls settings/<slot token> every 2s, so this
@@ -639,14 +651,14 @@ async function sendLive(patch,okMsg){
     {uid:user.uid,...patch,updatedAt:Date.now()},{merge:true});
     showMsg("studioMsg",slotName(activeSlot)+" — "+okMsg,"ok");}
   catch(e){showMsg("studioMsg","Could Not Send To OBS. Check Internet And Try Again.","err");}}
-document.querySelectorAll(".cardBtn").forEach(b=>b.onclick=()=>{
-  if(!channelGate())return;
-  if(activeSlot>=streamLimit()){showMsg("studioMsg",limitMessage(),"err");return;}
-  const card=b.dataset.card;
-  sendLive({card,cardAt:Date.now()},
-    card==="hide"?"Hide Command Sent.":"Card Command Sent.");});
 $("replayBtn").onclick=()=>sendLive({event:"REPLAY",eventAt:Date.now()},
   "Replay Animation Playing On OBS Stream.");
+
+function tournamentUrl(){try{return localStorage.getItem("obsTournament-"+(user?user.uid:""))||""}catch(e){return""}}
+function renderTournament(){const v=tournamentUrl(),i=$("tournamentLink");if(!i)return;i.value=v;i.readOnly=!!v;$("removeTournamentBtn").classList.toggle("hidden",!v);$("saveTournamentBtn").classList.toggle("hidden",!!v);$("tournamentNote").textContent=v?"🔒 Tournament Link Saved: "+v+" — It Will Stay Saved After Refresh. Press Remove Only If You Want To Change The Tournament.":"Without A Tournament Link, Ground Name, Tournament Details, Upcoming And Past Matches Will Not Be Available On Cards.";}
+$("saveTournamentBtn").onclick=async()=>{const v=$("tournamentLink").value.trim();if(!/cricheroes\.com\/tournament\/\d+/.test(v)){showMsg("studioMsg","Paste A Valid CricHeroes Tournament Link First.","err");return;}try{localStorage.setItem("obsTournament-"+user.uid,v)}catch(e){}renderTournament();try{await postSettings({tournamentUrl:v},activeStream().token)}catch(e){}showMsg("studioMsg","Tournament Link Saved.","ok");};
+$("removeTournamentBtn").onclick=async()=>{try{localStorage.removeItem("obsTournament-"+user.uid)}catch(e){}renderTournament();try{await postSettings({tournamentUrl:""},activeStream().token)}catch(e){}};
+setInterval(renderTournament,3000);renderTournament();
 function channelGate(){
   if(profile&&profile.channel)return true;
   showMsg("studioMsg","Save Your YouTube Channel First","err");

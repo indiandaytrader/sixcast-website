@@ -1,0 +1,55 @@
+'use strict'
+window.SCManual=(()=>{
+ const cv=document.getElementById('scExtra'),base=document.getElementById('cv'),opened=Date.now()
+ let state,match,updated=0,lastAt=0,revision=0,hideTimer,previous='',press=0,index=0,active='',page=0
+ function clear(){
+  ++revision;clearTimeout(hideTimer);active=''
+  cv.getAnimations().forEach(a=>a.cancel())
+  cv.style.opacity='0';base.style.visibility='';cv.style.top='0px'
+  cv.getContext('2d').clearRect(0,0,1920,1080)
+ }
+ function reset(){clear();state=null;previous='';updated=0}
+ function update(s,id){
+  if(match!==id||state&&state.inn!==Number(s.innings))reset()
+  match=id;state=SCData.build(s,state);updated=Date.now()
+  if(active&&!SCData.valid(active,state,page))clear()
+ }
+ function receive(d){
+  const at=Number(d.cardAt),now=Date.now()
+  if(!Number.isFinite(at)||at<=lastAt||at<opened||at>now+5000||now-at>15000)return
+  lastAt=at
+  if(d.card==='hide'){clear();previous='';return}
+  const [prefix,k,mid]=String(d.card).split(':')
+  if(prefix!=='manual1'||mid!==String(settings.matchId)||blockedReason)return
+  clear()
+  if(match!==settings.matchId||now-updated>6000||!SCData.ready(k,state))return
+  const id=SCData.ids[tplId()]
+  if(!id||!Object.hasOwn(SCCards.labels,k))return
+  const pages=Array.from({length:SCCards.pages(id,k,state)},(_,i)=>i).filter(i=>SCData.valid(k,state,i))
+  if(!pages.length)return
+  if(previous!==k||now-press>30000)index=0
+  previous=k;press=now;page=pages[index++%pages.length]
+  show(k,{page,data:state},k==='duck'?2.7:k==='xi'||/^i/.test(k)?7:4.5)
+ }
+ async function show(k,ctx,secs){
+  clear();const my=revision,id=SCData.ids[tplId()];active=k
+  const off=document.createElement('canvas')
+  try{
+   await SCCards.render(off,id,k,ctx.data||state,ctx.page||0)
+   if(Date.now()-press>5000){if(my===revision)clear();return}
+   if(my!==revision||blockedReason||id!==SCData.ids[tplId()])return
+   cv.getContext('2d').drawImage(off,0,0);off.width=1
+   if(k==='ticker')cv.style.top='-166px'
+   else if(k==='xi'||/^i\d$/.test(k))base.style.visibility='hidden'
+   cv.style.opacity='1'
+   const entry={orbit:'scale(.35) rotate(-12deg)',impact:'scale(1.65)',seam:'translateX(-450px) skewX(-9deg)',split:'scaleX(.06)',matchplay:'translateY(230px) scale(.8)'}[pack()]
+   const frames=k==='duck'?[{opacity:0,transform:entry},{opacity:1,transform:'scale(1.055)'},{opacity:1,transform:'none'}]:[{opacity:0},{opacity:1}]
+   cv.animate(frames,{duration:k==='duck'?460:260,easing:'ease-out'})
+   hideTimer=setTimeout(()=>{if(my!==revision)return
+    const a=cv.animate([{opacity:1},{opacity:0}],{duration:240,fill:'forwards'})
+    a.onfinish=()=>{if(my===revision)clear()}
+   },Math.max(0,secs*1000-320))
+  }catch(e){if(my===revision)clear();console.error('SixCast card unavailable',k,e)}
+ }
+ return {update,receive,reset,clear}
+})()
