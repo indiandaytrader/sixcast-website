@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>SixCast Controls</title>
+<style>
+:root{color-scheme:dark;font:14px system-ui,sans-serif;background:#091321;color:#f9fbff;--gold:#ffca27;--line:#2c425c}
+*{box-sizing:border-box}body{margin:0 auto;max-width:760px;padding:10px}
+[hidden],.hidden{display:none!important}
+header,.row{display:flex;align-items:center;gap:7px;justify-content:space-between}
+header{padding:2px 0 10px}strong{font-size:20px;font-style:italic;letter-spacing:-.7px}strong span{color:var(--gold)}
+small{font:600 11px system-ui;color:#a8bcd4}
+button,select,input{font:600 13px system-ui;color:inherit;background:#14263c;border:1px solid var(--line);border-radius:8px;min-height:39px;padding:6px;min-width:0}
+button,select{cursor:pointer}button:hover{background:#223e5e;border-color:#6388ad}button:active{transform:translateY(1px)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold)}
+button:disabled{opacity:.55;cursor:wait}#exit,#reload{min-height:29px;font-size:11px;padding:4px 7px;background:transparent}
+#slot{flex:1}#match{font-size:12px;font-weight:600;overflow-wrap:anywhere;color:#dae6f7;margin:8px 0}
+#status{color:#b4c6dc;font-size:12px;line-height:1.4;margin:5px 0 10px}#status.good{color:#57e5ad}#status.bad{color:#ffaba1}
+label{font-size:12px}input,form button,#google{width:100%;margin:5px 0 9px}
+.gold,.gold:hover{background:var(--gold);border-color:var(--gold);color:#101821;font-weight:800}
+.actions{position:sticky;top:0;background:#091321;padding:5px 0;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#hide{background:#351e2c;color:#ffbdc1;border-color:#834254}
+h2{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:#e4bc56;margin:10px 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr));gap:6px}
+.grid button{line-height:1.14;overflow-wrap:anywhere}.grid button:only-child{grid-column:1/-1}
+#help{font-size:11px;color:#9fb4cf;margin-top:12px;line-height:1.45}
+@media(max-width:255px){body{padding:6px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid button{font-size:11px;min-height:42px;padding:4px}header small{display:none}}
+@media(max-width:175px){.grid,.actions{grid-template-columns:1fr}header,.row{flex-wrap:wrap}}
+</style></head><body>
+<header><strong>Six<span>Cast</span></strong><small>Match Controls</small><button id="exit" hidden>Sign Out</button></header>
+<div id="streams" hidden><div class="row"><select id="slot" aria-label="Select Stream"></select><button id="reload">Refresh</button></div><div id="match"></div></div>
+<div id="status" role="status">Connecting to SixCast…</div>
+<section id="login" hidden><form id="form">
+<label>Email<input id="email" type="email" required autocomplete="username"></label>
+<label>Password<input id="password" type="password" required autocomplete="current-password"></label>
+<button class="gold">Sign In</button></form><button id="google">Continue With Google</button>
+<small>If You Are Signed In To Studio In This Browser, This Panel Signs In Automatically. Inside OBS, Use Your Personal Mini Panel Link From Studio — No Separate Login Needed.</small></section>
+<main id="panel" hidden>
+<div class="actions"><button id="hide">Hide Card</button><button id="replay" class="gold">▶ Replay</button></div>
+<section><h2>Match</h2><div class="grid">
+<button data-k="preview">Match Preview</button><button data-k="xi">Playing XI</button><button data-k="need">Runs Needed</button><button data-k="stand">Partnership</button><button data-k="ticker">Bottom Ticker</button><button data-k="duck">DUCK</button></div></section>
+<section><h2>Players</h2><div class="grid"><button data-k="striker">Striker</button><button data-k="partner">Non-Striker</button><button data-k="bowler">Current Bowler</button><button data-k="last">Previous Bowler</button></div></section>
+<section><h2>Batting &amp; Bowling</h2><div class="grid"><button data-k="i1">1st Innings</button><button data-k="i2">2nd Innings</button><button data-k="i3">3rd Innings</button><button data-k="i4">4th Innings</button></div></section>
+<section><h2>Result</h2><div class="grid"><button data-k="summary">Match Summary</button><button data-k="potm">Player Of The Match</button></div></section>
+<div id="help">Only available cards appear. Press again for the next page.</div></main>
+<script>if(/[?&#;]t=/.test(location.href)){document.getElementById('exit').hidden=true;document.getElementById('login').hidden=true;document.getElementById('status').textContent='Connecting to your stream…'}</script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="sc-manual/data.js?v=191"></script>
+<script src="sixcast-mini-v5.js"></script>
+</body></html>

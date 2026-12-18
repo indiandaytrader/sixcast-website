@@ -13,6 +13,7 @@
  const tokenMode=!!linkToken
  const ownerUid=()=>user?.uid||linkUid
  const note=(s,c='')=>{$('status').textContent=s;$('status').className=c}
+ const guide=()=>{const el=$('status');el.className='bad';el.innerHTML='Open <a href="https://sixcast.in/obs-studio.html" target="_blank" rel="noopener" style="color:#ffca27;font-weight:700">Studio</a> &gt; Copy Mini Link &gt; Paste Full Personal Link Here. Plain Link Will Not Work Inside OBS.'}
  function clear(){
   ++epoch;clearTimeout(pollTimer);state=null;active=null;stamp=feedback=0
   $('panel').hidden=true;$('match').textContent=''
@@ -179,11 +180,11 @@
    if(!p||!p.token)p=localProfile(u)||p
    if(user!==u)return
    if(!p||!p.token){clear();slots=[];$('streams').hidden=true
-    note('No streams for '+(u.email||'this account')+'. Sign in with your Studio account.','bad');return}
+    guide();return}
    account(p)
   }catch(e){
    if(user!==u||quiet)return
-   clear();note('Cannot read streams ('+((e&&e.code)||'network')+'). Sign in again.','bad')
+   clear();guide()
   }
  }
  async function init(){
@@ -205,7 +206,7 @@
   try{await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)}catch(e){}
   auth.onAuthStateChanged(u=>{
    clearInterval(unwatch);clear();slots=[];user=u;$('exit').hidden=!u;$('login').hidden=!!u;$('streams').hidden=true
-   if(!u){note('Sign in with your Studio account.');return}
+   if(!u){guide();return}
    note('Loading streams…')
    loadStreams(u)
    unwatch=setInterval(()=>{if(user===u)loadStreams(u,true)},20000)
