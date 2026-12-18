@@ -15,15 +15,11 @@
 #blocked p{font:400 36px/1.5 Arial,sans-serif;margin:0;color:#dbe4f0}
 </style></head><body>
 <canvas id="cv" width="1920" height="1080"></canvas>
-<canvas id="scExtra" width="1920" height="1080" style="position:absolute;inset:0;opacity:0;pointer-events:none"></canvas>
 <img id="anim" alt="">
 <div id="waiting">SixCast OBS — Waiting For Match…</div>
 <div id="blocked"><div><h1 id="blockedTitle">SixCast Link Locked</h1><p id="blockedText"></p></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="https://sixcast-obs-assets.sixcast.workers.dev/sc-cards/packs.js"></script>
-<script src="https://sixcast-obs-assets.sixcast.workers.dev/sc-cards/cards.js"></script>
-<script src="https://sixcast-obs-assets.sixcast.workers.dev/sc-cards/live.js"></script>
 <script>
 "use strict";
 /* SixCast OBS Live — real premium/ultra template plates + layout.json text,
@@ -47,7 +43,7 @@ const overlaySessionId=(()=>{const a=new Uint8Array(12);crypto.getRandomValues(a
  return Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");})();
 function setBlocked(reason,title,text){
  if(blockedReason===reason)return;blockedReason=reason;
- if(reason){SCFlow.reset();$("blockedTitle").textContent=title;$("blockedText").textContent=text;
+ if(reason){$("blockedTitle").textContent=title;$("blockedText").textContent=text;
   $("blocked").classList.add("show");$("cv").style.display="none";
   $("anim").classList.remove("show");$("waiting").classList.remove("show");}
  else{$("blocked").classList.remove("show");$("cv").style.display="";render();}
@@ -292,7 +288,7 @@ function currentView(){
 let renderGen=0;
 async function render(){
  if(blockedReason)return;
- if(!score||score.loaded===false){$("waiting").classList.toggle("show",!SCFlow.active());return;}
+ if(!score||score.loaded===false){$("waiting").classList.add("show");return;}
  $("waiting").classList.remove("show");
  const gen=++renderGen,tplAtStart=tplId();
  await loadLayout();if(!layout||gen!==renderGen||tplId()!==tplAtStart)return;
@@ -302,23 +298,19 @@ async function render(){
 function showEvent(kind){
  if(blockedReason)return;
  const ev=kind.toLowerCase();if(!EVENTS.includes(ev))return;
- if(SCFlow.active()==="ticker")SCFlow.clear();
  const img=$("anim");const src=ASSETS+"anim/"+pack()+"/"+ev+".webp";
  img.src=src+"?r="+Date.now();img.classList.add("show");
  clearTimeout(animTimer);
  const dur=animDur[pack()+"/"+ev]||2600;
  animTimer=setTimeout(()=>{img.classList.remove("show");img.removeAttribute("src");},dur);}
-function showCard(card,ctx,secs){if(blockedReason)return;SCFlow.clear();cardMode=card;cardCtx=ctx||{};
- cardUntil=secs?Date.now()+secs*1000:0;
- if(card.startsWith("sc-")){SCFlow.show(card.slice(3),cardCtx,secs);$("waiting").classList.remove("show");}
- else render();
+function showCard(card,ctx,secs){if(blockedReason)return;cardMode=card;cardCtx=ctx||{};
+ cardUntil=secs?Date.now()+secs*1000:0;render();
  if(secs)setTimeout(()=>{if(Date.now()>=cardUntil){cardMode="";render();}},secs*1000+100);}
 /* Auto cards queue so wicket -> out batsman -> new batsman -> new bowler
    never overwrite each other. */
 const cardQueue=[];let cardPumpTimer=null;
 function pumpCards(){
- if(!cardQueue.length||blockedReason)return;
- if($("anim").classList.contains("show")){clearTimeout(cardPumpTimer);cardPumpTimer=setTimeout(pumpCards,180);return;}
+ if(!cardQueue.length)return;
  const wait=cardMode&&cardUntil?cardUntil-Date.now():0;
  if(wait>0){clearTimeout(cardPumpTimer);cardPumpTimer=setTimeout(pumpCards,wait+200);return;}
  const job=cardQueue[0];
@@ -366,7 +358,7 @@ function checkPendingBowler(s){
  enqueueCard("bowler",{bowler:bw},6);}
 function detect(s){
  if(!prev||s.innings!==prev.innings){
-  if(prev&&s.innings!==prev.innings){pendingBowler=null;pendingNewBat=null;}
+  if(prev&&s.innings!==prev.innings){pendingBowler=null;pendingNewBat=null;enqueueCard("team",{},12);}
   prev=s;return;}
  let kind="";
  if((s.wickets??0)>(prev.wickets??0))kind="wicket";
@@ -381,31 +373,59 @@ function detect(s){
   (s.batsmen||[]).find(b=>b.runs>=50)&&!(prev.batsmen||[]).some(b=>b.runs>=50)?"fifty":"";
  if(mile)kind=mile;
  if(kind)showEvent(kind);
- // SCFlow handles dismissals, changes of players and innings transitions.
- if(mile){const b=(s.batsmen||[]).find(x=>x.runs>=(mile==="hundred"?100:50))
-  if(b)enqueueCard("batsman",{batsman:b},6,2700)}
- if(isUltra()&&s.balls>0&&s.balls%6===0&&prev.balls<s.balls)enqueueCard("thisover",{},5,kind?2700:300);
+ const overEnded=(s.balls??0)>0&&(s.balls%6===0)&&(prev.balls??0)<s.balls;
+ if(kind==="wicket"){
+  const prevCard=batCard(prev),curCard=batCard(s);
+  const outBat=curCard.find(b=>b.out&&!prevCard.some(p=>playerKey(p)===playerKey(b)&&p.out))||
+   (prev.batsmen||[]).find(b=>!(s.batsmen||[]).some(n=>normName(n.name)===normName(b.name)))||{};
+  const creaseKeys=new Set();
+  prevCard.filter(b=>!b.out&&b.rawStatus!=="YET_TO_BAT").forEach(b=>{
+   creaseKeys.add(playerKey(b));creaseKeys.add("name:"+normName(b.name));});
+  (prev.batsmen||[]).forEach(b=>creaseKeys.add("name:"+normName(b.name)));
+  if(outBat.name){creaseKeys.add(playerKey(outBat));creaseKeys.add("name:"+normName(outBat.name));}
+  pendingNewBat={wickets:s.wickets,creaseKeys,balls:s.balls??0};
+  enqueueCard("batsman",{batsman:outBat,out:true,dismissal:outBat.status||""},6,2700);
+  checkPendingNewBat(s); /* new batsman may already be in this same poll */
+ } else if(mile){const b=(s.batsmen||[]).find(x=>x.runs>=(mile==="hundred"?100:50));
+  const row=batCard(s).find(x=>normName(x.name)===normName(b&&b.name))||b;
+  enqueueCard("batsman",{batsman:row},6,2700);}
+ else checkPendingNewBat(s);
+ if(overEnded){
+  /* Do NOT show bowler card yet: at over end the API still reports the
+     bowler who just finished. Wait for first ball of the next over. */
+  const finished=currentBowler(s)||currentBowler(prev);
+  pendingBowler={afterBalls:s.balls,prevKey:playerKey(finished)};
+  if(isUltra())enqueueCard("thisover",{},6,kind?2700:300);
+ } else checkPendingBowler(s);
  prev=s;}
 /* ---------- data ---------- */
-let scFetchId=0,scAppliedId=0;
+function demoScore(){return{loaded:true,innings:2,battingTeam:"Marudi",bowlingTeam:"Veer Tejaji Club Bachhrau",
+ matchTitle:"Marudi vs Veer Tejaji Club Bachhrau",score:142,wickets:4,overs:"14.3",balls:87,totalOvers:20,
+ target:181,needLine:"Need 39 Off 33 Balls",extras:{total:9,wides:5,noBalls:1,byes:2,legByes:1},
+ batsmen:[{name:"Bhabhut Singh",runs:54,balls:31,striker:true,fours:6,sixes:2},
+  {name:"Bahadur Mahecha",runs:23,balls:14,striker:false,fours:2,sixes:1}],
+ bowler:{name:"Jaat Dalu Ram Godara",wickets:2,runs:31,overs:"3.3",maidens:0,dots:8},
+ thisOver:["1","4","WD","6","W","2"],
+ battingCard:[
+  {name:"Arjun Singh",runs:38,balls:22,fours:5,sixes:1,status:"c Rohit b Jaat Dalu",out:true},
+  {name:"Bhabhut Singh",runs:54,balls:31,fours:6,sixes:2,status:"not out *"},
+  {name:"Bahadur Mahecha",runs:23,balls:14,fours:2,sixes:1,status:"not out"},
+  {name:"Vikram Rathore",runs:12,balls:9,fours:1,sixes:0,status:"b Pradeep",out:true},
+  {name:"Suresh Kumar",runs:0,balls:1,fours:0,sixes:0,status:"run out",out:true},
+  {name:"Deepak Sharma",runs:4,balls:3,fours:0,sixes:0,status:"c Aman b Pradeep",out:true}],
+ bowlingCard:[
+  {name:"Jaat Dalu Ram Godara",overs:"3.3",maidens:0,runs:31,wickets:2,dots:8},
+  {name:"Pradeep Siyani",overs:"4.0",maidens:0,runs:36,wickets:2,dots:7},
+  {name:"Aman Khan",overs:"4.0",maidens:1,runs:28,wickets:0,dots:11},
+  {name:"Rohit Verma",overs:"3.0",maidens:0,runs:42,wickets:0,dots:5}],
+ fallOfWickets:[{name:"Arjun Singh",score:52,wicketNo:1,over:"6.2"},{name:"Vikram Rathore",score:89,wicketNo:2,over:"9.4"},
+  {name:"Suresh Kumar",score:90,wicketNo:3,over:"9.5"}]};}
 async function fetchScore(){
  if(blockedReason)return;
- if(q.get("demo")==="1"){$("waiting").textContent="Data Not Available";$("waiting").classList.add("show");return;}
+ if(q.get("demo")==="1"){score=demoScore();await render();return;}
  if(!settings.matchId){$("waiting").classList.add("show");return;}
- const scMatch=settings.matchId,requestId=++scFetchId;
  try{const r=await fetch(SCORE_PROXY_URL+"?matchId="+encodeURIComponent(settings.matchId),{cache:"no-store"});
-  if(r.ok){
-   const raw=await r.json();
-   if(!raw||raw.error||blockedReason||scMatch!==settings.matchId||requestId<=scAppliedId)return;
-   if(raw.matchId && /^\d+$/.test(scMatch) && String(raw.matchId)!==String(scMatch))return;
-   scAppliedId=requestId;
-   const s=SCFlow.adapt(raw);
-   if(s.loaded===false&&!s.upcoming&&!s.teamA&&!s.team1)return;
-   score=s;
-   if(s.loaded!==false)detect(s);
-   SCFlow.update(s);
-   await render();
-  }}
+  if(r.ok){const s=await r.json();if(s&&s.loaded!==false){score=s;await render();detect(s);}}}
  catch(e){}}
 async function loadSettings(){
  const local=JSON.parse(localStorage.getItem("obsSettings")||"{}");
@@ -446,17 +466,14 @@ async function applySettings(d){
     "This OBS Plan Has Expired. Renew At sixcast.in Or WhatsApp 8003146070.");return;}
  if(blockedReason==="revoked"||blockedReason==="expired"||blockedReason==="limit")setBlocked("");
  if(d.matchId&&String(d.matchId)!==String(settings.matchId)){
-  SCFlow.reset();settings.matchId=String(d.matchId);score=null;prev=null;changed=true;
-  $("cv").getContext("2d").clearRect(0,0,1920,1080);}
+  settings.matchId=String(d.matchId);score=null;prev=null;changed=true;}
  if(d.template&&d.template!==settings.template){
-  SCFlow.switchPack();settings.template=d.template;layout=null;layoutTpl="";changed=true;}
+  settings.template=d.template;layout=null;layoutTpl="";changed=true;}
  if(d.animation&&d.animation!==settings.animation){
   settings.animation=d.animation;preloadAnim();changed=true;}
- if(Number(d.cardAt)>lastCardAt){
-  lastCardAt=Number(d.cardAt);
-  const cmd=String(d.card||"hide").toLowerCase();
-  if(Math.abs(Date.now()-lastCardAt)<30000)SCFlow.command(cmd);
- }
+ if(d.cardAt&&d.cardAt!==lastCardAt){lastCardAt=d.cardAt;
+  if(d.card==="hide"||!d.card){cardMode="";cardUntil=0;render();}
+  else showCard(String(d.card).toLowerCase(),{},d.card==="team"||d.card==="innings"?12:8);}
  if(d.eventAt&&d.eventAt!==lastEventAt){lastEventAt=d.eventAt;
   if(d.event)showEvent(String(d.event));}
  if(changed){await loadLayout();fetchScore();render();}}
