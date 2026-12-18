@@ -539,9 +539,28 @@ async function onUser(u){
     if(trialUntil&&profile.obsPlan!=="unlimited"&&!(profile.obsActive&&profile.obsUntilMs>trialUntil)){
       profile.obsActive=trialUntil>Date.now();profile.obsPlan="trial";profile.plan="trial";
       profile.obsUntilMs=trialUntil;}
+    /* 1-day free trial for every new OBS user (18 Dec 2026): claimed
+       once per account from the server (verified login token, paid/
+       unlimited/existing-trial accounts excluded there). Repeat logins
+       return the same expiry — never a fresh day. */
+    if(!trialUntil&&profile.obsPlan!=="unlimited"&&
+       !(profile.obsActive&&profile.obsUntilMs>Date.now())&&
+       !(profile.obsPlan&&profile.obsPlan!=="trial")){
+      try{
+        const idToken=await u.getIdToken();
+        const tr=await (await fetch("https://sixcast-obs-score.sixcast.workers.dev/api/obs-trial",
+          {method:"POST",headers:{Authorization:"Bearer "+idToken}})).json();
+        if(tr&&tr.ok&&tr.trialUntilMs>Date.now()){
+          profile.obsActive=true;profile.obsPlan="trial";profile.plan="trial";
+          profile.obsUntilMs=tr.trialUntilMs;profile.obsTrialUsed=true;
+          profile.obsTrialStartMs=tr.trialStartMs||profile.obsTrialStartMs||0;
+          profile.obsTrialUntilMs=tr.trialUntilMs;}
+      }catch(e){/* trial claim retry next login; studio still opens */}
+    }
     await db.collection("obsUsers").doc(u.uid).set(
       {name:profile.name||u.displayName||"",email:u.email,token:profile.token,lastLoginMs:Date.now(),
-       ...(profile.obsPlan==="unlimited"?{obsActive:true,obsPlan:"unlimited",plan:"unlimited",obsUntilMs:UNLIMITED_UNTIL_MS}:profile.obsPlan==="trial"?{obsActive:profile.obsActive,obsPlan:"trial",plan:"trial",obsUntilMs:profile.obsUntilMs}:{})},{merge:true});
+       ...(profile.obsPlan==="unlimited"?{obsActive:true,obsPlan:"unlimited",plan:"unlimited",obsUntilMs:UNLIMITED_UNTIL_MS}
+         :profile.obsPlan==="trial"&&profile.obsTrialUsed?{obsTrialUsed:true,obsTrialStartMs:profile.obsTrialStartMs||0,obsTrialUntilMs:profile.obsTrialUntilMs||profile.obsUntilMs}:{})},{merge:true});
   }catch(e){/* Firestore slow/blocked: studio still opens, settings save locally */}
   route();
 }
