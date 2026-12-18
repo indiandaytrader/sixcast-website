@@ -59,9 +59,9 @@ function preloadAnim(){EVENTS.forEach(e=>{const i=new Image();i.src=ASSETS+"anim
  fetch(ASSETS+"anim/manifest.json").then(r=>r.json()).then(m=>{
   const walk=o=>{if(!o||typeof o!=="object")return;
    for(const k in o){const v=o[k];
-    if(v&&typeof v==="object"&&(v.duration||v.durationSec||v.seconds)){
+    if(v&&typeof v==="object"&&(v.duration||v.durationSec||v.seconds||v.duration_seconds)){
      const mm=String(k).match(/(orbit|impact|seam|split|matchplay)[\/_-](\w+)/i)||String(v.path||v.file||"").match(/(orbit|impact|seam|split|matchplay)\/(\w+)\.webp/i);
-     if(mm)animDur[mm[1].toLowerCase()+"/"+mm[2].toLowerCase()]=(v.duration||v.durationSec||v.seconds)*1000;}
+     if(mm)animDur[mm[1].toLowerCase()+"/"+mm[2].toLowerCase()]=(v.duration||v.durationSec||v.seconds||v.duration_seconds)*1000;}
     walk(v);}};walk(m);}).catch(()=>{});}
 /* ---------- value derivation ---------- */
 const num=v=>(v===null||v===undefined||v==="")?null:Number(v);
