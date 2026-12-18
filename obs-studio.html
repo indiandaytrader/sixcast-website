@@ -194,9 +194,9 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
    Firebase config is read at runtime from the existing same-origin
    admin.html so no api-key is duplicated in this page. */
 const PLANS=[
- {id:"weekly",name:"Weekly",price:1299,days:7,note:"7 Days OBS Access"},
- {id:"monthly",name:"Monthly",price:2599,days:30,note:"30 Days OBS Access"},
- {id:"customise",name:"Customise",price:3999,days:30,note:"Your Name, Your Colours, Your Style"}
+ {id:"weekly",name:"Weekly",price:1299,days:7,note:"7 Days OBS Access · 1 Stream"},
+ {id:"monthly",name:"Monthly",price:2599,days:30,note:"30 Days OBS Access · 3 Streams"},
+ {id:"customise",name:"Customise",price:3999,days:30,note:"Your Name, Your Colours, Your Style · 3 Streams"}
 ];
 const TEMPLATES=[
  {id:"imperial",name:"Premium Imperial Gold"},{id:"aurora",name:"Premium Aurora Pearl"},
@@ -226,7 +226,27 @@ let mode="register", auth=null, db=null, user=null, profile=null, matchId="";
    (Worker KV keyed by slot token). Slot 1 is the original single link —
    its token and settings are exactly the legacy profile.token/settings,
    so links already saved in OBS keep working unchanged. */
-const MAX_STREAMS=5;
+const MAX_STREAMS=5; /* absolute cap (owner Unlimited) */
+/* Plan stream limits (18 Dec 2026): One Day/Weekly/Trial = 1 stream,
+   Monthly/Customise = 3 streams, owner Unlimited = 5. */
+const STREAM_LIMITS={trial:1,oneday:1,"one-day":1,one_day:1,daily:1,day:1,
+  weekly:1,monthly:3,customise:3,customize:3,unlimited:5};
+function planId(){return String((profile&&(profile.obsPlan||profile.plan))||"").toLowerCase();}
+function streamLimit(){
+  if(typeof isUnlimited==="function"&&isUnlimited())return MAX_STREAMS;
+  return STREAM_LIMITS[planId()]||1; /* Try Now / unknown = 1 */
+}
+function planDisplayName(){
+  const id=planId();
+  if(id==="unlimited")return "Unlimited";
+  if(id==="trial")return "Free Trial";
+  if(["oneday","one-day","one_day","daily","day"].includes(id))return "One Day";
+  const p=PLANS.find(x=>x.id===id);return p?p.name:"Try Now";
+}
+function limitMessage(){
+  const n=streamLimit();
+  return planDisplayName()+" Plan Includes "+n+" Stream"+(n===1?"":"s")+".";
+}
 let streams=[],activeSlot=0;
 function activeStream(){return streams[activeSlot]||streams[0];}
 function slotName(i){return "Stream "+(i+1);}
@@ -242,7 +262,7 @@ function initStreams(){
     streams[0].settings=profile.settings||{};
   profile.settings=streams[0].settings;
   const want=parseInt(localStorage.getItem("obsSlot-"+user.uid)||"0",10);
-  activeSlot=(want>=0&&want<streams.length)?want:0;
+  activeSlot=(want>=0&&want<Math.min(streams.length,streamLimit()))?want:0;
 }
 async function saveStreams(){
   profile.streams=streams;profile.settings=streams[0].settings;
@@ -251,17 +271,19 @@ async function saveStreams(){
     {streams,settings:streams[0].settings,token:streams[0].token,updatedAt:Date.now()},{merge:true});}catch(e){}
 }
 function renderStreamTabs(){
+  const lim=streamLimit();
   $("streamTabs").innerHTML=streams.map((s,i)=>
-    '<button type="button" class="streamTab'+(i===activeSlot?" sel":"")+'" data-slot="'+i+'">'+
-    slotName(i)+(s.settings&&s.settings.startedAt?" ●":"")+"</button>").join("")+
-    (streams.length<MAX_STREAMS
+    '<button type="button" class="streamTab'+(i===activeSlot?" sel":"")+'" data-slot="'+i+'"'+
+    (i>=lim?' disabled title="'+limitMessage()+'" style="opacity:.45;cursor:not-allowed"':"")+'>'+
+    slotName(i)+(i>=lim?" 🔒":(s.settings&&s.settings.startedAt?" ●":""))+"</button>").join("")+
+    (streams.length<lim
       ?'<button type="button" class="streamTab add" id="addStreamBtn">+ Add Stream</button>'
       :"");
   document.querySelectorAll("[data-slot]").forEach(el=>el.onclick=()=>switchSlot(parseInt(el.dataset.slot,10)));
   const add=$("addStreamBtn");if(add)add.onclick=addStream;
   $("streamNote").textContent="You Are Editing "+slotName(activeSlot)+" Of "+streams.length+
     ". Same Gmail Login Works On Every Laptop — Each Laptop Selects Its Own Stream Number Here, Then Uses That Stream's Link In OBS. Never Edit The Same Stream Number From Two Laptops At Once."+
-    (streams.length>=MAX_STREAMS?" Maximum "+MAX_STREAMS+" Streams Reached.":"");
+    " "+limitMessage()+(streams.length>lim?" Extra Streams Are Locked On This Plan.":"");
   $("matchLabel").textContent=slotName(activeSlot)+" — CricHeroes Match Link";
   $("obsLinkLabel").textContent=slotName(activeSlot)+" — Secure OBS Browser Source Link";
 }
@@ -279,6 +301,7 @@ function loadSlotIntoEditor(){
   else{$("linkArea").classList.add("hidden");}
 }
 function switchSlot(i){
+  if(i>=streamLimit()){showMsg("studioMsg",limitMessage()+" Upgrade To Monthly For 3 Streams.","err");return;}
   if(i===activeSlot||i<0||i>=streams.length)return;
   saveDraft();
   activeSlot=i;
@@ -287,7 +310,8 @@ function switchSlot(i){
   showMsg("studioMsg","Now Editing "+slotName(i)+". Paste This Stream's Match Link, Then Press Start Now.","info");
 }
 async function addStream(){
-  if(streams.length>=MAX_STREAMS)return;
+  if(streams.length>=streamLimit()){
+    showMsg("studioMsg",limitMessage()+" Upgrade To Monthly For 3 Streams.","err");return;}
   saveDraft();
   streams.push({token:randomToken(),settings:{
     template:$("templateSel").value,animation:$("animSel").value}});
@@ -466,6 +490,11 @@ function route(){
   const active=isUnlimited()||(profile.obsActive&&profile.obsUntilMs>Date.now());
   $("planLine").textContent=(user.email||"")+" · "+(isUnlimited()?"Unlimited Plan Active — Never Expires":active?planName+" Plan Active Till "+new Date(profile.obsUntilMs).toLocaleDateString("en-IN"):"Try Now Access Active")+". Paste CricHeroes Link, Choose Template And Animation, Press Start Now.";
   initStreams();
+  /* Push current plan + stream limit to every slot so the overlay blocks
+     extra streams immediately after a plan downgrade. */
+  streams.forEach((slot,i)=>postSettings({obsPlan:profile.obsPlan||profile.plan||"",
+    obsUntilMs:profile.obsUntilMs||0,slotIndex:i,streamLimit:streamLimit(),
+    channel:profile.channel||""},slot.token));
   $("regChannel").value=profile.channel||"";
   loadSlotIntoEditor();
   saveStreams();
@@ -543,6 +572,8 @@ async function postSettings(patch,token){
    body:JSON.stringify({uid:user.uid,...patch})});}catch(e){}}
 $("startBtn").onclick=async()=>{
   if(!user||!profile)return;
+  if(activeSlot>=streamLimit()){
+    showMsg("studioMsg",limitMessage()+" Upgrade To Monthly For 3 Streams.","err");return;}
   if(!matchId)matchId=extractMatchId($("matchLink").value);
   if(!matchId){showMsg("studioMsg","Paste CricHeroes Match Link And Press Connect Match First.","err");return;}
   saveDraft();
@@ -553,7 +584,7 @@ $("startBtn").onclick=async()=>{
   $("startBtn").disabled=true;
   /* KV first: the overlay polls settings/<slot token> every 2s, so this
      stream updates live and no other stream is touched. */
-  await postSettings({...settings,obsPlan:profile.obsPlan||profile.plan||"",obsUntilMs:profile.obsUntilMs||0,channel:profile.channel||"",revoked:false},slot.token);
+  await postSettings({...settings,obsPlan:profile.obsPlan||profile.plan||"",obsUntilMs:profile.obsUntilMs||0,slotIndex:activeSlot,streamLimit:streamLimit(),channel:profile.channel||"",revoked:false},slot.token);
   try{
     await saveStreams();
     await db.collection("obsLive").doc(slot.token).set({
@@ -589,7 +620,7 @@ $("saveChannelBtn").onclick=async()=>{
   if(!channel){showMsg("studioMsg","Enter Your YouTube Channel Name Or Link First.","err");return;}
   profile.channel=channel;
   try{await db.collection("obsUsers").doc(user.uid).set({channel,updatedAt:Date.now()},{merge:true});}catch(e){}
-  for(const slot of streams)await postSettings({channel},slot.token);
+  for(let i=0;i<streams.length;i++)await postSettings({channel,slotIndex:i,streamLimit:streamLimit()},streams[i].token);
   showMsg("studioMsg","Registered Channel Saved. Your Links Are Locked To This Channel Account.","ok");
 };
 $("resetLockBtn").onclick=async()=>{
@@ -610,7 +641,7 @@ $("regenBtn").onclick=async()=>{
   if(activeSlot===0){profile.token=slot.token;localStorage.setItem("obsToken-"+user.uid,slot.token);}
   await saveStreams();
   if(slot.settings&&slot.settings.matchId)
-    await postSettings({...slot.settings,obsPlan:profile.obsPlan||profile.plan||"",obsUntilMs:profile.obsUntilMs||0,channel:profile.channel||"",revoked:false},slot.token);
+    await postSettings({...slot.settings,obsPlan:profile.obsPlan||profile.plan||"",obsUntilMs:profile.obsUntilMs||0,slotIndex:activeSlot,streamLimit:streamLimit(),channel:profile.channel||"",revoked:false},slot.token);
   showLink();renderStreamTabs();
   showMsg("studioMsg","New "+slotName(activeSlot)+" Link Created. Paste This New Link In OBS — The Old Link Is Dead.","ok");
 };
