@@ -102,6 +102,15 @@
     <div id="listMsg" class="msg"></div>
     <div id="userList"></div>
     <p class="muted" style="margin-top:16px">Premium changes apply the next time the user opens the app or taps GO LIVE.</p>
+    <h2 style="margin:34px 0 6px">OBS Studio Customers</h2>
+    <p class="muted">Separate OBS premium. Activate after purchase — Weekly ₹1,299 (7 days), Monthly ₹2,599 (30 days), Customise ₹3,999 (30 days).</p>
+    <div class="stats">
+      <div class="stat"><b id="stObsUsers">–</b><span>OBS Customers</span></div>
+      <div class="stat"><b id="stObsActive">–</b><span>OBS Premium Active</span></div>
+    </div>
+    <div class="tools"><button id="obsRefreshBtn" class="btn-gold btn-sm">Refresh OBS List</button></div>
+    <div id="obsListMsg" class="msg"></div>
+    <div id="obsUserList"></div>
   </section>
 </main>
 
@@ -153,7 +162,7 @@ auth.onAuthStateChanged(async user => {
     $("dashView").classList.remove("hidden");
     $("logoutBtn").classList.remove("hidden");
     $("who").textContent = email;
-    loadUsers();
+    loadUsers(); loadObsUsers();
   } else {
     if (user) { $("loginErr").textContent = "This account is not the SixCast owner. Access denied."; await auth.signOut(); }
     $("loginView").classList.remove("hidden");
@@ -276,6 +285,55 @@ async function deactivate(id){
     await db.collection("users").doc(id).set(update, {merge:true});
     Object.assign(u, update); render();
   } catch(e){ alert("Failed: " + e.message); }
+}
+
+/* ---------- OBS Studio customers (separate premium) ---------- */
+let obsUsers=[];
+const OBS_PLANS=[{id:"weekly",label:"Weekly ₹1,299",days:7},{id:"monthly",label:"Monthly ₹2,599",days:30},{id:"customise",label:"Customise ₹3,999",days:30}];
+function obsIsActive(u){return u.obsActive===true&&(u.obsUntilMs||0)>Date.now();}
+async function loadObsUsers(){
+  $("obsListMsg").textContent="Loading OBS customers…";$("obsListMsg").className="msg";
+  try{
+    const snap=await db.collection("obsUsers").get();
+    obsUsers=snap.docs.map(d=>({id:d.id,...d.data()}));
+    obsUsers.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    $("obsListMsg").textContent=obsUsers.length?"":"No OBS customers yet. They appear here after Gmail login / registration on obs-studio.html.";
+    renderObs();
+  }catch(e){$("obsListMsg").textContent="Could not load OBS customers: "+e.message;$("obsListMsg").className="msg bad";}
+}
+$("obsRefreshBtn").onclick=loadObsUsers;
+function renderObs(){
+  $("stObsUsers").textContent=obsUsers.length;
+  $("stObsActive").textContent=obsUsers.filter(obsIsActive).length;
+  $("obsUserList").innerHTML=obsUsers.map(u=>{
+    const act=obsIsActive(u);
+    const plan=OBS_PLANS.find(p=>p.id===u.obsPlan);
+    return `<div class="user">
+      <div class="uhead"><b>${esc(u.name||"OBS Customer")}</b> ${act?'<span class="badge b-on">OBS PREMIUM ACTIVE</span>':'<span class="badge b-off">OBS NOT ACTIVE</span>'}</div>
+      <div class="muted">${esc(u.email||"")}${u.mobile?" · "+esc(u.mobile):""}${u.channel?" · "+esc(u.channel):""}<br>
+      Plan: <b>${esc(plan?plan.label:(u.obsPlan||"—"))}</b> · Valid till: <b>${fmtDate(u.obsUntilMs)}</b></div>
+      <div class="row" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        ${OBS_PLANS.map(p=>`<button class="btn-gold btn-sm" onclick="activateObs('${esc(u.id)}','${p.id}')">${act?"Extend":"Activate"} ${p.label}</button>`).join("")}
+        ${act?`<button class="btn-danger btn-sm" onclick="deactivateObs('${esc(u.id)}')">Deactivate OBS</button>`:""}
+      </div>
+      <div class="msg" id="obsmsg-${esc(u.id)}"></div>
+    </div>`;
+  }).join("")||'<p class="muted">No OBS customers yet.</p>';
+}
+async function activateObs(id,planId){
+  const u=obsUsers.find(x=>x.id===id),plan=OBS_PLANS.find(p=>p.id===planId),msg=$("obsmsg-"+id);
+  const base=Math.max(Date.now(),u.obsUntilMs||0);
+  const update={obsActive:true,obsPlan:planId,obsUntilMs:base+plan.days*864e5,obsUpdatedMs:Date.now()};
+  try{await db.collection("obsUsers").doc(id).set(update,{merge:true});Object.assign(u,update);
+    msg.textContent="OBS Premium saved ✓";msg.className="msg ok";setTimeout(renderObs,600);
+  }catch(e){msg.textContent="Failed: "+e.message;msg.className="msg bad";}
+}
+async function deactivateObs(id){
+  const u=obsUsers.find(x=>x.id===id);
+  if(!confirm("Deactivate OBS premium for "+(u.email||id)+"?"))return;
+  try{const update={obsActive:false,obsUntilMs:0,obsUpdatedMs:Date.now()};
+    await db.collection("obsUsers").doc(id).set(update,{merge:true});Object.assign(u,update);renderObs();
+  }catch(e){alert("Failed: "+e.message);}
 }
 </script>
 </body>
