@@ -25,6 +25,7 @@
 <script src="sc-manual/packs.js?v=191"></script>
 <script src="sc-manual/assets-data.js?v=191"></script>
 <script src="sc-manual/cards.js?v=textfix2"></script>
+<script src="sc-four/four.js?v=1"></script>
 <script src="sc-manual/live.js?v=191"></script>
 <script>
 "use strict";
@@ -35,7 +36,8 @@ const SCORE_PROXY_URL="https://sixcast-obs-score.sixcast.workers.dev/api/obs-sco
 const POLL_MS=1000, ASSETS="https://sixcast-obs-assets.sixcast.workers.dev/";
 const $=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search);
-const PREMIUM=["aurora","crimson","imperial","jade","platinum","plum","sapphire","solar","stealth","titanium","volt"];
+if(window.SCFour)SCFour.install();
+const PREMIUM=[...Object.keys(window.SCFour?.ids||{}),"aurora","crimson","imperial","jade","platinum","plum","sapphire","solar","stealth","titanium","volt"];
 const ULTRA=["ultra-cobalt","ultra-emerald","ultra-glacier","ultra-indigo","ultra-nova","ultra-ruby","ultra-volt"];
 const LEGACY={"premium-classic":"imperial","solar-alloy":"solar","crimson-carbon":"crimson",
  "ultra":"ultra-cobalt","premium":"imperial"};
@@ -86,7 +88,7 @@ async function loadFonts(){
   await ff.load();document.fonts.add(ff);}catch(e){}}));
  fontsReady=true;}
 async function loadLayout(){
- const t=tplId();if(layout&&layoutTpl===t)return layout;
+ const t=tplId();if(window.SCFour?.ids[t])return null;scFourBuffer=null;if(layout&&layoutTpl===t)return layout;
  try{layout=await (await fetch(ASSETS+t+"/layout.json",{cache:"no-cache"})).json();layoutTpl=t;}
  catch(e){layout=null;} return layout;}
 function preloadAnim(){EVENTS.forEach(e=>{const i=new Image();i.src=ASSETS+"anim/"+pack()+"/"+e+".webp";});
@@ -291,12 +293,22 @@ function currentView(){
  if(card==="bowler")return"bowler-return";
  const chase=score&&((score.innings||1)>=2||score.target);
  return chase?"strip-need":"strip-projected";}
-let renderGen=0;
+let renderGen=0,scFourBuffer=null;
 async function render(){
  if(blockedReason)return;
  if(!score||score.loaded===false){$("waiting").classList.add("show");return;}
  $("waiting").classList.remove("show");
  const gen=++renderGen,tplAtStart=tplId();
+ if(window.SCFour?.ids[tplAtStart]){
+   const dest=scFourBuffer||(scFourBuffer=document.createElement("canvas"));
+   try{
+    await SCFour.render(dest,SCFour.ids[tplAtStart],"strip",score);
+    if(gen!==renderGen||blockedReason||tplId()!==tplAtStart)return;
+    const ctx=$("cv").getContext("2d");
+    ctx.save();ctx.resetTransform();ctx.clearRect(0,0,1920,1080);ctx.drawImage(dest,0,0);ctx.restore();
+   }catch(e){console.error("SixCast four-pack artwork unavailable",e)}
+   return;
+ }
  await loadLayout();if(!layout||gen!==renderGen||tplId()!==tplAtStart)return;
  const V=values(score);const view=currentView();
  if(isUltra())await drawUltra(view,V);else await drawPremium(view,V);}
