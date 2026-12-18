@@ -258,22 +258,25 @@ function friendlyAuthError(err){
 async function onUser(u){
   user=u;
   if(!u)return;
+  profile={name:u.displayName||"",email:u.email,plan:selectedPlan,obsActive:false,obsUntilMs:0,
+    token:localStorage.getItem("obsToken-"+u.uid)||randomToken(),createdAt:Date.now(),settings:{}};
+  localStorage.setItem("obsToken-"+u.uid,profile.token);
   try{
     const snap=await db.collection("obsUsers").doc(u.uid).get();
-    profile=snap.exists?snap.data():null;
-    if(!profile){
-      profile={name:u.displayName||"",email:u.email,plan:selectedPlan,obsActive:false,obsUntilMs:0,token:randomToken(),createdAt:Date.now()};
-      await db.collection("obsUsers").doc(u.uid).set(profile,{merge:true});
-    }
-    if(!profile.token){profile.token=randomToken();await db.collection("obsUsers").doc(u.uid).set({token:profile.token},{merge:true});}
-    route();
-  }catch(e){showMsg("authMsg","Could Not Read Your Account. Try Again.","err");}
+    if(snap.exists)profile=Object.assign(profile,snap.data());
+    if(!profile.token)profile.token=localStorage.getItem("obsToken-"+u.uid);
+    await db.collection("obsUsers").doc(u.uid).set(
+      {name:profile.name||u.displayName||"",email:u.email,token:profile.token,lastLoginMs:Date.now()},{merge:true});
+  }catch(e){/* Firestore slow/blocked: studio still opens, settings save locally */}
+  route();
 }
 function isActive(){return !!profile;} /* Try Now: registration is the only gate. Paid activation comes later. */
 function route(){
   $("planCard").classList.add("hidden");$("authCard").classList.add("hidden");
   $("waitCard").classList.add("hidden");$("studioCard").classList.remove("hidden");setStep(3);
-  $("planLine").textContent="Try Now Access Active. Paste Match Link, Select Template And Animation, Press Start Now.";
+  const planName=(PLANS.find(x=>x.id===(profile.obsPlan||profile.plan))||{}).name||"Try Now";
+  const active=profile.obsActive&&profile.obsUntilMs>Date.now();
+  $("planLine").textContent=(user.email||"")+" · "+(active?planName+" Plan Active Till "+new Date(profile.obsUntilMs).toLocaleDateString("en-IN"):"Try Now Access Active")+". Paste CricHeroes Link, Choose Template And Animation, Press Start Now.";
   const s=profile.settings||{};
   if(s.matchLink&&!$("matchLink").value)$("matchLink").value=s.matchLink;
   if(s.matchId)matchId=s.matchId;
