@@ -2,5 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /admin.html
 Disallow: /oauth2redirect.html
+Disallow: /obs-mini.html
+Disallow: /checkout.html
 
 Sitemap: https://sixcast.in/sitemap.xml
