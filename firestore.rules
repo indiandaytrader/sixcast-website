@@ -1,0 +1,148 @@
+rules_version = '2';
+
+// SixCast Firestore rules — project sixcast-b9af2
+// Paste in Firebase Console → Firestore Database → Rules → Publish.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      return signedIn() &&
+        request.auth.token.email in [
+          'pubgbhabhutsingh@gmail.com',
+          'selgoyt@gmail.com'
+        ];
+    }
+
+    // Free-match ledger: unchanged behaviour.
+    // Any signed-in user may read/write ledger docs (hash doc-ids only).
+    match /freeMatchLedger/{hash} {
+      allow read, write: if signedIn();
+    }
+
+    // User records for the admin dashboard.
+    // - A user can read only their own doc (doc id = Firebase uid).
+    // - A user can write only profile fields of their own doc —
+    //   premium fields can never be set from the app.
+    // - Admin (owner emails) can read and write everything.
+    match /users/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+
+      allow create: if isAdmin() ||
+        (signedIn() && request.auth.uid == uid &&
+         !request.resource.data.keys().hasAny(
+           ['premiumActive', 'premiumPlan', 'premiumUntilMs',
+            'matchesLeft', 'premiumUpdatedMs', 'premiumNote',
+            'premiumSinceMs', 'promoCodeHash']));
+
+      allow update: if isAdmin() ||
+        (signedIn() && request.auth.uid == uid &&
+         !request.resource.data.diff(resource.data).affectedKeys().hasAny(
+           ['premiumActive', 'premiumPlan', 'premiumUntilMs',
+            'matchesLeft', 'premiumUpdatedMs', 'premiumNote',
+            'premiumSinceMs', 'promoCodeHash'])) ||
+        // App may spend exactly one prepaid match after a live match.
+        (signedIn() && request.auth.uid == uid &&
+         request.resource.data.diff(resource.data).affectedKeys()
+           .hasOnly(['matchesLeft', 'lastSeenMs']) &&
+         resource.data.matchesLeft is int &&
+         resource.data.matchesLeft > 0 &&
+         request.resource.data.matchesLeft == resource.data.matchesLeft - 1) ||
+        // Promo code redeem (v1.5.108): matchesLeft may grow only
+        // in the same batch that marks a valid, unused promo code
+        // as used by this user, and only by that code's matches.
+        // premiumUntilMs can never change here.
+        (signedIn() && request.auth.uid == uid &&
+         request.resource.data.diff(resource.data).affectedKeys()
+           .hasOnly(['premiumActive', 'premiumPlan', 'matchesLeft',
+                     'premiumSinceMs', 'promoCodeHash', 'lastSeenMs']) &&
+         request.resource.data.diff(resource.data).affectedKeys()
+           .hasAll(['matchesLeft', 'promoCodeHash']) &&
+         request.resource.data.premiumActive == true &&
+         get(/databases/$(database)/documents/promoCodes/$(request.resource.data.promoCodeHash)).data.usedBy == '' &&
+         getAfter(/databases/$(database)/documents/promoCodes/$(request.resource.data.promoCodeHash)).data.usedBy == request.auth.uid &&
+         request.resource.data.matchesLeft ==
+           (('matchesLeft' in resource.data) ? resource.data.matchesLeft : 0) +
+           get(/databases/$(database)/documents/promoCodes/$(request.resource.data.promoCodeHash)).data.matches);
+
+      allow delete: if isAdmin();
+    }
+
+    // Promo codes (v1.5.108): doc id = sha256("promo:" + code).
+    // The code itself is never stored. Admin/bot creates docs:
+    // matches (int), active (bool), usedBy (""), usedAtMs (0),
+    // expiresMs (0 = never), campaign (string).
+    // - Nobody can list codes except admin.
+    // - A signed-in user can read one doc only by knowing the
+    //   exact code (its hash).
+    // - Redeem update: mark usedBy = own uid, only while unused,
+    //   active and unexpired, and only in the same batch that
+    //   adds exactly `matches` to the user's matchesLeft.
+    match /promoCodes/{hash} {
+      allow get: if signedIn();
+      allow list: if isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() ||
+        (signedIn() &&
+         resource.data.usedBy == '' &&
+         resource.data.active == true &&
+         resource.data.matches is int &&
+         resource.data.matches > 0 &&
+         resource.data.matches <= 10 &&
+         (!('expiresMs' in resource.data) ||
+          resource.data.expiresMs == 0 ||
+          resource.data.expiresMs > request.time.toMillis()) &&
+         request.resource.data.usedBy == request.auth.uid &&
+         request.resource.data.diff(resource.data).affectedKeys()
+           .hasOnly(['usedBy', 'usedAtMs']) &&
+         getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.promoCodeHash == hash &&
+         getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.matchesLeft ==
+           (('matchesLeft' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data)
+             ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.matchesLeft
+             : 0) + resource.data.matches);
+    }
+
+    // OBS Studio customers: own doc only (doc id = Firebase uid).
+    // Plan activation fields are admin-only; customers cannot
+    // self-activate. Admin (owner emails) can read/write all
+    // (admin dashboard OBS Customers section).
+    match /obsUsers/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create: if isAdmin() ||
+        (signedIn() && request.auth.uid == uid &&
+         (!('obsActive' in request.resource.data) ||
+          request.resource.data.obsActive == false) &&
+         (!('obsUntilMs' in request.resource.data) ||
+          request.resource.data.obsUntilMs == 0));
+      allow update: if isAdmin() ||
+        (signedIn() && request.auth.uid == uid &&
+         !request.resource.data.diff(resource.data).affectedKeys().hasAny(
+           ['obsActive', 'obsUntilMs', 'obsPlan']));
+      allow delete: if isAdmin();
+    }
+
+    // OBS live overlay docs (doc id = secret stream token).
+    // Anyone holding the token link may get that one doc (OBS
+    // browser source has no login); listing is admin-only.
+    // Writes only by the owning signed-in user.
+    match /obsLive/{token} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if isAdmin() ||
+        (signedIn() && request.resource.data.uid == request.auth.uid);
+      allow update: if isAdmin() ||
+        (signedIn() && resource.data.uid == request.auth.uid &&
+         request.resource.data.uid == request.auth.uid);
+      allow delete: if isAdmin() ||
+        (signedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    // Everything else: closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
