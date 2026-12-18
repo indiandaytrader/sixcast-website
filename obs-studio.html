@@ -51,6 +51,9 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 .streamTab{padding:10px 18px;border:1px solid var(--line);border-radius:999px;background:#0d1828;color:var(--fg);font:inherit;font-weight:700;cursor:pointer}
 .streamTab:hover{border-color:#e6b441}.streamTab.sel{background:var(--gold);color:#0a111d;border-color:var(--gold)}
 .streamTab.add{border-style:dashed;color:var(--gold)}
+.stickyBar{position:sticky;bottom:0;z-index:20;background:#0a1424f2;border-top:1px solid var(--gold);padding:12px 0;margin-top:18px}
+.btn.small{min-height:38px;padding:8px 14px;font-size:.85rem;margin-top:8px;opacity:.85}
+.moreBtn{width:100%}
 @media(max-width:760px){.plans,.grid2{grid-template-columns:1fr}.linkbox{flex-direction:column}.pickGrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
 </style>
 </head>
@@ -123,22 +126,19 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
     <p class="note" style="display:block;margin:0">Running More Than One Live At The Same Time? Add A Stream For Each Live. Every Stream Has Its Own Permanent Link, Match, Template And Animation — One Plan Covers All Your Streams.</p>
     <label for="regChannel">Registered YouTube Channel</label>
     <div class="linkbox"><input id="regChannel" placeholder="Your YouTube Channel Name Or Link"><button class="btn ghost" id="saveChannelBtn" type="button" style="margin-top:0">Save Channel</button></div>
-    <small class="note">Your OBS Links Are Locked To Your Account And Registered Channel. A Link Shared With Someone Else Will Not Run On Their Network.</small>
+    <small class="note" id="channelNote">Enter Your YouTube Channel Once — After Saving It Is Permanent And Cannot Be Changed. Your OBS Links Are Locked To This Channel.</small>
     <div class="streamTabs" id="streamTabs"></div>
     <small class="note" id="streamNote"></small>
-    <div class="row" style="margin-top:6px">
-      <button class="btn ghost" id="resetLockBtn" type="button">Reset Stream Lock</button>
-      <button class="btn ghost" id="regenBtn" type="button">Regenerate Link</button>
-    </div>
-    <small class="note">Reset Stream Lock: Use When Your Internet Or Location Changes And OBS Shows Locked. Regenerate Link: Old Link Stops Working Immediately — Use If Your Link Was Shared With Anyone.</small>
     <label for="matchLink" id="matchLabel">CricHeroes Match Link</label>
     <input id="matchLink" placeholder="Paste CricHeroes Match Link Here">
     <div class="row"><button class="btn ghost" id="connectBtn" type="button">Connect Match</button></div>
     <div class="preview" id="preview"><p>Match Preview Will Appear Here After Connect.</p></div>
     <label>Select Template — Tap The Photo You Like</label>
     <div class="pickGrid" id="templateGrid"></div>
+    <button class="btn ghost small moreBtn" id="moreTplBtn" type="button">Show All Templates ▾</button>
     <label>Select Animation — Tap The Photo You Like</label>
     <div class="pickGrid" id="animGrid"></div>
+    <button class="btn ghost small moreBtn" id="moreAnimBtn" type="button">Show All Animations ▾</button>
     <select id="templateSel" class="hidden" aria-hidden="true"></select>
     <select id="animSel" class="hidden" aria-hidden="true"></select>
     <div class="livePrev" id="livePrev">
@@ -148,15 +148,20 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
       <p class="note" style="display:block;margin:12px 0 0" id="prevCardsNote"></p>
       <div class="cardRow" id="prevCards"></div>
     </div>
-    <div class="row">
-      <button class="btn gold" id="startBtn" type="button">Start Now — Create OBS Link</button>
-      <button class="btn ghost" id="logoutBtn2" type="button">Logout</button>
-    </div>
+    <div class="stickyBar"><div class="row" style="margin:0">
+      <button class="btn gold" id="startBtn" type="button" style="flex:1;margin-top:0;font-size:18px">▶ Start Now — Get My OBS Link</button>
+      <button class="btn ghost small" id="logoutBtn2" type="button" style="margin-top:0">Logout</button>
+    </div></div>
     <div id="linkArea" class="hidden">
       <p class="note" style="display:block;margin:0 0 10px">This Link Belongs To The Selected Stream Only And Works Forever. Keep It Saved In That Stream's OBS Permanently. For Every Match, Select The Same Stream Here, Paste The New CricHeroes Link, Change Template Or Animation If You Want, And Press Start Now. Your Other Streams Will Not Change.</p>
       <label for="obsLink" id="obsLinkLabel">Your Secure OBS Browser Source Link</label>
       <div class="linkbox"><input id="obsLink" readonly><button class="btn gold" id="copyBtn" type="button" style="margin-top:0">Copy Link</button></div>
-      <small class="note">Add This Link In OBS As A Browser Source (1920 × 1080). Each Stream Has A Different Link — Never Use One Stream's Link In Another Live. Do Not Share These Links Publicly.</small>
+      <small class="note">Paste This Link In OBS / Streamlabs / vMix / XSplit As Browser Source (1920 × 1080). It Locks To Your Channel Account And Network — It Will Not Run Anywhere Else. Do Not Share This Link.</small>
+      <div class="row" style="margin-top:4px">
+        <button class="btn ghost small" id="resetLockBtn" type="button">Reset Stream Lock</button>
+        <button class="btn ghost small" id="regenBtn" type="button">Regenerate Link</button>
+      </div>
+      <small class="note">Only If Needed: Reset When Your Internet Or Location Changes. Regenerate If Your Link Was Shared — Old Link Stops Immediately.</small>
     </div>
         <div id="cardArea">
       <h3 style="margin:18px 0 8px">Live Cards &amp; Replay</h3>
@@ -353,12 +358,24 @@ function renderSelects(){
   if(saved.matchId)matchId=saved.matchId;
   renderPickers();
 }
+$("moreTplBtn").onclick=()=>{showAllTpl=!showAllTpl;renderPickers();};
+$("moreAnimBtn").onclick=()=>{showAllAnim=!showAllAnim;renderPickers();};
+let showAllTpl=false,showAllAnim=false;
+function collapsed(list,selId){
+  const sel=list.find(x=>x.id===selId)||list[0];
+  const other=list.find(x=>x.id!==sel.id);
+  return other?[sel,other]:[sel];
+}
 function renderPickers(){
-  $("templateGrid").innerHTML=TEMPLATES.map(t=>
+  const tplList=showAllTpl?TEMPLATES:collapsed(TEMPLATES,$("templateSel").value);
+  const animList=showAllAnim?ANIMATIONS:collapsed(ANIMATIONS,$("animSel").value);
+  $("moreTplBtn").textContent=showAllTpl?"Show Less Templates ▴":"Show All "+TEMPLATES.length+" Templates ▾";
+  $("moreAnimBtn").textContent=showAllAnim?"Show Less Animations ▴":"Show All "+ANIMATIONS.length+" Animations ▾";
+  $("templateGrid").innerHTML=tplList.map(t=>
     '<button type="button" class="pick'+(t.id===$("templateSel").value?" sel":"")+'" data-tpl="'+t.id+'">'+
     '<img loading="lazy" src="'+ASSETS+"previews/"+t.id+'.webp" alt="'+t.name+' Score Strip">'+
     "<span>"+t.name+"</span></button>").join("");
-  $("animGrid").innerHTML=ANIMATIONS.map(a=>
+  $("animGrid").innerHTML=animList.map(a=>
     '<button type="button" class="pick'+(a.id===$("animSel").value?" sel":"")+'" data-anim="'+a.id+'">'+
     '<img loading="lazy" src="'+ASSETS+"previews/anim-"+ANIM_PACK[a.id]+'.webp" alt="'+a.name+' Animation">'+
     "<span>"+a.name+" Animation</span></button>").join("");
@@ -497,6 +514,7 @@ function route(){
     obsUntilMs:profile.obsUntilMs||0,slotIndex:i,streamLimit:streamLimit(),
     channel:profile.channel||""},slot.token));
   $("regChannel").value=profile.channel||"";
+  lockChannelField();
   loadSlotIntoEditor();
   saveStreams();
 }
@@ -616,13 +634,23 @@ document.querySelectorAll(".cardBtn").forEach(b=>b.onclick=()=>{
     card==="hide"?"Card Hidden On OBS.":"Card Showing On OBS Stream.");});
 $("replayBtn").onclick=()=>sendLive({event:"REPLAY",eventAt:Date.now()},
   "Replay Animation Playing On OBS Stream.");
+function lockChannelField(){
+  const locked=!!(profile&&profile.channel);
+  $("regChannel").readOnly=locked;
+  $("saveChannelBtn").disabled=locked;
+  $("saveChannelBtn").textContent=locked?"🔒 Channel Locked":"Save Channel";
+  if(locked)$("channelNote").textContent="🔒 Channel Locked: "+profile.channel+" — This Cannot Be Changed. Contact SixCast Support If You Need A Change.";
+}
 $("saveChannelBtn").onclick=async()=>{
+  if(profile.channel){showMsg("studioMsg","Channel Is Locked And Cannot Be Changed.","err");return;}
+  if(!confirm("Save This YouTube Channel Permanently? It Cannot Be Changed Later."))return;
   const channel=$("regChannel").value.trim();
   if(!channel){showMsg("studioMsg","Enter Your YouTube Channel Name Or Link First.","err");return;}
   profile.channel=channel;
   try{await db.collection("obsUsers").doc(user.uid).set({channel,updatedAt:Date.now()},{merge:true});}catch(e){}
   for(let i=0;i<streams.length;i++)await postSettings({channel,slotIndex:i,streamLimit:streamLimit()},streams[i].token);
-  showMsg("studioMsg","Registered Channel Saved. Your Links Are Locked To This Channel Account.","ok");
+  lockChannelField();
+  showMsg("studioMsg","🔒 Channel Locked. Your Links Are Locked To This Channel.","ok");
 };
 $("resetLockBtn").onclick=async()=>{
   if(!streams.length)return;
