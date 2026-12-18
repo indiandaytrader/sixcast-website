@@ -167,7 +167,7 @@ function demoScore(){
 }
 async function loadSettings(){
   const local=JSON.parse(localStorage.getItem("obsSettings")||"{}");
-  settings={...settings,...local,...(q.get("matchId")?{matchId:q.get("matchId")}:{})};
+  settings={...settings,...local,...((q.get("matchId")||q.get("m"))?{matchId:q.get("matchId")||q.get("m")}:{}),...(q.get("tpl")?{template:q.get("tpl")}:{}),...(q.get("anim")?{animation:q.get("anim")}:{})};
   applyTemplate();
   const token=q.get("t");
   if(!token)return;

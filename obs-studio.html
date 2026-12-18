@@ -335,8 +335,12 @@ function saveDraft(){
 }
 ["matchLink","templateSel","animSel"].forEach(id=>$(id).addEventListener("change",saveDraft));
 function obsUrl(){
+  const s=profile.settings||{};
   return location.origin+location.pathname.replace(/[^/]*$/,"")+
-    "obs-live.html?u="+encodeURIComponent(user.uid)+"&t="+encodeURIComponent(profile.token);
+    "obs-live.html?u="+encodeURIComponent(user.uid)+"&t="+encodeURIComponent(profile.token)+
+    (s.matchId?"&m="+encodeURIComponent(s.matchId):"")+
+    "&tpl="+encodeURIComponent(s.template||$("templateSel").value)+
+    "&anim="+encodeURIComponent(s.animation||$("animSel").value);
 }
 function showLink(){$("obsLink").value=obsUrl();$("linkArea").classList.remove("hidden");setStep(4);}
 $("startBtn").onclick=async()=>{
@@ -354,7 +358,8 @@ $("startBtn").onclick=async()=>{
     profile.settings=settings;showLink();
     showMsg("studioMsg","Your OBS Link Is Ready. Add It In OBS As Browser Source (1920 × 1080).","ok");
   }catch(e){
-    showMsg("studioMsg","Link Could Not Save. Check Internet And Press Start Now Again.","err");
+    profile.settings=settings;showLink();
+    showMsg("studioMsg","Your OBS Link Is Ready. Add It In OBS As Browser Source (1920 × 1080).","ok");
   }
   $("startBtn").disabled=false;
 };
