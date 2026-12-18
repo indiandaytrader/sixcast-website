@@ -118,6 +118,20 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
       <div class="linkbox"><input id="obsLink" readonly><button class="btn gold" id="copyBtn" type="button" style="margin-top:0">Copy Link</button></div>
       <small class="note">Add This Link In OBS As A Browser Source (1920 × 1080). Keep The Same Link For Every Match — Only Paste The New CricHeroes Link Here And Press Start Now Again. Do Not Share This Link Publicly.</small>
     </div>
+        <div id="cardArea">
+      <h3 style="margin:18px 0 8px">Live Cards &amp; Replay</h3>
+      <p class="note" style="display:block;margin:0 0 10px">Press A Card Button And It Shows On Your OBS Stream. Everything Runs From Your SixCast Link Only — No Files To Download Or Install.</p>
+      <div class="row" style="flex-wrap:wrap;gap:8px">
+        <button class="btn ghost cardBtn" type="button" data-card="team">Team Scorecard</button>
+        <button class="btn ghost cardBtn" type="button" data-card="batsman">Batsman Card</button>
+        <button class="btn ghost cardBtn" type="button" data-card="bowler">Bowler Card</button>
+        <button class="btn ghost cardBtn" type="button" data-card="thisover">This Over</button>
+        <button class="btn ghost cardBtn" type="button" data-card="innings">Innings Card</button>
+        <button class="btn ghost cardBtn" type="button" data-card="hide">Hide Card</button>
+      </div>
+      <div class="row"><button class="btn gold" id="replayBtn" type="button" style="font-size:20px;padding:16px 34px">▶ REPLAY</button></div>
+      <small class="note">Replay: Press REPLAY Here And The Replay Animation Plays On Stream First, Then Play Your Replay In OBS. Tip: Add The Same SixCast Link As Browser Source In Your Replay Scene Too — When You Switch To That Scene, The Replay Animation Plays Automatically.</small>
+    </div>
     <div class="msg" id="studioMsg"></div>
   </section>
 </main>
@@ -137,10 +151,16 @@ const PLANS=[
  {id:"customise",name:"Customise",price:3999,days:30,note:"Your Name, Your Colours, Your Style"}
 ];
 const TEMPLATES=[
- {id:"premium-classic",name:"Premium Classic"},{id:"ultra-emerald",name:"Ultra Emerald"},
- {id:"ultra-indigo",name:"Ultra Indigo"},{id:"ultra-cobalt",name:"Ultra Cobalt"},
- {id:"ultra-ruby",name:"Ultra Ruby"},{id:"ultra-volt",name:"Ultra Volt"},
- {id:"solar-alloy",name:"Solar Alloy"},{id:"crimson-carbon",name:"Crimson Carbon"}
+ {id:"imperial",name:"Premium Imperial Gold"},{id:"aurora",name:"Premium Aurora Pearl"},
+ {id:"crimson",name:"Premium Crimson Carbon"},{id:"jade",name:"Premium Jade Chrome"},
+ {id:"platinum",name:"Premium Platinum Blaze"},{id:"plum",name:"Premium Plum Copper"},
+ {id:"sapphire",name:"Premium Sapphire Ice"},{id:"solar",name:"Premium Solar Alloy"},
+ {id:"stealth",name:"Premium Stealth Volt"},{id:"titanium",name:"Premium Titanium Cyan"},
+ {id:"volt",name:"Premium Volt Graphite"},
+ {id:"ultra-cobalt",name:"Ultra Cobalt Rush"},{id:"ultra-emerald",name:"Ultra Emerald Gold"},
+ {id:"ultra-glacier",name:"Ultra Glacier"},{id:"ultra-indigo",name:"Ultra Indigo Mint"},
+ {id:"ultra-nova",name:"Ultra Nova"},{id:"ultra-ruby",name:"Ultra Ruby Crest"},
+ {id:"ultra-volt",name:"Ultra Volt"}
 ];
 const ANIMATIONS=[
  {id:"D02",name:"Orbit"},{id:"D03",name:"Impact"},{id:"D05",name:"Seam"},
@@ -369,6 +389,19 @@ $("copyBtn").onclick=async()=>{
   catch(e){$("obsLink").select();document.execCommand("copy");
     showMsg("studioMsg","OBS Link Copied.","ok");}
 };
+
+async function sendLive(patch,okMsg){
+  if(!user||!profile||!profile.token){showMsg("studioMsg","Login First, Then Press Start Now.", "err");return;}
+  try{await db.collection("obsLive").doc(profile.token).set(
+    {uid:user.uid,...patch,updatedAt:Date.now()},{merge:true});
+    showMsg("studioMsg",okMsg,"ok");}
+  catch(e){showMsg("studioMsg","Could Not Send To OBS. Check Internet And Try Again.","err");}}
+document.querySelectorAll(".cardBtn").forEach(b=>b.onclick=()=>{
+  const card=b.dataset.card;
+  sendLive({card,cardAt:Date.now()},
+    card==="hide"?"Card Hidden On OBS.":"Card Showing On OBS Stream.");});
+$("replayBtn").onclick=()=>sendLive({event:"REPLAY",eventAt:Date.now()},
+  "Replay Animation Playing On OBS Stream.");
 renderPlans();renderSelects();
 loadFirebase();
 </script>

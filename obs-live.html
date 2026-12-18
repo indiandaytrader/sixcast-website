@@ -1,194 +1,369 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=1920,height=1080,initial-scale=1">
-<title>SixCast OBS Live</title>
-<meta name="robots" content="noindex,nofollow">
+<title>SixCast OBS Live</title><meta name="robots" content="noindex,nofollow">
 <style>
-/* Transparent OBS browser source — 1920x1080, no visible background. */
-:root{--accent:#ffc632;--accent2:#101d30;--fg:#f9fbff;--dim:#b4c0d1}
-*{box-sizing:border-box}html,body{margin:0;width:1920px;height:1080px;background:transparent;overflow:hidden;
- font-family:Inter,Arial,sans-serif;color:var(--fg)}
-#stage{position:absolute;inset:0}
-#event{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none}
-#event.show{display:flex}
-#event .word{font:italic 900 300px/1 Barlow,Impact,Arial,sans-serif;text-transform:uppercase;letter-spacing:-.02em;
- color:var(--accent);text-shadow:0 10px 0 #00000055,0 24px 70px #000c;animation:pop 2.5s ease-out forwards}
-#event .sub{position:absolute;top:64%;font:700 54px Barlow,Arial,sans-serif;letter-spacing:.22em;text-transform:uppercase;
- text-shadow:0 4px 24px #000}
-@keyframes pop{0%{transform:scale(.45) rotate(-4deg);opacity:0}14%{transform:scale(1.08) rotate(1deg);opacity:1}
- 26%{transform:scale(1)}78%{transform:scale(1);opacity:1}100%{transform:scale(1.04);opacity:0}}
-#strip{position:absolute;left:48px;right:48px;bottom:42px;display:none;align-items:stretch;gap:0;
- filter:drop-shadow(0 14px 34px #000a)}
-#strip.show{display:flex}
-.blk{background:linear-gradient(180deg,var(--accent2),#070e1a);border-top:6px solid var(--accent);
- padding:18px 26px;display:flex;flex-direction:column;justify-content:center}
-.blk:first-child{border-radius:16px 0 0 16px}.blk:last-child{border-radius:0 16px 16px 0}
-.team{font:italic 800 54px/1 Barlow,Impact,Arial,sans-serif;text-transform:uppercase;white-space:nowrap}
-.vs{color:var(--dim);font-size:26px;font-weight:700;white-space:nowrap}
-.scoreblk{background:var(--accent);color:#0a111d;border-top-color:#fff;align-items:center;min-width:330px}
-.score{font:italic 900 84px/1 Barlow,Impact,Arial,sans-serif}
-.overs{font-weight:800;font-size:28px;letter-spacing:.06em}
-.bat{flex:1;min-width:0}.bat .row{display:flex;justify-content:space-between;gap:20px;font-size:34px;font-weight:700;white-space:nowrap}
-.bat .row span:first-child{overflow:hidden;text-overflow:ellipsis}
-.bat .star{color:var(--accent)}.need{color:var(--accent);font-size:28px;font-weight:800;white-space:nowrap}
-.bowl{min-width:300px}.bowl .nm{font-size:34px;font-weight:800;white-space:nowrap}
-.bowl .fig{color:var(--dim);font-size:28px;font-weight:700}
-#thisOver{display:flex;gap:8px;margin-top:8px}
-.chip{min-width:44px;height:44px;padding:0 8px;border-radius:50%;display:grid;place-items:center;
- background:#263449;font-weight:800;font-size:24px}
-.chip.b4{background:#0ea5e9}.chip.b6{background:var(--accent);color:#0a111d}.chip.bw{background:#e11d48}
-.chip.bx{background:#b45309}
-#badge{position:absolute;top:40px;right:48px;display:none;background:#e11d48;color:#fff;font:800 34px Barlow,Arial,sans-serif;
- letter-spacing:.14em;padding:8px 22px;border-radius:10px}
-#badge.show{display:block}
-#waiting{position:absolute;left:48px;bottom:42px;display:none;background:#070e1acc;border-left:8px solid var(--accent);
- padding:18px 26px;border-radius:12px;font:700 36px Barlow,Arial,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;width:1920px;height:1080px;background:transparent;overflow:hidden;font-family:Inter,Arial,sans-serif}
+#cv{position:absolute;inset:0;width:1920px;height:1080px}
+#anim{position:absolute;inset:0;width:1920px;height:1080px;object-fit:contain;display:none;pointer-events:none}
+#anim.show{display:block}
+#waiting{position:absolute;left:48px;bottom:42px;display:none;background:#070e1acc;border-left:8px solid #ffc632;color:#fff;padding:18px 26px;border-radius:12px;font:700 36px Arial,sans-serif}
 #waiting.show{display:block}
-body[data-template="ultra-emerald"]{--accent:#10d98a;--accent2:#06392a}
-body[data-template="ultra-indigo"]{--accent:#818cf8;--accent2:#1e1b4b}
-body[data-template="ultra-cobalt"]{--accent:#38bdf8;--accent2:#0c2a4d}
-body[data-template="ultra-ruby"]{--accent:#fb7185;--accent2:#4c0519}
-body[data-template="ultra-volt"]{--accent:#d9f99d;--accent2:#1a2e05}
-body[data-template="solar-alloy"]{--accent:#f59e0b;--accent2:#2a1a05}
-body[data-template="crimson-carbon"]{--accent:#ef4444;--accent2:#1c0a0a}
-</style>
-</head>
-<body>
-<div id="stage">
-  <div id="badge">REPLAY</div>
-  <div id="event"><div class="word" id="eventWord"></div><div class="sub" id="eventSub"></div></div>
-  <div id="waiting">SixCast OBS — Waiting For Match…</div>
-  <div id="strip">
-    <div class="blk"><div class="team" id="batTeam">—</div><div class="vs" id="vsLine"></div></div>
-    <div class="blk scoreblk"><div class="score" id="score">0/0</div><div class="overs" id="overs">0.0 Overs</div></div>
-    <div class="blk bat">
-      <div class="row"><span id="bat1">—</span><span id="bat1r"></span></div>
-      <div class="row"><span id="bat2">—</span><span id="bat2r"></span></div>
-      <div class="need" id="need"></div>
-    </div>
-    <div class="blk bowl">
-      <div class="nm" id="bowler">—</div><div class="fig" id="bowlerFig"></div>
-      <div id="thisOver"></div>
-    </div>
-  </div>
-</div>
-
+</style></head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<img id="anim" alt="">
+<div id="waiting">SixCast OBS — Waiting For Match…</div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 "use strict";
-/* SixCast OBS Live overlay.
-   Settings come from Firestore obsLive/{token} (written by obs-studio.html),
-   with localStorage + URL-param fallbacks for same-browser testing.
-   Score polling needs SCORE_PROXY_URL (see README — CricHeroes API is not
-   browser-CORS accessible and its key must stay server-side). */
+/* SixCast OBS Live — real premium/ultra template plates + layout.json text,
+   real animation packs (animated WebP), card system. Settings from Firestore
+   obsLive/{token}, URL params m/tpl/anim/card/event, localStorage fallback. */
 const SCORE_PROXY_URL="https://sixcast-obs-score.sixcast.workers.dev/api/obs-score";
-const POLL_MS=5000;
+const POLL_MS=5000, ASSETS="https://sixcast-obs-assets.sixcast.workers.dev/";
 const $=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search);
-let settings={matchId:q.get("matchId")||"",template:q.get("template")||"premium-classic",
-              animation:q.get("animation")||"D02"};
-let prev=null,eventTimer=null;
-
-function applyTemplate(){document.body.dataset.template=settings.template||"premium-classic";}
-function chipClass(c){if(c==="4")return"b4";if(c==="6")return"b6";if(/W$/.test(c))return"bw";
-  if(c==="WD"||c==="NB")return"bx";return"";}
-function render(s){
-  if(!s||s.loaded===false){$("waiting").classList.add("show");return;}
-  $("waiting").classList.remove("show");$("strip").classList.add("show");
-  $("batTeam").textContent=s.battingTeam||"—";
-  $("vsLine").textContent=s.bowlingTeam?("vs "+s.bowlingTeam):(s.matchTitle||"");
-  $("score").textContent=(s.score??0)+"/"+(s.wickets??0);
-  $("overs").textContent=(s.overs||"0.0")+" Overs";
-  const b=s.batsmen||[];
-  $("bat1").innerHTML=b[0]?esc(b[0].name)+(b[0].striker?' <span class="star">*</span>':""):"—";
-  $("bat1r").textContent=b[0]?(b[0].runs+" ("+b[0].balls+")"):"";
-  $("bat2").innerHTML=b[1]?esc(b[1].name)+(b[1].striker?' <span class="star">*</span>':""):"—";
-  $("bat2r").textContent=b[1]?(b[1].runs+" ("+b[1].balls+")"):"";
-  $("need").textContent=s.needLine||"";
-  $("bowler").textContent=s.bowler?s.bowler.name:"—";
-  $("bowlerFig").textContent=s.bowler?(s.bowler.wickets+"/"+s.bowler.runs+"  ("+s.bowler.overs+" Ov)"):"";
-  $("thisOver").innerHTML=(s.thisOver||[]).map(c=>'<span class="chip '+chipClass(c)+'">'+esc(c)+"</span>").join("");
-  detectEvent(s);
-}
-function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-const EVENT_WORDS={FOUR:"FOUR!",SIX:"SIX!",WICKET:"WICKET!",RUNOUT:"RUN OUT!",NOBALL:"NO BALL!",
-  FREEHIT:"FREE HIT!",FIFTY:"FIFTY!",HUNDRED:"HUNDRED!",HATTRICK:"HAT-TRICK!",REPLAY:"REPLAY"};
+const PREMIUM=["aurora","crimson","imperial","jade","platinum","plum","sapphire","solar","stealth","titanium","volt"];
+const ULTRA=["ultra-cobalt","ultra-emerald","ultra-glacier","ultra-indigo","ultra-nova","ultra-ruby","ultra-volt"];
+const LEGACY={"premium-classic":"imperial","solar-alloy":"solar","crimson-carbon":"crimson",
+ "ultra":"ultra-cobalt","premium":"imperial"};
+const PACKS={D02:"orbit",D03:"impact",D05:"seam",SPLIT:"split",MATCHPLAY:"matchplay",
+ orbit:"orbit",impact:"impact",seam:"seam",split:"split",matchplay:"matchplay"};
+const EVENTS=["fifty","four","freehit","hattrick","hundred","noball","replay","runout","six","wicket"];
+let settings={matchId:q.get("m")||q.get("matchId")||"",template:q.get("tpl")||q.get("template")||"imperial",
+ animation:q.get("anim")||q.get("animation")||"D02"};
+let score=null,prev=null,layout=null,layoutTpl="",cardMode=(q.get("card")||"").toLowerCase(),
+ cardUntil=0,cardCtx={},animTimer=null,animDur={},lastCardAt=0,lastEventAt=0,fontsReady=false;
+const imgCache={};
+function tplId(){let t=String(settings.template||"imperial").toLowerCase();t=LEGACY[t]||t;
+ return (PREMIUM.includes(t)||ULTRA.includes(t))?t:"imperial";}
+function isUltra(){return ULTRA.includes(tplId());}
+function pack(){return PACKS[String(settings.animation||"D02").toUpperCase()]||PACKS[String(settings.animation||"").toLowerCase()]||"orbit";}
+function loadImg(src){if(imgCache[src])return imgCache[src];
+ imgCache[src]=new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src;});
+ return imgCache[src];}
+async function loadFonts(){
+ const files=["BarlowCondensed_700Bold.ttf","BarlowCondensed_700Bold_Italic.ttf","DMSans_700Bold.ttf",
+ "DMSans_400Regular.ttf","Inter_700Bold.ttf","Montserrat_700Bold_Italic.ttf","Montserrat_700Bold.ttf",
+ "Oswald-Bold.ttf","Oswald-Regular.ttf","Inter-Bold.otf","Inter-SemiBold.otf","Inter-Medium.otf",
+ "Inter-Regular.otf","SpaceGrotesk_700Bold.ttf"];
+ await Promise.all(files.map(async f=>{try{const ff=new FontFace("SC-"+f,"url("+ASSETS+"fonts/"+f+")");
+  await ff.load();document.fonts.add(ff);}catch(e){}}));
+ fontsReady=true;}
+async function loadLayout(){
+ const t=tplId();if(layout&&layoutTpl===t)return layout;
+ try{layout=await (await fetch(ASSETS+t+"/layout.json",{cache:"no-cache"})).json();layoutTpl=t;}
+ catch(e){layout=null;} return layout;}
+function preloadAnim(){EVENTS.forEach(e=>{const i=new Image();i.src=ASSETS+"anim/"+pack()+"/"+e+".webp";});
+ fetch(ASSETS+"anim/manifest.json").then(r=>r.json()).then(m=>{
+  const walk=o=>{if(!o||typeof o!=="object")return;
+   for(const k in o){const v=o[k];
+    if(v&&typeof v==="object"&&(v.duration||v.durationSec||v.seconds)){
+     const mm=String(k).match(/(orbit|impact|seam|split|matchplay)[\/_-](\w+)/i)||String(v.path||v.file||"").match(/(orbit|impact|seam|split|matchplay)\/(\w+)\.webp/i);
+     if(mm)animDur[mm[1].toLowerCase()+"/"+mm[2].toLowerCase()]=(v.duration||v.durationSec||v.seconds)*1000;}
+    walk(v);}};walk(m);}).catch(()=>{});}
+/* ---------- value derivation ---------- */
+const num=v=>(v===null||v===undefined||v==="")?null:Number(v);
+function shortName(n){n=String(n||"").replace(/\s*\(c\)\s*/i,"").trim();if(!n)return"";
+ const p=n.split(/\s+/);return p.length>1?(p[0][0]+". "+p.slice(1).join(" ")):n;}
+function sr(r,b){return b? (100*r/b).toFixed(2):"0.00";}
+function econ(r,o){const p=String(o||"0").split(".");const balls=(+p[0])*6+(+(p[1]||0));
+ return balls?(r/(balls/6)).toFixed(2):"0.00";}
+function batCard(s){let c=s.battingCard||s.batting||s.batsmenCard||[];
+ if(!c.length)c=(s.batsmen||[]).map(b=>({...b,status:b.striker?"not out *":"not out"}));
+ const rows=c.map(b=>({name:b.name||b.player||"",runs:num(b.runs)??0,balls:num(b.balls)??0,
+  fours:num(b.fours)??"",sixes:num(b.sixes)??"",
+  status:b.dismissal||(b.status==="NOT_OUT"?"not out":b.status==="YET_TO_BAT"?"yet to bat":b.status||b.howOut||""),
+  rawStatus:b.status||"",striker:!!b.striker,
+  sr:b.sr||b.strikeRate||sr(num(b.runs)??0,num(b.balls)??0),out:!!(b.out||b.isOut)}));
+ return [...rows.filter(r=>r.rawStatus!=="YET_TO_BAT"),...rows.filter(r=>r.rawStatus==="YET_TO_BAT")];}
+function bowlCard(s){let c=s.bowlingCard||s.bowling||s.bowlers||[];
+ if(!c.length&&s.bowler)c=[s.bowler];
+ return c.map(b=>({name:b.name||b.player||"",overs:b.overs??"",maidens:num(b.maidens)??"",
+  runs:num(b.runs)??0,wickets:num(b.wickets)??0,dots:num(b.dots)??"",
+  econ:b.econ||b.economy||econ(num(b.runs)??0,b.overs)}));}
+function values(s){
+ const bat=s.batsmen||[],striker=bat.find(b=>b.striker)||bat[0]||{},partner=bat.find(b=>b!==striker)||bat[1]||{};
+ const balls=num(s.balls)??0,totalOvers=num(s.totalOvers)||num(s.matchOvers)||0;
+ const crr=balls?(s.score/(balls/6)):0;
+ const target=num(s.target)>0?num(s.target):null;
+ const need=target?Math.max(0,target-(s.score||0)):null;
+ const ballsLeft=totalOvers?Math.max(0,totalOvers*6-balls):null;
+ const projected=totalOvers?Math.round(crr*totalOvers):Math.round(crr*20);
+ const extras=(s.extras&&typeof s.extras==="object")?(num(s.extras.total)??""):(num(s.extras)??"");
+ const ex=s.extras&&typeof s.extras==="object"?s.extras:{};
+ const bc=batCard(s),bw=bowlCard(s),fow=s.fallOfWickets||s.fow||[];
+ const bowler=s.bowler||bw[0]||{};
+ const ctxBat=cardCtx.batsman||striker,ctxBowl=cardCtx.bowler||bowler;
+ const thisOver=s.thisOver||[];
+ const overRuns=thisOver.reduce((a,c)=>a+(parseInt(c)||0),0);
+ const overWkts=thisOver.filter(c=>/W$/.test(c)).length;
+ const V={};
+ const set=(k,v)=>{V[k]=(v===null||v===undefined)?"":String(v);};
+ /* premium strip/card keys */
+ set("score",(s.score??0)+"/"+(s.wickets??0));set("team",String(s.battingTeam||"").toUpperCase());
+ set("overs",s.overs||"0.0");set("opponent",s.bowlingTeam?("vs "+s.bowlingTeam):"");
+ set("match",s.matchTitle||((s.battingTeam||"")+" vs "+(s.bowlingTeam||"")));
+ set("crr",crr.toFixed(2));set("extras",extras);set("projected",projected);
+ set("need",need??"");set("remaining",ballsLeft??"");set("target",target??"");
+ set("bat1.name",shortName(bat[0]?.name));set("bat1.runs",bat[0]?.runs??"");set("bat1.balls",bat[0]?("("+bat[0].balls+")"):"");
+ set("bat2.name",shortName(bat[1]?.name));set("bat2.runs",bat[1]?.runs??"");set("bat2.balls",bat[1]?("("+bat[1].balls+")"):"");
+ set("bowler",shortName(bowler.name));set("figures",bowler.name?((bowler.wickets??0)+"/"+(bowler.runs??0)+" ("+(bowler.overs??"0.0")+")"):"");
+ for(let i=1;i<=6;i++)set("ball"+i,thisOver[i-1]||"");
+ set("opp.score","");set("opp.overs","");
+ set("wides",ex.wides??"");set("noBalls",ex.noBalls??ex.noballs??"");set("byes",ex.byes??"");
+ set("legByes",ex.legByes??ex.legbyes??"");set("penalties",ex.penalties??"");
+ bc.slice(0,11).forEach((b,i)=>{const n=i+1;
+  set("bat"+n+".no",n);set("bat"+n+".name",b.name);set("bat"+n+".status",b.status);
+  set("bat"+n+".runs",b.runs);set("bat"+n+".balls",b.balls);set("bat"+n+".fours",b.fours);
+  set("bat"+n+".sixes",b.sixes);set("bat"+n+".sr",b.sr);});
+ bw.slice(0,6).forEach((b,i)=>{const n=i+1;
+  set("bowl"+n+".name",b.name);set("bowl"+n+".overs",b.overs);set("bowl"+n+".maidens",b.maidens);
+  set("bowl"+n+".runs",b.runs);set("bowl"+n+".wickets",b.wickets);set("bowl"+n+".economy",b.econ);});
+ fow.slice(0,3).forEach((f,i)=>{const n=i+1;
+  set("fall"+n+".no",n);set("fall"+n+".name",f.name||f.batsman||"");
+  set("fall"+n+".score",f.score!=null?(f.score+"/"+(f.wicketNo||n)):"");set("fall"+n+".over",f.over??f.overs??"");});
+ /* premium player cards */
+ set("name",String(ctxBat.name||ctxBowl.name||"").toUpperCase());
+ set("dismissal",cardCtx.dismissal||ctxBat.status||"");
+ set("runs",cardMode==="bowler"?(ctxBowl.runs??""):(ctxBat.runs??""));
+ set("balls",ctxBat.balls??"");set("fours",ctxBat.fours??"");set("sixes",ctxBat.sixes??"");
+ set("sr",ctxBat.name?sr(ctxBat.runs||0,ctxBat.balls||0):"");
+ set("matches","-");set("innings","-");set("average","-");set("fifties","-");set("hundreds","-");
+ set("wickets",ctxBowl.wickets??"");set("maidens",ctxBowl.maidens??"");set("best","-");
+ set("economy",ctxBowl.name?econ(ctxBowl.runs||0,ctxBowl.overs):"");
+ if(cardMode==="bowler"){set("overs",ctxBowl.overs??"");}
+ /* ultra keys */
+ set("team.name",String(s.battingTeam||"").toUpperCase());
+ set("team.versus",s.bowlingTeam?("v "+String(s.bowlingTeam).toUpperCase()):"");
+ set("team.score",(s.score??0)+"/"+(s.wickets??0));set("team.overs",s.overs||"0.0");
+ set("team.longOvers",(s.overs||"0.0")+" OVERS");
+ set("team.totalOvers",totalOvers?((s.overs||"0.0")+" / "+totalOvers+" OV"):(s.overs||"0.0"));
+ set("striker.short",shortName(striker.name).toUpperCase());set("striker.runs",striker.runs??"");
+ set("striker.balls",striker.name?("("+striker.balls+")"):"");
+ set("partner.short",shortName(partner.name).toUpperCase());set("partner.runs",partner.runs??"");
+ set("partner.balls",partner.name?("("+partner.balls+")"):"");
+ set("bowler.short",shortName(bowler.name).toUpperCase());
+ set("bowler.figures",bowler.name?((bowler.wickets??0)+"–"+(bowler.runs??0)):"");
+ set("bowler.spell",bowler.name?("("+bowler.overs+")"):"");
+ set("chase.runs",need??projected);set("chase.balls",ballsLeft??"");
+ set("chase.summary",s.needLine||"");set("chase.context",s.needLine||"");
+ set("innings.description",s.needLine||"");
+ set("batter.name",String(ctxBat.name||"").toUpperCase());
+ set("batter.score",(ctxBat.runs??"")+(ctxBat.striker?"*":""));
+ set("batter.balls",ctxBat.name?("("+ctxBat.balls+")"):"");
+ set("batter.fours",ctxBat.fours??"");set("batter.sixes",ctxBat.sixes??"");
+ set("batter.sr",ctxBat.name?sr(ctxBat.runs||0,ctxBat.balls||0):"");
+ set("bowler.name",String(ctxBowl.name||"").toUpperCase());
+ set("bowler.dots",ctxBowl.dots??"");set("bowler.maidens",ctxBowl.maidens??"");
+ set("bowler.econ",ctxBowl.name?econ(ctxBowl.runs||0,ctxBowl.overs):"");
+ if(cardMode==="bowler"){set("bowler.figures",(ctxBowl.wickets??0)+"–"+(ctxBowl.runs??0));
+  set("bowler.spell","("+(ctxBowl.overs??"0.0")+")");}
+ for(let i=1;i<=6;i++){set("over.ball"+i,thisOver[i-1]||"");set("over.index"+i,i);}
+ set("over.number","OVER "+(Math.floor(balls/6)+(balls%6?1:0)||1));
+ set("over.runs",overRuns+" RUNS");set("over.wickets",overWkts+" WKTS");
+ bc.slice(0,11).forEach((b,i)=>{const n=i+1;
+  set("bat."+n+".no",n);set("bat."+n+".name",b.name);set("bat."+n+".status",b.status);
+  set("bat."+n+".runs",b.runs);set("bat."+n+".balls",b.balls);set("bat."+n+".fours",b.fours);
+  set("bat."+n+".sixes",b.sixes);set("bat."+n+".sr",b.sr);});
+ bw.slice(0,6).forEach((b,i)=>{const n=i+1;
+  set("bowl."+n+".name",b.name);set("bowl."+n+".overs",b.overs);set("bowl."+n+".maidens",b.maidens);
+  set("bowl."+n+".runs",b.runs);set("bowl."+n+".wickets",b.wickets);set("bowl."+n+".econ",b.econ);
+  set("bowl."+n+".dots",b.dots);});
+ fow.slice(0,3).forEach((f,i)=>{const n=i+1;
+  set("fall."+n+".name",f.name||f.batsman||"");set("fall."+n+".score",f.score!=null?(f.score+"/"+(f.wicketNo||n)):"");
+  set("fall."+n+".over",f.over??f.overs??"");});
+ set("team.target",target??"");set("team.crr",crr.toFixed(2));
+ set("team.rrr",(need&&ballsLeft)?(need/(ballsLeft/6)).toFixed(2):"");
+ set("team.extras",extras);
+ set("team.extraDetail",s.extrasBreakdown||[ex.wides!=null?"WD "+ex.wides:"",ex.noBalls!=null?"NB "+ex.noBalls:"",
+  ex.byes!=null?"B "+ex.byes:"",ex.legByes!=null?"LB "+ex.legByes:""].filter(Boolean).join("  "));
+ set("team.partnership","");
+ return V;}
+/* ---------- drawing ---------- */
+function fitText(ctx,text,px,maxW){let p=px;ctx.font=ctx.font.replace(/[\d.]+px/,p+"px");
+ while(p>10&&ctx.measureText(text).width>maxW){p-=0.5;ctx.font=ctx.font.replace(/[\d.]+px/,p+"px");}
+ return p;}
+async function drawPremium(viewName,V){
+ const view=layout.views[viewName];if(!view)return;
+ const ctx=$("cv").getContext("2d");ctx.clearRect(0,0,1920,1080);
+ const plate=await loadImg(ASSETS+tplId()+"/"+view.plate.split("/").pop());
+ if(plate)ctx.drawImage(plate,0,0,1920,1080);
+ const ballsG=(view.graphics||[]).find(g=>g.type==="balls");
+ for(const g of view.graphics||[]){
+  if(g.type==="image"&&g.key==="@logo"){const im=await loadImg(ASSETS+tplId()+"/sixcast.png");
+   if(im)ctx.drawImage(im,g.box[0],g.box[1],g.box[2],g.box[3]);}
+  if(g.type==="star"&&score){const bat=score.batsmen||[];const idx=bat.findIndex(b=>b.striker);
+   if(idx>=0&&g.centres[idx]){ctx.fillStyle=g.colour||"#ffc632";ctx.font=(g.radius*2)+"px Arial";
+    ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("★",g.centres[idx][0],g.centres[idx][1]);}}
+  if(g.type==="balls"){const chips=(score&&score.thisOver)||[];
+   for(let i=0;i<g.centres.length;i++){const c=chips[i];if(!c)continue;
+    const kind=c==="4"?"four":c==="6"?"six":/W$/.test(c)?"wicket":"run";
+    const im=await loadImg(ASSETS+tplId()+"/chip-"+kind+".png");
+    const sz=g.assetSize||48;
+    if(im)ctx.drawImage(im,g.centres[i][0]-sz/2,g.centres[i][1]-sz/2,sz,sz);
+    ctx.fillStyle=/W$/.test(c)?"#fff":"#0B1421";ctx.font="700 22px Arial";
+    ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(c,g.centres[i][0],g.centres[i][1]+1);}}}
+ for(const f of view.fields||[]){
+  if(ballsG&&/^ball[1-6]$/.test(f.key))continue;
+  let text=f.literal!==undefined?f.literal:(V[f.key]??"");
+  if(cardMode==="batsman"&&f.key==="@role")text=cardCtx.out?"OUT":"BATSMAN";
+  if(cardMode==="batsman"&&f.key==="@scope")text="THIS MATCH";
+  if(text===""||text===null)continue;text=String(text);
+  const fontDef=layout.fonts[f.font]||{};const file=(fontDef.file||"Inter_700Bold.ttf").split("/").pop();
+  const italic=/italic/i.test(file)?"italic ":"";
+  ctx.font=italic+"700 "+f.px+"px 'SC-"+file+"',Arial";
+  try{ctx.letterSpacing=(f.tracking||0)+"px";}catch(e){}
+  const maxW=f.box?f.box[2]-(f.paddingXY?f.paddingXY[0]*2:0):600;
+  fitText(ctx,text,f.px,maxW);
+  ctx.fillStyle=f.colour||"#fff";ctx.textAlign=f.align||"left";ctx.textBaseline="alphabetic";
+  const cap=fontDef.capRatio||0.7;const px=parseFloat(ctx.font.match(/([\d.]+)px/)[1]);
+  ctx.fillText(text,f.anchor[0],f.anchor[1]+px*cap/2);}
+ try{ctx.letterSpacing="0px";}catch(e){}}
+async function drawUltra(viewName,V){
+ const fields=layout.fields[viewName];if(!fields)return;
+ const ctx=$("cv").getContext("2d");ctx.clearRect(0,0,1920,1080);
+ const plate=await loadImg(ASSETS+tplId()+"/"+viewName+".webp");
+ if(plate)ctx.drawImage(plate,0,0,1920,1080);
+ for(const f of fields){
+  let text=V[f.id];
+  if(text===undefined||text===""){ /* labels/columns use sample */
+   if(/^(label\.|.*Label$|bat\.column\.|bat\.wide\.|bowl\.column\.|bowl\.wide\.|batter\.title|bowler\.title|over\.title|team\.title|fall\.heading)/.test(f.id)
+      &&!/bat\.wide\.(name|status|runs|balls|fours|sixes|sr)|bowl\.wide\.(name|overs|maidens|runs|wickets|econ|dots)/.test(f.id))
+    text=f.sample||""; else continue;}
+  text=String(text);if(!text)continue;
+  const px=(f.capHeight||20)/0.72;
+  ctx.save();ctx.translate(f.x,f.y);
+  if(f.skewX)ctx.transform(1,0,Math.tan(f.skewX*Math.PI/180),1,0,0);
+  if(f.scaleX)ctx.scale(f.scaleX,1);
+  ctx.font="700 "+px+"px 'SC-"+f.font+"',Arial";
+  try{ctx.letterSpacing=(f.tracking||0)+"px";}catch(e){}
+  fitText(ctx,text,px,(f.maxWidth||600)/(f.scaleX||1));
+  ctx.fillStyle=f.color||"#fff";ctx.textAlign=f.align||"left";ctx.textBaseline="middle";
+  ctx.fillText(text,0,1);ctx.restore();}
+ try{ctx.letterSpacing="0px";}catch(e){}}
+function currentView(){
+ const card=cardMode&&(cardUntil===0||Date.now()<cardUntil)?cardMode:"";
+ if(isUltra()){
+  if(card==="team"||card==="innings")return"Innings";
+  if(card==="batting")return"Batting";if(card==="bowling")return"Bowling";
+  if(card==="batsman")return"Batsman";if(card==="bowler")return"Bowler";
+  if(card==="thisover")return"This-Over";
+  return"Strip";}
+ if(card==="team"||card==="innings"||card==="batting"||card==="bowling")return"team-scorecard";
+ if(card==="batsman")return cardCtx.out?"batsman-out":"batsman-career";
+ if(card==="bowler")return"bowler-return";
+ const chase=score&&((score.innings||1)>=2||score.target);
+ return chase?"strip-need":"strip-projected";}
+async function render(){
+ if(!score||score.loaded===false){$("waiting").classList.add("show");return;}
+ $("waiting").classList.remove("show");
+ await loadLayout();if(!layout)return;
+ const V=values(score);const view=currentView();
+ if(isUltra())await drawUltra(view,V);else await drawPremium(view,V);}
+/* ---------- events / cards ---------- */
 function showEvent(kind){
-  const w=EVENT_WORDS[kind];if(!w)return;
-  $("eventWord").textContent=w;
-  $("eventSub").textContent=(settings.animation||"D02")==="D02"?"Orbit":
-    {D03:"Impact",D05:"Seam",SPLIT:"Split",MATCHPLAY:"Matchplay"}[settings.animation]||"";
-  const ev=$("event");ev.classList.remove("show");void ev.offsetWidth;ev.classList.add("show");
-  clearTimeout(eventTimer);eventTimer=setTimeout(()=>ev.classList.remove("show"),2500);
-}
-function detectEvent(s){
-  if(prev&&s.innings===prev.innings){
-    const chips=s.thisOver||[],old=prev.thisOver||[];
-    let kind="";
-    if((s.wickets??0)>(prev.wickets??0))kind="WICKET";
-    else if(chips.length>old.length){
-      const c=chips[chips.length-1];
-      if(c==="4")kind="FOUR";else if(c==="6")kind="SIX";
-      else if(c==="NB")kind="NOBALL";else if(/W$/.test(c))kind="WICKET";
-    }
-    if(!kind&&(s.score??0)-(prev.score??0)===6&&(s.balls??0)>(prev.balls??0))kind="SIX";
-    if(!kind&&(s.score??0)-(prev.score??0)===4&&(s.balls??0)>(prev.balls??0))kind="FOUR";
-    const milestone=(s.batsmen||[]).some(b=>b.runs>=100)&&!(prev.batsmen||[]).some(b=>b.runs>=100)?"HUNDRED":
-      (s.batsmen||[]).some(b=>b.runs>=50)&&!(prev.batsmen||[]).some(b=>b.runs>=50)?"FIFTY":"";
-    if(milestone)kind=milestone;
-    if(kind)showEvent(kind);
-  }
-  prev=s;
-}
+ const ev=kind.toLowerCase();if(!EVENTS.includes(ev))return;
+ const img=$("anim");const src=ASSETS+"anim/"+pack()+"/"+ev+".webp";
+ img.src=src+"?r="+Date.now();img.classList.add("show");
+ clearTimeout(animTimer);
+ const dur=animDur[pack()+"/"+ev]||2600;
+ animTimer=setTimeout(()=>{img.classList.remove("show");img.removeAttribute("src");},dur);}
+function showCard(card,ctx,secs){cardMode=card;cardCtx=ctx||{};
+ cardUntil=secs?Date.now()+secs*1000:0;render();
+ if(secs)setTimeout(()=>{if(Date.now()>=cardUntil){cardMode="";render();}},secs*1000+100);}
+function detect(s){
+ if(!prev||s.innings!==prev.innings){
+  if(prev&&s.innings!==prev.innings)showCard("team",{},12);
+  prev=s;return;}
+ let kind="";
+ if((s.wickets??0)>(prev.wickets??0))kind="wicket";
+ const chips=s.thisOver||[],old=prev.thisOver||[];
+ if(!kind&&chips.length>old.length){const c=chips[chips.length-1];
+  if(c==="4")kind="four";else if(c==="6")kind="six";
+  else if(c==="NB")kind="noball";else if(c==="WD")kind="";
+  else if(/W$/.test(c))kind="wicket";}
+ if(!kind&&(s.score??0)-(prev.score??0)===6&&(s.balls??0)>(prev.balls??0))kind="six";
+ if(!kind&&(s.score??0)-(prev.score??0)===4&&(s.balls??0)>(prev.balls??0))kind="four";
+ const mile=(s.batsmen||[]).find(b=>b.runs>=100)&&!(prev.batsmen||[]).some(b=>b.runs>=100)?"hundred":
+  (s.batsmen||[]).find(b=>b.runs>=50)&&!(prev.batsmen||[]).some(b=>b.runs>=50)?"fifty":"";
+ if(mile)kind=mile;
+ if(kind)showEvent(kind);
+ if(kind==="wicket"){
+  const outBat=(batCard(s).find(b=>b.out&&!(batCard(prev).find(p=>p.name===b.name&&p.out))))||
+   (prev.batsmen||[]).find(b=>!(s.batsmen||[]).some(n=>n.name===b.name))||{};
+  setTimeout(()=>showCard("batsman",{batsman:outBat,out:true,dismissal:outBat.status||""},6),2700);}
+ else if(mile){const b=(s.batsmen||[]).find(x=>x.runs>=(mile==="hundred"?100:50));
+  setTimeout(()=>showCard("batsman",{batsman:b},6),2700);}
+ else if((s.balls??0)>0&&(s.balls%6===0)&&(prev.balls??0)<s.balls){
+  setTimeout(()=>showCard(isUltra()?"thisover":"bowler",{},6),kind?2700:300);}
+ prev=s;}
+/* ---------- data ---------- */
+function demoScore(){return{loaded:true,innings:2,battingTeam:"Marudi",bowlingTeam:"Veer Tejaji Club Bachhrau",
+ matchTitle:"Marudi vs Veer Tejaji Club Bachhrau",score:142,wickets:4,overs:"14.3",balls:87,totalOvers:20,
+ target:181,needLine:"Need 39 Off 33 Balls",extras:{total:9,wides:5,noBalls:1,byes:2,legByes:1},
+ batsmen:[{name:"Bhabhut Singh",runs:54,balls:31,striker:true,fours:6,sixes:2},
+  {name:"Bahadur Mahecha",runs:23,balls:14,striker:false,fours:2,sixes:1}],
+ bowler:{name:"Jaat Dalu Ram Godara",wickets:2,runs:31,overs:"3.3",maidens:0,dots:8},
+ thisOver:["1","4","WD","6","W","2"],
+ battingCard:[
+  {name:"Arjun Singh",runs:38,balls:22,fours:5,sixes:1,status:"c Rohit b Jaat Dalu",out:true},
+  {name:"Bhabhut Singh",runs:54,balls:31,fours:6,sixes:2,status:"not out *"},
+  {name:"Bahadur Mahecha",runs:23,balls:14,fours:2,sixes:1,status:"not out"},
+  {name:"Vikram Rathore",runs:12,balls:9,fours:1,sixes:0,status:"b Pradeep",out:true},
+  {name:"Suresh Kumar",runs:0,balls:1,fours:0,sixes:0,status:"run out",out:true},
+  {name:"Deepak Sharma",runs:4,balls:3,fours:0,sixes:0,status:"c Aman b Pradeep",out:true}],
+ bowlingCard:[
+  {name:"Jaat Dalu Ram Godara",overs:"3.3",maidens:0,runs:31,wickets:2,dots:8},
+  {name:"Pradeep Siyani",overs:"4.0",maidens:0,runs:36,wickets:2,dots:7},
+  {name:"Aman Khan",overs:"4.0",maidens:1,runs:28,wickets:0,dots:11},
+  {name:"Rohit Verma",overs:"3.0",maidens:0,runs:42,wickets:0,dots:5}],
+ fallOfWickets:[{name:"Arjun Singh",score:"52/1",over:"6.2"},{name:"Vikram Rathore",score:"89/2",over:"9.4"},
+  {name:"Suresh Kumar",score:"90/3",over:"9.5"}]};}
 async function fetchScore(){
-  if(q.get("demo")==="1"){render(demoScore());return;}
-  if(!settings.matchId){$("waiting").classList.add("show");return;}
-  if(!SCORE_PROXY_URL){
-    /* No proxy yet: keep strip hidden rather than show wrong data.
-       Same-browser test data can be injected via localStorage obsDemoScore. */
-    const local=localStorage.getItem("obsDemoScore");
-    if(local){try{render(JSON.parse(local));return;}catch(e){}}
-    $("waiting").textContent="SixCast OBS — Match Connected, Waiting For Score…";
-    $("waiting").classList.add("show");return;
-  }
-  try{
-    const r=await fetch(SCORE_PROXY_URL+"?matchId="+encodeURIComponent(settings.matchId),{cache:"no-store"});
-    if(r.ok)render(await r.json());
-  }catch(e){/* keep last good frame on stream */}
-}
-function demoScore(){
-  return {loaded:true,innings:1,battingTeam:"Barmer Royals",bowlingTeam:"Jodhpur Kings",
-    score:142,wickets:4,overs:"14.3",balls:87,needLine:"Need 38 Off 33 Balls",
-    batsmen:[{name:"R. Singh",runs:54,balls:31,striker:true},{name:"A. Khan",runs:23,balls:14,striker:false}],
-    bowler:{name:"V. Rathore",wickets:2,runs:31,overs:"3.3"},thisOver:["1","4","WD","6","W","2"]};
-}
+ if(q.get("demo")==="1"){score=demoScore();await render();return;}
+ if(!settings.matchId){$("waiting").classList.add("show");return;}
+ try{const r=await fetch(SCORE_PROXY_URL+"?matchId="+encodeURIComponent(settings.matchId),{cache:"no-store"});
+  if(r.ok){const s=await r.json();if(s&&s.loaded!==false){score=s;await render();detect(s);}}}
+ catch(e){}}
 async function loadSettings(){
-  const local=JSON.parse(localStorage.getItem("obsSettings")||"{}");
-  settings={...settings,...local,...((q.get("matchId")||q.get("m"))?{matchId:q.get("matchId")||q.get("m")}:{}),...(q.get("tpl")?{template:q.get("tpl")}:{}),...(q.get("anim")?{animation:q.get("anim")}:{})};
-  applyTemplate();
-  const token=q.get("t");
-  if(!token)return;
-  try{
-    const html=await (await fetch("admin.html",{cache:"no-store"})).text();
-    const pick=k=>{const m=html.match(new RegExp(k+'\\s*:\\s*"([^"]+)"'));return m?m[1]:"";};
-    const cfg={apiKey:pick("apiKey"),authDomain:pick("authDomain"),projectId:pick("projectId"),appId:pick("appId")};
-    if(!cfg.apiKey)return;
-    if(!firebase.apps.length)firebase.initializeApp(cfg);
-    firebase.firestore().collection("obsLive").doc(token).onSnapshot(snap=>{
-      if(!snap.exists)return;
-      const d=snap.data();
-      settings={...settings,matchId:d.matchId||settings.matchId,
-        template:d.template||settings.template,animation:d.animation||settings.animation};
-      applyTemplate();fetchScore();
-    },()=>{});
-  }catch(e){/* URL/local settings already applied */}
-}
-loadSettings().then(fetchScore);
+ const local=JSON.parse(localStorage.getItem("obsSettings")||"{}");
+ if(!q.get("tpl")&&local.template)settings.template=local.template;
+ if(!q.get("anim")&&local.animation)settings.animation=local.animation;
+ if(!settings.matchId&&local.matchId)settings.matchId=local.matchId;
+ await loadFonts();await loadLayout();preloadAnim();await fetchScore();
+ const token=q.get("t");if(!token)return;
+ try{const html=await (await fetch("admin.html",{cache:"no-store"})).text();
+  const pick=k=>{const m=html.match(new RegExp(k+'\\s*:\\s*"([^"]+)"'));return m?m[1]:"";};
+  const cfg={apiKey:pick("apiKey"),authDomain:pick("authDomain"),projectId:pick("projectId"),appId:pick("appId")};
+  if(!cfg.apiKey)return;
+  if(!firebase.apps.length)firebase.initializeApp(cfg);
+  firebase.firestore().collection("obsLive").doc(token).onSnapshot(async snap=>{
+   if(!snap.exists)return;const d=snap.data();
+   if(d.matchId)settings.matchId=d.matchId;
+   if(d.template&&d.template!==settings.template){settings.template=d.template;layout=null;}
+   if(d.animation&&d.animation!==settings.animation){settings.animation=d.animation;preloadAnim();}
+   if(d.cardAt&&d.cardAt!==lastCardAt){lastCardAt=d.cardAt;
+    if(d.card==="hide"||!d.card){cardMode="";cardUntil=0;render();}
+    else showCard(String(d.card).toLowerCase(),{},d.card==="team"||d.card==="innings"?12:8);}
+   if(d.eventAt&&d.eventAt!==lastEventAt){lastEventAt=d.eventAt;
+    if(d.event)showEvent(String(d.event));}
+   await loadLayout();fetchScore();
+  },()=>{});}catch(e){}}
+
+/* OBS browser-source API: if this source is placed in a Replay scene and
+   becomes visible/active again after first load, play REPLAY animation first. */
+(function(){let seen=false,wasVisible=null;
+ function onVis(v){if(wasVisible===null){wasVisible=v;seen=true;return;}
+  if(v&&!wasVisible&&seen)setTimeout(()=>showEvent("replay"),50);wasVisible=v;}
+ if(window.obsstudio){
+  if(window.obsstudio.onVisibilityChange!==undefined)
+   window.obsstudio.onVisibilityChange=e=>onVis(!!(e&&e.visible));
+  window.addEventListener("obsSourceVisibleChanged",e=>onVis(!!(e.detail&&e.detail.visible)));
+  window.addEventListener("obsSourceActiveChanged",e=>onVis(!!(e.detail&&e.detail.active)));}
+ document.addEventListener("visibilitychange",()=>onVis(!document.hidden));})();
+loadSettings().then(()=>{if(q.get("event"))setTimeout(()=>showEvent(q.get("event")),700);});
 setInterval(fetchScore,POLL_MS);
-if(q.get("event"))setTimeout(()=>showEvent(q.get("event").toUpperCase()),600);
-</script>
-</body>
-</html>
+setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";render();}},1000);
+</script></body></html>
