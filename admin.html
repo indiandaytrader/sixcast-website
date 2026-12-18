@@ -103,7 +103,7 @@
     <div id="userList"></div>
     <p class="muted" style="margin-top:16px">Premium changes apply the next time the user opens the app or taps GO LIVE.</p>
     <h2 style="margin:34px 0 6px">OBS Studio Customers</h2>
-    <p class="muted">Separate OBS premium. Activate after purchase — Weekly ₹1,299 (7 days), Monthly ₹2,599 (30 days), Customise ₹3,999 (30 days).</p>
+    <p class="muted">Separate OBS premium. Activate after purchase — Weekly ₹1,299 (7 days, 1 screen), Monthly ₹2,599 (30 days, 3 screens), Yearly ₹14,999 (365 days, 3 screens), Customise ₹1,499 (5 templates + 1 animation).</p>
     <div class="stats">
       <div class="stat"><b id="stObsUsers">–</b><span>OBS Customers</span></div>
       <div class="stat"><b id="stObsActive">–</b><span>OBS Premium Active</span></div>
@@ -289,7 +289,7 @@ async function deactivate(id){
 
 /* ---------- OBS Studio customers (separate premium) ---------- */
 let obsUsers=[];
-const OBS_PLANS=[{id:"weekly",label:"Weekly ₹1,299",days:7},{id:"monthly",label:"Monthly ₹2,599",days:30},{id:"customise",label:"Customise ₹3,999",days:30},{id:"unlimited",label:"Unlimited (Never Expires)",days:0}];
+const OBS_PLANS=[{id:"weekly",label:"Weekly ₹1,299",days:7},{id:"monthly",label:"Monthly ₹2,599",days:30},{id:"yearly",label:"Yearly ₹14,999",days:365},{id:"customise",label:"Customise ₹1,499",days:30},{id:"unlimited",label:"Unlimited (Never Expires)",days:0}];
 const UNLIMITED_UNTIL_MS=4102444800000; /* 1 Jan 2100 */
 function obsIsActive(u){return u.obsActive===true&&(u.obsUntilMs||0)>Date.now();}
 async function loadObsUsers(){

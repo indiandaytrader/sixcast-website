@@ -203,7 +203,8 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 const PLANS=[
  {id:"weekly",name:"Weekly",price:1299,days:7,note:"7 Days OBS Access · 1 Stream"},
  {id:"monthly",name:"Monthly",price:2599,days:30,note:"30 Days OBS Access · 3 Streams"},
- {id:"customise",name:"Customise",price:3999,days:30,note:"Your Name, Your Colours, Your Style · 3 Streams"}
+ {id:"yearly",name:"Yearly",price:14999,days:365,note:"365 Days OBS Access · 3 Streams"},
+ {id:"customise",name:"Customise",price:1499,days:30,note:"5 Templates + 1 Animation · 3 Streams"}
 ];
 const TEMPLATES=[
  {id:"imperial",name:"Premium Imperial Gold"},{id:"aurora",name:"Premium Aurora Pearl"},
@@ -237,7 +238,7 @@ const MAX_STREAMS=5; /* absolute cap (owner Unlimited) */
 /* Plan stream limits (18 Dec 2026): One Day/Weekly/Trial = 1 stream,
    Monthly/Customise = 3 streams, owner Unlimited = 5. */
 const STREAM_LIMITS={trial:1,oneday:1,"one-day":1,one_day:1,daily:1,day:1,
-  weekly:1,monthly:3,customise:3,customize:3,unlimited:5};
+  weekly:1,monthly:3,yearly:3,customise:3,customize:3,unlimited:5};
 function planId(){return String((profile&&(profile.obsPlan||profile.plan))||"").toLowerCase();}
 function streamLimit(){
   if(typeof isUnlimited==="function"&&isUnlimited())return MAX_STREAMS;
