@@ -4,23 +4,32 @@ window.SCPanel=(()=>{
  const panel=el('cardArea'),buttons=[...panel.querySelectorAll('[data-card]')]
  let generation=0,mid,slot,state,stamp=0,timer,serial=0
  function paint(){
-  for(const b of buttons)b.hidden=b.dataset.card!=='hide'&&!SCData.ready(b.dataset.card,state)
-  for(const g of panel.querySelectorAll('fieldset'))g.hidden=!g.querySelector('button:not([hidden])')
-  el('scStatus').textContent=buttons.some(b=>!b.hidden&&b.dataset.card!=='hide')?'Press Once To Show • Press Again For Next Page':'Waiting For Match Data'
+  /* Buttons always stay visible; grey/disabled until their data is ready,
+     so they never disappear on a slow or failed data poll. */
+  let any=false
+  for(const b of buttons){
+   b.hidden=false
+   const ready=b.dataset.card==='hide'||SCData.ready(b.dataset.card,state)
+   b.disabled=!ready
+   if(ready&&b.dataset.card!=='hide')any=true
+  }
+  for(const g of panel.querySelectorAll('fieldset'))g.hidden=false
+  el('scStatus').textContent=any?'Press Once To Show • Press Again For Next Page':'Waiting For Match Data — Buttons Will Light Up When Data Arrives'
  }
  function current(){return user&&streams.length&&slot===activeStream().token&&mid===String(activeStream().settings?.matchId)&&!el('linkArea').classList.contains('hidden')}
  function start(){
   clearTimeout(timer);const run=++generation
   slot=activeStream().token;mid=String(activeStream().settings?.matchId||'');state=null;paint()
   async function poll(){
-   if(run!==generation||!current()||!mid)return
+   if(run!==generation)return
+   if(!current()||!mid){timer=setTimeout(poll,4000);return}
    try{
     const res=await fetch('https://sixcast-obs-score.sixcast.workers.dev/api/obs-score?matchId='+encodeURIComponent(mid),{cache:'no-store',signal:AbortSignal.timeout?.(5000)})
     const s=res.ok?await res.json():null
     if(run!==generation||!current())return
-    state=s&&(!s.error||s.upcoming)&&(!s.matchId||String(s.matchId)===mid)?SCData.build(s,state):null
+    if(s&&(!s.error||s.upcoming)&&(!s.matchId||String(s.matchId)===mid))state=SCData.build(s,state)||state
     stamp=Date.now()
-   }catch{if(run!==generation)return;state=null}
+   }catch{if(run!==generation)return;/* keep last good data; buttons stay */}
    paint();timer=setTimeout(poll,4000)
   }
   poll()
