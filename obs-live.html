@@ -84,7 +84,7 @@ body[data-template="crimson-carbon"]{--accent:#ef4444;--accent2:#1c0a0a}
    with localStorage + URL-param fallbacks for same-browser testing.
    Score polling needs SCORE_PROXY_URL (see README — CricHeroes API is not
    browser-CORS accessible and its key must stay server-side). */
-const SCORE_PROXY_URL="";
+const SCORE_PROXY_URL="https://sixcast-obs-score.sixcast.workers.dev/api/obs-score";
 const POLL_MS=5000;
 const $=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search);

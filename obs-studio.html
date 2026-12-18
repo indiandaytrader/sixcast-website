@@ -148,7 +148,7 @@ const ANIMATIONS=[
 ];
 /* Optional score proxy: GET <SCORE_PROXY_URL>?matchId=12345 -> normalized JSON.
    Leave empty until the backend proxy is deployed (see README). */
-const SCORE_PROXY_URL="";
+const SCORE_PROXY_URL="https://sixcast-obs-score.sixcast.workers.dev/api/obs-score";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let selectedPlan=localStorage.getItem("obsPlan")||"monthly";
