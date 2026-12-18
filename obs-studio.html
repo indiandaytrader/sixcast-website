@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SixCast OBS Studio</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{--base:#070e1a;--navy:#101d30;--panel:#101c2d;--gold:#ffc632;--fg:#f9fbff;--dim:#b4c0d1;--line:#29354a;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;color:var(--fg);background:var(--base);font:1rem/1.6 Inter,Arial,sans-serif}
+.wrap{width:min(92%,1100px);margin:auto}header{background:#060d19;border-bottom:1px solid #ffffff14}
+.top{height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{font:italic 700 2rem/1 Barlow,Impact,Arial,sans-serif;text-transform:uppercase;letter-spacing:-.02em}
+.brand em{color:var(--gold);font-style:inherit}.top small{color:var(--dim);font-weight:700}
+h1{font:italic 700 clamp(2.6rem,6vw,4.6rem)/.95 Barlow,Impact,Arial,sans-serif;text-transform:uppercase;margin:34px 0 10px}
+h1 em{color:var(--gold);font-style:inherit}h2{font:700 1.7rem Barlow,Arial,sans-serif;margin:0 0 8px}
+p{color:var(--dim);margin:0}.steps{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0}
+.step{padding:8px 14px;border:1px solid var(--line);border-radius:999px;color:var(--dim);font-weight:700;font-size:.9rem}
+.step.on{background:var(--gold);color:#0a111d;border-color:var(--gold)}
+.card{background:var(--panel);border:1px solid #263449;border-radius:16px;padding:24px;margin:0 0 22px}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px}
+.plan{border:1px solid #334358;border-radius:14px;padding:20px;background:#0d1828;cursor:pointer;text-align:left;color:var(--fg);font:inherit;width:100%}
+.plan:hover{border-color:#e6b441}.plan.sel{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
+.plan strong{display:block;font:700 2.4rem Barlow,Arial,sans-serif}.plan span{color:var(--dim);display:block}
+.plan b{color:var(--gold);text-transform:uppercase;letter-spacing:.08em;font-size:.82rem}
+label{display:block;font-weight:700;margin:16px 0 6px}input,select{width:100%;padding:13px 14px;border-radius:9px;border:1px solid #334358;background:#0d1828;color:var(--fg);font:inherit}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.btn{display:inline-flex;justify-content:center;align-items:center;gap:10px;min-height:52px;padding:12px 22px;border-radius:9px;font-weight:700;border:0;cursor:pointer;font:inherit;margin-top:20px}
+.btn.gold{color:#0a111d;background:var(--gold)}.btn.ghost{border:1px solid #ffffff52;background:#101929;color:var(--fg)}
+.btn:disabled{opacity:.55;cursor:wait}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.msg{margin-top:16px;padding:13px 16px;border-radius:10px;display:none}.msg.ok{display:block;background:#0d2b1a;border:1px solid #1f7a45;color:#b9f4cf}
+.msg.err{display:block;background:#33121c;border:1px solid #8a2440;color:#ffc9d4}.msg.info{display:block;background:#10243f;border:1px solid #2c4a73;color:#cfe2ff}
+.hidden{display:none!important}.linkbox{display:flex;gap:10px;margin-top:14px}.linkbox input{flex:1}
+small.note{color:var(--dim);display:block;margin-top:10px}.preview{background:#040913;border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:16px;min-height:74px}
+.strip{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;font-weight:700}.strip .score{color:var(--gold);font:700 1.6rem Barlow,Arial,sans-serif}
+footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
+@media(max-width:760px){.plans,.grid2{grid-template-columns:1fr}.linkbox{flex-direction:column}}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><div class="brand">Six<em>Cast</em></div><small>OBS Studio</small></div></header>
+<main class="wrap">
+  <h1>OBS <em>Studio</em></h1>
+  <p>Try Now — Register Your Details, Then Create Your Secure OBS Link.</p>
+  <div class="steps">
+    <span class="step on" id="st1">1. Try Now</span>
+    <span class="step" id="st2">2. Register</span>
+    <span class="step" id="st3">3. Create Link</span>
+    <span class="step" id="st4">4. Go Live In OBS</span>
+  </div>
+
+  <section class="card" id="planCard">
+    <h2>Try SixCast OBS Now</h2>
+    <p>Register Free And Create Your OBS Link. Paid Plans Coming Soon.</p>
+    <div class="plans" id="plans"></div>
+    <div class="row">
+      <a class="btn gold" id="buyBtn" href="#" target="_blank" rel="noopener">Plan Enquiry On WhatsApp</a>
+      <button class="btn ghost" id="havePlanBtn" type="button">Try Now — Register Free</button>
+    </div>
+    <small class="note">No Payment Needed For Try Now. Register Once, Studio Opens Immediately.</small>
+    <div class="msg" id="planMsg"></div>
+  </section>
+
+  <section class="card hidden" id="authCard">
+    <h2 id="authTitle">Register Your Details</h2>
+    <p id="authSub">Fill Your Details Once. Next Time, Only Login.</p>
+    <form id="authForm">
+      <div id="regFields">
+        <div class="grid2">
+          <div><label for="fName">Full Name</label><input id="fName" autocomplete="name" placeholder="Your Name"></div>
+          <div><label for="fMobile">Mobile Number (WhatsApp)</label><input id="fMobile" inputmode="tel" autocomplete="tel" placeholder="10-Digit Mobile Number"></div>
+        </div>
+        <label for="fChannel">YouTube Channel Name</label>
+        <input id="fChannel" placeholder="Your Channel Name">
+      </div>
+      <div class="grid2">
+        <div><label for="fEmail">Email</label><input id="fEmail" type="email" autocomplete="email" required placeholder="you@example.com"></div>
+        <div><label for="fPass">Password</label><input id="fPass" type="password" autocomplete="current-password" required minlength="6" placeholder="Minimum 6 Characters"></div>
+      </div>
+      <div class="row">
+        <button class="btn gold" id="authBtn" type="submit">Register And Continue</button>
+        <button class="btn ghost" id="toggleAuth" type="button">Already Registered? Login</button>
+      </div>
+    </form>
+    <div class="msg" id="authMsg"></div>
+  </section>
+
+  <section class="card hidden" id="waitCard">
+    <h2>Activation Pending</h2>
+    <p id="waitText">Your Registration Is Saved. Studio Opens After Your Purchase Is Activated.</p>
+    <div class="row">
+      <a class="btn gold" id="waitWa" href="#" target="_blank" rel="noopener">Send Payment Screenshot On WhatsApp</a>
+      <button class="btn ghost" id="recheckBtn" type="button">Check Again</button>
+      <button class="btn ghost" id="logoutBtn1" type="button">Logout</button>
+    </div>
+    <div class="msg" id="waitMsg"></div>
+  </section>
+
+  <section class="card hidden" id="studioCard">
+    <h2>Create Your OBS Link</h2>
+    <p id="planLine"></p>
+    <label for="matchLink">CricHeroes Match Link</label>
+    <input id="matchLink" placeholder="Paste CricHeroes Match Link Here">
+    <div class="row"><button class="btn ghost" id="connectBtn" type="button">Connect Match</button></div>
+    <div class="preview" id="preview"><p>Match Preview Will Appear Here After Connect.</p></div>
+    <div class="grid2">
+      <div><label for="templateSel">Select Template</label><select id="templateSel"></select></div>
+      <div><label for="animSel">Select Animation</label><select id="animSel"></select></div>
+    </div>
+    <div class="row">
+      <button class="btn gold" id="startBtn" type="button">Start Now — Create OBS Link</button>
+      <button class="btn ghost" id="logoutBtn2" type="button">Logout</button>
+    </div>
+    <div id="linkArea" class="hidden">
+      <label for="obsLink">Your Secure OBS Browser Source Link</label>
+      <div class="linkbox"><input id="obsLink" readonly><button class="btn gold" id="copyBtn" type="button" style="margin-top:0">Copy Link</button></div>
+      <small class="note">Add This Link In OBS As A Browser Source (1920 × 1080). Keep The Same Link For Every Match — Only Paste The New CricHeroes Link Here And Press Start Now Again. Do Not Share This Link Publicly.</small>
+    </div>
+    <div class="msg" id="studioMsg"></div>
+  </section>
+</main>
+<footer><div class="wrap">SixCast OBS Studio · Need Help? WhatsApp 8003146070</div></footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+"use strict";
+/* SixCast OBS Studio — purchase-gated portal.
+   Firebase config is read at runtime from the existing same-origin
+   admin.html so no api-key is duplicated in this page. */
+const PLANS=[
+ {id:"weekly",name:"Weekly",price:1299,days:7,note:"7 Days OBS Access"},
+ {id:"monthly",name:"Monthly",price:2599,days:30,note:"30 Days OBS Access"},
+ {id:"customise",name:"Customise",price:3999,days:30,note:"Your Name, Your Colours, Your Style"}
+];
+const TEMPLATES=[
+ {id:"premium-classic",name:"Premium Classic"},{id:"ultra-emerald",name:"Ultra Emerald"},
+ {id:"ultra-indigo",name:"Ultra Indigo"},{id:"ultra-cobalt",name:"Ultra Cobalt"},
+ {id:"ultra-ruby",name:"Ultra Ruby"},{id:"ultra-volt",name:"Ultra Volt"},
+ {id:"solar-alloy",name:"Solar Alloy"},{id:"crimson-carbon",name:"Crimson Carbon"}
+];
+const ANIMATIONS=[
+ {id:"D02",name:"Orbit"},{id:"D03",name:"Impact"},{id:"D05",name:"Seam"},
+ {id:"SPLIT",name:"Split"},{id:"MATCHPLAY",name:"Matchplay"}
+];
+/* Optional score proxy: GET <SCORE_PROXY_URL>?matchId=12345 -> normalized JSON.
+   Leave empty until the backend proxy is deployed (see README). */
+const SCORE_PROXY_URL="";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let selectedPlan=localStorage.getItem("obsPlan")||"monthly";
+let mode="register", auth=null, db=null, user=null, profile=null, matchId="";
+
+function showMsg(id,text,kind){const m=$(id);m.textContent=text;m.className="msg "+(kind||"info");}
+function setStep(n){[1,2,3,4].forEach(i=>$("st"+i).classList.toggle("on",i<=n));}
+function waLink(text){return "https://wa.me/918003146070?text="+encodeURIComponent(text);}
+
+function renderPlans(){
+  $("plans").innerHTML=PLANS.map(p=>
+    '<button type="button" class="plan'+(p.id===selectedPlan?" sel":"")+'" data-plan="'+p.id+'">'+
+    "<b>"+p.name+"</b><strong>₹"+p.price.toLocaleString("en-IN")+"</strong><span>"+p.note+"</span></button>").join("");
+  document.querySelectorAll(".plan").forEach(el=>el.onclick=()=>{
+    selectedPlan=el.dataset.plan;localStorage.setItem("obsPlan",selectedPlan);renderPlans();});
+  const p=PLANS.find(x=>x.id===selectedPlan);
+  $("buyBtn").href=waLink("Hello SixCast, I Want OBS "+p.name+" Plan (₹"+p.price+") Details.");
+  $("waitWa").href=waLink("Hello SixCast, I Need Help With OBS Studio.");
+}
+function renderSelects(){
+  $("templateSel").innerHTML=TEMPLATES.map(t=>'<option value="'+t.id+'">'+t.name+"</option>").join("");
+  $("animSel").innerHTML=ANIMATIONS.map(a=>'<option value="'+a.id+'">'+a.name+"</option>").join("");
+  const saved=JSON.parse(localStorage.getItem("obsSettings")||"{}");
+  if(saved.template)$("templateSel").value=saved.template;
+  if(saved.animation)$("animSel").value=saved.animation;
+  if(saved.matchLink)$("matchLink").value=saved.matchLink;
+  if(saved.matchId)matchId=saved.matchId;
+}
+async function loadFirebase(){
+  if(auth)return true;
+  try{
+    const html=await (await fetch("admin.html",{cache:"no-store"})).text();
+    const pick=k=>{const m=html.match(new RegExp(k+'\\s*:\\s*"([^"]+)"'));return m?m[1]:"";};
+    const cfg={apiKey:pick("apiKey"),authDomain:pick("authDomain"),projectId:pick("projectId"),appId:pick("appId")};
+    if(!cfg.apiKey||!cfg.projectId)throw new Error("config missing");
+    if(!firebase.apps.length)firebase.initializeApp(cfg);
+    auth=firebase.auth();db=firebase.firestore();
+    auth.onAuthStateChanged(onUser);
+    return true;
+  }catch(e){
+    showMsg("authMsg","Login Service Could Not Load. Open This Page From sixcast.in And Try Again.","err");
+    return false;
+  }
+}
+function openAuth(){
+  $("planCard").classList.add("hidden");$("authCard").classList.remove("hidden");setStep(2);
+  loadFirebase();
+}
+$("havePlanBtn").onclick=openAuth;
+$("toggleAuth").onclick=()=>{
+  mode=mode==="register"?"login":"register";
+  $("regFields").classList.toggle("hidden",mode==="login");
+  $("authTitle").textContent=mode==="register"?"Register Your Details":"Login To OBS Studio";
+  $("authBtn").textContent=mode==="register"?"Register And Continue":"Login";
+  $("toggleAuth").textContent=mode==="register"?"Already Registered? Login":"New Customer? Register";
+};
+function randomToken(){
+  const a=new Uint8Array(24);crypto.getRandomValues(a);
+  return Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");
+}
+$("authForm").onsubmit=async e=>{
+  e.preventDefault();
+  if(!(await loadFirebase()))return;
+  const email=$("fEmail").value.trim(),pass=$("fPass").value;
+  $("authBtn").disabled=true;
+  try{
+    if(mode==="register"){
+      const name=$("fName").value.trim(),mobile=$("fMobile").value.replace(/\D/g,"").slice(-10),channel=$("fChannel").value.trim();
+      if(!name||mobile.length!==10)throw new Error("Enter Your Name And 10-Digit Mobile Number.");
+      const cred=await auth.createUserWithEmailAndPassword(email,pass);
+      await db.collection("obsUsers").doc(cred.user.uid).set({
+        name,mobile,channel,email,plan:selectedPlan,obsActive:false,obsUntilMs:0,
+        token:randomToken(),createdAt:Date.now(),updatedAt:Date.now()
+      },{merge:true});
+      showMsg("authMsg","Registration Saved. Opening Studio…","ok");
+    }else{
+      await auth.signInWithEmailAndPassword(email,pass);
+      showMsg("authMsg","Login Done. Opening Studio…","ok");
+    }
+  }catch(err){showMsg("authMsg",friendlyAuthError(err),"err");}
+  $("authBtn").disabled=false;
+};
+function friendlyAuthError(err){
+  const c=err&&err.code||"";
+  if(c.includes("email-already-in-use"))return "This Email Is Already Registered. Please Login.";
+  if(c.includes("wrong-password")||c.includes("invalid-credential"))return "Email Or Password Is Wrong.";
+  if(c.includes("user-not-found"))return "No Registration Found For This Email. Please Register First.";
+  if(c.includes("weak-password"))return "Password Must Be At Least 6 Characters.";
+  return (err&&err.message)||"Something Went Wrong. Try Again.";
+}
+async function onUser(u){
+  user=u;
+  if(!u)return;
+  try{
+    const snap=await db.collection("obsUsers").doc(u.uid).get();
+    profile=snap.exists?snap.data():null;
+    if(!profile){
+      profile={email:u.email,plan:selectedPlan,obsActive:false,obsUntilMs:0,token:randomToken(),createdAt:Date.now()};
+      await db.collection("obsUsers").doc(u.uid).set(profile,{merge:true});
+    }
+    if(!profile.token){profile.token=randomToken();await db.collection("obsUsers").doc(u.uid).set({token:profile.token},{merge:true});}
+    route();
+  }catch(e){showMsg("authMsg","Could Not Read Your Account. Try Again.","err");}
+}
+function isActive(){return !!profile;} /* Try Now: registration is the only gate. Paid activation comes later. */
+function route(){
+  $("planCard").classList.add("hidden");$("authCard").classList.add("hidden");
+  $("waitCard").classList.add("hidden");$("studioCard").classList.remove("hidden");setStep(3);
+  $("planLine").textContent="Try Now Access Active. Paste Match Link, Select Template And Animation, Press Start Now.";
+  const s=profile.settings||{};
+  if(s.matchLink&&!$("matchLink").value)$("matchLink").value=s.matchLink;
+  if(s.matchId)matchId=s.matchId;
+  if(s.template)$("templateSel").value=s.template;
+  if(s.animation)$("animSel").value=s.animation;
+  if(s.startedAt)showLink();
+}
+$("recheckBtn").onclick=async()=>{showMsg("waitMsg","Checking…","info");await onUser(user);
+  if(!isActive())showMsg("waitMsg","Not Activated Yet. Send Payment Screenshot On WhatsApp.","info");};
+async function logout(){if(auth)await auth.signOut();location.reload();}
+$("logoutBtn1").onclick=logout;$("logoutBtn2").onclick=logout;
+
+function extractMatchId(link){
+  const s=String(link||"").trim();
+  if(/^\d{5,}$/.test(s))return s;
+  if(/chshare\.link/i.test(s))return "";
+  let m=s.match(/scorecard\/(\d{5,})/);if(m)return m[1];
+  m=s.match(/[?&](?:match_id|matchId)=(\d{5,})/);if(m)return m[1];
+  return "";
+}
+async function fetchScore(id){
+  if(SCORE_PROXY_URL){
+    const r=await fetch(SCORE_PROXY_URL+"?matchId="+encodeURIComponent(id),{cache:"no-store"});
+    if(!r.ok)throw new Error("proxy "+r.status);
+    return r.json();
+  }
+  throw new Error("proxy-not-configured");
+}
+$("connectBtn").onclick=async()=>{
+  const link=$("matchLink").value.trim();
+  matchId=extractMatchId(link);
+  if(!matchId){
+    showMsg("studioMsg",/chshare\.link/i.test(link)
+      ?"Share Link Received. Open The Match In CricHeroes, Copy The Scorecard Link And Paste That Here."
+      :"Match Link Not Recognised. Paste The Full CricHeroes Scorecard Link.","err");
+    return;
+  }
+  saveDraft();
+  $("preview").innerHTML="<p>Connecting Match "+esc(matchId)+"…</p>";
+  try{
+    const s=await fetchScore(matchId);
+    $("preview").innerHTML='<div class="strip"><span>'+esc(s.battingTeam||"Match Connected")+'</span>'+
+      '<span class="score">'+esc(s.score??"")+"/"+esc(s.wickets??"")+'</span><span>'+esc(s.overs||"")+" Overs</span></div>";
+    showMsg("studioMsg","Match Connected. Select Template And Animation, Then Press Start Now.","ok");
+  }catch(e){
+    $("preview").innerHTML='<div class="strip"><span>Match ID '+esc(matchId)+'</span><span class="score">Ready</span></div>'+
+      "<p>Live Score Will Load In OBS After Start Now.</p>";
+    showMsg("studioMsg","Match Link Saved. Press Start Now To Create Your OBS Link.","info");
+  }
+};
+function saveDraft(){
+  localStorage.setItem("obsSettings",JSON.stringify({
+    matchLink:$("matchLink").value.trim(),matchId,
+    template:$("templateSel").value,animation:$("animSel").value}));
+}
+["matchLink","templateSel","animSel"].forEach(id=>$(id).addEventListener("change",saveDraft));
+function obsUrl(){
+  return location.origin+location.pathname.replace(/[^/]*$/,"")+
+    "obs-live.html?u="+encodeURIComponent(user.uid)+"&t="+encodeURIComponent(profile.token);
+}
+function showLink(){$("obsLink").value=obsUrl();$("linkArea").classList.remove("hidden");setStep(4);}
+$("startBtn").onclick=async()=>{
+  if(!user||!profile)return;
+  if(!matchId)matchId=extractMatchId($("matchLink").value);
+  if(!matchId){showMsg("studioMsg","Paste CricHeroes Match Link And Press Connect Match First.","err");return;}
+  saveDraft();
+  const settings={matchLink:$("matchLink").value.trim(),matchId,
+    template:$("templateSel").value,animation:$("animSel").value,startedAt:Date.now()};
+  $("startBtn").disabled=true;
+  try{
+    await db.collection("obsUsers").doc(user.uid).set({settings,updatedAt:Date.now()},{merge:true});
+    await db.collection("obsLive").doc(profile.token).set({
+      uid:user.uid,obsActive:true,obsUntilMs:profile.obsUntilMs,...settings,updatedAt:Date.now()});
+    profile.settings=settings;showLink();
+    showMsg("studioMsg","Your OBS Link Is Ready. Add It In OBS As Browser Source (1920 × 1080).","ok");
+  }catch(e){
+    showMsg("studioMsg","Link Could Not Save. Check Internet And Press Start Now Again.","err");
+  }
+  $("startBtn").disabled=false;
+};
+$("copyBtn").onclick=async()=>{
+  try{await navigator.clipboard.writeText($("obsLink").value);
+    showMsg("studioMsg","OBS Link Copied.","ok");}
+  catch(e){$("obsLink").select();document.execCommand("copy");
+    showMsg("studioMsg","OBS Link Copied.","ok");}
+};
+renderPlans();renderSelects();
+loadFirebase();
+</script>
+</body>
+</html>
