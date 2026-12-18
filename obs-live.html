@@ -76,13 +76,13 @@ function batCard(s){let c=s.battingCard||s.batting||s.batsmenCard||[];
   fours:num(b.fours)??"",sixes:num(b.sixes)??"",
   status:b.dismissal||(b.status==="NOT_OUT"?"not out":b.status==="YET_TO_BAT"?"yet to bat":b.status||b.howOut||""),
   rawStatus:b.status||"",striker:!!b.striker,
-  sr:b.sr||b.strikeRate||sr(num(b.runs)??0,num(b.balls)??0),out:!!(b.out||b.isOut)}));
+  sr:b.sr||b.strikeRate||sr(num(b.runs)??0,num(b.balls)??0),out:!!(b.out||b.isOut),playerId:b.playerId||b.id||""}));
  return [...rows.filter(r=>r.rawStatus!=="YET_TO_BAT"),...rows.filter(r=>r.rawStatus==="YET_TO_BAT")];}
 function bowlCard(s){let c=s.bowlingCard||s.bowling||s.bowlers||[];
  if(!c.length&&s.bowler)c=[s.bowler];
  return c.map(b=>({name:b.name||b.player||"",overs:b.overs??"",maidens:num(b.maidens)??"",
   runs:num(b.runs)??0,wickets:num(b.wickets)??0,dots:num(b.dots)??"",
-  econ:b.econ||b.economy||econ(num(b.runs)??0,b.overs)}));}
+  econ:b.econ||b.economy||econ(num(b.runs)??0,b.overs),playerId:b.playerId||b.id||""}));}
 function values(s){
  const bat=s.batsmen||[],striker=bat.find(b=>b.striker)||bat[0]||{},partner=bat.find(b=>b!==striker)||bat[1]||{};
  const balls=num(s.balls)??0,totalOvers=num(s.totalOvers)||num(s.matchOvers)||0;
@@ -125,7 +125,8 @@ function values(s){
   set("fall"+n+".no",n);set("fall"+n+".name",f.name||f.batsman||"");
   set("fall"+n+".score",f.score!=null?(f.score+"/"+(f.wicketNo||n)):"");set("fall"+n+".over",f.over??f.overs??"");});
  /* premium player cards */
- set("name",String(ctxBat.name||ctxBowl.name||"").toUpperCase());
+ set("name",String(cardMode==="bowler"?(ctxBowl.name||""):(ctxBat.name||"")).toUpperCase());
+ set("spell",ctxBowl.name?("("+ (ctxBowl.overs??"0.0") +")"):"");
  set("dismissal",cardCtx.dismissal||ctxBat.status||"");
  set("runs",cardMode==="bowler"?(ctxBowl.runs??""):(ctxBat.runs??""));
  set("balls",ctxBat.balls??"");set("fours",ctxBat.fours??"");set("sixes",ctxBat.sixes??"");
@@ -208,7 +209,7 @@ async function drawPremium(viewName,V){
  for(const f of view.fields||[]){
   if(ballsG&&/^ball[1-6]$/.test(f.key))continue;
   let text=f.literal!==undefined?f.literal:(V[f.key]??"");
-  if(cardMode==="batsman"&&f.key==="@role")text=cardCtx.out?"OUT":"BATSMAN";
+  if(cardMode==="batsman"&&f.key==="@role")text=cardCtx.newBat?"NEW BATSMAN":cardCtx.out?"OUT":"BATSMAN";
   if(cardMode==="batsman"&&f.key==="@scope")text="THIS MATCH";
   if(text===""||text===null)continue;text=String(text);
   const fontDef=layout.fonts[f.font]||{};const file=(fontDef.file||"Inter_700Bold.ttf").split("/").pop();
@@ -273,9 +274,59 @@ function showEvent(kind){
 function showCard(card,ctx,secs){cardMode=card;cardCtx=ctx||{};
  cardUntil=secs?Date.now()+secs*1000:0;render();
  if(secs)setTimeout(()=>{if(Date.now()>=cardUntil){cardMode="";render();}},secs*1000+100);}
+/* Auto cards queue so wicket -> out batsman -> new batsman -> new bowler
+   never overwrite each other. */
+const cardQueue=[];let cardPumpTimer=null;
+function pumpCards(){
+ if(!cardQueue.length)return;
+ const wait=cardMode&&cardUntil?cardUntil-Date.now():0;
+ if(wait>0){clearTimeout(cardPumpTimer);cardPumpTimer=setTimeout(pumpCards,wait+200);return;}
+ const job=cardQueue[0];
+ if(job.readyAt>Date.now()){clearTimeout(cardPumpTimer);
+  cardPumpTimer=setTimeout(pumpCards,job.readyAt-Date.now()+50);return;}
+ cardQueue.shift();
+ if(score&&job.ctx.bowler){const bw=currentBowler(score);
+  if(bw&&playerKey(bw)===playerKey(job.ctx.bowler))job.ctx={...job.ctx,bowler:bw};}
+ if(score&&job.ctx.batsman&&job.ctx.newBat){const row=batCard(score).find(b=>playerKey(b)===playerKey(job.ctx.batsman));
+  if(row)job.ctx={...job.ctx,batsman:row};}
+ showCard(job.card,job.ctx,job.secs);
+ clearTimeout(cardPumpTimer);cardPumpTimer=setTimeout(pumpCards,job.secs*1000+250);}
+function enqueueCard(card,ctx,secs,delayMs){
+ cardQueue.push({card,ctx:ctx||{},secs:secs||6,readyAt:Date.now()+(delayMs||0)});
+ pumpCards();}
+const normName=n=>String(n||"").replace(/\s*\(c\)\s*/i,"").replace(/\s+/g," ").trim().toLowerCase();
+const playerKey=p=>p?(p.playerId?("id:"+p.playerId):("name:"+normName(p.name))):"";
+function currentBowler(s){
+ if(!s||!s.bowler||!s.bowler.name)return null;
+ const row=bowlCard(s).find(b=>normName(b.name)===normName(s.bowler.name));
+ return {...(row||{}),...s.bowler,maidens:(row&&row.maidens!=="")?row.maidens:(s.bowler.maidens??0),
+  dots:(row&&row.dots!=="")?row.dots:(s.bowler.dots??0),playerId:(row&&row.playerId)||s.bowler.playerId||""};}
+function isCurrentBatsman(s,p){
+ const k=playerKey(p),n=normName(p&&p.name);
+ return (s.batsmen||[]).some(b=>normName(b.name)===n)||
+  batCard(s).some(b=>!b.out&&b.rawStatus!=="YET_TO_BAT"&&(playerKey(b)===k||normName(b.name)===n));}
+let pendingBowler=null;      /* {afterBalls, prevKey} set at over end */
+let pendingNewBat=null;      /* {wickets, creaseKeys, balls} set on wicket */
+function checkPendingNewBat(s){
+ if(!pendingNewBat)return;
+ if((s.balls??0)>pendingNewBat.balls+18){pendingNewBat=null;return;}
+ const rows=batCard(s).filter(b=>!b.out&&b.rawStatus!=="YET_TO_BAT"&&b.name);
+ const fresh=rows.find(b=>!pendingNewBat.creaseKeys.has(playerKey(b))&&
+   !pendingNewBat.creaseKeys.has("name:"+normName(b.name)));
+ if(fresh){pendingNewBat=null;
+  enqueueCard("batsman",{batsman:fresh,newBat:true,out:true,dismissal:"THIS MATCH"},6);}}
+function checkPendingBowler(s){
+ if(!pendingBowler)return;
+ if((s.balls??0)<=pendingBowler.afterBalls)return; /* wait for 1st ball of new over */
+ const bw=currentBowler(s);
+ if(!bw){if((s.balls??0)>pendingBowler.afterBalls+2)pendingBowler=null;return;}
+ const key=playerKey(bw);
+ if(key===pendingBowler.prevKey||isCurrentBatsman(s,bw)){pendingBowler=null;return;}
+ pendingBowler=null;
+ enqueueCard("bowler",{bowler:bw},6);}
 function detect(s){
  if(!prev||s.innings!==prev.innings){
-  if(prev&&s.innings!==prev.innings)showCard("team",{},12);
+  if(prev&&s.innings!==prev.innings){pendingBowler=null;pendingNewBat=null;enqueueCard("team",{},12);}
   prev=s;return;}
  let kind="";
  if((s.wickets??0)>(prev.wickets??0))kind="wicket";
@@ -290,14 +341,30 @@ function detect(s){
   (s.batsmen||[]).find(b=>b.runs>=50)&&!(prev.batsmen||[]).some(b=>b.runs>=50)?"fifty":"";
  if(mile)kind=mile;
  if(kind)showEvent(kind);
+ const overEnded=(s.balls??0)>0&&(s.balls%6===0)&&(prev.balls??0)<s.balls;
  if(kind==="wicket"){
-  const outBat=(batCard(s).find(b=>b.out&&!(batCard(prev).find(p=>p.name===b.name&&p.out))))||
-   (prev.batsmen||[]).find(b=>!(s.batsmen||[]).some(n=>n.name===b.name))||{};
-  setTimeout(()=>showCard("batsman",{batsman:outBat,out:true,dismissal:outBat.status||""},6),2700);}
- else if(mile){const b=(s.batsmen||[]).find(x=>x.runs>=(mile==="hundred"?100:50));
-  setTimeout(()=>showCard("batsman",{batsman:b},6),2700);}
- else if((s.balls??0)>0&&(s.balls%6===0)&&(prev.balls??0)<s.balls){
-  setTimeout(()=>showCard(isUltra()?"thisover":"bowler",{},6),kind?2700:300);}
+  const prevCard=batCard(prev),curCard=batCard(s);
+  const outBat=curCard.find(b=>b.out&&!prevCard.some(p=>playerKey(p)===playerKey(b)&&p.out))||
+   (prev.batsmen||[]).find(b=>!(s.batsmen||[]).some(n=>normName(n.name)===normName(b.name)))||{};
+  const creaseKeys=new Set();
+  prevCard.filter(b=>!b.out&&b.rawStatus!=="YET_TO_BAT").forEach(b=>{
+   creaseKeys.add(playerKey(b));creaseKeys.add("name:"+normName(b.name));});
+  (prev.batsmen||[]).forEach(b=>creaseKeys.add("name:"+normName(b.name)));
+  if(outBat.name){creaseKeys.add(playerKey(outBat));creaseKeys.add("name:"+normName(outBat.name));}
+  pendingNewBat={wickets:s.wickets,creaseKeys,balls:s.balls??0};
+  enqueueCard("batsman",{batsman:outBat,out:true,dismissal:outBat.status||""},6,2700);
+  checkPendingNewBat(s); /* new batsman may already be in this same poll */
+ } else if(mile){const b=(s.batsmen||[]).find(x=>x.runs>=(mile==="hundred"?100:50));
+  const row=batCard(s).find(x=>normName(x.name)===normName(b&&b.name))||b;
+  enqueueCard("batsman",{batsman:row},6,2700);}
+ else checkPendingNewBat(s);
+ if(overEnded){
+  /* Do NOT show bowler card yet: at over end the API still reports the
+     bowler who just finished. Wait for first ball of the next over. */
+  const finished=currentBowler(s)||currentBowler(prev);
+  pendingBowler={afterBalls:s.balls,prevKey:playerKey(finished)};
+  if(isUltra())enqueueCard("thisover",{},6,kind?2700:300);
+ } else checkPendingBowler(s);
  prev=s;}
 /* ---------- data ---------- */
 function demoScore(){return{loaded:true,innings:2,battingTeam:"Marudi",bowlingTeam:"Veer Tejaji Club Bachhrau",
