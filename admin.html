@@ -289,7 +289,8 @@ async function deactivate(id){
 
 /* ---------- OBS Studio customers (separate premium) ---------- */
 let obsUsers=[];
-const OBS_PLANS=[{id:"weekly",label:"Weekly ₹1,299",days:7},{id:"monthly",label:"Monthly ₹2,599",days:30},{id:"customise",label:"Customise ₹3,999",days:30}];
+const OBS_PLANS=[{id:"weekly",label:"Weekly ₹1,299",days:7},{id:"monthly",label:"Monthly ₹2,599",days:30},{id:"customise",label:"Customise ₹3,999",days:30},{id:"unlimited",label:"Unlimited (Never Expires)",days:0}];
+const UNLIMITED_UNTIL_MS=4102444800000; /* 1 Jan 2100 */
 function obsIsActive(u){return u.obsActive===true&&(u.obsUntilMs||0)>Date.now();}
 async function loadObsUsers(){
   $("obsListMsg").textContent="Loading OBS customers…";$("obsListMsg").className="msg";
@@ -311,7 +312,7 @@ function renderObs(){
     return `<div class="user">
       <div class="uhead"><b>${esc(u.name||"OBS Customer")}</b> ${act?'<span class="badge b-on">OBS PREMIUM ACTIVE</span>':'<span class="badge b-off">OBS NOT ACTIVE</span>'}</div>
       <div class="muted">${esc(u.email||"")}${u.mobile?" · "+esc(u.mobile):""}${u.channel?" · "+esc(u.channel):""}<br>
-      Plan: <b>${esc(plan?plan.label:(u.obsPlan||"—"))}</b> · Valid till: <b>${fmtDate(u.obsUntilMs)}</b></div>
+      Plan: <b>${esc(plan?plan.label:(u.obsPlan||"—"))}</b> · Valid till: <b>${u.obsPlan==="unlimited"?"Never Expires":fmtDate(u.obsUntilMs)}</b></div>
       <div class="row" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
         ${OBS_PLANS.map(p=>`<button class="btn-gold btn-sm" onclick="activateObs('${esc(u.id)}','${p.id}')">${act?"Extend":"Activate"} ${p.label}</button>`).join("")}
         ${act?`<button class="btn-danger btn-sm" onclick="deactivateObs('${esc(u.id)}')">Deactivate OBS</button>`:""}
@@ -323,7 +324,9 @@ function renderObs(){
 async function activateObs(id,planId){
   const u=obsUsers.find(x=>x.id===id),plan=OBS_PLANS.find(p=>p.id===planId),msg=$("obsmsg-"+id);
   const base=Math.max(Date.now(),u.obsUntilMs||0);
-  const update={obsActive:true,obsPlan:planId,obsUntilMs:base+plan.days*864e5,obsUpdatedMs:Date.now()};
+  const update=planId==="unlimited"
+    ?{obsActive:true,obsPlan:"unlimited",plan:"unlimited",obsUntilMs:UNLIMITED_UNTIL_MS,obsUpdatedMs:Date.now()}
+    :{obsActive:true,obsPlan:planId,obsUntilMs:base+plan.days*864e5,obsUpdatedMs:Date.now()};
   try{await db.collection("obsUsers").doc(id).set(update,{merge:true});Object.assign(u,update);
     msg.textContent="OBS Premium saved ✓";msg.className="msg ok";setTimeout(renderObs,600);
   }catch(e){msg.textContent="Failed: "+e.message;msg.className="msg bad";}

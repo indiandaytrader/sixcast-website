@@ -187,6 +187,9 @@ function showMsg(id,text,kind){const m=$(id);m.textContent=text;m.className="msg
 function setStep(n){[1,2,3,4].forEach(i=>$("st"+i).classList.toggle("on",i<=n));}
 function waLink(text){return "https://wa.me/918003146070?text="+encodeURIComponent(text);}
 
+const OWNER_EMAILS=["pubgbhabhutsingh@gmail.com","selgoyt@gmail.com"];
+const UNLIMITED_UNTIL_MS=4102444800000; /* 1 Jan 2100 — owner Unlimited, never expires */
+function isUnlimited(){return !!profile&&(profile.obsPlan==="unlimited"||OWNER_EMAILS.includes((user&&user.email||"").toLowerCase()));}
 function renderPlans(){
   $("plans").innerHTML=PLANS.map(p=>
     '<button type="button" class="plan'+(p.id===selectedPlan?" sel":"")+'" data-plan="'+p.id+'">'+
@@ -295,8 +298,12 @@ async function onUser(u){
     const snap=await db.collection("obsUsers").doc(u.uid).get();
     if(snap.exists)profile=Object.assign(profile,snap.data());
     if(!profile.token)profile.token=localStorage.getItem("obsToken-"+u.uid);
+    if(profile.obsPlan==="unlimited"||OWNER_EMAILS.includes((u.email||"").toLowerCase())){
+      profile.obsActive=true;profile.obsPlan="unlimited";profile.plan="unlimited";
+      profile.obsUntilMs=UNLIMITED_UNTIL_MS;}
     await db.collection("obsUsers").doc(u.uid).set(
-      {name:profile.name||u.displayName||"",email:u.email,token:profile.token,lastLoginMs:Date.now()},{merge:true});
+      {name:profile.name||u.displayName||"",email:u.email,token:profile.token,lastLoginMs:Date.now(),
+       ...(profile.obsPlan==="unlimited"?{obsActive:true,obsPlan:"unlimited",plan:"unlimited",obsUntilMs:UNLIMITED_UNTIL_MS}:{})},{merge:true});
   }catch(e){/* Firestore slow/blocked: studio still opens, settings save locally */}
   route();
 }
@@ -304,9 +311,9 @@ function isActive(){return !!profile;} /* Try Now: registration is the only gate
 function route(){
   $("planCard").classList.add("hidden");$("authCard").classList.add("hidden");
   $("waitCard").classList.add("hidden");$("studioCard").classList.remove("hidden");setStep(3);
-  const planName=(PLANS.find(x=>x.id===(profile.obsPlan||profile.plan))||{}).name||"Try Now";
-  const active=profile.obsActive&&profile.obsUntilMs>Date.now();
-  $("planLine").textContent=(user.email||"")+" · "+(active?planName+" Plan Active Till "+new Date(profile.obsUntilMs).toLocaleDateString("en-IN"):"Try Now Access Active")+". Paste CricHeroes Link, Choose Template And Animation, Press Start Now.";
+  const planName=isUnlimited()?"Unlimited":((PLANS.find(x=>x.id===(profile.obsPlan||profile.plan))||{}).name||"Try Now");
+  const active=isUnlimited()||(profile.obsActive&&profile.obsUntilMs>Date.now());
+  $("planLine").textContent=(user.email||"")+" · "+(isUnlimited()?"Unlimited Plan Active — Never Expires":active?planName+" Plan Active Till "+new Date(profile.obsUntilMs).toLocaleDateString("en-IN"):"Try Now Access Active")+". Paste CricHeroes Link, Choose Template And Animation, Press Start Now.";
   const s=profile.settings||{};
   if(s.matchLink&&!$("matchLink").value)$("matchLink").value=s.matchLink;
   if(s.matchId)matchId=s.matchId;
@@ -383,7 +390,7 @@ $("startBtn").onclick=async()=>{
   try{
     await db.collection("obsUsers").doc(user.uid).set({settings,updatedAt:Date.now()},{merge:true});
     await db.collection("obsLive").doc(profile.token).set({
-      uid:user.uid,obsActive:true,obsUntilMs:profile.obsUntilMs,...settings,updatedAt:Date.now()});
+      uid:user.uid,obsActive:true,obsPlan:profile.obsPlan||profile.plan||"",obsUntilMs:profile.obsUntilMs,...settings,updatedAt:Date.now()});
     profile.settings=settings;showLink();
     showMsg("studioMsg","Your OBS Link Is Ready. Add It In OBS As Browser Source (1920 × 1080).","ok");
   }catch(e){
