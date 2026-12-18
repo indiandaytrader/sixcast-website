@@ -4,7 +4,7 @@
  const settings='https://sixcast-obs-assets.sixcast.workers.dev/settings/'
  const scores='https://sixcast-obs-score.sixcast.workers.dev/api/obs-score?matchId='
  const limits={trial:1,oneday:1,'one-day':1,one_day:1,daily:1,day:1,weekly:1,monthly:3,yearly:3,customise:3,customize:3,unlimited:5}
- let auth,db,user,unwatch,slots=[],active,epoch=0,pollTimer,state,stamp=0,serial=0,busy=false,feedback=0
+ let auth,db,user,unwatch,slots=[],active,epoch=0,pollTimer,state,stamp=0,serial=0,busy=false,feedback=0,projectId=''
  const note=(s,c='')=>{$('status').textContent=s;$('status').className=c}
  function clear(){
   ++epoch;clearTimeout(pollTimer);state=null;active=null;stamp=feedback=0
@@ -94,20 +94,65 @@
  }
  $('google').onclick=async()=>{try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}
   catch{note('Google login unavailable here. Use email login or open in Chrome.','bad')}}
+ function restValue(v){
+  if(!v||typeof v!=='object')return v
+  if('stringValue'in v)return v.stringValue
+  if('integerValue'in v)return Number(v.integerValue)
+  if('doubleValue'in v)return Number(v.doubleValue)
+  if('booleanValue'in v)return v.booleanValue
+  if('nullValue'in v)return null
+  if('timestampValue'in v)return v.timestampValue
+  if('arrayValue'in v)return (v.arrayValue.values||[]).map(restValue)
+  if('mapValue'in v){const o={};for(const k in v.mapValue.fields||{})o[k]=restValue(v.mapValue.fields[k]);return o}
+  return null
+ }
+ async function readProfile(u){
+  // One-time read first (same as Studio). The realtime listener
+  // (onSnapshot) fails inside the OBS dock browser, so never use it here.
+  try{
+   const snap=await Promise.race([db.collection('obsUsers').doc(u.uid).get({source:'server'}),
+    new Promise((_,reject)=>setTimeout(()=>reject(Error('timeout')),6000))])
+   return snap.exists?snap.data():null
+  }catch(e1){
+   // Plain HTTPS REST fallback — works where the Firestore transport cannot.
+   const token=await u.getIdToken(true)
+   const r=await fetch('https://firestore.googleapis.com/v1/projects/'+projectId+
+    '/databases/(default)/documents/obsUsers/'+encodeURIComponent(u.uid),
+    {headers:{Authorization:'Bearer '+token},cache:'no-store'})
+   if(r.status===404)return null
+   if(!r.ok){const err=Error('rest '+r.status);err.code=(e1&&e1.code)||('http-'+r.status);throw err}
+   const doc=await r.json(),o={}
+   for(const k in doc.fields||{})o[k]=restValue(doc.fields[k])
+   return o
+  }
+ }
+ async function loadStreams(u,quiet){
+  try{
+   const p=await readProfile(u)
+   if(user!==u)return
+   if(!p||!p.token){clear();slots=[];$('streams').hidden=true
+    note('No streams for '+(u.email||'this account')+'. Sign in with your Studio account.','bad');return}
+   account(p)
+  }catch(e){
+   if(user!==u||quiet)return
+   clear();note('Cannot read streams ('+((e&&e.code)||'network')+'). Sign in again.','bad')
+  }
+ }
  async function init(){
   if(!window.SCData)throw Error('missing data adapter')
   const html=await (await fetch('admin.html',{cache:'no-store'})).text()
   const cfg={}
   for(const k of ['apiKey','authDomain','projectId','appId'])cfg[k]=html.match(new RegExp(k+'\\s*:\\s*"([^"]+)"'))?.[1]
   if(!cfg.apiKey||!cfg.projectId)throw Error('config')
+  projectId=cfg.projectId
   firebase.initializeApp(cfg);auth=firebase.auth();db=firebase.firestore()
+  try{await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)}catch(e){}
   auth.onAuthStateChanged(u=>{
-   unwatch?.();clear();slots=[];user=u;$('exit').hidden=!u;$('login').hidden=!!u;$('streams').hidden=true
+   clearInterval(unwatch);clear();slots=[];user=u;$('exit').hidden=!u;$('login').hidden=!!u;$('streams').hidden=true
    if(!u){note('Sign in with your Studio account.');return}
    note('Loading streams…')
-   unwatch=db.collection('obsUsers').doc(u.uid).onSnapshot(snap=>{
-    if(user===u)account(snap.exists?snap.data():{})
-   },()=>{clear();note('Cannot read streams. Sign in again.','bad')})
+   loadStreams(u)
+   unwatch=setInterval(()=>{if(user===u)loadStreams(u,true)},20000)
   })
  }
  init().catch(()=>note('Studio service unavailable. Check the installation and reload.','bad'))
