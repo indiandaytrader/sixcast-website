@@ -182,11 +182,12 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
       <div style="margin:14px 0;padding:12px;background:#0d1f3c;border:1px solid #ffd359;border-radius:12px;text-align:left">
         <strong style="color:#ffd359">SixCast Mini Control Panel — Setup Inside OBS</strong>
         <small style="margin-top:8px">Control Cards And REPLAY From Inside OBS — No Need To Switch Windows During Your Stream.</small>
-        <small style="margin-top:8px"><b>1.</b> Open This Link: <a href="https://sixcast.in/obs-mini.html" target="_blank" rel="noopener" style="color:#ffd359">sixcast.in/obs-mini.html</a></small>
+        <small style="margin-top:8px"><b>1.</b> Copy Your Personal Mini Panel Link Below. It Is Connected Directly To This Stream — No Separate Login.</small>
+        <div class="linkbox" style="margin:8px 0"><input id="miniLink" readonly><button class="btn gold" id="copyMiniBtn" type="button" style="margin-top:0">Copy Mini Link</button></div>
         <small><b>2.</b> In OBS Studio, Go To <b>Docks &gt; Custom Browser Docks</b>.</small>
-        <small><b>3.</b> Dock Name: <b>SixCast Controls</b> &nbsp;|&nbsp; URL: <b>https://sixcast.in/obs-mini.html</b> &nbsp;—&nbsp; Then Press <b>Apply</b>.</small>
+        <small><b>3.</b> Dock Name: <b>SixCast Controls</b> &nbsp;|&nbsp; URL: Paste Your Personal Mini Panel Link &nbsp;—&nbsp; Then Press <b>Apply</b>.</small>
         <small><b>4.</b> The Panel Opens Inside OBS. Drag It To The Side And Make It Small, So It Stays Ready Beside Your Stream.</small>
-        <small><b>5.</b> Sign In With The Same Email You Used In This Studio.</small>
+        <small><b>5.</b> The Panel Connects Automatically — No Login Inside OBS. Do Not Share Your Personal Mini Panel Link.</small>
         <small><b>6.</b> Press Any Card Or REPLAY Button In The Panel — It Plays On Your SixCast Browser Source On Stream.</small>
         <small style="margin-top:8px"><b>Streamlabs / vMix / XSplit:</b> Open The Same Link In Your Browser Or Web Panel And Keep It Beside Your Stream — The Buttons Work The Same Way.</small>
       </div>
@@ -615,7 +616,8 @@ function obsUrl(){
     "&tpl="+encodeURIComponent(s.template||$("templateSel").value)+
     "&anim="+encodeURIComponent(s.animation||$("animSel").value);
 }
-function showLink(){$("obsLink").value=obsUrl();$("linkArea").classList.remove("hidden");setStep(4);SCPanel.start();}
+function miniUrl(){const slot=activeStream();return location.origin+location.pathname.replace(/[^/]*$/,"")+"obs-mini.html?u="+encodeURIComponent(user.uid)+"&t="+encodeURIComponent(slot.token);}
+function showLink(){$("obsLink").value=obsUrl();const ml=$("miniLink");if(ml)ml.value=miniUrl();$("linkArea").classList.remove("hidden");setStep(4);SCPanel.start();}
 /* Permanent link sync: Firestore rules block unauthenticated overlay reads,
    so also write settings to Worker KV keyed by the same token. Overlay polls
    it and swaps match/template/animation live — link in OBS never changes. */
@@ -655,6 +657,7 @@ $("copyBtn").onclick=async()=>{
     showMsg("studioMsg","OBS Link Copied.","ok");}
 };
 
+const copyMiniBtnEl=$("copyMiniBtn");if(copyMiniBtnEl)copyMiniBtnEl.onclick=async()=>{try{await navigator.clipboard.writeText($("miniLink").value);showMsg("studioMsg","Mini Panel Link Copied. Paste It In OBS Docks > Custom Browser Docks.","ok");}catch(e){$("miniLink").select();document.execCommand("copy");showMsg("studioMsg","Mini Panel Link Copied.","ok");}};
 async function sendLive(patch,okMsg){
   if(!user||!profile||!streams.length){showMsg("studioMsg","Login First, Then Press Start Now.", "err");return;}
   const slot=activeStream();

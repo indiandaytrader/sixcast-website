@@ -5,6 +5,9 @@
  const scores='https://sixcast-obs-score.sixcast.workers.dev/api/obs-score?matchId='
  const limits={trial:1,oneday:1,'one-day':1,one_day:1,daily:1,day:1,weekly:1,monthly:3,yearly:3,customise:3,customize:3,unlimited:5}
  let auth,db,user,unwatch,slots=[],active,epoch=0,pollTimer,state,stamp=0,serial=0,busy=false,feedback=0,projectId=''
+ const qs=new URLSearchParams(location.search),linkUid=qs.get('u')||'',linkToken=(qs.get('t')||'').toLowerCase()
+ const tokenMode=/^[a-f0-9]{32,64}$/.test(linkToken)&&!!linkUid
+ const ownerUid=()=>user?.uid||linkUid
  const note=(s,c='')=>{$('status').textContent=s;$('status').className=c}
  function clear(){
   ++epoch;clearTimeout(pollTimer);state=null;active=null;stamp=feedback=0
@@ -18,7 +21,7 @@
   }finally{clearTimeout(timer)}
  }
  function valid(d,a){
-  return d&&(!d.uid||d.uid===user?.uid)&&!d.revoked&&d.channel&&d.channel===a.channel&&
+  return d&&(!d.uid||d.uid===ownerUid())&&!d.revoked&&d.channel&&d.channel===a.channel&&
    String(d.matchId)===a.mid&&(d.slotIndex==null||Number(d.slotIndex)===a.i)&&
    a.i<(Number(d.streamLimit)||1)&&(!d.obsUntilMs||d.obsPlan==='unlimited'||Date.now()<Number(d.obsUntilMs))
  }
@@ -63,7 +66,7 @@
  }
  async function send(k){
   const a=active,id=epoch
-  if(!a||busy||!user||$('panel').hidden)return
+  if(!a||busy||(!user&&!tokenMode)||$('panel').hidden)return
   if(!['hide','replay'].includes(k)&&(!SCData.ready(k,state)||Date.now()-stamp>10000)){note('Wait for fresh match data.');return}
   busy=true;for(const b of document.querySelectorAll("#panel button"))b.disabled=true;note('Sending…')
   try{
@@ -72,10 +75,10 @@
    if(!valid(d,a)){select();return}
    serial=Math.max(Date.now(),serial+1)
    const patch=k==='replay'?{event:'REPLAY',eventAt:serial}:{card:k==='hide'?'hide':'manual1:'+k+':'+a.mid,cardAt:serial}
-   const body={uid:user.uid,...patch}
+   const body={uid:ownerUid(),...patch}
    const writes=await Promise.allSettled([
     request(settings+a.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>{if(!r.ok)throw Error('settings')}),
-    Promise.race([db.collection('obsLive').doc(a.token).set({...body,updatedAt:serial},{merge:true}),new Promise((_,reject)=>setTimeout(reject,4000))])
+    (db?Promise.race([db.collection('obsLive').doc(a.token).set({...body,updatedAt:serial},{merge:true}),new Promise((_,reject)=>setTimeout(reject,4000))]):Promise.reject(Error('no-db')))
    ])
    if(id!==epoch)return
    if(writes.every(w=>w.status==='rejected'))throw Error('write')
@@ -126,9 +129,38 @@
    return o
   }
  }
+ function localProfile(u){
+  // Studio (same origin) already saved streams/token/channel in
+  // localStorage and opens from them when Firestore rules deny reads.
+  // Mini uses the same proven local copy — no separate data path.
+  try{
+   const streams=JSON.parse(localStorage.getItem('obsStreams-'+u.uid)||'null')
+   const token=localStorage.getItem('obsToken-'+u.uid)||streams?.[0]?.token||''
+   const channel=localStorage.getItem('obsChannel-'+u.uid)||localStorage.getItem('obsChannel-'+(u.email||'').toLowerCase())||''
+   if(!token)return null
+   return {token,channel,streams:Array.isArray(streams)?streams:[],obsPlan:'unlimited'}
+  }catch(e){return null}
+ }
+ async function loadTokenStream(quiet){
+  // Personal mini link from Studio (?u=&t=, same secret token as the OBS
+  // link): connects straight to that stream, no separate login at all.
+  // Works inside the OBS dock, which cannot share Chrome's login.
+  try{
+   const d=await request(settings+linkToken)
+   if(d.uid&&d.uid!==linkUid)throw Error('uid')
+   const i=Number(d.slotIndex)||0
+   account({token:linkToken,channel:d.channel||'',obsPlan:d.obsPlan||'unlimited',
+    streams:Array.from({length:i+1},(_,k)=>k===i?{token:linkToken,settings:{matchId:d.matchId}}:{token:'',settings:{}})})
+   // account() slices by plan cap; ensure our slot index survives
+   if(!slots.some(a=>a.i===i)){slots=[{i,token:linkToken,mid:String(d.matchId||''),channel:d.channel||''}]
+    $('streams').hidden=false;$('slot').replaceChildren(new Option('Stream '+(i+1),i));select()}
+  }catch(e){if(!quiet)note('Cannot connect this panel link. Press Start Now in Studio, then copy your Mini Panel link again.','bad')}
+ }
  async function loadStreams(u,quiet){
   try{
-   const p=await readProfile(u)
+   let p=null
+   try{p=await readProfile(u)}catch(e){p=localProfile(u);if(!p)throw e}
+   if(!p||!p.token)p=localProfile(u)||p
    if(user!==u)return
    if(!p||!p.token){clear();slots=[];$('streams').hidden=true
     note('No streams for '+(u.email||'this account')+'. Sign in with your Studio account.','bad');return}
@@ -140,6 +172,13 @@
  }
  async function init(){
   if(!window.SCData)throw Error('missing data adapter')
+  if(tokenMode){
+   $('login').hidden=true;$('exit').hidden=true
+   note('Connecting to your stream…')
+   await loadTokenStream()
+   unwatch=setInterval(()=>loadTokenStream(true),20000)
+   return
+  }
   const html=await (await fetch('admin.html',{cache:'no-store'})).text()
   const cfg={}
   for(const k of ['apiKey','authDomain','projectId','appId'])cfg[k]=html.match(new RegExp(k+'\\s*:\\s*"([^"]+)"'))?.[1]
