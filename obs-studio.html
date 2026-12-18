@@ -212,6 +212,7 @@ function waLink(text){return "https://wa.me/918003146070?text="+encodeURICompone
 
 const OWNER_EMAILS=["pubgbhabhutsingh@gmail.com","selgoyt@gmail.com"];
 const UNLIMITED_UNTIL_MS=4102444800000; /* 1 Jan 2100 — owner Unlimited, never expires */
+const TRIAL_EMAILS={"mgajjar100@gmail.com":1797618599000}; /* free trial: 18 Dec 2026 11:59 PM IST tak */
 function isUnlimited(){return !!profile&&(profile.obsPlan==="unlimited"||OWNER_EMAILS.includes((user&&user.email||"").toLowerCase()));}
 function renderPlans(){
   $("plans").innerHTML=PLANS.map(p=>
@@ -355,9 +356,13 @@ async function onUser(u){
     if(profile.obsPlan==="unlimited"||OWNER_EMAILS.includes((u.email||"").toLowerCase())){
       profile.obsActive=true;profile.obsPlan="unlimited";profile.plan="unlimited";
       profile.obsUntilMs=UNLIMITED_UNTIL_MS;}
+    const trialUntil=TRIAL_EMAILS[(u.email||"").toLowerCase()];
+    if(trialUntil&&profile.obsPlan!=="unlimited"&&!(profile.obsActive&&profile.obsUntilMs>trialUntil)){
+      profile.obsActive=trialUntil>Date.now();profile.obsPlan="trial";profile.plan="trial";
+      profile.obsUntilMs=trialUntil;}
     await db.collection("obsUsers").doc(u.uid).set(
       {name:profile.name||u.displayName||"",email:u.email,token:profile.token,lastLoginMs:Date.now(),
-       ...(profile.obsPlan==="unlimited"?{obsActive:true,obsPlan:"unlimited",plan:"unlimited",obsUntilMs:UNLIMITED_UNTIL_MS}:{})},{merge:true});
+       ...(profile.obsPlan==="unlimited"?{obsActive:true,obsPlan:"unlimited",plan:"unlimited",obsUntilMs:UNLIMITED_UNTIL_MS}:profile.obsPlan==="trial"?{obsActive:profile.obsActive,obsPlan:"trial",plan:"trial",obsUntilMs:profile.obsUntilMs}:{})},{merge:true});
   }catch(e){/* Firestore slow/blocked: studio still opens, settings save locally */}
   route();
 }
@@ -365,7 +370,7 @@ function isActive(){return !!profile;} /* Try Now: registration is the only gate
 function route(){
   $("planCard").classList.add("hidden");$("authCard").classList.add("hidden");
   $("waitCard").classList.add("hidden");$("studioCard").classList.remove("hidden");setStep(3);
-  const planName=isUnlimited()?"Unlimited":((PLANS.find(x=>x.id===(profile.obsPlan||profile.plan))||{}).name||"Try Now");
+  const planName=isUnlimited()?"Unlimited":profile.obsPlan==="trial"?"Free Trial":((PLANS.find(x=>x.id===(profile.obsPlan||profile.plan))||{}).name||"Try Now");
   const active=isUnlimited()||(profile.obsActive&&profile.obsUntilMs>Date.now());
   $("planLine").textContent=(user.email||"")+" · "+(isUnlimited()?"Unlimited Plan Active — Never Expires":active?planName+" Plan Active Till "+new Date(profile.obsUntilMs).toLocaleDateString("en-IN"):"Try Now Access Active")+". Paste CricHeroes Link, Choose Template And Animation, Press Start Now.";
   const s=profile.settings||{};
