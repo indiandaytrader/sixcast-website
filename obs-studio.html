@@ -55,6 +55,13 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 .btn.small{min-height:38px;padding:8px 14px;font-size:.85rem;margin-top:8px;opacity:.85}
 .moreBtn{width:100%}
 @media(max-width:760px){.plans,.grid2{grid-template-columns:1fr}.linkbox{flex-direction:column}.pickGrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+.scControls{margin:12px 0;padding:12px;background:#0a1628;border:1px solid #273955;border-radius:14px}
+.scControls summary{cursor:pointer;color:#ffd366;font-weight:700;padding:12px 4px}
+.scControls details details{border-top:1px solid #293b55}
+.scControls details details summary{color:#f4f7fb}
+.scButtons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:7px}
+.scControls .btn{white-space:normal;min-height:44px;font-size:14px;line-height:1.25;padding:9px 7px}
+#scMore[open]>summary span{font-size:0}#scMore[open]>summary span:after{content:'Collapse';font-size:16px}
 </style>
 </head>
 <body>
@@ -167,15 +174,16 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
         <div id="cardArea">
       <h3 style="margin:18px 0 8px">Live Cards &amp; Replay</h3>
       <p class="note" style="display:block;margin:0 0 10px">Press A Card Button And It Shows On The Selected Stream Only. Everything Runs From Your SixCast Link Only — No Files To Download Or Install.</p>
-      <div class="row" style="flex-wrap:wrap;gap:8px">
+<div class="scControls"><div class="scButtons"><button class="btn ghost cardBtn" type="button" data-card="sc-stand">Partnership</button><button class="btn ghost cardBtn" type="button" data-card="sc-need">Runs Needed</button><button class="btn ghost cardBtn" type="button" data-card="hide">Hide All</button></div>
+<details id="scMore"><summary><span>Show All</span> Cards</summary><details name="scGroup"><summary>Match Setup</summary><div class="scButtons"><button type="button" class="btn ghost cardBtn" data-card="sc-preview">Match Preview</button><button type="button" class="btn ghost cardBtn" data-card="sc-toss">Toss Details</button><button type="button" class="btn ghost cardBtn" data-card="sc-xi">Playing XI</button></div></details><details name="scGroup"><summary>Players</summary><div class="scButtons"><button type="button" class="btn ghost cardBtn" data-card="sc-striker">Striker</button><button type="button" class="btn ghost cardBtn" data-card="sc-partner">Non-Striker</button><button type="button" class="btn ghost cardBtn" data-card="sc-bowler">Bowler</button><button type="button" class="btn ghost cardBtn" data-card="sc-last">Last Bowler</button><button type="button" class="btn ghost cardBtn" data-card="sc-out">Last Out Batter Stats</button><button type="button" class="btn ghost cardBtn" data-card="sc-duck">Duck</button></div></details><details name="scGroup"><summary>Live Match</summary><div class="scButtons"><button type="button" class="btn ghost cardBtn" data-card="sc-stand">Current Partnership</button><button type="button" class="btn ghost cardBtn" data-card="sc-need">Runs Needed</button><button type="button" class="btn ghost cardBtn" data-card="sc-ticker">Start Ticker</button><button type="button" class="btn ghost cardBtn" data-card="sc-tickeroff">Stop Ticker</button></div></details><details name="scGroup"><summary>Scorecards</summary><div class="scButtons"><button type="button" class="btn ghost cardBtn" data-card="sc-i1">1st Innings</button><button type="button" class="btn ghost cardBtn" data-card="sc-i2">2nd Innings</button><button type="button" class="btn ghost cardBtn" data-card="sc-i3">3rd Innings</button><button type="button" class="btn ghost cardBtn" data-card="sc-i4">4th Innings</button></div></details><details name="scGroup"><summary>Tournament</summary><div class="scButtons"><button type="button" class="btn ghost cardBtn" data-card="sc-batting">Batting Leaders</button><button type="button" class="btn ghost cardBtn" data-card="sc-bowling">Bowling Leaders</button><button type="button" class="btn ghost cardBtn" data-card="sc-fielding">Fielding Leaders</button><button type="button" class="btn ghost cardBtn" data-card="sc-boundary">Boundary Leaders</button><button type="button" class="btn ghost cardBtn" data-card="sc-upcoming">Upcoming Matches</button><button type="button" class="btn ghost cardBtn" data-card="sc-past">Past Matches</button></div></details><details name="scGroup"><summary>Result</summary><div class="scButtons"><button type="button" class="btn ghost cardBtn" data-card="sc-summary">Match Summary</button><button type="button" class="btn ghost cardBtn" data-card="sc-potm">Player Of The Match</button></div></details><details name="scGroup"><summary>Original Cards</summary>      <div class="row" style="flex-wrap:wrap;gap:8px">
         <button class="btn ghost cardBtn" type="button" data-card="team">Team Scorecard</button>
         <button class="btn ghost cardBtn" type="button" data-card="batsman">Batsman Card</button>
         <button class="btn ghost cardBtn" type="button" data-card="bowler">Bowler Card</button>
         <button class="btn ghost cardBtn" type="button" data-card="thisover">This Over</button>
         <button class="btn ghost cardBtn" type="button" data-card="innings">Innings Card</button>
-        <button class="btn ghost cardBtn" type="button" data-card="hide">Hide Card</button>
+
       </div>
-      <div class="row"><button class="btn gold" id="replayBtn" type="button" style="font-size:20px;padding:16px 34px">▶ REPLAY</button></div>
+</details></details></div>      <div class="row"><button class="btn gold" id="replayBtn" type="button" style="font-size:20px;padding:16px 34px">▶ REPLAY</button></div>
       <small class="note">Replay: Press REPLAY Here And The Replay Animation Plays On Stream First, Then Play Your Replay In OBS. Tip: Add The Same SixCast Link As Browser Source In Your Replay Scene Too — When You Switch To That Scene, The Replay Animation Plays Automatically.</small>
     </div>
           <h3 style="margin:18px 0 8px">Download Replay Animation</h3>
@@ -631,9 +639,10 @@ async function sendLive(patch,okMsg){
     showMsg("studioMsg",slotName(activeSlot)+" — "+okMsg,"ok");}
   catch(e){showMsg("studioMsg","Could Not Send To OBS. Check Internet And Try Again.","err");}}
 document.querySelectorAll(".cardBtn").forEach(b=>b.onclick=()=>{
+  if(activeSlot>=streamLimit()){showMsg("studioMsg",limitMessage(),"err");return;}
   const card=b.dataset.card;
   sendLive({card,cardAt:Date.now()},
-    card==="hide"?"Card Hidden On OBS.":"Card Showing On OBS Stream.");});
+    card==="hide"?"Hide Command Sent.":"Card Command Sent.");});
 $("replayBtn").onclick=()=>sendLive({event:"REPLAY",eventAt:Date.now()},
   "Replay Animation Playing On OBS Stream.");
 function lockChannelField(){
