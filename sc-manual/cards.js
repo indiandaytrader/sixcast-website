@@ -42,12 +42,12 @@ async function render(canvas,id,k,d={},page=0){
  const score=/^i[1-4]$/.test(k),a=score?d.innings?.[k[1]]||{}:{},batPages=Math.max(1,Math.ceil((a.batting?.length||0)/(S?5:11))),isBowl=score&&page>=batPages
  const [file,bb,F]=p[profile?bowl?'w':'b':U&&isBowl?'l':'t']
  if(!images.has(file)){
-  const img=new Image();img.src=new URL('art/'+file,root)
+  const img=new Image();img.src=(window.SCAssets&&window.SCAssets['art/'+file])||new URL('art/'+file,root)
   images.set(file,img.decode().then(()=>img))
   if(images.size>3)images.delete(images.keys().next().value)
  }
  const [img]=await Promise.all([images.get(file),...Array.from(new Set(Object.values(F).map(f=>f[5]))).map(name=>{
-  if(!fonts.has(name))fonts.set(name,new FontFace(name,'url("'+new URL('fonts/'+name,root)+'")').load().then(f=>document.fonts.add(f)))
+  if(!fonts.has(name))fonts.set(name,new FontFace(name,'url("'+((window.SCAssets&&window.SCAssets['fonts/'+name])||new URL('fonts/'+name,root))+'")').load().then(f=>document.fonts.add(f)))
   return fonts.get(name)
  })])
  canvas.width=1920;canvas.height=1080
