@@ -494,8 +494,13 @@ async function onUser(u){
     token:localStorage.getItem("obsToken-"+u.uid)||randomToken(),createdAt:Date.now(),settings:{}};
   localStorage.setItem("obsToken-"+u.uid,profile.token);
   try{
+    const savedChannel=localStorage.getItem("obsChannel-"+u.uid)||"";
+    if(savedChannel)profile.channel=savedChannel;
     const snap=await db.collection("obsUsers").doc(u.uid).get();
     if(snap.exists)profile=Object.assign(profile,snap.data());
+    if(!profile.channel&&savedChannel){profile.channel=savedChannel;
+      try{await db.collection("obsUsers").doc(u.uid).set({channel:savedChannel,updatedAt:Date.now()},{merge:true});}catch(e){}}
+    if(profile.channel)localStorage.setItem("obsChannel-"+u.uid,profile.channel);
     if(!profile.token)profile.token=localStorage.getItem("obsToken-"+u.uid);
     if(profile.obsPlan==="unlimited"||OWNER_EMAILS.includes((u.email||"").toLowerCase())){
       profile.obsActive=true;profile.obsPlan="unlimited";profile.plan="unlimited";
@@ -658,6 +663,7 @@ $("saveChannelBtn").onclick=async()=>{
   const channel=$("regChannel").value.trim();
   if(!channel){showMsg("studioMsg","Enter Your YouTube Channel Name Or Link First.","err");return;}
   profile.channel=channel;
+  localStorage.setItem("obsChannel-"+user.uid,channel);
   try{await db.collection("obsUsers").doc(user.uid).set({channel,updatedAt:Date.now()},{merge:true});}catch(e){}
   for(let i=0;i<streams.length;i++)await postSettings({channel,slotIndex:i,streamLimit:streamLimit()},streams[i].token);
   lockChannelField();
