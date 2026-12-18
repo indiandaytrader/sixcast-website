@@ -390,9 +390,9 @@ function renderPickers(){
     '<img loading="lazy" src="'+ASSETS+"previews/anim-"+ANIM_PACK[a.id]+'.webp" alt="'+a.name+' Animation">'+
     "<span>"+a.name+" Animation</span></button>").join("");
   document.querySelectorAll("[data-tpl]").forEach(el=>el.onclick=()=>{
-    $("templateSel").value=el.dataset.tpl;saveDraft();renderPickers();});
+    if(!channelGate())return;$("templateSel").value=el.dataset.tpl;saveDraft();renderPickers();});
   document.querySelectorAll("[data-anim]").forEach(el=>el.onclick=()=>{
-    $("animSel").value=el.dataset.anim;saveDraft();renderPickers();});
+    if(!channelGate())return;$("animSel").value=el.dataset.anim;saveDraft();renderPickers();});
   renderLivePreview();
 }
 function renderLivePreview(){
@@ -555,6 +555,7 @@ async function fetchScore(id){
   throw new Error("proxy-not-configured");
 }
 $("connectBtn").onclick=async()=>{
+  if(!channelGate())return;
   const link=$("matchLink").value.trim();
   matchId=extractMatchId(link);
   if(!matchId){
@@ -606,6 +607,7 @@ async function postSettings(patch,token){
    body:JSON.stringify({uid:user.uid,...patch})});}catch(e){}}
 $("startBtn").onclick=async()=>{
   if(!user||!profile)return;
+  if(!channelGate())return;
   if(activeSlot>=streamLimit()){
     showMsg("studioMsg",limitMessage()+" Upgrade To Monthly For 3 Streams.","err");return;}
   if(!matchId)matchId=extractMatchId($("matchLink").value);
@@ -644,12 +646,19 @@ async function sendLive(patch,okMsg){
     showMsg("studioMsg",slotName(activeSlot)+" — "+okMsg,"ok");}
   catch(e){showMsg("studioMsg","Could Not Send To OBS. Check Internet And Try Again.","err");}}
 document.querySelectorAll(".cardBtn").forEach(b=>b.onclick=()=>{
+  if(!channelGate())return;
   if(activeSlot>=streamLimit()){showMsg("studioMsg",limitMessage(),"err");return;}
   const card=b.dataset.card;
   sendLive({card,cardAt:Date.now()},
     card==="hide"?"Hide Command Sent.":"Card Command Sent.");});
 $("replayBtn").onclick=()=>sendLive({event:"REPLAY",eventAt:Date.now()},
   "Replay Animation Playing On OBS Stream.");
+function channelGate(){
+  if(profile&&profile.channel)return true;
+  showMsg("studioMsg","Save Your YouTube Channel First","err");
+  $("regChannel").focus();$("regChannel").scrollIntoView({behavior:"smooth",block:"center"});
+  return false;
+}
 function lockChannelField(){
   const locked=!!(profile&&profile.channel);
   $("regChannel").readOnly=locked;
