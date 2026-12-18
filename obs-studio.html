@@ -62,7 +62,9 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 
   <section class="card hidden" id="authCard">
     <h2 id="authTitle">Register Your Details</h2>
-    <p id="authSub">Fill Your Details Once. Next Time, Only Login.</p>
+    <p id="authSub">Login With The Same Gmail You Use In The SixCast App. Studio Opens Automatically.</p>
+    <button class="btn gold" id="googleBtn" type="button" style="width:100%;font-size:17px;padding:14px">Continue With Gmail</button>
+    <p style="text-align:center;margin:14px 0 4px;opacity:.75">— Or Register With Email —</p>
     <form id="authForm">
       <div id="regFields">
         <div class="grid2">
@@ -183,7 +185,7 @@ async function loadFirebase(){
     if(!cfg.apiKey||!cfg.projectId)throw new Error("config missing");
     if(!firebase.apps.length)firebase.initializeApp(cfg);
     auth=firebase.auth();db=firebase.firestore();
-    auth.onAuthStateChanged(onUser);
+    auth.getRedirectResult().catch(()=>{});auth.onAuthStateChanged(onUser);
     return true;
   }catch(e){
     showMsg("authMsg","Login Service Could Not Load. Open This Page From sixcast.in And Try Again.","err");
@@ -228,6 +230,23 @@ $("authForm").onsubmit=async e=>{
   }catch(err){showMsg("authMsg",friendlyAuthError(err),"err");}
   $("authBtn").disabled=false;
 };
+$("googleBtn").onclick=async()=>{
+  if(!(await loadFirebase()))return;
+  $("googleBtn").disabled=true;
+  try{
+    const provider=new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({prompt:"select_account"});
+    await auth.signInWithPopup(provider);
+    showMsg("authMsg","Gmail Login Done. Opening Studio…","ok");
+  }catch(err){
+    const c=err&&err.code||"";
+    if(c.includes("popup-blocked")||c.includes("popup-closed")){
+      try{await auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider());return;}
+      catch(e){showMsg("authMsg",friendlyAuthError(e),"err");}
+    }else showMsg("authMsg",friendlyAuthError(err),"err");
+  }
+  $("googleBtn").disabled=false;
+};
 function friendlyAuthError(err){
   const c=err&&err.code||"";
   if(c.includes("email-already-in-use"))return "This Email Is Already Registered. Please Login.";
@@ -243,7 +262,7 @@ async function onUser(u){
     const snap=await db.collection("obsUsers").doc(u.uid).get();
     profile=snap.exists?snap.data():null;
     if(!profile){
-      profile={email:u.email,plan:selectedPlan,obsActive:false,obsUntilMs:0,token:randomToken(),createdAt:Date.now()};
+      profile={name:u.displayName||"",email:u.email,plan:selectedPlan,obsActive:false,obsUntilMs:0,token:randomToken(),createdAt:Date.now()};
       await db.collection("obsUsers").doc(u.uid).set(profile,{merge:true});
     }
     if(!profile.token){profile.token=randomToken();await db.collection("obsUsers").doc(u.uid).set({token:profile.token},{merge:true});}
