@@ -187,13 +187,13 @@ function fitText(ctx,text,px,maxW){let p=px;ctx.font=ctx.font.replace(/[\d.]+px/
  while(p>10&&ctx.measureText(text).width>maxW){p-=0.5;ctx.font=ctx.font.replace(/[\d.]+px/,p+"px");}
  return p;}
 async function drawPremium(viewName,V){
- const view=layout.views[viewName];if(!view)return;
+ const t=tplId();const view=layout.views[viewName];if(!view)return;
  const ctx=$("cv").getContext("2d");ctx.clearRect(0,0,1920,1080);
- const plate=await loadImg(ASSETS+tplId()+"/"+view.plate.split("/").pop());
+ const plate=await loadImg(ASSETS+t+"/"+view.plate.split("/").pop());
  if(plate)ctx.drawImage(plate,0,0,1920,1080);
  const ballsG=(view.graphics||[]).find(g=>g.type==="balls");
  for(const g of view.graphics||[]){
-  if(g.type==="image"&&g.key==="@logo"){const im=await loadImg(ASSETS+tplId()+"/sixcast.png");
+  if(g.type==="image"&&g.key==="@logo"){const im=await loadImg(ASSETS+t+"/sixcast.png");
    if(im)ctx.drawImage(im,g.box[0],g.box[1],g.box[2],g.box[3]);}
   if(g.type==="star"&&score){const bat=score.batsmen||[];const idx=bat.findIndex(b=>b.striker);
    if(idx>=0&&g.centres[idx]){ctx.fillStyle=g.colour||"#ffc632";ctx.font=(g.radius*2)+"px Arial";
@@ -201,7 +201,7 @@ async function drawPremium(viewName,V){
   if(g.type==="balls"){const chips=(score&&score.thisOver)||[];
    for(let i=0;i<g.centres.length;i++){const c=chips[i];if(!c)continue;
     const kind=c==="4"?"four":c==="6"?"six":/W$/.test(c)?"wicket":"run";
-    const im=await loadImg(ASSETS+tplId()+"/chip-"+kind+".png");
+    const im=await loadImg(ASSETS+t+"/chip-"+kind+".png");
     const sz=g.assetSize||48;
     if(im)ctx.drawImage(im,g.centres[i][0]-sz/2,g.centres[i][1]-sz/2,sz,sz);
     ctx.fillStyle=/W$/.test(c)?"#fff":"#0B1421";ctx.font="700 22px Arial";
@@ -223,9 +223,9 @@ async function drawPremium(viewName,V){
   ctx.fillText(text,f.anchor[0],f.anchor[1]+px*cap/2);}
  try{ctx.letterSpacing="0px";}catch(e){}}
 async function drawUltra(viewName,V){
- const fields=layout.fields[viewName];if(!fields)return;
+ const t=tplId();const fields=layout.fields[viewName];if(!fields)return;
  const ctx=$("cv").getContext("2d");ctx.clearRect(0,0,1920,1080);
- const plate=await loadImg(ASSETS+tplId()+"/"+viewName+".webp");
+ const plate=await loadImg(ASSETS+t+"/"+viewName+".webp");
  if(plate)ctx.drawImage(plate,0,0,1920,1080);
  for(const f of fields){
   let text=V[f.id];
@@ -257,10 +257,12 @@ function currentView(){
  if(card==="bowler")return"bowler-return";
  const chase=score&&((score.innings||1)>=2||score.target);
  return chase?"strip-need":"strip-projected";}
+let renderGen=0;
 async function render(){
  if(!score||score.loaded===false){$("waiting").classList.add("show");return;}
  $("waiting").classList.remove("show");
- await loadLayout();if(!layout)return;
+ const gen=++renderGen,tplAtStart=tplId();
+ await loadLayout();if(!layout||gen!==renderGen||tplId()!==tplAtStart)return;
  const V=values(score);const view=currentView();
  if(isUltra())await drawUltra(view,V);else await drawPremium(view,V);}
 /* ---------- events / cards ---------- */
@@ -406,18 +408,33 @@ async function loadSettings(){
   const cfg={apiKey:pick("apiKey"),authDomain:pick("authDomain"),projectId:pick("projectId"),appId:pick("appId")};
   if(!cfg.apiKey)return;
   if(!firebase.apps.length)firebase.initializeApp(cfg);
-  firebase.firestore().collection("obsLive").doc(token).onSnapshot(async snap=>{
-   if(!snap.exists)return;const d=snap.data();
-   if(d.matchId)settings.matchId=d.matchId;
-   if(d.template&&d.template!==settings.template){settings.template=d.template;layout=null;}
-   if(d.animation&&d.animation!==settings.animation){settings.animation=d.animation;preloadAnim();}
-   if(d.cardAt&&d.cardAt!==lastCardAt){lastCardAt=d.cardAt;
-    if(d.card==="hide"||!d.card){cardMode="";cardUntil=0;render();}
-    else showCard(String(d.card).toLowerCase(),{},d.card==="team"||d.card==="innings"?12:8);}
-   if(d.eventAt&&d.eventAt!==lastEventAt){lastEventAt=d.eventAt;
-    if(d.event)showEvent(String(d.event));}
-   await loadLayout();fetchScore();
-  },()=>{});}catch(e){}}
+  firebase.firestore().collection("obsLive").doc(token).onSnapshot(snap=>{
+   if(snap.exists)applySettings(snap.data());},()=>{});}catch(e){}}
+/* Live settings: permanent link never changes. Studio Start Now writes
+   match/template/animation to Worker KV; overlay polls and swaps the WHOLE
+   pack (strip + batsman/team/bowler/this-over/innings plates all load from
+   tplId()) with no OBS refresh. URL params are only the initial fallback. */
+async function applySettings(d){
+ if(!d)return;let changed=false;
+ if(d.matchId&&String(d.matchId)!==String(settings.matchId)){
+  settings.matchId=String(d.matchId);score=null;prev=null;changed=true;}
+ if(d.template&&d.template!==settings.template){
+  settings.template=d.template;layout=null;layoutTpl="";changed=true;}
+ if(d.animation&&d.animation!==settings.animation){
+  settings.animation=d.animation;preloadAnim();changed=true;}
+ if(d.cardAt&&d.cardAt!==lastCardAt){lastCardAt=d.cardAt;
+  if(d.card==="hide"||!d.card){cardMode="";cardUntil=0;render();}
+  else showCard(String(d.card).toLowerCase(),{},d.card==="team"||d.card==="innings"?12:8);}
+ if(d.eventAt&&d.eventAt!==lastEventAt){lastEventAt=d.eventAt;
+  if(d.event)showEvent(String(d.event));}
+ if(changed){await loadLayout();fetchScore();render();}}
+let lastSettingsAt=0;
+async function pollSettings(){
+ const token=q.get("t");if(!token)return;
+ try{const r=await fetch(ASSETS+"settings/"+encodeURIComponent(token),{cache:"no-store"});
+  if(!r.ok)return;const d=await r.json();
+  if(d.updatedAt&&d.updatedAt===lastSettingsAt)return;
+  lastSettingsAt=d.updatedAt||0;applySettings(d);}catch(e){}}
 
 /* OBS browser-source API: if this source is placed in a Replay scene and
    becomes visible/active again after first load, play REPLAY animation first. */
@@ -430,7 +447,8 @@ async function loadSettings(){
   window.addEventListener("obsSourceVisibleChanged",e=>onVis(!!(e.detail&&e.detail.visible)));
   window.addEventListener("obsSourceActiveChanged",e=>onVis(!!(e.detail&&e.detail.active)));}
  document.addEventListener("visibilitychange",()=>onVis(!document.hidden));})();
-loadSettings().then(()=>{if(q.get("event"))setTimeout(()=>showEvent(q.get("event")),700);});
+loadSettings().then(()=>{pollSettings();if(q.get("event"))setTimeout(()=>showEvent(q.get("event")),700);});
+setInterval(pollSettings,2000);
 setInterval(fetchScore,POLL_MS);
 setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";render();}},1000);
 </script></body></html>

@@ -379,6 +379,13 @@ function obsUrl(){
     "&anim="+encodeURIComponent(s.animation||$("animSel").value);
 }
 function showLink(){$("obsLink").value=obsUrl();$("linkArea").classList.remove("hidden");setStep(4);}
+/* Permanent link sync: Firestore rules block unauthenticated overlay reads,
+   so also write settings to Worker KV keyed by the same token. Overlay polls
+   it and swaps match/template/animation live — link in OBS never changes. */
+async function postSettings(patch){
+ try{await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+encodeURIComponent(profile.token),
+  {method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({uid:user.uid,...patch})});}catch(e){}}
 $("startBtn").onclick=async()=>{
   if(!user||!profile)return;
   if(!matchId)matchId=extractMatchId($("matchLink").value);
@@ -394,6 +401,7 @@ $("startBtn").onclick=async()=>{
     profile.settings=settings;showLink();
     showMsg("studioMsg","Your OBS Link Is Ready. Add It In OBS As Browser Source (1920 × 1080).","ok");
   }catch(e){
+    await postSettings(settings);
     profile.settings=settings;showLink();
     showMsg("studioMsg","Your OBS Link Is Ready. Add It In OBS As Browser Source (1920 × 1080).","ok");
   }
@@ -408,7 +416,8 @@ $("copyBtn").onclick=async()=>{
 
 async function sendLive(patch,okMsg){
   if(!user||!profile||!profile.token){showMsg("studioMsg","Login First, Then Press Start Now.", "err");return;}
-  try{await db.collection("obsLive").doc(profile.token).set(
+  try{await postSettings(patch);
+    await db.collection("obsLive").doc(profile.token).set(
     {uid:user.uid,...patch,updatedAt:Date.now()},{merge:true});
     showMsg("studioMsg",okMsg,"ok");}
   catch(e){showMsg("studioMsg","Could Not Send To OBS. Check Internet And Try Again.","err");}}
