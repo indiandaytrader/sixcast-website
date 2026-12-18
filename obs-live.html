@@ -21,7 +21,7 @@
    real animation packs (animated WebP), card system. Settings from Firestore
    obsLive/{token}, URL params m/tpl/anim/card/event, localStorage fallback. */
 const SCORE_PROXY_URL="https://sixcast-obs-score.sixcast.workers.dev/api/obs-score";
-const POLL_MS=5000, ASSETS="https://sixcast-obs-assets.sixcast.workers.dev/";
+const POLL_MS=1000, ASSETS="https://sixcast-obs-assets.sixcast.workers.dev/";
 const $=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search);
 const PREMIUM=["aurora","crimson","imperial","jade","platinum","plum","sapphire","solar","stealth","titanium","volt"];
@@ -114,7 +114,7 @@ function values(s){
  set("opp.score","");set("opp.overs","");
  set("wides",ex.wides??"");set("noBalls",ex.noBalls??ex.noballs??"");set("byes",ex.byes??"");
  set("legByes",ex.legByes??ex.legbyes??"");set("penalties",ex.penalties??"");
- bc.slice(0,11).forEach((b,i)=>{const n=i+1;
+ if(["team","innings","batting","bowling"].includes(cardMode))bc.slice(0,11).forEach((b,i)=>{const n=i+1;
   set("bat"+n+".no",n);set("bat"+n+".name",b.name);set("bat"+n+".status",b.status);
   set("bat"+n+".runs",b.runs);set("bat"+n+".balls",b.balls);set("bat"+n+".fours",b.fours);
   set("bat"+n+".sixes",b.sixes);set("bat"+n+".sr",b.sr);});
@@ -148,7 +148,7 @@ function values(s){
  set("bowler.figures",bowler.name?((bowler.wickets??0)+"–"+(bowler.runs??0)):"");
  set("bowler.spell",bowler.name?("("+bowler.overs+")"):"");
  set("chase.runs",need??projected);set("chase.balls",ballsLeft??"");
- set("chase.summary",s.needLine||"");set("chase.context",s.needLine||"");
+ set("chase.summary",s.needLine||"");set("chase.context",target?("TARGET "+target+(totalOvers?"    /    "+totalOvers+" OVERS":"")):"");
  set("innings.description",s.needLine||"");
  set("batter.name",String(ctxBat.name||"").toUpperCase());
  set("batter.score",(ctxBat.runs??"")+(ctxBat.striker?"*":""));
@@ -240,7 +240,7 @@ async function drawUltra(viewName,V){
   ctx.font="700 "+px+"px 'SC-"+f.font+"',Arial";
   try{ctx.letterSpacing=(f.tracking||0)+"px";}catch(e){}
   fitText(ctx,text,px,(f.maxWidth||600)/(f.scaleX||1));
-  ctx.fillStyle=f.color||"#fff";ctx.textAlign=f.align||"left";ctx.textBaseline="middle";
+  ctx.fillStyle=(/^over\.ball\d$/.test(f.id)&&(f.color||"").toLowerCase()==="#ffffff")?"#0a204e":(f.color||"#fff");ctx.textAlign=f.align||"left";ctx.textBaseline="middle";
   ctx.fillText(text,0,1);ctx.restore();}
  try{ctx.letterSpacing="0px";}catch(e){}}
 function currentView(){
@@ -319,8 +319,8 @@ function demoScore(){return{loaded:true,innings:2,battingTeam:"Marudi",bowlingTe
   {name:"Pradeep Siyani",overs:"4.0",maidens:0,runs:36,wickets:2,dots:7},
   {name:"Aman Khan",overs:"4.0",maidens:1,runs:28,wickets:0,dots:11},
   {name:"Rohit Verma",overs:"3.0",maidens:0,runs:42,wickets:0,dots:5}],
- fallOfWickets:[{name:"Arjun Singh",score:"52/1",over:"6.2"},{name:"Vikram Rathore",score:"89/2",over:"9.4"},
-  {name:"Suresh Kumar",score:"90/3",over:"9.5"}]};}
+ fallOfWickets:[{name:"Arjun Singh",score:52,wicketNo:1,over:"6.2"},{name:"Vikram Rathore",score:89,wicketNo:2,over:"9.4"},
+  {name:"Suresh Kumar",score:90,wicketNo:3,over:"9.5"}]};}
 async function fetchScore(){
  if(q.get("demo")==="1"){score=demoScore();await render();return;}
  if(!settings.matchId){$("waiting").classList.add("show");return;}
