@@ -242,7 +242,8 @@ const TEMPLATES=[
  {id:"ultra-cobalt",name:"Ultra Cobalt Rush"},{id:"ultra-emerald",name:"Ultra Emerald Gold"},
  {id:"ultra-glacier",name:"Ultra Glacier"},{id:"ultra-indigo",name:"Ultra Indigo Mint"},
  {id:"ultra-nova",name:"Ultra Nova"},{id:"ultra-ruby",name:"Ultra Ruby Crest"},
- {id:"ultra-volt",name:"Ultra Volt"}
+ {id:"ultra-volt",name:"Ultra Volt"},
+ {id:"obs-falcon",name:"Royal Falcon",pack4:"falcon"},{id:"obs-emerald",name:"Emerald Crown",pack4:"emerald"},{id:"obs-crimson",name:"Crimson Elite",pack4:"crimson"},{id:"obs-turbo",name:"Yellow Turbo",pack4:"turbo"}
 ];
 const ANIMATIONS=[
  {id:"D02",name:"Orbit"},{id:"D03",name:"Impact"},{id:"D05",name:"Seam"},
@@ -405,6 +406,7 @@ function collapsed(list,selId){
   const other=list.find(x=>x.id!==sel.id);
   return other?[sel,other]:[sel];
 }
+function scFourThumb(t){return t.pack4?"sc-four/"+t.pack4+"/strip.webp":ASSETS+"previews/"+t.id+".webp"}
 function renderPickers(){
   const tplList=showAllTpl?TEMPLATES:collapsed(TEMPLATES,$("templateSel").value);
   const animList=showAllAnim?ANIMATIONS:collapsed(ANIMATIONS,$("animSel").value);
@@ -412,7 +414,7 @@ function renderPickers(){
   $("moreAnimBtn").textContent=showAllAnim?"Show Less Animations ▴":"Show All "+ANIMATIONS.length+" Animations ▾";
   $("templateGrid").innerHTML=tplList.map(t=>
     '<button type="button" class="pick'+(t.id===$("templateSel").value?" sel":"")+'" data-tpl="'+t.id+'">'+
-    '<img loading="lazy" src="'+ASSETS+"previews/"+t.id+'.webp" alt="'+t.name+' Score Strip">'+
+    '<img loading="lazy" src="'+scFourThumb(t)+'" alt="'+t.name+' Score Strip">'+
     "<span>"+t.name+"</span></button>").join("");
   $("animGrid").innerHTML=animList.map(a=>
     '<button type="button" class="pick'+(a.id===$("animSel").value?" sel":"")+'" data-anim="'+a.id+'">'+
@@ -427,8 +429,14 @@ function renderPickers(){
 function renderLivePreview(){
   const t=TEMPLATES.find(x=>x.id===$("templateSel").value)||TEMPLATES[0];
   const a=ANIMATIONS.find(x=>x.id===$("animSel").value)||ANIMATIONS[0];
-  $("prevStrip").src=ASSETS+"previews/"+t.id+".webp";
+  $("prevStrip").src=scFourThumb(t);
   $("prevAnim").src=ASSETS+"previews/anim-"+ANIM_PACK[a.id]+".webp";
+  if(t.pack4){
+   $("prevCardsNote").textContent=t.name+" · Sample Cards";
+   $("prevCards").innerHTML=[["preview","Match Preview"],["xi","Playing XI"],["striker","Striker"],["bowler","Bowler"],["i1","Scorecard"]].map(([k,n])=>
+    '<figure><img loading="lazy" src="sc-four/'+t.pack4+'/'+k+'.webp" alt="'+n+'"><figcaption>'+n+'</figcaption></figure>').join("");
+   return;
+  }
   const ultra=t.id.startsWith("ultra-");
   const cards=[["team","Team Scorecard"],["batsman","Batsman Card"],["bowler","Bowler Card"]];
   if(ultra)cards.push(["thisover","This Over Card"]);
@@ -479,7 +487,25 @@ $("authForm").onsubmit=async e=>{
       const name=$("fName").value.trim(),mobile=$("fMobile").value.replace(/\D/g,"").slice(-10),channel=$("fChannel").value.trim();
       if(!name||mobile.length!==10)throw new Error("Enter Your Name And 10-Digit Mobile Number.");
       const cred=await auth.createUserWithEmailAndPassword(email,pass);
-      await db.collection("obsUsers").doc(cred.user.uid).set({
+      /* 1-day free trial for every new OBS user (18 Dec 2026): claimed
+       once per account from the server (verified login token, paid/
+       unlimited/existing-trial accounts excluded there). Repeat logins
+       return the same expiry — never a fresh day. */
+    if(!trialUntil&&profile.obsPlan!=="unlimited"&&
+       !(profile.obsActive&&profile.obsUntilMs>Date.now())&&
+       !(profile.obsPlan&&profile.obsPlan!=="trial")){
+      try{
+        const idToken=await u.getIdToken();
+        const tr=await (await fetch("https://sixcast-obs-score.sixcast.workers.dev/api/obs-trial",
+          {method:"POST",headers:{Authorization:"Bearer "+idToken}})).json();
+        if(tr&&tr.ok&&tr.trialUntilMs>Date.now()){
+          profile.obsActive=true;profile.obsPlan="trial";profile.plan="trial";
+          profile.obsUntilMs=tr.trialUntilMs;profile.obsTrialUsed=true;
+          profile.obsTrialStartMs=tr.trialStartMs||profile.obsTrialStartMs||0;
+          profile.obsTrialUntilMs=tr.trialUntilMs;}
+      }catch(e){/* trial claim retry next login; studio still opens */}
+    }
+    await db.collection("obsUsers").doc(cred.user.uid).set({
         name,mobile,channel,email,plan:selectedPlan,obsActive:false,obsUntilMs:0,
         token:randomToken(),createdAt:Date.now(),updatedAt:Date.now()
       },{merge:true});
@@ -539,24 +565,6 @@ async function onUser(u){
     if(trialUntil&&profile.obsPlan!=="unlimited"&&!(profile.obsActive&&profile.obsUntilMs>trialUntil)){
       profile.obsActive=trialUntil>Date.now();profile.obsPlan="trial";profile.plan="trial";
       profile.obsUntilMs=trialUntil;}
-    /* 1-day free trial for every new OBS user (18 Dec 2026): claimed
-       once per account from the server (verified login token, paid/
-       unlimited/existing-trial accounts excluded there). Repeat logins
-       return the same expiry — never a fresh day. */
-    if(!trialUntil&&profile.obsPlan!=="unlimited"&&
-       !(profile.obsActive&&profile.obsUntilMs>Date.now())&&
-       !(profile.obsPlan&&profile.obsPlan!=="trial")){
-      try{
-        const idToken=await u.getIdToken();
-        const tr=await (await fetch("https://sixcast-obs-score.sixcast.workers.dev/api/obs-trial",
-          {method:"POST",headers:{Authorization:"Bearer "+idToken}})).json();
-        if(tr&&tr.ok&&tr.trialUntilMs>Date.now()){
-          profile.obsActive=true;profile.obsPlan="trial";profile.plan="trial";
-          profile.obsUntilMs=tr.trialUntilMs;profile.obsTrialUsed=true;
-          profile.obsTrialStartMs=tr.trialStartMs||profile.obsTrialStartMs||0;
-          profile.obsTrialUntilMs=tr.trialUntilMs;}
-      }catch(e){/* trial claim retry next login; studio still opens */}
-    }
     await db.collection("obsUsers").doc(u.uid).set(
       {name:profile.name||u.displayName||"",email:u.email,token:profile.token,lastLoginMs:Date.now(),
        ...(profile.obsPlan==="unlimited"?{obsActive:true,obsPlan:"unlimited",plan:"unlimited",obsUntilMs:UNLIMITED_UNTIL_MS}
