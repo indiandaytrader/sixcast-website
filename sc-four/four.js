@@ -62,7 +62,7 @@ window.SCFour=(()=>{
    c.drawImage(img,0,112,740,324,0,65,740,h-65)
   }
   if(strip){
-   plate(img,57,927,1806)
+   plate(img,57,843,1806)
    const bat=d.batsmen||[],b=d.bowler||{},balls=d.balls,crr=rate(d.score,balls,6)
    const score=d.score!=null&&d.wickets!=null?d.score+'/'+d.wickets:'',overs=stat(d.overs??ov(balls),'OV')
    const start=!chase?519:green?41:yellow?561:593,end=!chase?818:green?305:857
@@ -84,8 +84,8 @@ window.SCFour=(()=>{
      text(472,20,145,26,d.battingTeam,white);text(472,58,193,56,score,white);text(472,98,139,27,overs,white)
      text(742,43,231,38,stat('v',d.bowlingTeam),fg,'center',true);text(742,83,230,28,stat('CRR',crr),em)
     }else{
-     const mid=yellow?171:254,sx=yellow?400:465
-     text(mid,42,yellow?216:195,47,d.battingTeam,fg,'center',true);text(mid,84,178,31,stat('v',d.bowlingTeam),em)
+     const mid=yellow?171:red?243:251,sx=yellow?400:465
+     text(mid,42,yellow?216:red?202:219,38,d.battingTeam,fg,'center',true);text(yellow?mid:red?219:227,84,yellow?178:190,31,stat('v',d.bowlingTeam),em)
      text(sx+8,43,151,65,score,red?white:dark,'center',true);text(sx-14,91,132,32,overs,red?white:dark)
     }
     left(940,25,195,32,b.name,fg,false);left(940,57,188,30,figures,fg,false)
@@ -126,19 +126,19 @@ window.SCFour=(()=>{
    }
   }else if(player){
    const v=d[k],title={striker:'Striker',partner:'Non-Striker',bowler:'Current Bowler',last:'Previous Bowler'}[k]
-   const z=770/646;c.setTransform(z,0,0,z,bowl?1070:80,585)
+   const z=770/646;c.setTransform(z,0,0,z,bowl?1070:80,550)
    c.drawImage(second,0,0);c.drawImage(img,0,0,395,65,0,0,344,66)
    left(61,36,205,27,title,head);right(516,36,yellow?137:158,21,bowl?v.team:null)
    left(44,103,363,47,v.name);right(593,103,173,44,bowl?figs(v):v.runs+' ('+v.balls+')')
    const vs=bowl?[ov(v.balls),v.maidens,v.economy??rate(v.runs,v.balls,6),v.dots]:[v.fours,v.sixes,rate(v.runs,v.balls,100),v.team]
    vs.forEach((n,i)=>text(107+143*i,184,i===3?127:132,i===3&&!bowl?24:34,n))
   }else if(k==='stand'){
-   const v=d.stand;plate(img,428,600,1064)
+   const v=d.stand;plate(img,428,570,1064)
    right(795,39,409,45,v.balls!=null?v.runs+' Off '+v.balls:stat(v.runs,'Runs'))
    for(let i=0;i<2;i++){left(43+i*412,101,251,35,i?v.b:v.a);right(387+i*412,101,90,35,i?v.bRuns:v.aRuns)}
    if(v.aRuns+v.bRuns>0){c.fillStyle=red?'#ef2845':'#ffb711';c.fillRect(43,135,757*v.aRuns/(v.aRuns+v.bRuns),15)}
   }else if(k==='summary'){
-   plate(img,160,710,1600)
+   plate(img,160,669,1600)
    const a=Object.values(d.innings||{}),v=a[page-1]
    if(v){left(42,86,230,32,v.title);left(325,62,510,46,v.team);right(1210,62,362,41,stat(v.score,'•',v.overs,'OV'))}
    else{left(335,61,578,42,d.result,em);a.slice(0,2).forEach((v,i)=>right(1210,36+47*i,280,30,stat(v.team,v.score),fg,false))}
@@ -147,7 +147,7 @@ window.SCFour=(()=>{
    const ticker=[['Toss',d.toss],['Tournament',d.tournament,d.ground],['Partnership',stat(v.a,v.aRuns),stat(v.b,v.bRuns),stat(v.runs,'Runs')],['Boundaries',d.battingTeam,'',d.fours+d.sixes],['Fours & Sixes',d.battingTeam,stat(d.fours,'4s'),stat(d.sixes,'6s')],['Bowler Analysis',b.name,stat(ov(b.balls),'Overs'),figs(b)]]
    const line=k==='ticker'?ticker[page]:k==='preview'?page?['Match Details',d.ground,d.date,d.time]:['Match Preview',d.teamA,d.teamB,'VS']:k==='need'?['Runs Needed',d.battingTeam,stat(d.remaining,'Balls'),stat(d.need,'Runs')]:k==='duck'?['DUCK',d.out.name,stat(d.out.balls,'Balls'),'0']:['Player Of The Match',a.name,a.team,a.stat]
    const [label,main,other,num]=line,w=k==='ticker'?925:k==='duck'?650:1030
-   blank((1920-w)/2,k==='ticker'?1050-w*172/740:k==='duck'?433:616,w,172)
+   blank((1920-w)/2,k==='ticker'?986-w*172/740:k==='duck'?433:580,w,172)
    left(67,35,230,28,label,head)
    right(684,35,yellow?276:318,26,k==='preview'?d.tournament:k==='need'?stat('Target',d.target):k==='potm'?a.detail:null)
    if(num!=null&&other){left(42,106,245,36,main);text(360,106,130,35,num,em,'center',true);right(682,106,245,36,other,fg)}
