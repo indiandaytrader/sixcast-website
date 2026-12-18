@@ -1,0 +1,53 @@
+'use strict';
+window.SCSeven=(()=>{
+ const {ids,build}=SC7Data
+ const allowed=new Set(['preview','xi','need','stand','ticker','duck','striker','partner','bowler','last','i1','i2','i3','i4','summary','potm'])
+ const isSeven=t=>ids.includes(t)
+ const root=document.getElementById('scSeven'),base=document.getElementById('cv')
+ const opened=Date.now()
+ let latest=0,active='',state=null,match='',updated=0,selected='',pending=null,drawn='',fontReady=false
+ SC7Art.ready.then(()=>{fontReady=true;paint()}).catch(e=>console.error('SixCast 7 • check local fonts',e))
+ function clear(){active='';pending=null;drawn='';root.replaceChildren();base.style.visibility=''}
+ function reset(){clear();match=selected='';state=null;updated=0}
+ function switchPack(){
+  reset()
+  const c=base.getContext('2d');c.save();c.resetTransform();c.clearRect(0,0,1920,1080);c.restore()
+  document.getElementById('anim').classList.remove('show')
+ }
+ function paint(){
+  if(!fontReady||!state||!isSeven(selected)||selected!==tplId()||blockedReason||String(settings.matchId)!==match)return
+  const i=ids.indexOf(selected)
+  const html=(state.raw.loaded===false?'':SC7Art.graphic(i,state))+(active?SC7Art.graphic(i,state,active):'')
+  if(html!==drawn){root.innerHTML=html;drawn=html}
+  base.style.visibility='hidden'
+  if(html)document.getElementById('waiting').classList.remove('show')
+ }
+ function update(s,id){
+  if(blockedReason||String(id)!==String(settings.matchId))return
+  if(match&&match!==String(id)||selected&&selected!==tplId())reset()
+  const next=build(s,state)
+  if(!next)return
+  if(state&&state.inn!==next.inn)active=''
+  state=next;match=String(id);selected=tplId();updated=Date.now()
+  if(active&&!SCData.ready(active,state))active=''
+  if(pending){
+   if(updated-pending.at>12000)pending=null
+   else if(pending.mid===match&&SCData.ready(pending.key,state)){active=pending.key;pending=null}
+  }
+  paint()
+ }
+ function receive(d){
+  const now=Date.now(),at=Number(d.cardAt)
+  if(blockedReason||!Number.isFinite(at)||at<opened||at<=latest||at>now+5000||now-at>15000)return
+  if(d.card==='hide'){latest=at;active='';pending=null;paint();return}
+  const [prefix,key,mid]=String(d.card).split(':')
+  if(prefix!=='manual1'||!allowed.has(key)||mid!==String(settings.matchId))return
+  latest=at
+  if(active===key||pending?.key===key){active='';pending=null}
+  else if(state&&match===mid&&now-updated<=10000&&SCData.ready(key,state)){active=key;pending=null}
+  else{active='';pending={key,mid,at}}
+  paint()
+ }
+ function missed(){if(updated&&Date.now()-updated>15000)reset()}
+ return {isSeven,reset,switchPack,update,receive,missed,paint}
+})()
