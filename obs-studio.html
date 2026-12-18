@@ -284,7 +284,18 @@ let streams=[],activeSlot=0;
 function activeStream(){return streams[activeSlot]||streams[0];}
 function slotName(i){return "Stream "+(i+1);}
 function initStreams(){
-  const saved=Array.isArray(profile.streams)?profile.streams:[];
+  let saved=Array.isArray(profile.streams)?profile.streams:[];
+  /* Firestore reads can be denied: fall back to the local streams copy
+     instead of starting empty and overwriting it in saveStreams(). */
+  try{const local=JSON.parse(localStorage.getItem("obsStreams-"+user.uid)||"null");
+   if(Array.isArray(local)&&local.length){
+    if(!saved.length)saved=local;
+    else saved=saved.map((x,i)=>{const l=local.find(y=>y&&y.token===x.token)||local[i];
+     return l&&l.settings&&l.settings.matchId&&!(x.settings&&x.settings.matchId)?{...x,settings:{...(x.settings||{}),...l.settings}}:x});
+   }}catch(e){}
+  if(!profile.settings||!profile.settings.matchId){
+   try{const draft=JSON.parse(localStorage.getItem("obsSettings")||"{}");
+    if(draft.matchId)profile.settings={...(profile.settings||{}),...draft};}catch(e){}}
   streams=saved.filter(x=>x&&/^[a-f0-9]{32,64}$/.test(x.token||""))
     .slice(0,MAX_STREAMS)
     .map(x=>({token:x.token,settings:x.settings||{}}));
@@ -616,7 +627,7 @@ function obsUrl(){
     "&tpl="+encodeURIComponent(s.template||$("templateSel").value)+
     "&anim="+encodeURIComponent(s.animation||$("animSel").value);
 }
-function miniUrl(){const slot=activeStream();return location.origin+location.pathname.replace(/[^/]*$/,"")+"obs-mini.html?u="+encodeURIComponent(user.uid)+"&t="+encodeURIComponent(slot.token);}
+function miniUrl(){const slot=activeStream(),s=slot.settings||{};return location.origin+location.pathname.replace(/[^/]*$/,"")+"obs-mini.html?v=4&u="+encodeURIComponent(user.uid)+"&t="+encodeURIComponent(slot.token)+(s.matchId?"&m="+encodeURIComponent(s.matchId):"");}
 function showLink(){$("obsLink").value=obsUrl();const ml=$("miniLink");if(ml)ml.value=miniUrl();$("linkArea").classList.remove("hidden");setStep(4);SCPanel.start();}
 /* Permanent link sync: Firestore rules block unauthenticated overlay reads,
    so also write settings to Worker KV keyed by the same token. Overlay polls

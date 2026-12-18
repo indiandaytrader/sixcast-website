@@ -5,8 +5,12 @@
  const scores='https://sixcast-obs-score.sixcast.workers.dev/api/obs-score?matchId='
  const limits={trial:1,oneday:1,'one-day':1,one_day:1,daily:1,day:1,weekly:1,monthly:3,yearly:3,customise:3,customize:3,unlimited:5}
  let auth,db,user,unwatch,slots=[],active,epoch=0,pollTimer,state,stamp=0,serial=0,busy=false,feedback=0,projectId=''
- const qs=new URLSearchParams(location.search),linkUid=qs.get('u')||'',linkToken=(qs.get('t')||'').toLowerCase()
- const tokenMode=/^[a-f0-9]{32,64}$/.test(linkToken)&&!!linkUid
+ const qs=new URLSearchParams(location.search)
+ const param=n=>{let v=qs.get(n)||qs.get('amp;'+n)||'';if(!v){const m=location.href.match(new RegExp('[?&#;]'+n+'=([^&#;]+)'));if(m){try{v=decodeURIComponent(m[1])}catch(e){v=m[1]}}}return v.trim()}
+ const linkUid=param('u'),linkToken=param('t').toLowerCase(),linkMatch=param('m')
+ /* Any personal link (t present) is token mode: never fall through to
+    Firestore login / Sign Out, even if the token format looks unusual. */
+ const tokenMode=!!linkToken
  const ownerUid=()=>user?.uid||linkUid
  const note=(s,c='')=>{$('status').textContent=s;$('status').className=c}
  function clear(){
@@ -21,9 +25,9 @@
   }finally{clearTimeout(timer)}
  }
  function valid(d,a){
-  return d&&(!d.uid||d.uid===ownerUid())&&!d.revoked&&d.channel&&d.channel===a.channel&&
-   String(d.matchId)===a.mid&&(d.slotIndex==null||Number(d.slotIndex)===a.i)&&
-   a.i<(Number(d.streamLimit)||1)&&(!d.obsUntilMs||d.obsPlan==='unlimited'||Date.now()<Number(d.obsUntilMs))
+  return d&&(!d.uid||!ownerUid()||d.uid===ownerUid())&&!d.revoked&&/^\d{5,15}$/.test(String(d.matchId||''))&&
+   (d.slotIndex==null||Number(d.slotIndex)===a.i)&&
+   a.i<(Number(d.streamLimit)||Math.max(1,a.i+1))&&(!d.obsUntilMs||d.obsPlan==='unlimited'||Date.now()<Number(d.obsUntilMs))
  }
  function paint(){
   for(const b of buttons)b.hidden=!SCData.ready(b.dataset.k,state)
@@ -35,7 +39,8 @@
   try{
    const d=await request(settings+a.token)
    if(id!==epoch)return
-   if(!valid(d,a)){state=null;$('panel').hidden=true;note('Check the selected stream and Start Now in Studio.','bad');return}
+   if(!valid(d,a)){state=null;$('panel').hidden=true;note('Connect your match and press Start Now in Studio.','bad');return}
+   a.mid=String(d.matchId);if(d.channel)a.channel=d.channel
    $('panel').hidden=false
    const s=await request(scores+a.mid)
    if(id!==epoch)return
@@ -47,16 +52,27 @@
   }catch{if(id===epoch){state=null;paint();note('Data unavailable. Retrying…','bad')}}
   finally{if(id===epoch)pollTimer=setTimeout(()=>poll(id),4000)}
  }
- function select(){
+ async function select(){
   clear();paint()
-  const a=slots.find(x=>x.i===+$('slot').value)
-  if(!a||!a.channel||!/^\d{5,15}$/.test(a.mid)){note('Connect your match and press Start Now in Studio.');return}
+  const id=epoch,a=slots.find(x=>x.i===+$('slot').value)
+  if(!a){note('Connect your match and press Start Now in Studio.');return}
+  /* Match/channel may be missing locally (Firestore denied, local copy
+     overwritten): the settings endpoint keyed by this stream token is
+     the source of truth — fill from there before giving up. */
+  if(!/^\d{5,15}$/.test(a.mid)||!a.channel){
+   note('Checking Stream '+(a.i+1)+'…')
+   try{const d=await request(settings+a.token);if(id!==epoch)return
+    if(d.matchId)a.mid=String(d.matchId);if(d.channel)a.channel=d.channel
+    if(d.uid&&!linkUid&&user&&d.uid!==user.uid){note('This stream belongs to another account.','bad');return}
+   }catch(e){if(id!==epoch)return}
+  }
+  if(!/^\d{5,15}$/.test(a.mid)){note('Connect your match and press Start Now in Studio.');return}
   active=a;note('Checking Stream '+(a.i+1)+'…');poll(epoch)
  }
  function account(p){
   const cap=limits[String(p.obsPlan||p.plan||'').toLowerCase()]||1
   const rows=p.streams?.length?p.streams:[{}]
-  const next=rows.slice(0,cap).map((r,i)=>({i,token:i?r.token:p.token,mid:String(r.settings?.matchId||(!i&&p.settings?.matchId)||''),channel:p.channel})).filter(a=>/^[a-f0-9]{32,64}$/.test(a.token))
+  const next=rows.slice(0,cap).map((r,i)=>{const st=r.settings||(!i?p.settings:null)||{};const mid=String(st.matchId||(String(st.matchLink||'').match(/scorecard\/(\d{5,})/)||[])[1]||(!i?linkMatch:'')||'');return{i,token:i?r.token:p.token,mid,channel:p.channel||r.channel||st.channel||''}}).filter(a=>/^[a-zA-Z0-9_-]{16,128}$/.test(a.token||''))
   if(active&&JSON.stringify(next)===JSON.stringify(slots))return
   const old=active?.i
   slots=next;$('streams').hidden=false
@@ -89,7 +105,7 @@
  buttons.forEach(b=>b.onclick=()=>send(b.dataset.k))
  $('hide').onclick=()=>send('hide');$('replay').onclick=()=>send('replay')
  $('slot').onchange=select;$('reload').onclick=()=>location.reload()
- $('exit').onclick=()=>auth.signOut()
+ $('exit').onclick=()=>{if(auth)auth.signOut()}
  $('form').onsubmit=async e=>{e.preventDefault()
   try{await auth.signInWithEmailAndPassword($('email').value.trim(),$('password').value)}
   catch{note('Sign-in failed. Check your account or network.','bad')}
@@ -152,7 +168,7 @@
    account({token:linkToken,channel:d.channel||'',obsPlan:d.obsPlan||'unlimited',
     streams:Array.from({length:i+1},(_,k)=>k===i?{token:linkToken,settings:{matchId:d.matchId}}:{token:'',settings:{}})})
    // account() slices by plan cap; ensure our slot index survives
-   if(!slots.some(a=>a.i===i)){slots=[{i,token:linkToken,mid:String(d.matchId||''),channel:d.channel||''}]
+   if(!slots.some(a=>a.i===i)){slots=[{i,token:linkToken,mid:String(d.matchId||linkMatch||''),channel:d.channel||''}]
     $('streams').hidden=false;$('slot').replaceChildren(new Option('Stream '+(i+1),i));select()}
   }catch(e){if(!quiet)note('Cannot connect this panel link. Press Start Now in Studio, then copy your Mini Panel link again.','bad')}
  }
@@ -171,6 +187,7 @@
   }
  }
  async function init(){
+  if(tokenMode){$('login').hidden=true;$('exit').hidden=true}
   if(!window.SCData)throw Error('missing data adapter')
   if(tokenMode){
    $('login').hidden=true;$('exit').hidden=true
