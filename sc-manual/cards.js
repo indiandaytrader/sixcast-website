@@ -14,15 +14,15 @@ const rate=(a,b,n)=>Number.isFinite(a)&&Number.isFinite(b)&&b>0?(n*a/b).toFixed(
 const ov=b=>Number.isInteger(b)&&b>=0?Math.floor(b/6)+'.'+b%6:null
 const lines=(d,k)=>{
  const s=d.stand||{},b=d.bowler||{},f=d.fours,h=d.sixes
- const tf=[['Toss',d.toss],['Tournament',d.tournament,d.ground],['Partnership',fmt(s.a,s.aRuns),fmt(s.b,s.bRuns),s.runs],['Boundaries',Number.isFinite(f)&&Number.isFinite(h)?f+h:null,d.battingTeam],['Fours & Sixes',fmt(f,'Fours'),fmt(h,'Sixes'),d.battingTeam],['Bowler Analysis',b.name,fmt(b.wickets,'/',b.runs),fmt(ov(b.balls),'Overs')]]
+ const tf=[['Toss',d.toss],['Tournament',d.tournament,d.ground],['Partnership',fmt(s.a,s.aRuns),fmt(s.b,s.bRuns),s.runs],['Boundaries',Number.isFinite(f)&&Number.isFinite(h)?f+h:null,d.battingTeam],['Fours & Sixes',d.battingTeam,fmt(h,h===1?'Six':'Sixes'),fmt(f,f===1?'Four':'Fours')],['Bowler Analysis',b.name,fmt(b.wickets,'/',b.runs),fmt(ov(b.balls),'Overs')]]
  switch(k){
  case 'ticker':return tf
- case 'preview':return [['Match Preview',d.teamA,d.teamB,d.stage,d.tournament],['Match Details',d.ground,d.date,d.time,d.teamA,d.teamB]]
+ case 'preview':return [['Match Preview',d.teamA,d.teamB,'VS',d.tournament],['Match Details',d.ground,d.date,d.time,d.teamA,d.teamB]]
  case 'stand':return [['Current Partnership',fmt(s.a,s.aRuns),fmt(s.b,s.bRuns),fmt(s.runs,'Runs'),fmt(s.balls,'Balls'),d.battingTeam]]
  case 'need':return [['Runs Needed',d.battingTeam,fmt(d.remaining,'Balls'),fmt(d.need,'Runs'),d.opponent,fmt('Target',d.target)]]
  case 'duck':return [['DUCK',d.out?.confirmed===true&&d.out?.runs===0?d.out.name:NA,d.out?.confirmed===true&&d.out?.runs===0?fmt(d.out.balls,'Balls'):NA,d.out?.confirmed===true&&d.out?.runs===0?0:null]]
  case 'potm':return [['Player Of The Match',d.potm?.name,d.potm?.team,d.potm?.stat,d.potm?.detail]]
- case 'summary':return [[labels[k],d.result,d.stage,d.margin,d.tournament],...Object.values(d.innings||{}).map((a,i)=>[labels[k],a.team,a.versus,a.score,fmt(a.overs,'Overs'),a.title])]
+ case 'summary':return [[labels[k],d.result,d.tournament,d.margin],...Object.values(d.innings||{}).map((a,i)=>[labels[k],a.team,a.versus,a.score,fmt(a.overs,'Overs'),a.title])]
  default:return (Array.isArray(d[k])&&d[k].length?d[k]:[{}]).map(x=>[labels[k],x.name,x.team,x.stat,x.detail||d.tournament])
  }}
 function pages(id,k,d={}){
@@ -42,12 +42,12 @@ async function render(canvas,id,k,d={},page=0){
  const score=/^i[1-4]$/.test(k),a=score?d.innings?.[k[1]]||{}:{},batPages=Math.max(1,Math.ceil((a.batting?.length||0)/(S?5:11))),isBowl=score&&page>=batPages
  const [file,bb,F]=p[profile?bowl?'w':'b':U&&isBowl?'l':'t']
  if(!images.has(file)){
-  const img=new Image();img.src=(window.SCAssets&&window.SCAssets['art/'+file])||new URL('art/'+file,root)
+  const img=new Image();img.src=new URL('art/'+file,root)
   images.set(file,img.decode().then(()=>img))
   if(images.size>3)images.delete(images.keys().next().value)
  }
  const [img]=await Promise.all([images.get(file),...Array.from(new Set(Object.values(F).map(f=>f[5]))).map(name=>{
-  if(!fonts.has(name))fonts.set(name,new FontFace(name,'url("'+((window.SCAssets&&window.SCAssets['fonts/'+name])||new URL('fonts/'+name,root))+'")').load().then(f=>document.fonts.add(f)))
+  if(!fonts.has(name))fonts.set(name,new FontFace(name,'url("'+new URL('fonts/'+name,root)+'")').load().then(f=>document.fonts.add(f)))
   return fonts.get(name)
  })])
  canvas.width=1920;canvas.height=1080
@@ -62,24 +62,64 @@ async function render(canvas,id,k,d={},page=0){
   const f=F[key];if(!f||!ok(value)||/^(?:data not available|not available|n\/a|undefined|null)$/i.test(String(value).trim()))return
   let [X,Y,W,H,color,face,align,cap,tracking]=f
   X=options.x??X;Y=options.y??Y;W=options.w??W;H=options.h??H
-  const v=String(value).replace(/[\r\n]/g,' ').slice(0,100)
-  c.save();c.fillStyle=options.color||color;c.textAlign=options.align||align;c.font=H+'px "'+face+'"'
-  if('letterSpacing'in c)c.letterSpacing=tracking+'px'
-  const width=c.measureText(v).width
-  if(width>W&&!/name|team|status/i.test(key)){H*=Math.max(.68,W/width);c.font=H+'px "'+face+'"';if('letterSpacing'in c)c.letterSpacing='0px'}
-  const metrics=c.measureText(v)
-  const ink=(metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent)/2
-  const center=/name|team|status/i.test(key)&&Number.isFinite(ink)?ink:H*cap/2
-  c.fillText(v,X,Y+center,Math.max(1,W));c.restore()
+  // A field is a box, not a horizontal stretch target.
+  if(profile&&key==='batter.name')W=Math.max(W,258)
+  if(k==='xi'&&/^fall[12]\.name$/.test(key))W=id===9?176:410
+  if(id===18&&key==='bowler.dots')W=38
+  if(profile&&key==='@fifties')W+=7
+  if(S&&score){
+   if(/^(bat|bowl)\d+\.name$/.test(key)){W=246;H=18}
+   else if(/^(bat|bowl)\d+\./.test(key))W=Math.max(/sr|economy|econ/.test(key)?79:44,W)
+   if(key==='opp.name')W=460
+   if(key==='extras')W=64
+  }
+  if(!S&&!U&&key==='opponent')W=365
+  if(!S&&!U&&key==='need'&&k==='xi'){W=420;H=30}
+  if(!S&&!U&&key==='@scope'){H=Math.min(H,21);Y-=1}
+  if(!S&&!U&&profile&&key.startsWith('@')&&!['@role','@scope'].includes(key))H=Math.min(H,id<=5?20:17)
+  let v=String(value).replace(/^(YET_TO_BAT|NOT_OUT)$/i,x=>x==='YET_TO_BAT'?'Yet To Bat':'Not Out').replace(/\s+/g,' ').trim()
+  if(!v)return
+  const alignTo=options.align||align
+  c.save()
+  c.fillStyle=options.color||color;c.textAlign=alignTo;c.textBaseline='alphabetic'
+  if('letterSpacing' in c)c.letterSpacing='0px'
+  const limit=Math.max(1,W-3),min=Math.min(H,profile?(U?17:16):S?15:/status/.test(key)||key.startsWith('fall')?16:20)
+  const measure=txt=>{const m=c.measureText(txt);return Math.max(m.width,(m.actualBoundingBoxLeft||0)+(m.actualBoundingBoxRight||0))}
+  c.font=H+'px "'+face+'"'
+  const span=measure(v)
+  if(span>limit){
+   H=Math.max(min,H*limit/span*.986)
+   c.font=H+'px "'+face+'"'
+   if(measure(v)>limit&&/status/.test(key))v=v.replace(/(c |b )(†?)([A-Za-z])[A-Za-z]+ (?=[A-Za-z]+(?: b |$))/g,'$1$2$3. ')
+   if(measure(v)>limit){
+    const units=typeof Intl.Segmenter==='function'?Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(v),part=>part.segment):Array.from(v)
+    let lo=0,hi=units.length
+    while(lo<hi){
+     const mid=Math.ceil((lo+hi)/2)
+     if(measure(units.slice(0,mid).join('')+'…')<=limit)lo=mid
+     else hi=mid-1
+    }
+    v=units.slice(0,lo).join('').trimEnd()+'…'
+   }
+  }
+  const m=c.measureText(v),ink=(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2
+  const baseline=Y+(Number.isFinite(ink)?ink:H*.35)
+  c.fillText(v,X,baseline)
+  c.restore()
  }
  const fields=map=>Object.entries(map).forEach(([key,v])=>put(key,v))
  function header(title,sub,number,right,extra,detail){
-  if(U)fields({'team.name':title,'team.versus':sub,'team.score':number,'chase.summary':right,'chase.context':extra,'innings.description':extra,'team.longOvers':detail,'team.overs':detail})
+  if(U){
+   fields({'team.name':title,'team.versus':sub,'chase.summary':right,'chase.context':extra,'innings.description':extra})
+   const [cx,cy,cw]=({18:[1030,116,326],19:[1030,116,326],20:[1010,126,312],21:[960,130,270],22:[1040,126,305],23:[962,126,310],24:[325,126,304]})[id]
+   put('team.score',number,{x:cx,y:cy-(detail?17:0),w:cw,h:detail?46:Math.min(72,F['team.score'][3])})
+   if(detail)put('team.score',detail,{x:cx,y:cy+30,w:cw,h:25})
+  }
   else if(S){
    put('team',title,{w:436,h:30,y:192});put('team',sub,{x:820,w:282,h:18,y:151});put('score',number,{w:130,h:26})
    put('score',right,{w:130,y:192,h:17})
   }else{
-   fields({team:title,match:sub});put('score',number,detail?{y:124,h:58}:{})
+   fields({team:title,match:sub});put('score',number,detail?{y:124,h:48}:typeof number==='string'&&number.length>5?{h:42}:{})
    put('overs',right,{x:F.overs[0]+95,w:350,y:129,h:34,align:'center'})
    put('crr',extra,{x:F.overs[0]+95,w:350,y:172,h:25,align:'center'})
    if(detail)put('score',detail,{y:177,h:21})
@@ -95,7 +135,7 @@ async function render(canvas,id,k,d={},page=0){
    // Replace the embedded career heading and captions with clean pixels from the same plate.
    c.drawImage(img,329,725,82,25,56,717,352,30)
    put('name',title,{y:732,h:17,w:410})
-   fields({name:val(m.name),team:m.team})
+   put('name',val(m.name));put('team',m.team,{h:15,y:782})
    const stats=bowl?[['matches','Overs',ov(m.balls)],['wickets','Wickets',m.wickets],['average','Runs',m.runs],['economy','Economy',rate(m.runs,m.balls,6)],['best','Maidens',m.maidens]]:[['matches','Runs',m.runs],['runs','Balls',m.balls],['average','Fours',m.fours],['sr','Strike Rate',rate(m.runs,m.balls,100)],['best','Sixes',m.sixes],['fifties','Role',title]]
    for(const [key,label,v]of stats){
     const [xx,yy]=F[key]
@@ -118,14 +158,14 @@ async function render(canvas,id,k,d={},page=0){
    if(S){
     // Repeat the plate's own row texture, retaining the original outer edges.
     c.drawImage(img,640,304,640,36,640,230,640,705)
-    header('Playing XI',val(d['team'+side]),side,'Team')
+    header(val(d['team'+side]),'Playing XI',side,'Team')
     for(let i=0;i<11;i++){
      const yy=245+i*60
      c.drawImage(img,640,304,640,36,640,yy,640,60)
      put('bat1.name',fmt(i+1,'·',d['xi'+side]?.[i]),{x:676,y:yy+28,h:30,w:540})
     }
    }else{
-    header('Playing XI',d.stage,'XI',d.tournament,d.ground)
+    header('Playing XI','Team Lineups','XI',d.tournament,d.ground)
     put(U?'bat.wide.name':'@batting',d.teamA,{w:360})
     put('bat.column.name',d.teamA)
     if(U){put('bat.wide.status',d.teamB,{x:990,w:595});put('bat.column.status',d.teamB,{x:990,w:595})}
@@ -136,7 +176,7 @@ async function render(canvas,id,k,d={},page=0){
     if(!U){
      put('@bowling','Details',{w:150})
      ;[d.tournament,d.ground,d.date,d.time,d.toss].forEach((v,i)=>put('bowl'+(i+1)+'.name',val(v),{w:650}))
-     put('opponent',d.teamA);put('need',d.teamB,{w:175});put('@fow','Teams');put('fall1.name',d.teamA);put('fall2.name',d.teamB)
+     put('opponent',d.teamA);put('need',d.teamB,{w:420,h:28});put('@fow','Teams');put('fall1.name',d.teamA);put('fall2.name',d.teamB)
     }
    }
   }else{
@@ -155,7 +195,7 @@ async function render(canvas,id,k,d={},page=0){
     if(!rows.length)put(type+'1.name',NA)
     rows.slice(start,start+11).forEach((v,i)=>{
      const data={...v,no:start+i+1,sr:v.sr??rate(v.runs,v.balls,100),econ:v.economy,economy:v.economy}
-     Object.entries(data).forEach(([key,v])=>put(type+(i+1)+'.'+key,v))
+     Object.entries(data).forEach(([key,v])=>{if(key==='econ'&&F[type+(i+1)+'.economy'])return;put(type+(i+1)+'.'+key,v)})
     })
    }
    if(!U&&!S) (a.falls||[]).slice(0,4).forEach((v,i)=>['name','score','over'].forEach(key=>put('fall'+(i+1)+'.'+key,v[key])))
@@ -169,8 +209,16 @@ async function render(canvas,id,k,d={},page=0){
   if(S){
    put('team',caption,{x:820,y:151,w:282,h:20,align:'left'})
    put('team',val(main),{y:193,w:438,h:29})
-   put('score',k==='duck'&&num===0?'DUCK':val(num??other),{w:141,h:24})
-   put('score',num!=null?other:sub,{w:141,y:194,h:16})
+   const longNote=(k==='ticker'&&page===1||k==='summary'&&page===0)&&!!other
+   put('score',longNote?num:k==='duck'&&num===0?'DUCK':val(num??other),{w:132,h:22,y:161})
+   
+   if(longNote){
+    const words=String(other||'').split(' ')
+    let cut=0
+    for(let j=1;j<words.length;j++)if(Math.abs(words.slice(0,j).join(' ').length-String(other).length/2)<Math.abs(words.slice(0,cut).join(' ').length-String(other).length/2))cut=j
+    if(!num&&cut)put('score',words.slice(0,cut).join(' '),{w:132,y:161,h:16})
+    put('score',num?null:words.slice(cut).join(' '),{w:132,y:193,h:16})
+   }else put('score',num!=null?other:sub,{w:132,y:193,h:17})
   }else{
    header(val(main),caption,k==='duck'&&num===0?'DUCK':num??(k==='preview'?'VS':''),other,sub,detail)
    
