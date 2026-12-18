@@ -9,10 +9,15 @@
 #anim.show{display:block}
 #waiting{position:absolute;left:48px;bottom:42px;display:none;background:#070e1acc;border-left:8px solid #ffc632;color:#fff;padding:18px 26px;border-radius:12px;font:700 36px Arial,sans-serif}
 #waiting.show{display:block}
+#blocked{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#070e1af2;color:#fff;text-align:center;padding:80px}
+#blocked.show{display:flex}
+#blocked h1{font:700 64px Arial,sans-serif;margin:0 0 18px;color:#ffc632}
+#blocked p{font:400 36px/1.5 Arial,sans-serif;margin:0;color:#dbe4f0}
 </style></head><body>
 <canvas id="cv" width="1920" height="1080"></canvas>
 <img id="anim" alt="">
 <div id="waiting">SixCast OBS — Waiting For Match…</div>
+<div id="blocked"><div><h1 id="blockedTitle">SixCast Link Locked</h1><p id="blockedText"></p></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
@@ -33,6 +38,29 @@ const PACKS={D02:"orbit",D03:"impact",D05:"seam",SPLIT:"split",MATCHPLAY:"matchp
 const EVENTS=["fifty","four","freehit","hattrick","hundred","noball","replay","runout","six","wicket"];
 let settings={matchId:q.get("m")||q.get("matchId")||"",template:q.get("tpl")||q.get("template")||"imperial",
  animation:q.get("anim")||q.get("animation")||"D02"};
+let blockedReason="",registeredChannel="";
+const overlaySessionId=(()=>{const a=new Uint8Array(12);crypto.getRandomValues(a);
+ return Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");})();
+function setBlocked(reason,title,text){
+ if(blockedReason===reason)return;blockedReason=reason;
+ if(reason){$("blockedTitle").textContent=title;$("blockedText").textContent=text;
+  $("blocked").classList.add("show");$("cv").style.display="none";
+  $("anim").classList.remove("show");$("waiting").classList.remove("show");}
+ else{$("blocked").classList.remove("show");$("cv").style.display="";render();}
+}
+async function claimSession(){
+ const token=q.get("t");if(!token||q.get("demo")==="1")return;
+ try{const r=await fetch(ASSETS+"session/"+encodeURIComponent(token),
+   {method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({sessionId:overlaySessionId})});
+  const d=await r.json().catch(()=>({}));
+  if(d&&d.ok===false)
+   setBlocked("network","SixCast Link Locked",
+    "This Link Is Locked To The Registered Channel"+(registeredChannel?" ("+registeredChannel+")":"")+
+    " And Its Network. It Will Not Run Here. Owner: Login At sixcast.in/obs-studio.html And Press Reset Stream Lock, Or Regenerate Link.");
+  else if(blockedReason==="network")setBlocked("");
+ }catch(e){/* network hiccup: keep running, retry on heartbeat */}
+}
 let score=null,prev=null,layout=null,layoutTpl="",cardMode=(q.get("card")||"").toLowerCase(),
  cardUntil=0,cardCtx={},animTimer=null,animDur={},lastCardAt=0,lastEventAt=0,fontsReady=false;
 const imgCache={};
@@ -259,6 +287,7 @@ function currentView(){
  return chase?"strip-need":"strip-projected";}
 let renderGen=0;
 async function render(){
+ if(blockedReason)return;
  if(!score||score.loaded===false){$("waiting").classList.add("show");return;}
  $("waiting").classList.remove("show");
  const gen=++renderGen,tplAtStart=tplId();
@@ -267,13 +296,14 @@ async function render(){
  if(isUltra())await drawUltra(view,V);else await drawPremium(view,V);}
 /* ---------- events / cards ---------- */
 function showEvent(kind){
+ if(blockedReason)return;
  const ev=kind.toLowerCase();if(!EVENTS.includes(ev))return;
  const img=$("anim");const src=ASSETS+"anim/"+pack()+"/"+ev+".webp";
  img.src=src+"?r="+Date.now();img.classList.add("show");
  clearTimeout(animTimer);
  const dur=animDur[pack()+"/"+ev]||2600;
  animTimer=setTimeout(()=>{img.classList.remove("show");img.removeAttribute("src");},dur);}
-function showCard(card,ctx,secs){cardMode=card;cardCtx=ctx||{};
+function showCard(card,ctx,secs){if(blockedReason)return;cardMode=card;cardCtx=ctx||{};
  cardUntil=secs?Date.now()+secs*1000:0;render();
  if(secs)setTimeout(()=>{if(Date.now()>=cardUntil){cardMode="";render();}},secs*1000+100);}
 /* Auto cards queue so wicket -> out batsman -> new batsman -> new bowler
@@ -391,6 +421,7 @@ function demoScore(){return{loaded:true,innings:2,battingTeam:"Marudi",bowlingTe
  fallOfWickets:[{name:"Arjun Singh",score:52,wicketNo:1,over:"6.2"},{name:"Vikram Rathore",score:89,wicketNo:2,over:"9.4"},
   {name:"Suresh Kumar",score:90,wicketNo:3,over:"9.5"}]};}
 async function fetchScore(){
+ if(blockedReason)return;
  if(q.get("demo")==="1"){score=demoScore();await render();return;}
  if(!settings.matchId){$("waiting").classList.add("show");return;}
  try{const r=await fetch(SCORE_PROXY_URL+"?matchId="+encodeURIComponent(settings.matchId),{cache:"no-store"});
@@ -416,6 +447,14 @@ async function loadSettings(){
    tplId()) with no OBS refresh. URL params are only the initial fallback. */
 async function applySettings(d){
  if(!d)return;let changed=false;
+ if(d.channel)registeredChannel=String(d.channel);
+ if(d.revoked){setBlocked("revoked","SixCast Link Changed",
+   "This Link Has Been Regenerated By The Owner And No Longer Works. Paste The New Link From sixcast.in/obs-studio.html In OBS.");return;}
+ const expPlan=["trial","weekly","monthly","customise"].includes(String(d.obsPlan||"").toLowerCase());
+ if(expPlan&&d.obsUntilMs&&Date.now()>Number(d.obsUntilMs)){
+   setBlocked("expired","SixCast Plan Expired",
+    "This OBS Plan Has Expired. Renew At sixcast.in Or WhatsApp 8003146070.");return;}
+ if(blockedReason==="revoked"||blockedReason==="expired")setBlocked("");
  if(d.matchId&&String(d.matchId)!==String(settings.matchId)){
   settings.matchId=String(d.matchId);score=null;prev=null;changed=true;}
  if(d.template&&d.template!==settings.template){
@@ -447,8 +486,9 @@ async function pollSettings(){
   window.addEventListener("obsSourceVisibleChanged",e=>onVis(!!(e.detail&&e.detail.visible)));
   window.addEventListener("obsSourceActiveChanged",e=>onVis(!!(e.detail&&e.detail.active)));}
  document.addEventListener("visibilitychange",()=>onVis(!document.hidden));})();
-loadSettings().then(()=>{pollSettings();if(q.get("event"))setTimeout(()=>showEvent(q.get("event")),700);});
+loadSettings().then(()=>{claimSession();pollSettings();if(q.get("event"))setTimeout(()=>showEvent(q.get("event")),700);});
 setInterval(pollSettings,2000);
+setInterval(claimSession,5000);
 setInterval(fetchScore,POLL_MS);
 setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";render();}},1000);
 </script></body></html>

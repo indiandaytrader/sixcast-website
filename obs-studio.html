@@ -47,6 +47,10 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 .cardRow{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:12px}
 .cardRow figure{margin:0}.cardRow img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block}
 .cardRow figcaption{color:var(--dim);font-weight:700;font-size:.85rem;margin-top:6px}
+.streamTabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.streamTab{padding:10px 18px;border:1px solid var(--line);border-radius:999px;background:#0d1828;color:var(--fg);font:inherit;font-weight:700;cursor:pointer}
+.streamTab:hover{border-color:#e6b441}.streamTab.sel{background:var(--gold);color:#0a111d;border-color:var(--gold)}
+.streamTab.add{border-style:dashed;color:var(--gold)}
 @media(max-width:760px){.plans,.grid2{grid-template-columns:1fr}.linkbox{flex-direction:column}.pickGrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
 </style>
 </head>
@@ -114,7 +118,19 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
   <section class="card hidden" id="studioCard">
     <h2>Create Your OBS Link</h2>
     <p id="planLine"></p>
-    <label for="matchLink">CricHeroes Match Link</label>
+    <h3 style="margin:18px 0 4px">My Streams</h3>
+    <p class="note" style="display:block;margin:0">Running More Than One Live At The Same Time? Add A Stream For Each Live. Every Stream Has Its Own Permanent Link, Match, Template And Animation — One Plan Covers All Your Streams.</p>
+    <label for="regChannel">Registered YouTube Channel</label>
+    <div class="linkbox"><input id="regChannel" placeholder="Your YouTube Channel Name Or Link"><button class="btn ghost" id="saveChannelBtn" type="button" style="margin-top:0">Save Channel</button></div>
+    <small class="note">Your OBS Links Are Locked To Your Account And Registered Channel. A Link Shared With Someone Else Will Not Run On Their Network.</small>
+    <div class="streamTabs" id="streamTabs"></div>
+    <small class="note" id="streamNote"></small>
+    <div class="row" style="margin-top:6px">
+      <button class="btn ghost" id="resetLockBtn" type="button">Reset Stream Lock</button>
+      <button class="btn ghost" id="regenBtn" type="button">Regenerate Link</button>
+    </div>
+    <small class="note">Reset Stream Lock: Use When Your Internet Or Location Changes And OBS Shows Locked. Regenerate Link: Old Link Stops Working Immediately — Use If Your Link Was Shared With Anyone.</small>
+    <label for="matchLink" id="matchLabel">CricHeroes Match Link</label>
     <input id="matchLink" placeholder="Paste CricHeroes Match Link Here">
     <div class="row"><button class="btn ghost" id="connectBtn" type="button">Connect Match</button></div>
     <div class="preview" id="preview"><p>Match Preview Will Appear Here After Connect.</p></div>
@@ -136,14 +152,14 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
       <button class="btn ghost" id="logoutBtn2" type="button">Logout</button>
     </div>
     <div id="linkArea" class="hidden">
-      <p class="note" style="display:block;margin:0 0 10px">This Same Link Works Forever. Keep It Saved In OBS Permanently. For Every Match, Just Come Here, Paste The New CricHeroes Link, Change Template Or Animation If You Want, And Press Start Now.</p>
-      <label for="obsLink">Your Secure OBS Browser Source Link</label>
+      <p class="note" style="display:block;margin:0 0 10px">This Link Belongs To The Selected Stream Only And Works Forever. Keep It Saved In That Stream's OBS Permanently. For Every Match, Select The Same Stream Here, Paste The New CricHeroes Link, Change Template Or Animation If You Want, And Press Start Now. Your Other Streams Will Not Change.</p>
+      <label for="obsLink" id="obsLinkLabel">Your Secure OBS Browser Source Link</label>
       <div class="linkbox"><input id="obsLink" readonly><button class="btn gold" id="copyBtn" type="button" style="margin-top:0">Copy Link</button></div>
-      <small class="note">Add This Link In OBS As A Browser Source (1920 × 1080). Keep The Same Link For Every Match — Only Paste The New CricHeroes Link Here And Press Start Now Again. Do Not Share This Link Publicly.</small>
+      <small class="note">Add This Link In OBS As A Browser Source (1920 × 1080). Each Stream Has A Different Link — Never Use One Stream's Link In Another Live. Do Not Share These Links Publicly.</small>
     </div>
         <div id="cardArea">
       <h3 style="margin:18px 0 8px">Live Cards &amp; Replay</h3>
-      <p class="note" style="display:block;margin:0 0 10px">Press A Card Button And It Shows On Your OBS Stream. Everything Runs From Your SixCast Link Only — No Files To Download Or Install.</p>
+      <p class="note" style="display:block;margin:0 0 10px">Press A Card Button And It Shows On The Selected Stream Only. Everything Runs From Your SixCast Link Only — No Files To Download Or Install.</p>
       <div class="row" style="flex-wrap:wrap;gap:8px">
         <button class="btn ghost cardBtn" type="button" data-card="team">Team Scorecard</button>
         <button class="btn ghost cardBtn" type="button" data-card="batsman">Batsman Card</button>
@@ -205,6 +221,82 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let selectedPlan=localStorage.getItem("obsPlan")||"monthly";
 let mode="register", auth=null, db=null, user=null, profile=null, matchId="";
+/* Multi-stream: one account/plan, up to 5 stream slots. Each slot has its
+   own permanent token/link and its own match/template/animation settings
+   (Worker KV keyed by slot token). Slot 1 is the original single link —
+   its token and settings are exactly the legacy profile.token/settings,
+   so links already saved in OBS keep working unchanged. */
+const MAX_STREAMS=5;
+let streams=[],activeSlot=0;
+function activeStream(){return streams[activeSlot]||streams[0];}
+function slotName(i){return "Stream "+(i+1);}
+function initStreams(){
+  const saved=Array.isArray(profile.streams)?profile.streams:[];
+  streams=saved.filter(x=>x&&/^[a-f0-9]{32,64}$/.test(x.token||""))
+    .slice(0,MAX_STREAMS)
+    .map(x=>({token:x.token,settings:x.settings||{}}));
+  if(!streams.length)streams=[{token:profile.token,settings:profile.settings||{}}];
+  /* Slot 1 must stay the original link even if stored data drifted. */
+  streams[0].token=profile.token;
+  if(!streams[0].settings||!Object.keys(streams[0].settings).length)
+    streams[0].settings=profile.settings||{};
+  profile.settings=streams[0].settings;
+  const want=parseInt(localStorage.getItem("obsSlot-"+user.uid)||"0",10);
+  activeSlot=(want>=0&&want<streams.length)?want:0;
+}
+async function saveStreams(){
+  profile.streams=streams;profile.settings=streams[0].settings;
+  try{localStorage.setItem("obsStreams-"+user.uid,JSON.stringify(streams));}catch(e){}
+  try{await db.collection("obsUsers").doc(user.uid).set(
+    {streams,settings:streams[0].settings,token:streams[0].token,updatedAt:Date.now()},{merge:true});}catch(e){}
+}
+function renderStreamTabs(){
+  $("streamTabs").innerHTML=streams.map((s,i)=>
+    '<button type="button" class="streamTab'+(i===activeSlot?" sel":"")+'" data-slot="'+i+'">'+
+    slotName(i)+(s.settings&&s.settings.startedAt?" ●":"")+"</button>").join("")+
+    (streams.length<MAX_STREAMS
+      ?'<button type="button" class="streamTab add" id="addStreamBtn">+ Add Stream</button>'
+      :"");
+  document.querySelectorAll("[data-slot]").forEach(el=>el.onclick=()=>switchSlot(parseInt(el.dataset.slot,10)));
+  const add=$("addStreamBtn");if(add)add.onclick=addStream;
+  $("streamNote").textContent="You Are Editing "+slotName(activeSlot)+" Of "+streams.length+
+    ". Same Gmail Login Works On Every Laptop — Each Laptop Selects Its Own Stream Number Here, Then Uses That Stream's Link In OBS. Never Edit The Same Stream Number From Two Laptops At Once."+
+    (streams.length>=MAX_STREAMS?" Maximum "+MAX_STREAMS+" Streams Reached.":"");
+  $("matchLabel").textContent=slotName(activeSlot)+" — CricHeroes Match Link";
+  $("obsLinkLabel").textContent=slotName(activeSlot)+" — Secure OBS Browser Source Link";
+}
+function loadSlotIntoEditor(){
+  const s=activeStream().settings||{};
+  $("matchLink").value=s.matchLink||"";
+  matchId=s.matchId||"";
+  if(s.template)$("templateSel").value=s.template;
+  if(s.animation)$("animSel").value=s.animation;
+  $("preview").innerHTML=s.matchId
+    ?'<div class="strip"><span>Match ID '+esc(s.matchId)+'</span><span class="score">Ready</span></div><p>Press Connect Match To Preview, Or Start Now To Update This Stream.</p>'
+    :"<p>Match Preview Will Appear Here After Connect.</p>";
+  renderPickers();renderStreamTabs();
+  if(s.startedAt)showLink();
+  else{$("linkArea").classList.add("hidden");}
+}
+function switchSlot(i){
+  if(i===activeSlot||i<0||i>=streams.length)return;
+  saveDraft();
+  activeSlot=i;
+  localStorage.setItem("obsSlot-"+user.uid,String(i));
+  loadSlotIntoEditor();
+  showMsg("studioMsg","Now Editing "+slotName(i)+". Paste This Stream's Match Link, Then Press Start Now.","info");
+}
+async function addStream(){
+  if(streams.length>=MAX_STREAMS)return;
+  saveDraft();
+  streams.push({token:randomToken(),settings:{
+    template:$("templateSel").value,animation:$("animSel").value}});
+  activeSlot=streams.length-1;
+  localStorage.setItem("obsSlot-"+user.uid,String(activeSlot));
+  await saveStreams();
+  loadSlotIntoEditor();
+  showMsg("studioMsg",slotName(activeSlot)+" Added. Paste Its Match Link And Press Start Now To Create Its Own OBS Link.","ok");
+}
 
 function showMsg(id,text,kind){const m=$(id);m.textContent=text;m.className="msg "+(kind||"info");}
 function setStep(n){[1,2,3,4].forEach(i=>$("st"+i).classList.toggle("on",i<=n));}
@@ -373,13 +465,10 @@ function route(){
   const planName=isUnlimited()?"Unlimited":profile.obsPlan==="trial"?"Free Trial":((PLANS.find(x=>x.id===(profile.obsPlan||profile.plan))||{}).name||"Try Now");
   const active=isUnlimited()||(profile.obsActive&&profile.obsUntilMs>Date.now());
   $("planLine").textContent=(user.email||"")+" · "+(isUnlimited()?"Unlimited Plan Active — Never Expires":active?planName+" Plan Active Till "+new Date(profile.obsUntilMs).toLocaleDateString("en-IN"):"Try Now Access Active")+". Paste CricHeroes Link, Choose Template And Animation, Press Start Now.";
-  const s=profile.settings||{};
-  if(s.matchLink&&!$("matchLink").value)$("matchLink").value=s.matchLink;
-  if(s.matchId)matchId=s.matchId;
-  if(s.template)$("templateSel").value=s.template;
-  if(s.animation)$("animSel").value=s.animation;
-  renderPickers();
-  if(s.startedAt)showLink();
+  initStreams();
+  $("regChannel").value=profile.channel||"";
+  loadSlotIntoEditor();
+  saveStreams();
 }
 $("recheckBtn").onclick=async()=>{showMsg("waitMsg","Checking…","info");await onUser(user);
   if(!isActive())showMsg("waitMsg","Not Activated Yet. Send Payment Screenshot On WhatsApp.","info");};
@@ -425,15 +514,21 @@ $("connectBtn").onclick=async()=>{
   }
 };
 function saveDraft(){
-  localStorage.setItem("obsSettings",JSON.stringify({
-    matchLink:$("matchLink").value.trim(),matchId,
-    template:$("templateSel").value,animation:$("animSel").value}));
+  const draft={matchLink:$("matchLink").value.trim(),matchId,
+    template:$("templateSel").value,animation:$("animSel").value};
+  if(streams.length){
+    const cur=activeStream();
+    cur.settings=Object.assign({},cur.settings,draft);
+    profile.settings=streams[0].settings;
+    try{localStorage.setItem("obsStreams-"+user.uid,JSON.stringify(streams));}catch(e){}
+  }
+  localStorage.setItem("obsSettings",JSON.stringify(draft));
 }
 ["matchLink","templateSel","animSel"].forEach(id=>$(id).addEventListener("change",saveDraft));
 function obsUrl(){
-  const s=profile.settings||{};
+  const slot=activeStream(),s=slot.settings||{};
   return location.origin+location.pathname.replace(/[^/]*$/,"")+
-    "obs-live.html?u="+encodeURIComponent(user.uid)+"&t="+encodeURIComponent(profile.token)+
+    "obs-live.html?u="+encodeURIComponent(user.uid)+"&t="+encodeURIComponent(slot.token)+
     (s.matchId?"&m="+encodeURIComponent(s.matchId):"")+
     "&tpl="+encodeURIComponent(s.template||$("templateSel").value)+
     "&anim="+encodeURIComponent(s.animation||$("animSel").value);
@@ -442,8 +537,8 @@ function showLink(){$("obsLink").value=obsUrl();$("linkArea").classList.remove("
 /* Permanent link sync: Firestore rules block unauthenticated overlay reads,
    so also write settings to Worker KV keyed by the same token. Overlay polls
    it and swaps match/template/animation live — link in OBS never changes. */
-async function postSettings(patch){
- try{await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+encodeURIComponent(profile.token),
+async function postSettings(patch,token){
+ try{await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+encodeURIComponent(token||activeStream().token),
   {method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify({uid:user.uid,...patch})});}catch(e){}}
 $("startBtn").onclick=async()=>{
@@ -451,20 +546,21 @@ $("startBtn").onclick=async()=>{
   if(!matchId)matchId=extractMatchId($("matchLink").value);
   if(!matchId){showMsg("studioMsg","Paste CricHeroes Match Link And Press Connect Match First.","err");return;}
   saveDraft();
+  const slot=activeStream();
   const settings={matchLink:$("matchLink").value.trim(),matchId,
     template:$("templateSel").value,animation:$("animSel").value,startedAt:Date.now()};
+  slot.settings=settings;
   $("startBtn").disabled=true;
+  /* KV first: the overlay polls settings/<slot token> every 2s, so this
+     stream updates live and no other stream is touched. */
+  await postSettings({...settings,obsPlan:profile.obsPlan||profile.plan||"",obsUntilMs:profile.obsUntilMs||0,channel:profile.channel||"",revoked:false},slot.token);
   try{
-    await db.collection("obsUsers").doc(user.uid).set({settings,updatedAt:Date.now()},{merge:true});
-    await db.collection("obsLive").doc(profile.token).set({
+    await saveStreams();
+    await db.collection("obsLive").doc(slot.token).set({
       uid:user.uid,obsActive:true,obsPlan:profile.obsPlan||profile.plan||"",obsUntilMs:profile.obsUntilMs,...settings,updatedAt:Date.now()});
-    profile.settings=settings;showLink();
-    showMsg("studioMsg","Your OBS Link Is Ready. Add It In OBS As Browser Source (1920 × 1080).","ok");
-  }catch(e){
-    await postSettings(settings);
-    profile.settings=settings;showLink();
-    showMsg("studioMsg","Your OBS Link Is Ready. Add It In OBS As Browser Source (1920 × 1080).","ok");
-  }
+  }catch(e){/* KV already updated; link still works */}
+  showLink();renderStreamTabs();
+  showMsg("studioMsg",slotName(activeSlot)+" Link Is Ready. Add It In That Stream's OBS As Browser Source (1920 × 1080).","ok");
   $("startBtn").disabled=false;
 };
 $("copyBtn").onclick=async()=>{
@@ -475,11 +571,12 @@ $("copyBtn").onclick=async()=>{
 };
 
 async function sendLive(patch,okMsg){
-  if(!user||!profile||!profile.token){showMsg("studioMsg","Login First, Then Press Start Now.", "err");return;}
-  try{await postSettings(patch);
-    await db.collection("obsLive").doc(profile.token).set(
+  if(!user||!profile||!streams.length){showMsg("studioMsg","Login First, Then Press Start Now.", "err");return;}
+  const slot=activeStream();
+  try{await postSettings(patch,slot.token);
+    await db.collection("obsLive").doc(slot.token).set(
     {uid:user.uid,...patch,updatedAt:Date.now()},{merge:true});
-    showMsg("studioMsg",okMsg,"ok");}
+    showMsg("studioMsg",slotName(activeSlot)+" — "+okMsg,"ok");}
   catch(e){showMsg("studioMsg","Could Not Send To OBS. Check Internet And Try Again.","err");}}
 document.querySelectorAll(".cardBtn").forEach(b=>b.onclick=()=>{
   const card=b.dataset.card;
@@ -487,6 +584,36 @@ document.querySelectorAll(".cardBtn").forEach(b=>b.onclick=()=>{
     card==="hide"?"Card Hidden On OBS.":"Card Showing On OBS Stream.");});
 $("replayBtn").onclick=()=>sendLive({event:"REPLAY",eventAt:Date.now()},
   "Replay Animation Playing On OBS Stream.");
+$("saveChannelBtn").onclick=async()=>{
+  const channel=$("regChannel").value.trim();
+  if(!channel){showMsg("studioMsg","Enter Your YouTube Channel Name Or Link First.","err");return;}
+  profile.channel=channel;
+  try{await db.collection("obsUsers").doc(user.uid).set({channel,updatedAt:Date.now()},{merge:true});}catch(e){}
+  for(const slot of streams)await postSettings({channel},slot.token);
+  showMsg("studioMsg","Registered Channel Saved. Your Links Are Locked To This Channel Account.","ok");
+};
+$("resetLockBtn").onclick=async()=>{
+  if(!streams.length)return;
+  if(!confirm("Reset Lock For "+slotName(activeSlot)+"? Use Only When Your Internet Or Location Changed."))return;
+  try{
+    await fetch("https://sixcast-obs-assets.sixcast.workers.dev/session/"+encodeURIComponent(activeStream().token)+"/reset",{method:"POST"});
+    showMsg("studioMsg",slotName(activeSlot)+" Lock Reset. Wait 1 Minute, Then Refresh The Browser Source In OBS — It Will Lock To Your Current Network.","ok");
+  }catch(e){showMsg("studioMsg","Could Not Reset Lock. Check Internet And Try Again.","err");}
+};
+$("regenBtn").onclick=async()=>{
+  if(!streams.length)return;
+  if(!confirm("Regenerate "+slotName(activeSlot)+" Link? The Old Link Will Stop Working Immediately."))return;
+  const slot=activeStream(),oldToken=slot.token;
+  await postSettings({revoked:true,matchId:"",card:"hide",cardAt:Date.now()},oldToken);
+  try{await fetch("https://sixcast-obs-assets.sixcast.workers.dev/session/"+encodeURIComponent(oldToken)+"/reset",{method:"POST"});}catch(e){}
+  slot.token=randomToken();
+  if(activeSlot===0){profile.token=slot.token;localStorage.setItem("obsToken-"+user.uid,slot.token);}
+  await saveStreams();
+  if(slot.settings&&slot.settings.matchId)
+    await postSettings({...slot.settings,obsPlan:profile.obsPlan||profile.plan||"",obsUntilMs:profile.obsUntilMs||0,channel:profile.channel||"",revoked:false},slot.token);
+  showLink();renderStreamTabs();
+  showMsg("studioMsg","New "+slotName(activeSlot)+" Link Created. Paste This New Link In OBS — The Old Link Is Dead.","ok");
+};
 renderPlans();renderSelects();
 loadFirebase();
 </script>
