@@ -31,7 +31,7 @@ window.SCFour=(()=>{
   if(!fonts.length)for(const [i,file] of ['BarlowCondensed-Bold.ttf','BarlowCondensed-BoldItalic.ttf'].entries())
    fonts.push(new FontFace('SCFour'+i,'url("'+window.SCAssets['fonts/'+file]+'")').load().then(f=>document.fonts.add(f)))
   const green=p==='emerald',red=p==='crimson',yellow=p==='turbo',dark='#07152a',white='#ffffff',fg=green?'#0b3024':yellow?'#101319':white,em=green?'#006640':yellow?dark:red?'#ffcb7f':'#ffcd53',head=green||red?white:dark
-  const strip=k==='strip',chase=d.innings>=2,table=/^i[1-4]$/.test(k),player=['striker','partner','bowler','last'].includes(k),bowl=k==='bowler'||k==='last'
+  const strip=k==='strip',chase=d.innings>=2||d.target>0,table=/^i[1-4]$/.test(k),player=['striker','partner','bowler','last'].includes(k),bowl=k==='bowler'||k==='last'
   const kind=strip?chase?'need':'projected':k==='stand'?'partnership':k==='summary'?'result':'batting'
   const [img,second]=await Promise.all([image(p,kind),table?image(p,'bowling'):player?image(p,bowl?'return-bowler':'this-match'):null,...fonts])
   if(canvas.width!==1920||canvas.height!==1080){canvas.width=1920;canvas.height=1080}
@@ -63,7 +63,7 @@ window.SCFour=(()=>{
   }
   if(strip){
    plate(img,57,843,1806)
-   const bat=d.batsmen||[],b=d.bowler||{},balls=d.balls,crr=rate(d.score,balls,6)
+   const bat=d.batsmen||[],b=d.bowler||{},balls=d.balls??(d.overs!=null?Math.floor(d.overs)*6+Math.round((d.overs%1)*10):null),maxOv=d.maxOvers??d.totalOvers??d.matchOvers,crr=rate(d.score,balls,6)
    const score=d.score!=null&&d.wickets!=null?d.score+'/'+d.wickets:'',overs=stat(d.overs??ov(balls),'OV')
    const start=!chase?519:green?41:yellow?561:593,end=!chase?818:green?305:857
    bat.slice(0,2).forEach((v,i)=>{
@@ -77,8 +77,8 @@ window.SCFour=(()=>{
    if(!chase){
     left(43,84,245,45,d.battingTeam);text(385,32,163,31,overs);text(385,80,172,63,score,em,'center',true)
     left(876,35,294,36,b.name);left(876,83,294,36,figures,em,false)
-    const proj=d.maxOvers>0&&balls>0&&d.innings===1&&d.score!=null
-    text(1311,33,198,26,proj?'Projected':'Run Rate');text(1292,80,122,55,proj?Math.max(d.score,Math.round(d.score*6*d.maxOvers/balls)):crr,em,'center',true)
+    const proj=maxOv>0&&balls>0&&d.innings===1&&d.score!=null
+    text(1311,33,198,26,proj?'Projected':'Run Rate');text(1292,80,122,55,proj?Math.max(d.score,Math.round(d.score*6*maxOv/balls)):crr,em,'center',true)
    }else{
     if(green){
      text(472,20,145,26,d.battingTeam,white);text(472,58,193,56,score,white);text(472,98,139,27,overs,white)
@@ -95,9 +95,9 @@ window.SCFour=(()=>{
      c.beginPath();c.arc(x,93,r,0,Math.PI*2);c.lineWidth=1.5;c.strokeStyle=fg;c.fillStyle=v==null?(fg===white?dark:white):hit?v==='W'?'#d31b32':'#008849':white;c.fill();c.stroke()
      if(v!=null)text(x,93,r*2,r*1.45,v,hit?white:dark)
     }
-    const color=red||green?white:dark,need=d.target>0&&d.score!=null&&d.maxOvers>0&&balls!=null
+    const color=red||green?white:dark,need=d.target>0&&d.score!=null&&maxOv>0&&balls!=null
     text(1229,42,129,35,need?'Need '+Math.max(0,d.target-d.score):'CRR',color,'center',true)
-    text(1214,81,128,35,need?'Off '+Math.max(0,d.maxOvers*6-balls):crr,color,'center',true)
+    text(1214,81,128,35,need?'Off '+(d.ballsLeft??Math.max(0,maxOv*6-balls)):crr,color,'center',true)
    }
   }else if(table||k==='xi'){
    const xi=k==='xi',a=xi?null:d.innings[k[1]]

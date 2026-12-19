@@ -26,11 +26,11 @@
 <script src="sc-manual/packs.js?v=191"></script>
 <script src="sc-manual/assets-data.js?v=191"></script>
 <script src="sc-manual/cards.js?v=textfix2"></script>
-<script src="sc-four/four.js?v=align84"></script>
+<script src="sc-four/four.js?v=needballs1"></script>
 <script src="sc-diamond/diamond.js?v=2"></script>
 <script src="sc-manual/live.js?v=191"></script>
 <script src="sc-seven/normalize.js?v=701"></script>
-<script src="sc-seven/art.js?v=701"></script>
+<script src="sc-seven/art.js?v=702"></script>
 <script src="sc-seven/live.js?v=701"></script>
 <script>
 "use strict";
@@ -129,11 +129,11 @@ function bowlCard(s){let c=s.bowlingCard||s.bowling||s.bowlers||[];
   econ:b.econ||b.economy||econ(num(b.runs)??0,b.overs),playerId:b.playerId||b.id||""}));}
 function values(s){
  const bat=s.batsmen||[],striker=bat.find(b=>b.striker)||bat[0]||{},partner=bat.find(b=>b!==striker)||bat[1]||{};
- const balls=num(s.balls)??0,totalOvers=num(s.totalOvers)||num(s.matchOvers)||0;
+ const balls=num(s.balls)??0,totalOvers=num(s.maxOvers)||num(s.totalOvers)||num(s.matchOvers)||0;
  const crr=balls?(s.score/(balls/6)):0;
  const target=num(s.target)>0?num(s.target):null;
  const need=target?Math.max(0,target-(s.score||0)):null;
- const ballsLeft=totalOvers?Math.max(0,totalOvers*6-balls):null;
+ const ballsLeft=num(s.ballsLeft)??num(s.ballsRemaining)??(totalOvers?Math.max(0,totalOvers*6-balls):null);
  const projected=totalOvers?Math.round(crr*totalOvers):Math.round(crr*20);
  const extras=(s.extras&&typeof s.extras==="object")?(num(s.extras.total)??""):(num(s.extras)??"");
  const ex=s.extras&&typeof s.extras==="object"?s.extras:{};
@@ -359,7 +359,7 @@ async function fetchScore(){
   scoreApplied=seq
   if(!s||(s.error&&!s.upcoming)||(s.matchId&&String(s.matchId)!==String(id))){if(SCSeven.isSeven(tplId()))SCSeven.missed();else SCManual.reset();return}
   if(SCSeven.isSeven(tplId())){
-   score=s;SCSeven.update(s,id);return
+   score=s;SCSeven.update(s,id);if(s.loaded!==false&&id===settings.matchId&&!blockedReason)detect(s);return
   }
   SCManual.update(window.SCDiamond?.ids[tplId()]?SCDiamond.matchRows(s):s,id)
   if(s.loaded!==false){score=s;await render();if(id===settings.matchId&&score===s&&!blockedReason)detect(s)}
@@ -422,7 +422,7 @@ async function applySettings(d){
    }
   }
  if(d.eventAt&&d.eventAt!==lastEventAt){lastEventAt=d.eventAt;
-  if(d.event&&(!SCSeven.isSeven(tplId())||String(d.event).toUpperCase()==="REPLAY"&&d.eventAt>=sevenStarted&&Date.now()-d.eventAt<15000))showEvent(String(d.event));}
+  if(d.event&&d.eventAt>=sevenStarted&&Date.now()-d.eventAt<15000)showEvent(String(d.event));}
  if(changed){await loadLayout();fetchScore();render();}}
 let lastSettingsAt=0;
 async function pollSettings(){
@@ -436,7 +436,7 @@ async function pollSettings(){
    becomes visible/active again after first load, play REPLAY animation first. */
 (function(){let seen=false,wasVisible=null;
  function onVis(v){if(wasVisible===null){wasVisible=v;seen=true;return;}
-  if(v&&!wasVisible&&seen&&!SCSeven.isSeven(tplId()))setTimeout(()=>{if(!SCSeven.isSeven(tplId()))showEvent("replay")},50);wasVisible=v;}
+  if(v&&!wasVisible&&seen)setTimeout(()=>showEvent("replay"),50);wasVisible=v;}
  if(window.obsstudio){
   if(window.obsstudio.onVisibilityChange!==undefined)
    window.obsstudio.onVisibilityChange=e=>onVis(!!(e&&e.visible));

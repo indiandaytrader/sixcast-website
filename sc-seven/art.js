@@ -88,6 +88,8 @@ const oText=ov+' OV'
 const fullOvers=ov+(d.max?' / '+d.max:'')+' OV'
 const metric=tar!==''?'TARGET':projected!==''?'PROJ':'INNINGS'
 const metricValue=tar||projected||innLabel
+const chaseNeed=tar!==''&&need!=null&&need>0&&remaining!=null&&remaining>0&&!state.result
+const needLine=chaseNeed?'NEED '+need+' OFF '+remaining:metric+'  '+metricValue
 if(!card){
 group('translate(0 770)')
 if(index===0){
@@ -127,7 +129,7 @@ clip(bubble);for(let i=0;i<13;i++)p('M750 '+(40+8*i)+'Q1015 '+(-40+2*i)+' 1220 '
 p('M767 77Q1062 217 1227 90V233H767Z',grad('#ff534733 #ffb634'));end()
 txt(977,66,team,32,W,6,293);txt(975,122,sc,70,W,6,279);txt(971,171,ov+' OV',26,'#30064a',6,180)
 bowl(1220,1540,112,W,melon,6,false,34,'#ff955e')
-txt(1712,88,'CRR  '+crr,30,W,6,196);txt(1717,138,metric+'  '+metricValue,29,W,6,184)
+txt(1712,88,'CRR  '+crr,30,W,6,196);txt(1717,138,needLine,29,W,6,196)
 flare(634,56,129,'#ff794a')
 }
 if(index===2){
@@ -144,7 +146,7 @@ p(seal,wine,gold,5)
 group('translate(960 116) scale(.953 .91) translate(-960 -116)');p(seal,'none',gold,1.3);end()
 txt(960,71,team,31,cream,5,294);txt(960,123,sc,60,goldFace,0,292);txt(960,168,ov+' OV',24,cream,0,235)
 for(let x of [799,1121,569,1344,1634])p('M'+x+' 105l7 11 -7 11 -7 -11Z',goldFace)
-duo(1261,114,metric,metricValue,cream,A,0,132,40)
+duo(1261,114,chaseNeed?'NEED':metric,chaseNeed?need+' OFF '+remaining:metricValue,cream,A,0,150,40)
 line(1344,68,1344,163,A,1.5)
 bowl(1365,1617,116,cream,A,1,false,38)
 p('M1641 116Q1666 103 1666 73H1793Q1793 96 1823 100V132Q1793 136 1793 159H1666Q1666 129 1641 116Z',cream,gold,2);logo(1736,116,155)
@@ -187,7 +189,7 @@ line(1254,72,1254,158,mid,1.4,.42)
 bowl(1280,1587,115,icy,blue,6,false,34,blue)
 r(1618,58,220,114,grad('#2178d7 #002868'),57,'#fff',2)
 txt(1724,91,'CRR  '+crr,29,W,6,180);line(1644,115,1804,115,'#8cdfff')
-txt(1723,140,metric+'  '+metricValue,29,W,6,179)
+txt(1723,140,needLine,29,W,6,196)
 flare(537,37,166,'#93faff')
 }
 if(index===5){
@@ -202,7 +204,7 @@ end()
 logo(210,112,183)
 pair(367,748,112,23,plum,clay,1,false,37,clay)
 bowl(1192,1514,111,plum,clay,6,false,34,clay)
-txt(1704,89,'CRR  '+crr,28,W,6,192);txt(1708,138,metric+'  '+metricValue,29,W,6,196)
+txt(1704,89,'CRR  '+crr,28,W,6,192);txt(1708,138,needLine,29,W,6,196)
 p('M694 41Q811 15 941 59C1110 118 1109 212 1266 183Q1101 250 949 167T694 41Z',rose)
 p('M698 179C872 214 1023 -20 1231 46Q1066 76 1027 146T698 179Z',cerise)
 let petal='M779 132C779 58 857 17 979 17C1091 17 1158 55 1158 106C1158 169 1070 212 960 212C857 212 779 190 779 132Z'
@@ -222,7 +224,7 @@ clip(shell);p('M0 0H1950V121Q1440 84 1126 113T50 109Z','#ffffff42');p('M1528 188
 logo(189,116,172);line(296,79,296,153,blue,1.7)
 pair(315,724,116,27,sea,blue,6,false,35,'#0375a2')
 bowl(1186,1527,116,sea,blue,6,false,35,'#008eb1')
-rate(1644,115,'CRR',crr,W,'#92f0ff',111,6);rate(1761,115,metric,metricValue,W,'#92f0ff',107,6)
+rate(1644,115,'CRR',crr,W,'#92f0ff',111,6);if(chaseNeed){txt(1778,94,'NEED',21,'#92f0ff',6,140,'middle',1.6);txt(1778,140,need+' OFF '+remaining,28,W,6,150)}else rate(1761,115,metric,metricValue,W,'#92f0ff',107,6)
 line(1703,73,1703,158,'#77defc',1.4)
 let gem='M770 56L843 22H1077L1150 56L1180 115L1145 178L1078 210H842L775 178L740 115Z'
 p(gem,grad('#004e86 #078cbb #003975 #0d659c','d'),W,3)
