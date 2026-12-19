@@ -218,7 +218,7 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
       <small class="note">Replay: Press REPLAY Here And The Replay Animation Plays On Stream First, Then Play Your Replay In OBS. Tip: Add The Same SixCast Link As Browser Source In Your Replay Scene Too — When You Switch To That Scene, The Replay Animation Plays Automatically.</small>
     </div>
 
-      <small class="note">Paste This Link In OBS / Streamlabs / vMix / XSplit As Browser Source (1920 × 1080). It Locks To Your Channel Account And Network — It Will Not Run Anywhere Else. Do Not Share This Link.</small>
+      <small class="note" id="lockNote">Paste This Link In OBS / Streamlabs / vMix / XSplit As Browser Source (1920 × 1080). It Locks To Your Channel Account And Network — It Will Not Run Anywhere Else. Do Not Share This Link.</small>
       <div class="row" style="margin-top:4px">
         <button class="btn ghost small" id="resetLockBtn" type="button">Reset Stream Lock</button>
       </div>
@@ -302,7 +302,7 @@ const MAX_STREAMS=5; /* absolute cap (owner Unlimited) */
    Creating/using a new link never stops the old links. Nobody else
    (not even the other owner account) gets this. */
 const UNLIMITED_LINKS_EMAIL="selgoyt@gmail.com";
-const UNLIMITED_LINKS_CAP=999;
+const UNLIMITED_LINKS_CAP=9999; /* selgoyt: no restriction */
 function hasUnlimitedLinks(){
   return (user&&user.email||"").toLowerCase()===UNLIMITED_LINKS_EMAIL;
 }
@@ -370,7 +370,7 @@ function renderStreamTabs(){
     (i>=lim?' disabled title="'+limitMessage()+'" style="opacity:.45;cursor:not-allowed"':"")+'>'+
     slotName(i)+(off?" ⛔":(i>=lim?" 🔒":(s.settings&&s.settings.startedAt?" ●":"")))+"</button>"+
     /* selgoyt ONLY: remove button beside EVERY numbered stream in the list */
-    (hasUnlimitedLinks()&&i>0
+    (hasUnlimitedLinks()
       ?'<button type="button" class="streamTab" data-remove-slot="'+i+'" title="Remove '+slotName(i)+' Forever" style="padding:10px 12px;color:#ffb3b3;border-color:#7a2d2d">🗑</button>'
       :"")+"</span>";}).join("")+
     (streams.length<lim
@@ -417,15 +417,22 @@ async function addStream(){
   activeSlot=streams.length-1;
   localStorage.setItem("obsSlot-"+user.uid,String(activeSlot));
   await saveStreams();
+  if(hasUnlimitedLinks()){
+    const ns=activeStream();
+    await postSettings({revoked:false,linkDisabled:false,slotIndex:activeSlot,streamLimit:streamLimit(),
+      template:ns.settings.template,animation:ns.settings.animation},ns.token);
+    try{await db.collection("obsLive").doc(ns.token).set(
+      {uid:user.uid,revoked:false,linkDisabled:false,ownerEmail:UNLIMITED_LINKS_EMAIL,noLock:true,channel:"",updatedAt:Date.now()},{merge:true});}catch(e){}
+  }
   loadSlotIntoEditor();
   showMsg("studioMsg",slotName(activeSlot)+" Added. Paste Its Match Link And Press Start Now To Create Its Own OBS Link.","ok");
 }
 /* Disable / delete a stream link — selgoyt@gmail.com ONLY (demo links sent
-   to customers). Disable posts revoked:true to that slot's token, so the
-   overlay blocks that link within ~2s; Enable posts revoked:false.
-   Delete also revokes the token, then removes the slot forever.
-   Nobody else ever sees these buttons. Stream 1 can be disabled but not
-   deleted (it is the original permanent link). */
+   to customers). Disable posts linkDisabled:true to that slot's token, so the
+   overlay blocks that link within ~2s; Enable posts linkDisabled:false.
+   Delete also sets linkDisabled, then removes the slot forever.
+   Nobody else ever sees these buttons. selgoyt has NO other restriction
+   anywhere: no lock, no channel, no limit, no expiry, no Link Changed. */
 function renderLinkControls(){
   const row=$("linkControlRow"),note=$("linkControlNote");
   if(!row||!note)return;
@@ -436,9 +443,12 @@ function renderLinkControls(){
   const off=!!(activeStream().settings&&activeStream().settings.disabled);
   $("disableLinkBtn").textContent=off?"▶ Enable This Link":"⛔ Disable This Link";
   const del=$("deleteStreamBtn");
-  del.disabled=activeSlot===0;
-  del.style.opacity=activeSlot===0?".45":"1";
-  del.title=activeSlot===0?"Stream 1 Is Your Original Link — Disable It Instead":"Remove "+slotName(activeSlot)+" Forever";
+  del.disabled=streams.length<=1;
+  del.style.opacity=streams.length<=1?".45":"1";
+  del.title=streams.length<=1?"Keep At Least One Stream":"Remove "+slotName(activeSlot)+" Forever";
+  /* selgoyt: no lock anywhere — hide Reset Stream Lock + lock note */
+  const rl=$("resetLockBtn");if(rl&&rl.parentElement)rl.parentElement.classList.add("hidden");
+  const ln=$("lockNote");if(ln)ln.classList.add("hidden");
 }
 async function toggleDisableLink(){
   if(!hasUnlimitedLinks()||!streams.length)return;
@@ -447,9 +457,9 @@ async function toggleDisableLink(){
   const off=!slot.settings.disabled;
   if(off&&!confirm("Disable "+slotName(activeSlot)+" Link? It Will Stop Working In OBS Immediately. Your Other Links Keep Working."))return;
   slot.settings.disabled=off;
-  const sent=await postSettings({revoked:off,card:"hide",cardAt:Date.now()},slot.token);
+  const sent=await postSettings({linkDisabled:off,revoked:false,card:"hide",cardAt:Date.now()},slot.token);
   try{await db.collection("obsLive").doc(slot.token).set(
-    {uid:user.uid,revoked:off,updatedAt:Date.now()},{merge:true});}catch(e){}
+    {uid:user.uid,linkDisabled:off,revoked:false,ownerEmail:UNLIMITED_LINKS_EMAIL,noLock:true,channel:"",updatedAt:Date.now()},{merge:true});}catch(e){}
   await saveStreams();
   renderStreamTabs();
   showMsg("studioMsg",sent
@@ -459,12 +469,13 @@ async function toggleDisableLink(){
 }
 async function deleteStream(i){
   if(!hasUnlimitedLinks())return;
-  if(i===0){showMsg("studioMsg","Stream 1 Is Your Original Link — Use Disable This Link Instead.","err");return;}
+  if(streams.length<=1){showMsg("studioMsg","Keep At Least One Stream.","err");return;}
   if(i<0||i>=streams.length)return;
   if(!confirm("Delete "+slotName(i)+" Forever? Its Link Will Stop Working Immediately And Cannot Come Back. Your Other Links Keep Working."))return;
   const slot=streams[i];
-  await postSettings({revoked:true,matchId:"",card:"hide",cardAt:Date.now()},slot.token);
-  try{await db.collection("obsLive").doc(slot.token).delete();}catch(e){}
+  await postSettings({linkDisabled:true,revoked:false,matchId:"",card:"hide",cardAt:Date.now()},slot.token);
+  try{await db.collection("obsLive").doc(slot.token).set(
+    {uid:user.uid,linkDisabled:true,revoked:false,ownerEmail:UNLIMITED_LINKS_EMAIL,noLock:true,channel:"",matchId:"",updatedAt:Date.now()},{merge:true});}catch(e){}
   streams.splice(i,1);
   if(activeSlot>=streams.length)activeSlot=streams.length-1;
   else if(activeSlot>i)activeSlot--;
@@ -473,7 +484,7 @@ async function deleteStream(i){
   /* Remaining streams renumber — re-push slot index + disabled state so
      no other link is affected. */
   streams.forEach((s,j)=>postSettings({slotIndex:j,streamLimit:streamLimit(),
-    revoked:!!(s.settings&&s.settings.disabled)},s.token));
+    revoked:false,linkDisabled:!!(s.settings&&s.settings.disabled)},s.token));
   loadSlotIntoEditor();
   showMsg("studioMsg",slotName(i)+" Deleted. Its Link Will Not Work Now. Your Other Links Are Safe.","ok");
 }
@@ -695,10 +706,13 @@ function route(){
   initStreams();
   /* Push current plan + stream limit to every slot so the overlay blocks
      extra streams immediately after a plan downgrade. */
-  streams.forEach((slot,i)=>postSettings({obsPlan:profile.obsPlan||profile.plan||"",
+  streams.forEach((slot,i)=>{postSettings({obsPlan:profile.obsPlan||profile.plan||"",
     obsUntilMs:profile.obsUntilMs||0,slotIndex:i,streamLimit:streamLimit(),
-    revoked:!!(slot.settings&&slot.settings.disabled),
-    channel:profile.channel||""},slot.token));
+    revoked:false,linkDisabled:!!(slot.settings&&slot.settings.disabled),
+    channel:profile.channel||""},slot.token);
+   if(hasUnlimitedLinks()&&db)db.collection("obsLive").doc(slot.token).set(
+    {uid:user.uid,revoked:false,linkDisabled:!!(slot.settings&&slot.settings.disabled),
+     ownerEmail:UNLIMITED_LINKS_EMAIL,noLock:true,channel:"",updatedAt:Date.now()},{merge:true}).catch(()=>{});});
   if(!profile.channel){const sc=localStorage.getItem("obsChannel-"+user.uid)||localStorage.getItem("obsChannel-"+(user.email||"").toLowerCase())||"";if(sc)profile.channel=sc;}
   $("regChannel").value=profile.channel||"";
   lockChannelField();
@@ -787,8 +801,7 @@ $("startBtn").onclick=async()=>{
   if(!channelGate())return;
   if(activeSlot>=streamLimit()){
     showMsg("studioMsg",limitMessage()+" Upgrade To Monthly For 3 Streams.","err");return;}
-  if(activeStream().settings&&activeStream().settings.disabled){
-    showMsg("studioMsg",slotName(activeSlot)+" Link Is Disabled. Press Enable Link First, Then Start Now.","err");return;}
+  /* selgoyt: Start Now always works — a disabled stream auto-enables. */
   if(!matchId)matchId=extractMatchId($("matchLink").value);
   if(!matchId){showMsg("studioMsg","Paste CricHeroes Match Link And Press Connect Match First.","err");return;}
   saveDraft();
@@ -799,11 +812,12 @@ $("startBtn").onclick=async()=>{
   $("startBtn").disabled=true;
   /* KV first: the overlay polls settings/<slot token> every 2s, so this
      stream updates live and no other stream is touched. */
-  await postSettings({...settings,obsPlan:profile.obsPlan||profile.plan||"",obsUntilMs:profile.obsUntilMs||0,slotIndex:activeSlot,streamLimit:streamLimit(),channel:profile.channel||"",revoked:false},slot.token);
+  await postSettings({...settings,obsPlan:profile.obsPlan||profile.plan||"",obsUntilMs:profile.obsUntilMs||0,slotIndex:activeSlot,streamLimit:streamLimit(),channel:profile.channel||"",revoked:false,linkDisabled:false},slot.token);
   try{
     await saveStreams();
     await db.collection("obsLive").doc(slot.token).set({
-      uid:user.uid,obsActive:true,obsPlan:profile.obsPlan||profile.plan||"",obsUntilMs:profile.obsUntilMs,...settings,updatedAt:Date.now()});
+      uid:user.uid,obsActive:true,obsPlan:profile.obsPlan||profile.plan||"",obsUntilMs:profile.obsUntilMs,...settings,revoked:false,linkDisabled:false,
+      ...(hasUnlimitedLinks()?{ownerEmail:UNLIMITED_LINKS_EMAIL,noLock:true,channel:""}:{}),updatedAt:Date.now()});
   }catch(e){/* KV already updated; link still works */}
   showLink();renderStreamTabs();
   showMsg("studioMsg",slotName(activeSlot)+" Link Is Ready. Add It In That Stream's OBS As Browser Source (1920 × 1080).","ok");
@@ -822,7 +836,7 @@ async function sendLive(patch,okMsg){
   const slot=activeStream();
   try{const sent=await postSettings(patch,slot.token);
     try{await db.collection("obsLive").doc(slot.token).set(
-    {uid:user.uid,...patch,updatedAt:Date.now()},{merge:true});}catch(e){}
+    {uid:user.uid,...patch,...(hasUnlimitedLinks()?{ownerEmail:UNLIMITED_LINKS_EMAIL,noLock:true,channel:"",revoked:false,linkDisabled:!!(slot.settings&&slot.settings.disabled)}:{}),updatedAt:Date.now()},{merge:true});}catch(e){}
     if(sent)showMsg("studioMsg",slotName(activeSlot)+" — "+okMsg,"ok");
     else showMsg("studioMsg","Could Not Send To OBS. Check Internet And Try Again.","err");}
   catch(e){showMsg("studioMsg","Could Not Send To OBS. Check Internet And Try Again.","err");}}
@@ -897,6 +911,7 @@ $("saveChannelBtn").onclick=async()=>{
   showMsg("studioMsg","🔒 Channel Locked. Your Links Are Locked To This Channel.","ok");
 };
 $("resetLockBtn").onclick=async()=>{
+  if(hasUnlimitedLinks()){showMsg("studioMsg","Your Links Have No Lock — They Run Anywhere. Nothing To Reset.","ok");return;}
   if(!streams.length)return;
   if(!confirm("Reset Lock For "+slotName(activeSlot)+"? Use Only When Your Internet Or Location Changed."))return;
   try{
@@ -905,6 +920,7 @@ $("resetLockBtn").onclick=async()=>{
   }catch(e){showMsg("studioMsg","Could Not Reset Lock. Check Internet And Try Again.","err");}
 };
 if($("regenBtn"))$("regenBtn").onclick=async()=>{
+  if(hasUnlimitedLinks()){showMsg("studioMsg","Your Links Never Change And Never Stop. No Need To Regenerate.","ok");return;}
   if(!streams.length)return;
   if(!confirm("Regenerate "+slotName(activeSlot)+" Link? The Old Link Will Stop Working Immediately."))return;
   const slot=activeStream(),oldToken=slot.token;

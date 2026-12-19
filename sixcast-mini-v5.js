@@ -12,6 +12,9 @@
     Firestore login / Sign Out, even if the token format looks unusual. */
  const tokenMode=!!linkToken
  const ownerUid=()=>user?.uid||linkUid
+ /* selgoyt ONLY — no restrictions anywhere in the panel either */
+ const selgoytUser=()=>(user?.email||'').toLowerCase()==='selgoyt@gmail.com'
+ const selgoytData=d=>!!d&&(d.noLock===true||String(d.ownerEmail||'').toLowerCase()==='selgoyt@gmail.com')
  const note=(s,c='')=>{$('status').textContent=s;$('status').className=c}
  const guide=()=>{const el=$('status');el.className='bad';el.innerHTML='Open <a href="https://sixcast.in/obs-studio.html" target="_blank" rel="noopener" style="color:#ffca27;font-weight:700">Studio</a> &gt; Copy Mini Link &gt; Paste Full Personal Link Here. Plain Link Will Not Work Inside OBS.'}
  function clear(){
@@ -26,7 +29,10 @@
   }finally{clearTimeout(timer)}
  }
  function valid(d,a){
-  return d&&(!d.uid||!ownerUid()||d.uid===ownerUid())&&!d.revoked&&/^\d{5,15}$/.test(String(d.matchId||''))&&
+  if(!d)return false
+  if(selgoytUser()||selgoytData(d))
+   return d.linkDisabled!==true&&/^\d{5,15}$/.test(String(d.matchId||a.mid||linkMatch||''))
+  return (!d.uid||!ownerUid()||d.uid===ownerUid())&&!d.revoked&&/^\d{5,15}$/.test(String(d.matchId||''))&&
    (d.slotIndex==null||Number(d.slotIndex)===a.i)&&
    a.i<(Number(d.streamLimit)||Math.max(1,a.i+1))&&(!d.obsUntilMs||d.obsPlan==='unlimited'||Date.now()<Number(d.obsUntilMs))
  }
@@ -41,7 +47,7 @@
    const d=await request(settings+a.token)
    if(id!==epoch)return
    if(!valid(d,a)){state=null;$('panel').hidden=true;note('Connect your match and press Start Now in Studio.','bad');return}
-   a.mid=String(d.matchId);if(d.channel)a.channel=d.channel
+   a.mid=String(d.matchId||a.mid||linkMatch);if(d.channel)a.channel=d.channel
    $('panel').hidden=false
    const s=await request(scores+a.mid)
    if(id!==epoch)return
@@ -60,7 +66,7 @@
   /* Match/channel may be missing locally (Firestore denied, local copy
      overwritten): the settings endpoint keyed by this stream token is
      the source of truth — fill from there before giving up. */
-  if(!/^\d{5,15}$/.test(a.mid)||!a.channel){
+  if(!/^\d{5,15}$/.test(a.mid)||(!a.channel&&!selgoytUser())){
    note('Checking Stream '+(a.i+1)+'…')
    try{const d=await request(settings+a.token);if(id!==epoch)return
     if(d.matchId)a.mid=String(d.matchId);if(d.channel)a.channel=d.channel
@@ -71,9 +77,10 @@
   active=a;note('Checking Stream '+(a.i+1)+'…');poll(epoch)
  }
  function account(p){
-  const cap=limits[String(p.obsPlan||p.plan||'').toLowerCase()]||1
+  const free=selgoytUser()||String(p.email||'').toLowerCase()==='selgoyt@gmail.com'
+  const cap=free?9999:(limits[String(p.obsPlan||p.plan||'').toLowerCase()]||1)
   const rows=p.streams?.length?p.streams:[{}]
-  const next=rows.slice(0,cap).map((r,i)=>{const st=r.settings||(!i?p.settings:null)||{};const mid=String(st.matchId||(String(st.matchLink||'').match(/scorecard\/(\d{5,})/)||[])[1]||(!i?linkMatch:'')||'');return{i,token:i?r.token:p.token,mid,channel:p.channel||r.channel||st.channel||''}}).filter(a=>/^[a-zA-Z0-9_-]{16,128}$/.test(a.token||''))
+  const next=rows.slice(0,cap).map((r,i)=>{const st=r.settings||(!i?p.settings:null)||{};const mid=String(st.matchId||(String(st.matchLink||'').match(/scorecard\/(\d{5,})/)||[])[1]||(!i?linkMatch:'')||'');return{i,token:r.token||p.token,mid,channel:p.channel||r.channel||st.channel||''}}).filter(a=>/^[a-zA-Z0-9_-]{16,128}$/.test(a.token||''))
   if(active&&JSON.stringify(next)===JSON.stringify(slots))return
   const old=active?.i
   slots=next;$('streams').hidden=false
@@ -92,7 +99,7 @@
    if(!valid(d,a)){select();return}
    serial=Math.max(Date.now(),serial+1)
    const patch=k==='replay'?{event:'REPLAY',eventAt:serial}:{card:k==='hide'?'hide':'manual1:'+k+':'+a.mid,cardAt:serial}
-   const body={uid:ownerUid(),...patch}
+   const body={uid:ownerUid(),...patch,...((selgoytUser()||selgoytData(d))?{ownerEmail:'selgoyt@gmail.com',noLock:true,channel:'',revoked:false,linkDisabled:false}:{})}
    const writes=await Promise.allSettled([
     request(settings+a.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>{if(!r.ok)throw Error('settings')}),
     (db?Promise.race([db.collection('obsLive').doc(a.token).set({...body,updatedAt:serial},{merge:true}),new Promise((_,reject)=>setTimeout(reject,4000))]):Promise.reject(Error('no-db')))
@@ -155,7 +162,7 @@
    const token=localStorage.getItem('obsToken-'+u.uid)||streams?.[0]?.token||''
    const channel=localStorage.getItem('obsChannel-'+u.uid)||localStorage.getItem('obsChannel-'+(u.email||'').toLowerCase())||''
    if(!token)return null
-   return {token,channel,streams:Array.isArray(streams)?streams:[],obsPlan:'unlimited'}
+   return {token,channel,streams:Array.isArray(streams)?streams:[],obsPlan:'unlimited',email:u.email||''}
   }catch(e){return null}
  }
  async function loadTokenStream(quiet){
@@ -166,7 +173,7 @@
    const d=await request(settings+linkToken)
    if(d.uid&&d.uid!==linkUid)throw Error('uid')
    const i=Number(d.slotIndex)||0
-   account({token:linkToken,channel:d.channel||'',obsPlan:d.obsPlan||'unlimited',
+   account({token:linkToken,channel:d.channel||'',obsPlan:d.obsPlan||'unlimited',email:d.ownerEmail||'',
     streams:Array.from({length:i+1},(_,k)=>k===i?{token:linkToken,settings:{matchId:d.matchId}}:{token:'',settings:{}})})
    // account() slices by plan cap; ensure our slot index survives
    if(!slots.some(a=>a.i===i)){slots=[{i,token:linkToken,mid:String(d.matchId||linkMatch||''),channel:d.channel||''}]
