@@ -724,13 +724,38 @@ $("recheckBtn").onclick=async()=>{showMsg("waitMsg","Checking…","info");await 
 async function logout(){if(auth)await auth.signOut();location.reload();}
 $("logoutBtn1").onclick=logout;$("logoutBtn2").onclick=logout;
 
+function cleanMatchLink(raw){
+  /* Mobile share paste: poora share text aata hai ("Team vs Team ...
+     https://chshare.link/...") — beech se URL nikalo, app jaisa. */
+  let s=String(raw||"").trim();
+  const i=s.search(/https?:\/\//i);
+  if(i>0)s=s.slice(i);
+  const end=s.search(/[\s"'<>]/);
+  if(end>0)s=s.slice(0,end);
+  s=s.replace(/^[\s:;,()\[\]]+|[\s:;,()\[\]]+$/g,"");
+  if(s&&!/^https?:\/\//i.test(s)&&/(chshare\.link|cricheroes\.(com|in))/i.test(s))s="https://"+s;
+  return s;
+}
 function extractMatchId(link){
-  const s=String(link||"").trim();
+  const s=cleanMatchLink(link);
   if(/^\d{5,}$/.test(s))return s;
-  if(/chshare\.link/i.test(s))return "";
+  if(/chshare\.link/i.test(s))return ""; /* share code hai, id nahi */
   let m=s.match(/scorecard\/(\d{5,})/);if(m)return m[1];
   m=s.match(/[?&](?:match_id|matchId)=(\d{5,})/);if(m)return m[1];
   return "";
+}
+async function resolveMatchId(link){
+  /* Mobile CricHeroes app ka share link (chshare.link) browser me
+     cross-origin khulta nahi — server se asli match id fetch karo. */
+  const direct=extractMatchId(link);
+  if(direct)return direct;
+  const clean=cleanMatchLink(link);
+  if(!/(chshare\.link|cricheroes\.(com|in))/i.test(clean))return "";
+  try{
+    const r=await fetch("https://sixcast-obs-score.sixcast.workers.dev/api/resolve-match?url="+encodeURIComponent(clean),{cache:"no-store"});
+    const j=await r.json().catch(()=>null);
+    return (j&&/^\d{5,}$/.test(String(j.matchId||"")))?String(j.matchId):"";
+  }catch(e){return "";}
 }
 async function fetchScore(id){
   if(SCORE_PROXY_URL){
@@ -745,9 +770,12 @@ $("connectBtn").onclick=async()=>{
   const link=$("matchLink").value.trim();
   matchId=extractMatchId(link);
   if(!matchId){
-    showMsg("studioMsg",/chshare\.link/i.test(link)
-      ?"Share Link Received. Open The Match In CricHeroes, Copy The Scorecard Link And Paste That Here."
-      :"Match Link Not Recognised. Paste The Full CricHeroes Scorecard Link.","err");
+    $("preview").innerHTML="<p>Fetching Match From Share Link…</p>";
+    matchId=await resolveMatchId(link);
+  }
+  if(!matchId){
+    $("preview").innerHTML="<p>Match Preview Will Appear Here After Connect.</p>";
+    showMsg("studioMsg","Match Link Not Recognised. Copy The Share Link From The CricHeroes App And Paste It Here.","err");
     return;
   }
   saveDraft();
@@ -802,7 +830,7 @@ $("startBtn").onclick=async()=>{
   if(activeSlot>=streamLimit()){
     showMsg("studioMsg",limitMessage()+" Upgrade To Monthly For 3 Streams.","err");return;}
   /* selgoyt: Start Now always works — a disabled stream auto-enables. */
-  if(!matchId)matchId=extractMatchId($("matchLink").value);
+  if(!matchId)matchId=await resolveMatchId($("matchLink").value);
   if(!matchId){showMsg("studioMsg","Paste CricHeroes Match Link And Press Connect Match First.","err");return;}
   saveDraft();
   const slot=activeStream();
