@@ -127,7 +127,7 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
     <h3 style="margin:18px 0 4px">My Streams</h3>
     <p class="note" style="display:block;margin:0">Running More Than One Live At The Same Time? Add A Stream For Each Live. Every Stream Has Its Own Permanent Link, Match, Template And Animation — One Plan Covers All Your Streams.</p>
     <label for="regChannel">Registered YouTube Channel</label>
-    <div class="linkbox"><input id="regChannel" placeholder="Your YouTube Channel Name Or Link"><button class="btn ghost" id="saveChannelBtn" type="button" style="margin-top:0">Save Channel</button></div>
+    <div class="linkbox"><input id="regChannel" placeholder="Your YouTube Channel Name Or Link"><button class="btn ghost" id="saveChannelBtn" type="button" style="margin-top:0">Save Channel</button><button class="btn ghost hidden" id="removeChannelBtn" type="button" style="margin-top:0">Remove Channel</button></div>
     <small class="note" id="channelNote">Enter Your YouTube Channel Once — After Saving It Is Permanent And Cannot Be Changed. Your OBS Links Are Locked To This Channel.</small>
     <div class="streamTabs" id="streamTabs"></div>
     <small class="note" id="streamNote"></small>
@@ -746,13 +746,29 @@ function channelGate(){
   $("regChannel").focus();$("regChannel").scrollIntoView({behavior:"smooth",block:"center"});
   return false;
 }
+const CHANNEL_REMOVE_EMAIL="selgoyt@gmail.com";
+function canRemoveChannel(){return (user&&user.email||"").toLowerCase()===CHANNEL_REMOVE_EMAIL;}
 function lockChannelField(){
   const locked=!!(profile&&profile.channel);
   $("regChannel").readOnly=locked;
   $("saveChannelBtn").disabled=locked;
   $("saveChannelBtn").textContent=locked?"🔒 Channel Locked":"Save Channel";
+  $("removeChannelBtn").classList.toggle("hidden",!(locked&&canRemoveChannel()));
   if(locked)$("channelNote").textContent="🔒 Channel Locked: "+profile.channel+" — This Cannot Be Changed. Contact SixCast Support If You Need A Change.";
+  else $("channelNote").textContent="Enter Your YouTube Channel Once — After Saving It Is Permanent And Cannot Be Changed. Your OBS Links Are Locked To This Channel.";
 }
+$("removeChannelBtn").onclick=async()=>{
+  if(!canRemoveChannel())return;
+  if(!profile||!profile.channel)return;
+  if(!confirm("Remove This YouTube Channel? You Can Save A New Channel After This."))return;
+  profile.channel="";
+  $("regChannel").value="";
+  try{localStorage.removeItem("obsChannel-"+user.uid);localStorage.removeItem("obsChannel-"+(user.email||"").toLowerCase());}catch(e){}
+  try{await db.collection("obsUsers").doc(user.uid).set({channel:"",updatedAt:Date.now()},{merge:true});}catch(e){}
+  for(let i=0;i<streams.length;i++)await postSettings({channel:"",slotIndex:i,streamLimit:streamLimit()},streams[i].token);
+  lockChannelField();
+  showMsg("studioMsg","YouTube Channel Removed. Save Your New Channel Now.","ok");
+};
 $("saveChannelBtn").onclick=async()=>{
   if(profile.channel){showMsg("studioMsg","Channel Is Locked And Cannot Be Changed.","err");return;}
   if(!confirm("Save This YouTube Channel Permanently? It Cannot Be Changed Later."))return;
