@@ -4,9 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SixCast OBS Studio</title>
-<meta name="description" content="SixCast OBS Studio — connect your CricHeroes match, choose a cricket graphics template and get your permanent OBS Browser Source link.">
-<meta name="robots" content="noindex,nofollow">
-<link rel="canonical" href="https://sixcast.in/obs.html">
 <meta name="robots" content="noindex,nofollow">
 <style>
 :root{--base:#070e1a;--navy:#101d30;--panel:#101c2d;--gold:#ffc632;--fg:#f9fbff;--dim:#b4c0d1;--line:#29354a;color-scheme:dark}
@@ -60,7 +57,7 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 @media(max-width:760px){.plans,.grid2{grid-template-columns:1fr}.linkbox{flex-direction:column}.pickGrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
 .scButtons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:7px}
 </style>
-</head>
+<style>[data-tpl="obs-aurum"] img, .cardRow img[src^="sc-four/obs-aurum/"],[data-tpl="obs-solar-wave"] img, .cardRow img[src^="sc-four/obs-solar-wave/"],[data-tpl="obs-rajwada"] img, .cardRow img[src^="sc-four/obs-rajwada/"],[data-tpl="obs-blue-orbit"] img, .cardRow img[src^="sc-four/obs-blue-orbit/"],[data-tpl="obs-polar-glass"] img, .cardRow img[src^="sc-four/obs-polar-glass/"],[data-tpl="obs-rosewater"] img, .cardRow img[src^="sc-four/obs-rosewater/"],[data-tpl="obs-glacier-bay"] img, .cardRow img[src^="sc-four/obs-glacier-bay/"]{object-fit:contain}</style></head>
 <body>
 <header><div class="wrap top"><div class="brand">Six<em>Cast</em></div><small>OBS Studio</small></div></header>
 <main class="wrap">
@@ -223,6 +220,8 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="sc-manual/data.js?v=191"></script>
+<script src="sc-seven/normalize.js?v=701"></script>
+<script>SC7Data.controls()</script>
 <script src="sc-manual/studio.js?v=192"></script>
 <script>
 "use strict";
@@ -246,7 +245,15 @@ const TEMPLATES=[
  {id:"ultra-glacier",name:"Ultra Glacier"},{id:"ultra-indigo",name:"Ultra Indigo Mint"},
  {id:"ultra-nova",name:"Ultra Nova"},{id:"ultra-ruby",name:"Ultra Ruby Crest"},
  {id:"ultra-volt",name:"Ultra Volt"},
- {id:"obs-falcon",name:"Royal Falcon",pack4:"falcon"},{id:"obs-emerald",name:"Emerald Crown",pack4:"emerald"},{id:"obs-crimson",name:"Crimson Elite",pack4:"crimson"},{id:"obs-turbo",name:"Yellow Turbo",pack4:"turbo"}
+ {id:"obs-falcon",name:"Royal Falcon",pack4:"falcon"},{id:"obs-emerald",name:"Emerald Crown",pack4:"emerald"},{id:"obs-crimson",name:"Crimson Elite",pack4:"crimson"},{id:"obs-turbo",name:"Yellow Turbo",pack4:"turbo"},
+ ...SC7Data.ids.map((id,i)=>({id,name:SC7Data.names[i],pack4:id})),
+ {"id":"obs-glacier-blue","name":"Glacier Blue","diamond":"glacier-blue"},
+ {"id":"obs-black-diamond","name":"Black Diamond","diamond":"black-diamond"},
+ {"id":"obs-ruby-silk","name":"Ruby Silk","diamond":"ruby-silk"},
+ {"id":"obs-northern-lights","name":"Northern Lights","diamond":"northern-lights"},
+ {"id":"obs-emerald-cut","name":"Emerald Cut","diamond":"emerald-cut"},
+ {"id":"obs-fire-opal","name":"Fire Opal","diamond":"fire-opal"},
+ {"id":"obs-royal-amethyst","name":"Royal Amethyst","diamond":"royal-amethyst"}
 ];
 const ANIMATIONS=[
  {id:"D02",name:"Orbit"},{id:"D03",name:"Impact"},{id:"D05",name:"Seam"},
@@ -409,7 +416,7 @@ function collapsed(list,selId){
   const other=list.find(x=>x.id!==sel.id);
   return other?[sel,other]:[sel];
 }
-function scFourThumb(t){return t.pack4?"sc-four/"+t.pack4+"/strip.webp":ASSETS+"previews/"+t.id+".webp"}
+function scFourThumb(t){return t.diamond?"sc-diamond/"+t.diamond+"/strip.webp":t.pack4?"sc-four/"+t.pack4+"/strip.webp":ASSETS+"previews/"+t.id+".webp"}
 function renderPickers(){
   const tplList=showAllTpl?TEMPLATES:collapsed(TEMPLATES,$("templateSel").value);
   const animList=showAllAnim?ANIMATIONS:collapsed(ANIMATIONS,$("animSel").value);
@@ -434,10 +441,11 @@ function renderLivePreview(){
   const a=ANIMATIONS.find(x=>x.id===$("animSel").value)||ANIMATIONS[0];
   $("prevStrip").src=scFourThumb(t);
   $("prevAnim").src=ASSETS+"previews/anim-"+ANIM_PACK[a.id]+".webp";
-  if(t.pack4){
+  if(t.pack4||t.diamond){
+    const path=t.diamond?"sc-diamond/"+t.diamond:"sc-four/"+t.pack4;
    $("prevCardsNote").textContent=t.name+" · Sample Cards";
    $("prevCards").innerHTML=[["preview","Match Preview"],["xi","Playing XI"],["striker","Striker"],["bowler","Bowler"],["i1","Scorecard"]].map(([k,n])=>
-    '<figure><img loading="lazy" src="sc-four/'+t.pack4+'/'+k+'.webp" alt="'+n+'"><figcaption>'+n+'</figcaption></figure>').join("");
+    '<figure><img loading="lazy" src="'+path+'/'+k+'.webp" alt="'+n+'"><figcaption>'+n+'</figcaption></figure>').join("");
    return;
   }
   const ultra=t.id.startsWith("ultra-");
@@ -766,6 +774,15 @@ if($("regenBtn"))$("regenBtn").onclick=async()=>{
 };
 renderPlans();renderSelects();
 loadFirebase();
+</script>
+<script>
+(()=>{
+ const label=document.getElementById("scStatus");
+ const sync=()=>{if(SC7Data.ids.includes(document.getElementById("templateSel").value)&&label.textContent.includes("Next Page"))
+ label.textContent="Press Once To Show • Press Again To Hide"};
+ new MutationObserver(sync).observe(label,{childList:true});
+ document.getElementById('templateGrid').addEventListener('click',sync)
+})()
 </script>
 </body>
 </html>
