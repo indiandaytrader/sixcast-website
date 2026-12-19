@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#060e1c">
+<title>vMix &amp; OBS Graphics | SixCast Cricket Animation Packs</title>
+<meta name="description" content="Choose 20 cricket animations in Full HD, 4K, both resolutions or branded with your logo. Order on WhatsApp and receive the files and license via Google Drive.">
+<style>@font-face{font-family:Inter;src:url(sixcast-packs/Inter_400Regular.woff2);font-display:swap}
+@font-face{font-family:Inter;src:url(sixcast-packs/Inter_700Bold.woff2);font-weight:700;font-display:swap}
+@font-face{font-family:Barlow;src:url(sixcast-packs/BarlowCondensed_700Bold.ttf);font-weight:700;font-display:swap}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#ffcc31;--mint:#59e9a6;--muted:#b4c4d8;--line:#24344a;--base:#060e1c}
+body{margin:0;background:var(--base);color:#f7f9ff;font:16px/1.55 Inter,Arial,sans-serif}
+a,button{color:inherit;text-decoration:none;cursor:pointer}
+button{background:none;border:0;font:inherit;padding:0}
+a:focus-visible,button:focus-visible{outline:3px solid #ffe269;outline-offset:3px}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}
+img{display:block}
+.i{width:1.4em;height:1.4em;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;flex:none}
+.wrap{width:min(92%,1320px);margin:auto}
+.row,.tools,.talk,nav,.order,.software,.tool,.delivery,.jump,.eyebrow{display:flex;align-items:center}
+.row,.tool{justify-content:space-between}
+header{border-bottom:1px solid var(--line);position:relative;z-index:2}
+header .row{height:74px}
+.brand{width:140px;height:auto}
+nav{gap:clamp(12px,1.9vw,30px);font-weight:bold;font-size:clamp(13px,1.06vw,15px)}
+nav a:hover,[aria-current],footer a:hover,.jump a:hover{color:var(--gold)}
+[aria-current]{position:relative}
+[aria-current]:after{content:'';position:absolute;bottom:-9px;height:3px;left:0;right:0;background:var(--gold)}
+.talk{width:max-content;gap:8px;font-weight:bold;font-size:14px;padding:9px 14px;border-radius:8px;border:1px solid #33876c;color:#7ef7be;background:#0a2527}
+.talk:hover{border-color:var(--mint)}
+#hamb{display:none}
+.hero{position:relative;isolation:isolate;overflow:hidden;background:#050d19;border-bottom:1px solid var(--line)}
+.hero:before{content:"";position:absolute;z-index:-1;inset:0 auto 0 50%;width:min(80vw,1140px);transform:translateX(-38%);background:linear-gradient(90deg,#050d19 1%,transparent 31%,transparent 90%,#050d19),url(sixcast-packs/stadium.webp) 50% 12%/cover no-repeat}
+.hero .wrap{padding:clamp(26px,2.7vw,44px) 0}
+.eyebrow{color:var(--gold);font-weight:700;font-size:12px;letter-spacing:2px;text-transform:uppercase;gap:12px}
+.eyebrow:before{content:"";width:32px;height:3px;background:currentColor;transform:skewX(-25deg)}
+h1{font:700 clamp(54px,5vw,76px)/.93 Barlow,Impact,sans-serif;letter-spacing:-.012em;transform:skewX(-8deg);width:fit-content;padding-left:.08em;text-transform:uppercase;margin:12px 0 14px}
+em{font-style:normal;color:var(--gold)}
+.hero p{max-width:min(430px,36vw);color:#e1e8f5;font-size:16px}
+.jump{gap:22px;font-size:13px;margin-top:16px;font-weight:bold;color:var(--gold)}
+.jump a{border-bottom:1px solid #ffcc314a;padding-bottom:2px}
+.jump a:hover{border-color:currentColor}
+.jump a+a{color:#edeff6}
+#packs{padding:32px 0 40px}
+.tool{gap:18px;margin-bottom:21px;flex-wrap:wrap}
+h2{font-size:clamp(26px,2.3vw,36px);letter-spacing:-.045em;line-height:1.2}
+.software{gap:7px;color:var(--muted);font-size:13px;flex-wrap:wrap}
+.software[hidden]{display:none}
+.software span{margin-right:5px}
+.software button{color:#e6eef8;border:1px solid #30435c;padding:7px 14px;border-radius:30px;font-weight:bold;background:#0d1a2d}
+.software button[aria-pressed=true]{color:#091226;background:var(--gold);border-color:var(--gold)}
+.software button:hover{border-color:var(--gold)}
+.grid,.events{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.4vw,22px)}
+article{background:#0e1b2e;border:1px solid #293b53;border-radius:15px;overflow:hidden;display:flex;flex-direction:column}
+.art{display:block;position:relative;overflow:hidden;background:#0b1523;cursor:zoom-in}
+.art img{width:100%;height:auto;aspect-ratio:1.78;object-fit:cover;transition:transform .25s}
+.art span{display:grid;place-items:center;position:absolute;top:10px;right:10px;font-size:12px;background:#030c1dbf;width:32px;height:32px;border-radius:50%;border:1px solid #ffffff52}
+.art:hover img{transform:scale(1.035)}
+.art:focus-visible{outline-offset:-4px}
+.body{padding:clamp(14px,1.3vw,22px);flex:auto;display:flex;flex-direction:column}
+.meta{font-size:11px;letter-spacing:1.25px;text-transform:uppercase;color:#91c5ff;font-weight:700}
+article:nth-child(2) .meta{color:var(--gold)}
+article:nth-child(3) .meta{color:#ff99c2}
+article:nth-child(4) .meta{color:var(--mint)}
+h3{font-size:clamp(19px,1.54vw,24px);letter-spacing:-.035em;line-height:1.22;margin:5px 0 6px}
+.body p{font-size:clamp(13px,1vw,15px);color:var(--muted);margin-bottom:auto}
+.price{font-weight:bold;letter-spacing:-.045em;font-size:clamp(30px,2.55vw,38px);line-height:1.1;margin-top:21px;color:var(--gold)}
+.delivery{font-size:clamp(11px,.88vw,13px);line-height:1.45;gap:6px;color:#d3dfec;margin:10px 0 17px}
+.delivery .i{color:var(--mint)}
+.order{background:#44e193;color:#032418;padding:12px 4px;gap:7px;font-size:clamp(13px,1vw,15px);font-weight:bold;justify-content:center;border-radius:8px}
+.order:hover{background:#73f3b4}
+.note{color:var(--muted);font-size:13px;margin-top:16px}
+#included{padding:36px 0 42px;border-top:1px solid var(--line)}
+h2:not(:first-child){margin-top:9px}
+.events{margin-top:24px}
+.events section{border-top:2px solid #304761;padding-top:9px}
+.events h3{font-size:18px;margin-bottom:10px;letter-spacing:-.025em}
+ul{list-style:none;font-size:15px;color:#d1deee;line-height:1.9}
+ul li:before{content:'';display:inline-block;width:6px;height:6px;background:var(--gold);margin:0 11px 2px 0;transform:skew(-16deg)}
+.box{background:linear-gradient(110deg,#112440,#0b192a);border:1px solid #263b55;padding:clamp(24px,3.4vw,46px);display:grid;grid-template-columns:2fr 3fr;gap:32px;border-radius:16px}
+.box .talk{margin-top:21px}
+ol{list-style:none;counter-reset:steps}
+ol li{counter-increment:steps;padding-left:42px;position:relative;color:#d6e0ed;font-size:15px}
+ol li+li{margin-top:18px}
+ol li:before{position:absolute;left:0;top:0;font-weight:bold;color:var(--gold);content:counter(steps,decimal-leading-zero)}
+ol b{color:white}
+footer{margin-top:42px;border-top:1px solid var(--line);color:#bacbdc;padding:23px 0;font-weight:bold;font-size:14px}
+dialog{padding:0;border:0;background:transparent;width:fit-content;max-width:none;max-height:none;overflow:visible}
+dialog::backdrop{background:#01050ee8}
+body:has(dialog[open]){overflow:hidden}
+.modal{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.modal button{display:grid;place-items:center;border-radius:50%;border:1px solid #848b9a;background:#102138;width:39px;height:39px}
+.modal img{width:auto;max-width:94vw;max-height:calc(95vh - 50px);max-height:calc(95dvh - 50px)}
+@media(max-width:1100px){
+.brand{width:120px}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.body{padding:20px}.body p,.order{font-size:15px}.delivery{font-size:13px}h3{font-size:23px}
+.hero:before{width:900px;transform:translateX(-285px)}
+.hero p{font-size:15px;max-width:39vw}
+}
+@media(max-width:1000px){
+nav{display:none}
+nav.open{display:grid;position:absolute;top:100%;left:0;right:0;background:#081627;border-bottom:1px solid #314560;padding:14px 4%;gap:0;font-size:16px}
+nav a{padding:11px 0}
+[aria-current]:after{display:none}
+#hamb{display:grid;place-items:center;width:38px;height:44px}
+.tools{gap:12px}
+header .row{height:64px}
+.events{grid-template-columns:1fr 1fr;gap:24px}
+}
+@media(max-width:800px){
+.hero:before{width:800px;transform:translateX(-240px);background-position:50% 0;background-size:cover}
+.hero p{max-width:44vw}
+.hero .wrap{padding:24px 0}
+h1{font-size:46px}
+.box{grid-template-columns:1fr}
+.software span{display:none}
+}
+@media(max-width:680px){
+.wrap{width:91%}
+.brand{width:108px}
+.tools{gap:7px}
+.talk{font-size:13px;padding:8px 12px}
+.hero:before{width:145vw;transform:translateX(-50%);height:49vw;background-size:cover;background-position:center top}
+.hero:after{position:absolute;z-index:-1;content:"";inset:0;background:linear-gradient(0deg,#050d19 0% calc(100% - 49vw),transparent calc(100% - 24vw))}
+.hero .wrap{padding:37vw 0 24px}
+.eyebrow{font-size:10px}
+.hero p{max-width:435px;font-size:14px}
+h1{font-size:clamp(39px,12vw,60px);margin:9px 0 12px}
+.jump{gap:17px;font-size:12px}
+#packs{padding-top:24px}
+.tool{gap:14px;margin-bottom:16px}
+.software{gap:5px;width:100%}
+.software button{font-size:clamp(11px,3vw,13px);padding:9px 4px;flex:auto}
+.grid{grid-template-columns:1fr}
+.body{padding:17px}
+.price{margin-top:16px;font-size:31px}
+.order{font-size:15px}
+.events{gap:20px 14px}
+.events h3{font-size:16px}
+ul,.note,ol li{font-size:13px}
+ul li:before{margin-right:6px;width:4px;height:4px}
+.box{padding:20px}
+ol li{padding-left:30px}
+}
+@media(prefers-reduced-motion:reduce){.art img{transition:none}}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="display:none">
+ <symbol id="ws" viewBox="0 0 24 24"><path d="M21.8 11.7a9.8 9.8 0 0 1-14.5 8.6L2 21.9l1.5-5.2A9.8 9.8 0 1 1 21.8 11.7Z"/><path fill="currentColor" stroke="none" d="M7.8 6.7q1-.4 1.4.4l1.1 2.3c.2.5-.1.8-.9 1.6-.3.3 1 2.5 3.9 3.6.4.1.8-.6 1.3-1.3.3-.3.5-.3.9-.1l2.1 1c.5.2.5.6.3 1.3-.4 1.5-2.3 2.1-3.7 1.6-3.6-1.1-6.3-3.5-7.6-6.6-.6-1.4-.1-3.1 1.2-3.8Z"/></symbol>
+ <symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+ <symbol id="check" viewBox="0 0 24 24"><path d="M12 2 3.5 5v6q0 7 8.5 11 8.5-4 8.5-11V5Z"/><path d="m8 12 3 3 5-6"/></symbol>
+ <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+</svg>
+<header><div class="wrap row"><a href="https://sixcast.in/" aria-label="SixCast home"><img class="brand" src="sixcast-packs/logo.png" alt="SixCast" width="394" height="148"></a>
+<nav id="menu"><a href="https://sixcast.in/">Home</a><a href="https://sixcast.in/mobile.html">Mobile App</a><a href="https://sixcast.in/obs.html">OBS Catalogue</a><a aria-current="page" href="#packs">OBS vMix Graphics</a><a href="https://sixcast.in/#pricing">App Pricing</a></nav><div class="tools"><a href="https://wa.me/918003146070?text=Hi%20SixCast%21%20I%20have%20a%20question%20about%20your%20cricket%20animation%20packs%20and%20the%20license%20included%20with%20the%20Google%20Drive%20delivery." class="talk" rel="noopener noreferrer" target="_blank"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><use href="#ws"/></svg>WhatsApp</a><button id="hamb" aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20M2 12h20M2 19h20"/></svg></button></div></div></header>
+<main>
+<section class="hero"><div class="wrap"><div class="eyebrow">vMix &amp; OBS Graphics</div>
+<h1>Cricket<br><em>Animation Packs</em></h1>
+<p>Play 20 cricket animations with a click, from the first boundary to Player of the Match.</p><div class="jump"><a href="#included">See all 20 animations ↓</a><a href="#delivery">How to order ↓</a></div>
+</div></section>
+<section class="wrap" id="packs">
+<div class="tool"><h2>Choose your pack</h2>
+<div class="software" hidden><span>Streaming with</span>
+<button type="button" aria-pressed="false" data-app="vMix">vMix</button><button type="button" aria-pressed="false" data-app="OBS Studio">OBS Studio</button><button type="button" aria-pressed="false" data-app="Streamlabs Desktop">Streamlabs</button><button type="button" aria-pressed="false" data-app="XSplit Broadcaster">XSplit</button></div>
+<noscript>vMix · OBS Studio · Streamlabs · XSplit</noscript></div>
+<div class="grid"><article>
+ <a class="art" href="sixcast-packs/Full-HD.webp" aria-label="View Full HD poster" data-title="Full HD"><img style="object-position:50% 58%" src="sixcast-packs/Full-HD-cover.webp" width="680" height="850" alt="FOUR in electric blue"><span><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><use href="#expand"/></svg></span></a>
+ <div class="body"><div class="meta">1920 × 1080</div><h3>Full HD</h3><p>20 animations in Full HD</p>
+ <div class="price">₹1,999</div>
+ <div class="delivery"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><use href="#check"/></svg>License included via Google Drive</div>
+ <a href="https://wa.me/918003146070?text=Hi%20SixCast%21%20I%20would%20like%20to%20order%20the%20Full%20HD%20pack%20for%20%E2%82%B91%2C999%20%2820%20cricket%20animations%29.%20Please%20share%20the%20next%20steps%20and%20include%20the%20license%20with%20the%20animation%20files%20in%20Google%20Drive." class="order" rel="noopener noreferrer" target="_blank"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><use href="#ws"/></svg>Order on WhatsApp</a></div>
+ </article><article>
+ <a class="art" href="sixcast-packs/4K.webp" aria-label="View 4K Ultra HD poster" data-title="4K Ultra HD"><img style="object-position:50% 62%" src="sixcast-packs/4K-cover.webp" width="680" height="850" alt="Metallic gold SIX"><span><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><use href="#expand"/></svg></span></a>
+ <div class="body"><div class="meta">3840 × 2160</div><h3>4K Ultra HD</h3><p>20 animations in 4K</p>
+ <div class="price">₹2,999</div>
+ <div class="delivery"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><use href="#check"/></svg>License included via Google Drive</div>
+ <a href="https://wa.me/918003146070?text=Hi%20SixCast%21%20I%20would%20like%20to%20order%20the%204K%20Ultra%20HD%20pack%20for%20%E2%82%B92%2C999%20%2820%20cricket%20animations%29.%20Please%20share%20the%20next%20steps%20and%20include%20the%20license%20with%20the%20animation%20files%20in%20Google%20Drive." class="order" rel="noopener noreferrer" target="_blank"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><use href="#ws"/></svg>Order on WhatsApp</a></div>
+ </article><article>
+ <a class="art" href="sixcast-packs/Combo.webp" aria-label="View 4K + Full HD Combo poster" data-title="4K + Full HD Combo"><img style="object-position:50% 52%" src="sixcast-packs/Combo-cover.webp" width="680" height="850" alt="WICKET and flying bails"><span><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><use href="#expand"/></svg></span></a>
+ <div class="body"><div class="meta">Both resolutions</div><h3>4K + Full HD Combo</h3><p>All 20 in both 4K and Full HD</p>
+ <div class="price">₹3,499</div>
+ <div class="delivery"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><use href="#check"/></svg>License included via Google Drive</div>
+ <a href="https://wa.me/918003146070?text=Hi%20SixCast%21%20I%20would%20like%20to%20order%20the%204K%20%2B%20Full%20HD%20Combo%20pack%20for%20%E2%82%B93%2C499%20%2820%20cricket%20animations%29.%20Please%20share%20the%20next%20steps%20and%20include%20the%20license%20with%20the%20animation%20files%20in%20Google%20Drive." class="order" rel="noopener noreferrer" target="_blank"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><use href="#ws"/></svg>Order on WhatsApp</a></div>
+ </article><article>
+ <a class="art" href="sixcast-packs/Custom-Logo.webp" aria-label="View Custom Logo 4K poster" data-title="Custom Logo 4K"><img style="object-position:50% 47%" src="sixcast-packs/Custom-Logo-cover.webp" width="680" height="850" alt="Your logo on a gold shield"><span><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><use href="#expand"/></svg></span></a>
+ <div class="body"><div class="meta">3840 × 2160</div><h3>Custom Logo 4K</h3><p>Your logo on all 20 animations</p>
+ <div class="price">₹4,999</div>
+ <div class="delivery"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><use href="#check"/></svg>License included via Google Drive</div>
+ <a href="https://wa.me/918003146070?text=Hi%20SixCast%21%20I%20would%20like%20to%20order%20the%20Custom%20Logo%204K%20pack%20for%20%E2%82%B94%2C999%20%2820%20cricket%20animations%29.%20Please%20share%20the%20next%20steps%20and%20include%20the%20license%20with%20the%20animation%20files%20in%20Google%20Drive." class="order" rel="noopener noreferrer" target="_blank"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><use href="#ws"/></svg>Order on WhatsApp</a></div>
+ </article></div>
+<p class="note">Tap a picture to see the full poster. Select your software to include it in your WhatsApp message.</p>
+</section>
+<section class="wrap" id="included">
+<div class="eyebrow">Inside every pack</div><h2>All 20 animations</h2>
+<div class="events"><section><h3>Scoring & Extras</h3><ul><li>Four</li><li>Six</li><li>No Ball</li><li>Free Hit</li><li>Wide Ball</li></ul></section><section><h3>Wickets & Milestones</h3><ul><li>Wicket</li><li>Run Out</li><li>Duck</li><li>Fifty</li><li>Hundred</li><li>Hat-Trick</li></ul></section><section><h3>Match Coverage</h3><ul><li>Review / DRS</li><li>Replay</li><li>Maiden Over</li><li>Innings Break</li><li>Powerplay</li><li>Last Over</li><li>Super Over</li></ul></section><section><h3>Results & Awards</h3><ul><li>Match Won</li><li>Player of the Match</li></ul></section></div>
+<p class="note">Review and Replay are on-screen graphics. You provide the match footage and control playback.</p>
+</section>
+<section class="wrap" id="delivery"><div class="box">
+<div><div class="eyebrow">How to order</div><h2>Order on WhatsApp</h2><a href="https://wa.me/918003146070?text=Hi%20SixCast%21%20I%20have%20a%20question%20about%20your%20cricket%20animation%20packs%20and%20the%20license%20included%20with%20the%20Google%20Drive%20delivery." class="talk" rel="noopener noreferrer" target="_blank"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><use href="#ws"/></svg>+91 80031 46070</a></div>
+<ol><li><b>Choose your pack.</b> Tap Order on WhatsApp and send the prepared message.</li>
+<li><b>Confirm your setup.</b> Share your software version so we can confirm the file format. For the Custom Logo pack, send your logo in the chat.</li>
+<li><b>Receive your Google Drive link.</b> Your folder will include all 20 animations and your license file.</li></ol></div>
+</section>
+</main>
+<footer><div class="wrap row"><a href="https://sixcast.in/">sixcast.in</a><a href="#packs">Back to packs ↑</a></div></footer>
+<dialog aria-label="Full poster"><div class="modal"><button aria-label="Close poster" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#x"/></svg></button><a class="poster" target="_blank" rel="noopener noreferrer"><img alt=""></a></div></dialog>
+<script>(()=>{
+ const apps=document.querySelector('.software'), links=[...document.querySelectorAll('.order')];
+ const original=links.map(el=>el.href);
+ apps.hidden=false;
+ for (const b of apps.querySelectorAll('button')){
+  b.onclick=()=>{
+   const selected=b.getAttribute('aria-pressed')!=='true';
+   for (const el of apps.querySelectorAll('button')) el.setAttribute('aria-pressed',String(el===b && selected));
+   links.forEach((el,i)=>{el.href=original[i]+(selected?encodeURIComponent('\nI use '+b.dataset.app+'.'):'')});
+  }
+ }
+ const modal=document.querySelector('dialog');
+ if(!modal.showModal)return;
+ const img=modal.querySelector('img'), order=modal.querySelector('a');
+ for(const a of document.querySelectorAll('.art')){
+  a.onclick=e=>{
+   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+   e.preventDefault();
+   order.href=a.parentElement.querySelector('.order').href;
+   order.setAttribute('aria-label','Order '+a.dataset.title+' on WhatsApp');
+   img.alt='SixCast '+a.dataset.title+' pack. Order on WhatsApp';
+   img.src=a.href;
+   modal.showModal();
+  }
+ }
+ modal.querySelector('button').onclick=()=>modal.close();
+ modal.onclick=e=>{if(e.target===modal)modal.close()};
+ modal.onclose=()=>img.removeAttribute('src');
+})();
+;(()=>{
+ const b=document.querySelector('#hamb'),nav=document.querySelector('#menu');
+ function toggle(on){b.setAttribute('aria-expanded',String(on));nav.classList.toggle('open',on)}
+ b.onclick=()=>toggle(!nav.classList.contains('open'));
+ document.addEventListener('click',e=>{if(!b.contains(e.target))toggle(false)});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape' && nav.classList.contains('open')){toggle(false);b.focus()}});
+})();
+</script>
+</body></html>
