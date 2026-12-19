@@ -677,9 +677,15 @@ async function onUser(u){
     if(savedChannel)profile.channel=savedChannel;
     const snap=await db.collection("obsUsers").doc(u.uid).get();
     if(snap.exists)profile=Object.assign(profile,snap.data());
-    if(!profile.channel&&savedChannel){profile.channel=savedChannel;
+    /* Admin removed this customer's channel (admin panel "Remove YouTube
+       Channel"): never restore the old channel from this browser's
+       localStorage — clear it so a new channel can be saved. */
+    if(profile.channelRemovedAt&&!profile.channel){
+      profile.channel="";
+      try{localStorage.removeItem("obsChannel-"+u.uid);
+          localStorage.removeItem("obsChannel-"+(u.email||"").toLowerCase());}catch(e){}
+    }else if(!profile.channel&&savedChannel){profile.channel=savedChannel;
       try{await db.collection("obsUsers").doc(u.uid).set({channel:savedChannel,updatedAt:Date.now()},{merge:true});}catch(e){}}
-    if(!profile.channel&&savedChannel)profile.channel=savedChannel;
     if(profile.channel){localStorage.setItem("obsChannel-"+u.uid,profile.channel);localStorage.setItem("obsChannel-"+(u.email||"").toLowerCase(),profile.channel);}
     if(!profile.token)profile.token=localStorage.getItem("obsToken-"+u.uid);
     if(profile.obsPlan==="unlimited"||OWNER_EMAILS.includes((u.email||"").toLowerCase())){
@@ -713,7 +719,7 @@ function route(){
    if(hasUnlimitedLinks()&&db)db.collection("obsLive").doc(slot.token).set(
     {uid:user.uid,revoked:false,linkDisabled:!!(slot.settings&&slot.settings.disabled),
      ownerEmail:UNLIMITED_LINKS_EMAIL,noLock:true,channel:"",updatedAt:Date.now()},{merge:true}).catch(()=>{});});
-  if(!profile.channel){const sc=localStorage.getItem("obsChannel-"+user.uid)||localStorage.getItem("obsChannel-"+(user.email||"").toLowerCase())||"";if(sc)profile.channel=sc;}
+  if(!profile.channel&&!profile.channelRemovedAt){const sc=localStorage.getItem("obsChannel-"+user.uid)||localStorage.getItem("obsChannel-"+(user.email||"").toLowerCase())||"";if(sc)profile.channel=sc;}
   $("regChannel").value=profile.channel||"";
   lockChannelField();
   loadSlotIntoEditor();
@@ -942,9 +948,9 @@ $("saveChannelBtn").onclick=async()=>{
   if(!confirm("Save This YouTube Channel Permanently? It Cannot Be Changed Later."))return;
   const channel=$("regChannel").value.trim();
   if(!channel){showMsg("studioMsg","Enter Your YouTube Channel Name Or Link First.","err");return;}
-  profile.channel=channel;
+  profile.channel=channel;profile.channelRemovedAt=0;
   localStorage.setItem("obsChannel-"+user.uid,channel);localStorage.setItem("obsChannel-"+(user.email||"").toLowerCase(),channel);
-  try{await db.collection("obsUsers").doc(user.uid).set({channel,updatedAt:Date.now()},{merge:true});}catch(e){}
+  try{await db.collection("obsUsers").doc(user.uid).set({channel,channelRemovedAt:0,updatedAt:Date.now()},{merge:true});}catch(e){}
   for(let i=0;i<streams.length;i++)await postSettings({channel,slotIndex:i,streamLimit:streamLimit()},streams[i].token);
   lockChannelField();
   showMsg("studioMsg","🔒 Channel Locked. Your Links Are Locked To This Channel.","ok");
