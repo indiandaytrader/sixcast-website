@@ -1,13 +1,14 @@
 'use strict';
 window.SCSeven=(()=>{
  const {ids,build}=SC7Data
- const allowed=new Set(['preview','xi','need','stand','ticker','duck','striker','partner','bowler','last','i1','i2','i3','i4','summary','potm'])
+ const allowed=new Set(['preview','xi','need','stand','ticker','duck','out','striker','partner','bowler','last','i1','i2','i3','i4','summary','potm'])
  const isSeven=t=>ids.includes(t)
  const root=document.getElementById('scSeven'),base=document.getElementById('cv')
  const opened=Date.now()
- let latest=0,active='',state=null,match='',updated=0,selected='',pending=null,drawn='',fontReady=false
+ let latest=0,active='',state=null,match='',updated=0,selected='',pending=null,drawn='',fontReady=false,hideTimer=null
  SC7Art.ready.then(()=>{fontReady=true;paint()}).catch(e=>console.error('SixCast 7 • check local fonts',e))
- function clear(){active='';pending=null;drawn='';root.replaceChildren();base.style.visibility=''}
+ function clear(){clearTimeout(hideTimer);active='';pending=null;drawn='';root.replaceChildren();base.style.visibility=''}
+ function armHide(){clearTimeout(hideTimer);hideTimer=setTimeout(()=>{active='';paint()},4500)}
  function reset(){clear();match=selected='';state=null;updated=0}
  function switchPack(){
   reset()
@@ -46,8 +47,13 @@ window.SCSeven=(()=>{
   if(active===key||pending?.key===key){active='';pending=null}
   else if(state&&match===mid&&now-updated<=10000&&SCData.ready(key,state)){active=key;pending=null}
   else{active='';pending={key,mid,at}}
+  if(active)armHide();else clearTimeout(hideTimer)
   paint()
  }
+ function auto(key){
+  if(blockedReason||!allowed.has(key)||!state||match!==String(settings.matchId)||Date.now()-updated>10000||!SCData.ready(key,state))return false
+  active=key;pending=null;armHide();paint();return true
+ }
  function missed(){if(updated&&Date.now()-updated>15000)reset()}
- return {isSeven,reset,switchPack,update,receive,missed,paint}
+ return {isSeven,reset,switchPack,update,receive,missed,paint,auto}
 })()

@@ -26,12 +26,19 @@ window.SCData=(()=>{
   function merge(v,rows,team){
    if(!key(v))return
    const r=rows.find(x=>norm(x)===norm(v))
-   if(isOut(r)||isOut(v)||r?.status==='YET_TO_BAT')return
-   return normalized({...r,...(typeof v==='object'?v:{}),name:player(v),team})
+   if(isOut(r)||isOut(v))return
+   const m=normalized({...r,...(typeof v==='object'?v:{}),name:player(v),team})
+   // New batsman/bowler at the crease: card row may still say YET_TO_BAT
+   // or carry no figures yet — he is live in the feed pair, so show 0s.
+   if(m.runs==null)m.runs=0
+   if(m.balls==null)m.balls=0
+   return m
   }
-  const striker=merge(s.striker||list(s.batsmen).find(x=>x.striker===true),bat,s.battingTeam)
-  const partner=merge(s.nonStriker||list(s.batsmen).find(x=>x.striker===false),bat,s.battingTeam)
+  const notOut=bat.filter(x=>x.name&&!isOut(x)&&x.status==='NOT_OUT')
+  const striker=merge(s.striker||list(s.batsmen).find(x=>x.striker===true)||notOut.find(x=>x.striker)||notOut[0],bat,s.battingTeam)
+  const partner=merge(s.nonStriker||list(s.batsmen).find(x=>x.striker===false)||notOut.find(x=>norm(x)!==norm(striker)),bat,s.battingTeam)
   const bowler=merge(s.bowler,bowl,s.bowlingTeam)
+  if(bowler&&bowler.wickets==null)bowler.wickets=0
   const same=prev?.inn===inn&&inn&&prev.battingTeam===s.battingTeam
   const old=same&&(key(bowler)&&norm(prev.bowler)!==norm(bowler)?prev.bowler:prev.last)
   const last=merge(s.previousBowler||s.lastBowler||old,bowl,s.bowlingTeam)
@@ -40,6 +47,9 @@ window.SCData=(()=>{
   let v=explicit&&isOut(explicit)?explicit:fall?.batsman?outs.find(x=>norm(x)===norm(fall.batsman)):null
   if(!v&&same&&prev.w+1===w&&prev.outs.length===prev.w&&outs.length===w)v=outs.find(x=>!prev.outs.some(y=>norm(x)===norm(y)))
   if(!v&&same&&w===prev.w&&prev.out)v=outs.find(x=>norm(x)===norm(prev.out))
+  // Feed fallOfWickets often has empty batsman names; batting-card order
+  // makes the last OUT row the latest dismissal when counts match.
+  if(!v&&w>0&&outs.length===w)v=outs[outs.length-1]
   const out=v?{...normalized(v),confirmed:true}:null
   const score=number(s.score),used=number(s.balls)??balls(s.overs),baseline=w===0?0:number(fall?.score),start=w===0?0:balls(fall?.over)
   const p=s.partnership||s.currentPartnership||{}
@@ -73,6 +83,7 @@ window.SCData=(()=>{
    case 'xi':return has(d.teamA,d.teamB)&&[d.xiA,d.xiB].every(x=>x?.length===11&&x.every(present)&&new Set(x.map(norm)).size===11)
 
    case 'duck':return d.out?.confirmed===true&&d.out.runs===0&&has(d.out.name)
+   case 'out':return d.out?.confirmed===true&&has(d.out.name,d.out.runs,d.out.balls)
 
    case 'stand':return has(d.stand?.a,d.stand?.b,d.stand?.aRuns,d.stand?.bRuns,d.stand?.runs)
    case 'need':return has(d.need,d.remaining,d.battingTeam)&&d.remaining>0&&!present(d.result)

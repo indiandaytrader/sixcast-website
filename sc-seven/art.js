@@ -398,11 +398,11 @@ if(card==='xi'||/^i[1-4]$/.test(card)){
  })
  txt(658,h-62,state.result||raw.summary||teams,41,accent,1,1180)
  end()
-}else if(card==='potm'||card==='duck'){
+}else if(card==='potm'||card==='duck'||card==='out'){
  const m=card==='potm',v=m?state.potm:state.out
- frame(278,437,1364,315,m?'PLAYER OF THE MATCH':'DUCK',teamFor(v))
+ frame(278,437,1364,315,m?'PLAYER OF THE MATCH':card==='out'?'OUT BATSMAN':'DUCK',teamFor(v))
  txt(682,170,v.name,64,inkText,1,1180)
- txt(682,254,m?cleanJoin(v.detail,v.stat)||cleanJoin(v.runs!=null?v.runs+' RUNS':'',v.wickets!=null?v.wickets+' WICKETS':'')||str(state.tournament):cleanJoin('0 RUNS',v.balls!=null?v.balls+' BALLS':''),37,accent,0,1164)
+ txt(682,254,m?cleanJoin(v.detail,v.stat)||cleanJoin(v.runs!=null?v.runs+' RUNS':'',v.wickets!=null?v.wickets+' WICKETS':'')||str(state.tournament):cleanJoin((v.runs??0)+' RUNS',v.balls!=null?v.balls+' BALLS':'',v.status&&v.status!=='OUT'?v.status:''),37,accent,0,1164)
  end()
 }else throw Error('Unknown SixCast card')
 }

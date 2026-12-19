@@ -3,7 +3,7 @@ window.SCCards=(()=>{
 const root=new URL('.',document.currentScript.src),NA='',themes=window.SCThemes
 const groups={
  'Match Setup':{preview:'Match Preview',xi:'Playing XI'},
- 'Players':{striker:'Striker',partner:'Non-Striker',bowler:'Current Bowler',last:'Previous Bowler',duck:'DUCK'},
+ 'Players':{striker:'Striker',partner:'Non-Striker',bowler:'Current Bowler',last:'Previous Bowler',duck:'DUCK',out:'Out Batsman'},
  'Live Match':{stand:'Current Partnership',need:'Runs Needed',ticker:'Bottom Ticker'},
  'Scorecards':{i1:'1st Innings',i2:'2nd Innings',i3:'3rd Innings',i4:'4th Innings'},
  'Result':{summary:'Match Summary',potm:'Player Of The Match'}}
@@ -21,6 +21,7 @@ const lines=(d,k)=>{
  case 'stand':return [['Current Partnership',fmt(s.a,s.aRuns),fmt(s.b,s.bRuns),fmt(s.runs,'Runs'),fmt(s.balls,'Balls'),d.battingTeam]]
  case 'need':return [['Runs Needed',d.battingTeam,fmt(d.remaining,'Balls'),fmt(d.need,'Runs'),d.opponent,fmt('Target',d.target)]]
  case 'duck':return [['DUCK',d.out?.confirmed===true&&d.out?.runs===0?d.out.name:NA,d.out?.confirmed===true&&d.out?.runs===0?fmt(d.out.balls,'Balls'):NA,d.out?.confirmed===true&&d.out?.runs===0?0:null]]
+ case 'out':return [['Out Batsman',d.out?.name,fmt(d.out?.balls,'Balls'),d.out?.runs,d.out?.status&&d.out.status!=='OUT'?d.out.status:NA]]
  case 'potm':return [['Player Of The Match',d.potm?.name,d.potm?.team,d.potm?.stat,d.potm?.detail]]
  case 'summary':return [[labels[k],d.result,d.tournament,d.margin],...Object.values(d.innings||{}).map((a,i)=>[labels[k],a.team,a.versus,a.score,fmt(a.overs,'Overs'),a.title])]
  default:return (Array.isArray(d[k])&&d[k].length?d[k]:[{}]).map(x=>[labels[k],x.name,x.team,x.stat,x.detail||d.tournament])
@@ -33,12 +34,12 @@ function pages(id,k,d={}){
   return p.ultra?A+B:Math.max(A,B)
  }
  if(k==='xi')return p.slim?2:1
- return ['striker','partner','bowler','last'].includes(k)?1:lines(d,k).length
+ return ['striker','partner','bowler','last','out'].includes(k)?1:lines(d,k).length
 }
 async function render(canvas,id,k,d={},page=0){
  const p=themes[id]
  if(!p||!Object.prototype.hasOwnProperty.call(labels,k))throw Error('Unknown pack or card')
- const U=p.ultra,S=p.slim,profile=['striker','partner','bowler','last'].includes(k),bowl=k==='bowler'||k==='last'
+ const U=p.ultra,S=p.slim,profile=['striker','partner','bowler','last','out'].includes(k),bowl=k==='bowler'||k==='last'
  const score=/^i[1-4]$/.test(k),a=score?d.innings?.[k[1]]||{}:{},batPages=Math.max(1,Math.ceil((a.batting?.length||0)/(S?5:11))),isBowl=score&&page>=batPages
  const [file,bb,F]=p[profile?bowl?'w':'b':U&&isBowl?'l':'t']
  if(!images.has(file)){

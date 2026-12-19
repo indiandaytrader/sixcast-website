@@ -192,7 +192,8 @@ window.SCDiamond=(()=>{
   if(k==='bowler'||k==='last')return [k==='bowler'?'Current Bowler':'Previous Bowler',r.team,r.name,figures(r),[fmt(ov(r.balls),'Overs'),fmt(r.maidens,'Maidens'),fmt('Econ',r.economy??rate(r.runs,r.balls)),fmt(r.dots,'Dots')]]
   if(k==='stand')return ['Current Partnership',d.battingTeam,fmt(a.a,a.aRuns),fmt(a.b,a.bRuns),[fmt(a.runs,'Runs'),fmt(a.balls,'Balls')],'+']
   if(k==='need')return ['Runs Needed',fmt('Target',d.target),d.battingTeam,fmt(d.need,'Runs'),[fmt(d.remaining,'Balls Left'),fmt('Required Rate',rate(d.need,d.remaining))]]
-  if(k==='duck')return ['DUCK',d.battingTeam,d.out.name,'0',[fmt(d.out.balls,'Balls'),d.out.status==='OUT'?'':d.out.status]]
+  if(k==='duck')return ['DUCK',d.battingTeam,d.out?.name,'0',[fmt(d.out?.balls,'Balls'),d.out?.status==='OUT'?'':d.out?.status]]
+  if(k==='out')return ['Out Batsman',d.battingTeam,d.out?.name,d.out?.runs,[fmt(d.out?.balls,'Balls'),fmt(d.out?.fours,'Fours'),fmt(d.out?.sixes,'Sixes'),d.out?.status==='OUT'?'':d.out?.status]]
   if(k==='summary'){
    let rows=Object.values(d.innings||{}),v=rows[page-1]
    if(v)return ['Match Summary',v.title,v.team,v.score,[fmt(v.overs,'Overs'),fmt('Extras',v.extras),fmt('CRR',v.crr)]]
@@ -211,7 +212,7 @@ window.SCDiamond=(()=>{
   }
   if(['striker','partner','last','bowler'].includes(k)){
    const side=k==='bowler'||k==='last';c.translate(side?919:67,590);c.scale(.79,.79)
-  }else if(k==='duck'){c.translate(542,367);c.scale(.71,.71)}
+  }else if(k==='duck'||k==='out'){c.translate(542,367);c.scale(.71,.71)}
   else{c.translate(372,555)}
   c.drawImage(pic,0,0)
   tx(title,108,46,32,'#fff','BC',279,'left')
@@ -222,7 +223,7 @@ window.SCDiamond=(()=>{
     tx(val,850,136,43,t.ink,'BC',439)
   }else{
     tx(main,64,136,49,t.ink,'BC',ok(val)?653:1005,'left')
-    tx(val,1074,136,k==='duck'?74:50,t.ink,'IN',310,'right')
+    tx(val,1074,136,k==='duck'||k==='out'?74:50,t.ink,'IN',310,'right')
   }
   let values=stats.filter(ok),step=1040/Math.max(1,values.length)
   values.forEach((s,i)=>tx(s,67+step*(i+.5),226,31,'#fff','BC',step-28))

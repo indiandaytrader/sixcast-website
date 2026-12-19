@@ -51,5 +51,13 @@ window.SCManual=(()=>{
    },Math.max(0,secs*1000-320))
   }catch(e){if(my===revision)clear();console.error('SixCast card unavailable',k,e)}
  }
- return {update,receive,reset,clear}
+ function auto(k){
+  if(blockedReason||match!==settings.matchId||Date.now()-updated>10000||!SCData.ready(k,state))return false
+  const id=SCData.ids[tplId()]
+  if(!id||!Object.hasOwn(SCCards.labels,k))return false
+  previous=k;press=Date.now();page=0
+  show(k,{page:0,data:state},k==='duck'?2.7:4.5)
+  return true
+ }
+ return {update,receive,reset,clear,auto}
 })()

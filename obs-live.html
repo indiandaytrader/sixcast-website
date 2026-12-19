@@ -22,16 +22,16 @@
 <div id="blocked"><div><h1 id="blockedTitle">SixCast Link Locked</h1><p id="blockedText"></p></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="sc-manual/data.js?v=191"></script>
+<script src="sc-manual/data.js?v=192"></script>
 <script src="sc-manual/packs.js?v=191"></script>
 <script src="sc-manual/assets-data.js?v=191"></script>
-<script src="sc-manual/cards.js?v=textfix2"></script>
-<script src="sc-four/four.js?v=needballs1"></script>
-<script src="sc-diamond/diamond.js?v=2"></script>
-<script src="sc-manual/live.js?v=191"></script>
+<script src="sc-manual/cards.js?v=textfix3"></script>
+<script src="sc-four/four.js?v=needballs2"></script>
+<script src="sc-diamond/diamond.js?v=3"></script>
+<script src="sc-manual/live.js?v=192"></script>
 <script src="sc-seven/normalize.js?v=701"></script>
-<script src="sc-seven/art.js?v=702"></script>
-<script src="sc-seven/live.js?v=701"></script>
+<script src="sc-seven/art.js?v=703"></script>
+<script src="sc-seven/live.js?v=702"></script>
 <script>
 "use strict";
 /* SixCast OBS Live — real premium/ultra template plates + layout.json text,
@@ -331,11 +331,35 @@ function showEvent(kind){
  clearTimeout(animTimer);
  const dur=animDur[pack()+"/"+ev]||2600;
  animTimer=setTimeout(()=>{img.classList.remove("show");img.removeAttribute("src");},dur);}
+/* Default cards: out batsman (runs/balls), new batsman, new bowler —
+   every template pack, queued after the event animation. Manual Mini
+   Panel press cancels the queue. */
+let autoQueue=[],autoTimer=null,autoBusyUntil=0;
+function cancelAuto(){autoQueue=[];clearTimeout(autoTimer);autoTimer=null;autoBusyUntil=0}
+function queueAuto(k,delay=0){
+ if(autoQueue.some(x=>x.k===k))return;
+ autoQueue.push({k,at:Date.now()+delay,tries:0});pumpAuto();}
+function pumpAuto(){
+ if(autoTimer||!autoQueue.length)return;
+ const wait=Math.max(0,autoQueue[0].at-Date.now(),autoBusyUntil-Date.now());
+ autoTimer=setTimeout(()=>{
+  autoTimer=null;const item=autoQueue[0];if(!item)return;
+  const ok=SCSeven.isSeven(tplId())?SCSeven.auto(item.k):SCManual.auto(item.k);
+  if(ok){autoQueue.shift();autoBusyUntil=Date.now()+4700;}
+  else if(++item.tries>6)autoQueue.shift();
+  else item.at=Date.now()+1500;
+  pumpAuto();
+ },wait);}
+const pairNames=s=>(s.batsmen||[]).map(b=>String(b.name||"").replace(/\s*\(c\)\s*/gi," ").trim().toLowerCase()).filter(Boolean);
 function detect(s){
  if(!prev||s.innings!==prev.innings){
-  prev=s;return;}
+  const opening=prev&&s.innings!==prev.innings;
+  prev=s;
+  if(opening||(s.balls??0)===0){queueAuto("striker",800);queueAuto("bowler");}
+  return;}
+ const wicket=(s.wickets??0)>(prev.wickets??0);
  let kind="";
- if((s.wickets??0)>(prev.wickets??0))kind="wicket";
+ if(wicket)kind="wicket";
  const chips=s.thisOver||[],old=prev.thisOver||[];
  if(!kind&&chips.length>old.length){const c=chips[chips.length-1];
   if(c==="4")kind="four";else if(c==="6")kind="six";
@@ -347,6 +371,13 @@ function detect(s){
   (s.batsmen||[]).find(b=>b.runs>=50)&&!(prev.batsmen||[]).some(b=>b.runs>=50)?"fifty":"";
  if(mile)kind=mile;
  if(kind)showEvent(kind);
+ if(wicket)queueAuto("out",2800);
+ const before=pairNames(prev),nowPair=s.batsmen||[];
+ nowPair.forEach((b,i)=>{
+  const n=String(b.name||"").replace(/\s*\(c\)\s*/gi," ").trim().toLowerCase();
+  if(n&&before.length&&!before.includes(n))queueAuto(b.striker===false||i===1&&b.striker!==true?"partner":"striker",wicket?2800:600);});
+ const bowlerName=String(s.bowler?.name||"").trim().toLowerCase(),prevBowler=String(prev.bowler?.name||"").trim().toLowerCase();
+ if(bowlerName&&prevBowler&&bowlerName!==prevBowler&&(s.balls??0)%6===0)queueAuto("bowler",600);
  prev=s;}
 let scoreRequest=0,scoreApplied=0
 async function fetchScore(){
@@ -404,7 +435,7 @@ async function applySettings(d){
     "This OBS Plan Has Expired. Renew At sixcast.in Or WhatsApp 8003146070.");return;}
  if(blockedReason==="revoked"||blockedReason==="expired"||blockedReason==="limit")setBlocked("");
  if(d.matchId&&String(d.matchId)!==String(settings.matchId)){
-  if(SCSeven.isSeven(tplId()))SCSeven.switchPack();SCManual.reset();settings.matchId=String(d.matchId);score=null;prev=null;changed=true;}
+  if(SCSeven.isSeven(tplId()))SCSeven.switchPack();SCManual.reset();settings.matchId=String(d.matchId);score=null;prev=null;cancelAuto();changed=true;}
  if(d.template&&d.template!==settings.template){
   const prevSeven=SCSeven.isSeven(tplId());
   SCManual.clear();settings.template=d.template;
@@ -414,7 +445,7 @@ async function applySettings(d){
   }layout=null;layoutTpl="";changed=true;}
  if(d.animation&&d.animation!==settings.animation){
   settings.animation=d.animation;preloadAnim();changed=true;}
- if(d.cardAt){
+ if(d.cardAt){cancelAuto();
    if(SCSeven.isSeven(tplId())){
     if(+d.cardAt>lastSevenCommand){SCSeven.receive(d);if(+d.cardAt<=Date.now()+5000)lastSevenCommand=+d.cardAt}
    }else if(+d.cardAt>lastSevenCommand){
