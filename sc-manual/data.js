@@ -72,8 +72,8 @@ window.SCData=(()=>{
  function valid(k,d,i=0){
   if(!d)return false
   const r=d[k]
-  if(['striker','partner'].includes(k))return has(r?.name,r?.runs,r?.balls)
-  if(['bowler','last'].includes(k))return has(r?.name,r?.runs,r?.wickets,r?.balls)&&(k!=='last'||norm(r)!==norm(d.bowler))
+  if(['striker','partner','newbat'].includes(k))return has(r?.name,r?.runs,r?.balls)
+  if(['bowler','last','newbowl'].includes(k))return has(r?.name,r?.runs,r?.wickets,r?.balls)&&(k!=='last'||norm(r)!==norm(d.bowler))
   if(/^i[1-4]$/.test(k)){
    const a=d.innings[k[1]]
    return has(a?.team,a?.score,a?.overs)&&a.batting.length>0&&a.bowling.length>0&&a.batting.every(x=>has(x.name,x.runs,x.balls))&&a.bowling.every(x=>has(x.name,x.runs,x.wickets,x.overs))

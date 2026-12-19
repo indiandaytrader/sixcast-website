@@ -3,7 +3,7 @@ window.SCCards=(()=>{
 const root=new URL('.',document.currentScript.src),NA='',themes=window.SCThemes
 const groups={
  'Match Setup':{preview:'Match Preview',xi:'Playing XI'},
- 'Players':{striker:'Striker',partner:'Non-Striker',bowler:'Current Bowler',last:'Previous Bowler',duck:'DUCK',out:'Out Batsman'},
+ 'Players':{striker:'Striker',partner:'Non-Striker',bowler:'Current Bowler',last:'Previous Bowler',duck:'DUCK',out:'Out Batsman',newbat:'New Batsman',newbowl:'New Bowler'},
  'Live Match':{stand:'Current Partnership',need:'Runs Needed',ticker:'Bottom Ticker'},
  'Scorecards':{i1:'1st Innings',i2:'2nd Innings',i3:'3rd Innings',i4:'4th Innings'},
  'Result':{summary:'Match Summary',potm:'Player Of The Match'}}
@@ -34,12 +34,12 @@ function pages(id,k,d={}){
   return p.ultra?A+B:Math.max(A,B)
  }
  if(k==='xi')return p.slim?2:1
- return ['striker','partner','bowler','last','out'].includes(k)?1:lines(d,k).length
+ return ['striker','partner','bowler','last','out','newbat','newbowl'].includes(k)?1:lines(d,k).length
 }
 async function render(canvas,id,k,d={},page=0){
  const p=themes[id]
  if(!p||!Object.prototype.hasOwnProperty.call(labels,k))throw Error('Unknown pack or card')
- const U=p.ultra,S=p.slim,profile=['striker','partner','bowler','last','out'].includes(k),bowl=k==='bowler'||k==='last'
+ const U=p.ultra,S=p.slim,profile=['striker','partner','bowler','last','out','newbat','newbowl'].includes(k),bowl=k==='bowler'||k==='last'||k==='newbowl'
  const score=/^i[1-4]$/.test(k),a=score?d.innings?.[k[1]]||{}:{},batPages=Math.max(1,Math.ceil((a.batting?.length||0)/(S?5:11))),isBowl=score&&page>=batPages
  const [file,bb,F]=p[profile?bowl?'w':'b':U&&isBowl?'l':'t']
  if(!images.has(file)){
@@ -128,24 +128,30 @@ async function render(canvas,id,k,d={},page=0){
  }
  if(profile){
   const m=d[k]||{},title=labels[k],width=U?510:S?500:Math.min(w,835)
+  // New batsman/bowler: career records (Matches/Runs/Wickets from the
+  // player profile feed) instead of a bare 0/0. No career data = the
+  // this-match figures below, title still New Batsman/New Bowler.
+  const cr=(k==='newbat'||k==='newbowl')&&m.career&&(m.career.matches!=null||m.career.runs!=null||m.career.wickets!=null)?m.career:null
   plate(x,y,w,b-y,bowl?1840-width:80,874-(b-y)*width/w,width)
   if(U){
-   if(bowl)fields({'bowler.title':title,'bowler.name':val(m.name),'bowler.figures':fmt(m.wickets,'/',m.runs),'bowler.spell':fmt(ov(m.balls),'Ov'),'bowler.dotsLabel':'Dots','bowler.dots':val(m.dots),'bowler.maidensLabel':'M','bowler.maidens':val(m.maidens),'bowler.econLabel':'Econ','bowler.econ':val(rate(m.runs,m.balls,6))})
+   if(bowl&&cr)fields({'bowler.title':title,'bowler.name':val(m.name),'bowler.figures':fmt(cr.wickets,'Wkts'),'bowler.spell':fmt(cr.matches,'Matches'),'bowler.dotsLabel':'Dots','bowler.dots':val(m.dots),'bowler.maidensLabel':'M','bowler.maidens':val(m.maidens),'bowler.econLabel':'Econ','bowler.econ':val(rate(m.runs,m.balls,6))})
+   else if(bowl)fields({'bowler.title':title,'bowler.name':val(m.name),'bowler.figures':fmt(m.wickets,'/',m.runs),'bowler.spell':fmt(ov(m.balls),'Ov'),'bowler.dotsLabel':'Dots','bowler.dots':val(m.dots),'bowler.maidensLabel':'M','bowler.maidens':val(m.maidens),'bowler.econLabel':'Econ','bowler.econ':val(rate(m.runs,m.balls,6))})
+   else if(cr)fields({'batter.title':title,'batter.name':val(m.name),'batter.score':val(cr.runs),'batter.balls':fmt(cr.matches,'Matches'),'batter.foursLabel':'W','batter.fours':val(cr.wickets),'batter.sixesLabel':'4s','batter.sixes':val(m.fours),'batter.srLabel':'6s','batter.sr':val(m.sixes)})
    else fields({'batter.title':title,'batter.name':val(m.name),'batter.score':val(m.runs),'batter.balls':fmt(m.balls,'Balls'),'batter.foursLabel':'4s','batter.fours':val(m.fours),'batter.sixesLabel':'6s','batter.sixes':val(m.sixes),'batter.srLabel':'SR','batter.sr':val(rate(m.runs,m.balls,100))})
   }else if(S){
    // Replace the embedded career heading and captions with clean pixels from the same plate.
    c.drawImage(img,329,725,82,25,56,717,352,30)
    put('name',title,{y:732,h:17,w:410})
-   put('name',val(m.name));put('team',m.team,{h:15,y:782})
-   const stats=bowl?[['matches','Overs',ov(m.balls)],['wickets','Wickets',m.wickets],['average','Runs',m.runs],['economy','Economy',rate(m.runs,m.balls,6)],['best','Maidens',m.maidens]]:[['matches','Runs',m.runs],['runs','Balls',m.balls],['average','Fours',m.fours],['sr','Strike Rate',rate(m.runs,m.balls,100)],['best','Sixes',m.sixes],['fifties','Role',title]]
+   put('name',val(m.name));put('team',cr?((m.team?m.team+' • ':'')+'Career Records'):m.team,{h:15,y:782})
+   const stats=cr&&bowl?[['matches','Career Matches',cr.matches],['wickets','Career Wickets',cr.wickets],['average','Career Runs',cr.runs],['economy','This Match',fmt(m.wickets,'/',m.runs)],['best','Overs',ov(m.balls)]]:cr?[['matches','Career Matches',cr.matches],['runs','Career Runs',cr.runs],['average','Career Wickets',cr.wickets],['sr','This Match Runs',m.runs],['best','Balls',m.balls],['fifties','Role',title]]:bowl?[['matches','Overs',ov(m.balls)],['wickets','Wickets',m.wickets],['average','Runs',m.runs],['economy','Economy',rate(m.runs,m.balls,6)],['best','Maidens',m.maidens]]:[['matches','Runs',m.runs],['runs','Balls',m.balls],['average','Fours',m.fours],['sr','Strike Rate',rate(m.runs,m.balls,100)],['best','Sixes',m.sixes],['fifties','Role',title]]
    for(const [key,label,v]of stats){
     const [xx,yy]=F[key]
     c.drawImage(img,xx+111,yy-32,9,20,xx-3,yy-32,131,20)
     put(key,label,{y:yy-22,h:14,w:128});put(key,val(v),{w:128,h:19})
    }
   }else{
-   fields({name:val(m.name),'@role':title,'@scope':m.team||'This Match'})
-   const stats=bowl?[['matches','Overs',ov(m.balls)],['wickets','Wkts',m.wickets],['average','Runs',m.runs],['economy','Economy',rate(m.runs,m.balls,6)],['best','Maidens',m.maidens]]:[['matches','Runs',m.runs],['innings','Balls',m.balls],['runs','Fours',m.fours],['average','Sixes',m.sixes],['sr','SR',rate(m.runs,m.balls,100)],['fifties','4s Runs',Number.isFinite(m.fours)?4*m.fours:null],['hundreds','6s Runs',Number.isFinite(m.sixes)?6*m.sixes:null]]
+   fields({name:val(m.name),'@role':title,'@scope':cr?((m.team?m.team+' • ':'')+'Career Records'):m.team||'This Match'})
+   const stats=cr&&bowl?[['matches','Matches',cr.matches],['wickets','Wkts',cr.wickets],['average','Runs',cr.runs],['economy','This Match',fmt(m.wickets,'/',m.runs)],['best','Overs',ov(m.balls)]]:cr?[['matches','Matches',cr.matches],['innings','Runs',cr.runs],['runs','Wkts',cr.wickets],['average',cr.average!=null?'Average':'This Match',cr.average!=null?cr.average:fmt(m.runs,'Runs')],['sr',cr.strikeRate!=null?'Strike Rate':'Balls',cr.strikeRate!=null?cr.strikeRate:m.balls],['fifties',cr.fifties!=null?'Fifties':'Fours',cr.fifties!=null?cr.fifties:m.fours],['hundreds',cr.hundreds!=null?'Hundreds':'Sixes',cr.hundreds!=null?cr.hundreds:m.sixes]]:bowl?[['matches','Overs',ov(m.balls)],['wickets','Wkts',m.wickets],['average','Runs',m.runs],['economy','Economy',rate(m.runs,m.balls,6)],['best','Maidens',m.maidens]]:[['matches','Runs',m.runs],['innings','Balls',m.balls],['runs','Fours',m.fours],['average','Sixes',m.sixes],['sr','SR',rate(m.runs,m.balls,100)],['fifties','4s Runs',Number.isFinite(m.fours)?4*m.fours:null],['hundreds','6s Runs',Number.isFinite(m.sixes)?6*m.sixes:null]]
    stats.forEach(([key,label,v])=>{put('@'+key,label);put(key,val(v))})
   }
  }else if(k==='xi'||score){

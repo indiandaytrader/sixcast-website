@@ -31,7 +31,7 @@ window.SCFour=(()=>{
   if(!fonts.length)for(const [i,file] of ['BarlowCondensed-Bold.ttf','BarlowCondensed-BoldItalic.ttf'].entries())
    fonts.push(new FontFace('SCFour'+i,'url("'+window.SCAssets['fonts/'+file]+'")').load().then(f=>document.fonts.add(f)))
   const green=p==='emerald',red=p==='crimson',yellow=p==='turbo',dark='#07152a',white='#ffffff',fg=green?'#0b3024':yellow?'#101319':white,em=green?'#006640':yellow?dark:red?'#ffcb7f':'#ffcd53',head=green||red?white:dark
-  const strip=k==='strip',chase=d.innings>=2||d.target>0,table=/^i[1-4]$/.test(k),player=['striker','partner','bowler','last'].includes(k),bowl=k==='bowler'||k==='last'
+  const strip=k==='strip',chase=d.innings>=2||d.target>0,table=/^i[1-4]$/.test(k),player=['striker','partner','bowler','last','newbat','newbowl'].includes(k),bowl=k==='bowler'||k==='last'||k==='newbowl'
   const kind=strip?chase?'need':'projected':k==='stand'?'partnership':k==='summary'?'result':'batting'
   const [img,second]=await Promise.all([image(p,kind),table?image(p,'bowling'):player?image(p,bowl?'return-bowler':'this-match'):null,...fonts])
   if(canvas.width!==1920||canvas.height!==1080){canvas.width=1920;canvas.height=1080}
@@ -125,12 +125,18 @@ window.SCFour=(()=>{
     }
    }
   }else if(player){
-   const v=d[k],title={striker:'Striker',partner:'Non-Striker',bowler:'Current Bowler',last:'Previous Bowler'}[k]
+   const v=d[k],title={striker:'Striker',partner:'Non-Striker',bowler:'Current Bowler',last:'Previous Bowler',newbat:'New Batsman',newbowl:'New Bowler'}[k]
+   const cr=(k==='newbat'||k==='newbowl')&&v.career&&(v.career.matches!=null||v.career.runs!=null||v.career.wickets!=null)?v.career:null
    const z=770/646;c.setTransform(z,0,0,z,bowl?1070:80,550)
    c.drawImage(second,0,0);c.drawImage(img,0,0,395,65,0,0,344,66)
-   left(61,36,205,27,title,head);right(516,36,yellow?137:158,21,bowl?v.team:null)
-   left(44,103,363,47,v.name);right(593,103,173,44,bowl?figs(v):v.runs+' ('+v.balls+')')
-   const vs=bowl?[ov(v.balls),v.maidens,v.economy??rate(v.runs,v.balls,6),v.dots]:[v.fours,v.sixes,rate(v.runs,v.balls,100),v.team]
+   left(61,36,205,27,title,head);right(516,36,yellow?137:158,21,cr?'Career Records':bowl?v.team:null)
+   left(44,103,363,47,v.name);right(593,103,173,44,cr&&!bowl?cr.runs+' Runs':cr&&bowl?cr.wickets+' Wkts':bowl?figs(v):v.runs+' ('+v.balls+')')
+   const vs=cr&&bowl?[cr.matches,cr.runs,figs(v),ov(v.balls)]:cr?[cr.matches,cr.wickets,v.runs+' ('+v.balls+')',v.team]:bowl?[ov(v.balls),v.maidens,v.economy??rate(v.runs,v.balls,6),v.dots]:[v.fours,v.sixes,rate(v.runs,v.balls,100),v.team]
+   if(cr){
+    // Plate labels are baked (4s/6s/SR/Team): cover and write career labels.
+    c.fillStyle=green?'#e8f5ee':yellow?'#f5f0dc':'#0a1c38';c.fillRect(28,132,592,38)
+    ;(bowl?['Matches','Career Runs','This Match','Overs']:['Matches','Career Wkts','This Match','Team']).forEach((n,i)=>text(107+143*i,151,i===3?127:132,21,n,green||yellow?dark:'#cfe3ff'))
+   }
    vs.forEach((n,i)=>text(107+143*i,184,i===3?127:132,i===3&&!bowl?24:34,n))
   }else if(k==='stand'){
    const v=d.stand;plate(img,428,570,1064)

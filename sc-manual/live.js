@@ -51,7 +51,15 @@ window.SCManual=(()=>{
    },Math.max(0,secs*1000-320))
   }catch(e){if(my===revision)clear();console.error('SixCast card unavailable',k,e)}
  }
- function auto(k){
+ function auto(k,name,career){
+  if((k==='newbat'||k==='newbowl')&&state){
+   // Resolve the exact player the card was queued for (strike may have
+   // rotated) and attach his career records.
+   const norm=n=>String(n||'').replace(/\s*\(c\)\s*/gi,' ').replace(/\s+/g,' ').trim().toLowerCase()
+   const pool=k==='newbat'?[state.striker,state.partner]:[state.bowler]
+   const row=pool.find(r=>r&&norm(r.name)===norm(name))||pool.find(Boolean)
+   if(row)state[k]={...row,career:career||null}
+  }
   if(blockedReason||match!==settings.matchId||Date.now()-updated>10000||!SCData.ready(k,state))return false
   const id=SCData.ids[tplId()]
   if(!id||!Object.hasOwn(SCCards.labels,k))return false

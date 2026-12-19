@@ -188,8 +188,11 @@ window.SCDiamond=(()=>{
   const figures=v=>pair(v.wickets,v.runs,'–'),vs=[d.teamA,d.teamB].filter(ok).join('   v   ')
   const info=(...a)=>a.filter(ok).join('   •   ')
   if(k==='preview')return page?['Match Details',d.tournament,d.ground,null,[info(d.date,d.time)]]:['Match Preview',d.tournament||d.stage,d.teamA,d.teamB,[info(d.ground,d.date,d.time)||d.stage||d.tournament],'VS']
-  if(k==='striker'||k==='partner')return [k==='striker'?'Striker':'Non-Striker',r.team,r.name,fmt(r.runs,'Runs'),[fmt(r.balls,'Balls'),fmt(r.fours,'Fours'),fmt(r.sixes,'Sixes'),fmt('SR',rate(r.runs,r.balls,100))]]
-  if(k==='bowler'||k==='last')return [k==='bowler'?'Current Bowler':'Previous Bowler',r.team,r.name,figures(r),[fmt(ov(r.balls),'Overs'),fmt(r.maidens,'Maidens'),fmt('Econ',r.economy??rate(r.runs,r.balls)),fmt(r.dots,'Dots')]]
+  const cr=(k==='newbat'||k==='newbowl')&&r.career&&(r.career.matches!=null||r.career.runs!=null||r.career.wickets!=null)?r.career:null
+  if(k==='newbat'&&cr)return ['New Batsman',r.team,r.name,fmt(cr.runs,'Career Runs'),[fmt(cr.matches,'Matches'),fmt(cr.wickets,'Wickets'),fmt(r.runs,'This Match Runs'),fmt(r.balls,'Balls')]]
+  if(k==='newbowl'&&cr)return ['New Bowler',r.team,r.name,fmt(cr.wickets,'Career Wkts'),[fmt(cr.matches,'Matches'),fmt(cr.runs,'Career Runs'),figures(r),fmt(ov(r.balls),'Overs')]]
+  if(k==='striker'||k==='partner'||k==='newbat')return [k==='newbat'?'New Batsman':k==='striker'?'Striker':'Non-Striker',r.team,r.name,fmt(r.runs,'Runs'),[fmt(r.balls,'Balls'),fmt(r.fours,'Fours'),fmt(r.sixes,'Sixes'),fmt('SR',rate(r.runs,r.balls,100))]]
+  if(k==='bowler'||k==='last'||k==='newbowl')return [k==='newbowl'?'New Bowler':k==='bowler'?'Current Bowler':'Previous Bowler',r.team,r.name,figures(r),[fmt(ov(r.balls),'Overs'),fmt(r.maidens,'Maidens'),fmt('Econ',r.economy??rate(r.runs,r.balls)),fmt(r.dots,'Dots')]]
   if(k==='stand')return ['Current Partnership',d.battingTeam,fmt(a.a,a.aRuns),fmt(a.b,a.bRuns),[fmt(a.runs,'Runs'),fmt(a.balls,'Balls')],'+']
   if(k==='need')return ['Runs Needed',fmt('Target',d.target),d.battingTeam,fmt(d.need,'Runs'),[fmt(d.remaining,'Balls Left'),fmt('Required Rate',rate(d.need,d.remaining))]]
   if(k==='duck')return ['DUCK',d.battingTeam,d.out?.name,'0',[fmt(d.out?.balls,'Balls'),d.out?.status==='OUT'?'':d.out?.status]]
@@ -210,8 +213,8 @@ window.SCDiamond=(()=>{
    c.translate(292,818);c.drawImage(pic,0,0)
    tx(title,137,79,32,'#fff','BC',190,'left');tx(sub,397,79,35,'#fff','BC',789,'left');return
   }
-  if(['striker','partner','last','bowler'].includes(k)){
-   const side=k==='bowler'||k==='last';c.translate(side?919:67,590);c.scale(.79,.79)
+  if(['striker','partner','last','bowler','newbat','newbowl'].includes(k)){
+   const side=k==='bowler'||k==='last'||k==='newbowl';c.translate(side?919:67,590);c.scale(.79,.79)
   }else if(k==='duck'||k==='out'){c.translate(542,367);c.scale(.71,.71)}
   else{c.translate(372,555)}
   c.drawImage(pic,0,0)

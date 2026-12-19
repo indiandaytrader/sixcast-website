@@ -348,15 +348,16 @@ if(card==='xi'||/^i[1-4]$/.test(card)){
   })
  }
  line(w/2,107,w/2,h-20,matte,2,.19);end()
-}else if(['striker','partner','bowler','last'].includes(card)){
- const bowl=['bowler','last'].includes(card),v=state[card]
- let title={striker:'STRIKER',partner:'NON-STRIKER',bowler:'CURRENT BOWLER',last:'PREVIOUS BOWLER'}[card]
- frame(bowl?790:80,427,1050,327,title,teamFor(v))
+}else if(['striker','partner','bowler','last','newbat','newbowl'].includes(card)){
+ const bowl=['bowler','last','newbowl'].includes(card),v=state[card]
+ let title={striker:'STRIKER',partner:'NON-STRIKER',bowler:'CURRENT BOWLER',last:'PREVIOUS BOWLER',newbat:'NEW BATSMAN',newbowl:'NEW BOWLER'}[card]
+ const cr=(card==='newbat'||card==='newbowl')&&v.career&&(v.career.matches!=null||v.career.runs!=null||v.career.wickets!=null)?v.career:null
+ frame(bowl?790:80,427,1050,327,title,cr?cleanJoin(teamFor(v),'CAREER RECORDS'):teamFor(v))
  if(bowl)ball(85,151,accent,1.58);else bat(85,151,accent,1.55)
  l(130,149,v.name,51,inkText,1,598)
- rt(991,149,bowl?figure(v):v.runs+' ('+v.balls+')',54,accent,0,237)
+ rt(991,149,cr&&!bowl?cr.runs+' RUNS':cr&&bowl?cr.wickets+' WKTS':bowl?figure(v):v.runs+' ('+v.balls+')',54,accent,0,237)
  bar(52,202,946)
- rowstats(256,1050,bowl?[['OVERS',fmtOver(v)],['MAIDENS',v.maidens],['ECONOMY',economy(v)],['DOTS',v.dots]]:[['RUNS',v.runs],['BALLS',v.balls],['FOURS',v.fours],['SIXES',v.sixes],['STRIKE RATE',rateOf(v.runs,v.balls,100)]])
+ rowstats(256,1050,cr&&bowl?[['CAREER MATCHES',cr.matches],['CAREER RUNS',cr.runs],['THIS MATCH',figure(v)],['OVERS',fmtOver(v)]]:cr?[['CAREER MATCHES',cr.matches],['CAREER WICKETS',cr.wickets],['THIS MATCH',v.runs+' ('+v.balls+')'],['FOURS',v.fours],['SIXES',v.sixes]]:bowl?[['OVERS',fmtOver(v)],['MAIDENS',v.maidens],['ECONOMY',economy(v)],['DOTS',v.dots]]:[['RUNS',v.runs],['BALLS',v.balls],['FOURS',v.fours],['SIXES',v.sixes],['STRIKE RATE',rateOf(v.runs,v.balls,100)]])
  end()
 }else if(card==='preview'){
  frame(250,281,1420,400,'MATCH PREVIEW',str(state.tournament)||str(state.stage)==='Match'&&''||'')

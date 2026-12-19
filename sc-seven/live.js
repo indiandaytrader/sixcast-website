@@ -1,7 +1,7 @@
 'use strict';
 window.SCSeven=(()=>{
  const {ids,build}=SC7Data
- const allowed=new Set(['preview','xi','need','stand','ticker','duck','out','striker','partner','bowler','last','i1','i2','i3','i4','summary','potm'])
+ const allowed=new Set(['preview','xi','need','stand','ticker','duck','out','striker','partner','bowler','last','newbat','newbowl','i1','i2','i3','i4','summary','potm'])
  const isSeven=t=>ids.includes(t)
  const root=document.getElementById('scSeven'),base=document.getElementById('cv')
  const opened=Date.now()
@@ -50,7 +50,13 @@ window.SCSeven=(()=>{
   if(active)armHide();else clearTimeout(hideTimer)
   paint()
  }
- function auto(key){
+ function auto(key,name,career){
+  if((key==='newbat'||key==='newbowl')&&state){
+   const norm=n=>String(n||'').replace(/\s*\(c\)\s*/gi,' ').replace(/\s+/g,' ').trim().toLowerCase()
+   const pool=key==='newbat'?[state.striker,state.partner]:[state.bowler]
+   const row=pool.find(r=>r&&norm(r.name)===norm(name))||pool.find(Boolean)
+   if(row)state[key]={...row,career:career||null}
+  }
   if(blockedReason||!allowed.has(key)||!state||match!==String(settings.matchId)||Date.now()-updated>10000||!SCData.ready(key,state))return false
   active=key;pending=null;armHide();paint();return true
  }
