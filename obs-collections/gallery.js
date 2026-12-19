@@ -14,7 +14,7 @@ catalogue.id='sc12'
 catalogue.setAttribute('aria-label','SixCast OBS packs')
 grid.before(catalogue)
 function tile(p){
- return '<button type="button" class="s12tile" data-key="'+p.key+'" style="--tone:'+p.accent+'"><span class="s12art"><img loading="lazy" decoding="async" width="768" height="432" src="'+path(p,'cover.webp')+'" alt=""><span class="s12flag">'+icon(p.event?'play':'photo')+(p.event?'01:33':Object.keys(p.layers).length+' photos')+'</span><span class="s12try">Try Free</span></span><span class="s12foot"><span><b>'+p.name+'</b><small>'+(p.event?'Video with '+p.event+' animations':'Score strip &amp; match cards')+'</small></span><i>'+icon(p.event?'play':'open')+'</i></span></button>'
+ return '<button type="button" class="s12tile" data-key="'+p.key+'" style="--tone:'+p.accent+'"><span class="s12art"><img loading="lazy" decoding="async" width="768" height="432" src="'+path(p,'cover.webp')+'" alt=""><span class="s12flag">'+icon(p.event?'play':'photo')+(p.event?'01:33':Object.keys(p.layers).length+' photos')+'</span><span class="s12try">Try 1 Day FREE</span></span><span class="s12foot"><span><b>'+p.name+'</b><small>'+(p.event?'Video with '+p.event+' animations':'Score strip &amp; match cards')+'</small></span><i>'+icon(p.event?'play':'open')+'</i></span></button>'
 }
 for(let key of ['Motion','Diamond','Signature']){
  const rows=data.filter(p=>classes(p)===key)
@@ -37,7 +37,7 @@ function sync(){
   sec.hidden=!count
   $('.s12head small',sec).textContent=String(count).padStart(2,'0')+(count===1?' pack':' packs')
  }
- for(const pic of $$('.item .pic',grid)){if(!pic.querySelector('.s12try')){const b=document.createElement('span');b.className='s12try';b.textContent='Try Free';pic.append(b)}}
+ for(const pic of $$('.item .pic',grid)){if(!pic.querySelector('.s12try')){const b=document.createElement('span');b.className='s12try';b.textContent='Try 1 Day FREE';pic.append(b)}}
  catalogue.hidden=![...catalogue.children].some(v=>!v.hidden)
  let empty=grid.nextElementSibling
  if(empty?.matches('.empty'))empty.hidden=!catalogue.hidden||!!grid.childElementCount
