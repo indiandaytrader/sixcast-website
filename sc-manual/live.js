@@ -36,7 +36,7 @@ window.SCManual=(()=>{
   const off=document.createElement('canvas')
   try{
    await SCCards.render(off,id,k,ctx.data||state,ctx.page||0)
-   if(Date.now()-press>5000){if(my===revision)clear();return}
+   if(Date.now()-press>10000){if(my===revision)clear();return}
    if(my!==revision||blockedReason||id!==SCData.ids[tplId()])return
    cv.getContext('2d').drawImage(off,0,0);off.width=1
    if(k==='ticker')cv.style.top='-166px'
