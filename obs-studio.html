@@ -246,7 +246,7 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="sc-manual/data.js?v=191"></script>
+<script src="sc-manual/data.js?v=191-motion1"></script>
 <script src="sc-seven/normalize.js?v=701"></script>
 <script>SC7Data.controls()</script>
 <script src="sc-manual/studio.js?v=192"></script>
@@ -262,7 +262,19 @@ const PLANS=[
  {id:"customise",name:"Customise",price:1499,days:30,note:"5 Templates + 1 Animation · 3 Streams"}
 ];
 const TEMPLATES=[
- {id:"imperial",name:"Premium Imperial Gold"},{id:"aurora",name:"Premium Aurora Pearl"},
+ {"id":"obs-crown-reserve","name":"Crown Reserve","motion":"crown-reserve"},
+ {"id":"obs-velocity-red","name":"Velocity Red","motion":"velocity-red"},
+ {"id":"obs-pacific-halo","name":"Pacific Halo","motion":"pacific-halo"},
+ {"id":"obs-carbon-volt","name":"Carbon Volt","motion":"carbon-volt"},
+ {"id":"obs-prism-royale","name":"Prism Royale","motion":"prism-royale"},
+ {"id":"obs-glacier-blue","name":"Glacier Blue","diamond":"glacier-blue"},
+ {"id":"obs-black-diamond","name":"Black Diamond","diamond":"black-diamond"},
+ {"id":"obs-ruby-silk","name":"Ruby Silk","diamond":"ruby-silk"},
+ {"id":"obs-northern-lights","name":"Northern Lights","diamond":"northern-lights"},
+ {"id":"obs-emerald-cut","name":"Emerald Cut","diamond":"emerald-cut"},
+ {"id":"obs-fire-opal","name":"Fire Opal","diamond":"fire-opal"},
+ {"id":"obs-royal-amethyst","name":"Royal Amethyst","diamond":"royal-amethyst"},
+{id:"imperial",name:"Premium Imperial Gold"},{id:"aurora",name:"Premium Aurora Pearl"},
  {id:"crimson",name:"Premium Crimson Carbon"},{id:"jade",name:"Premium Jade Chrome"},
  {id:"platinum",name:"Premium Platinum Blaze"},{id:"plum",name:"Premium Plum Copper"},
  {id:"sapphire",name:"Premium Sapphire Ice"},{id:"solar",name:"Premium Solar Alloy"},
@@ -273,14 +285,7 @@ const TEMPLATES=[
  {id:"ultra-nova",name:"Ultra Nova"},{id:"ultra-ruby",name:"Ultra Ruby Crest"},
  {id:"ultra-volt",name:"Ultra Volt"},
  {id:"obs-falcon",name:"Royal Falcon",pack4:"falcon"},{id:"obs-emerald",name:"Emerald Crown",pack4:"emerald"},{id:"obs-crimson",name:"Crimson Elite",pack4:"crimson"},{id:"obs-turbo",name:"Yellow Turbo",pack4:"turbo"},
- ...SC7Data.ids.map((id,i)=>({id,name:SC7Data.names[i],pack4:id})),
- {"id":"obs-glacier-blue","name":"Glacier Blue","diamond":"glacier-blue"},
- {"id":"obs-black-diamond","name":"Black Diamond","diamond":"black-diamond"},
- {"id":"obs-ruby-silk","name":"Ruby Silk","diamond":"ruby-silk"},
- {"id":"obs-northern-lights","name":"Northern Lights","diamond":"northern-lights"},
- {"id":"obs-emerald-cut","name":"Emerald Cut","diamond":"emerald-cut"},
- {"id":"obs-fire-opal","name":"Fire Opal","diamond":"fire-opal"},
- {"id":"obs-royal-amethyst","name":"Royal Amethyst","diamond":"royal-amethyst"}
+ ...SC7Data.ids.map((id,i)=>({id,name:SC7Data.names[i],pack4:id}))
 ];
 const ANIMATIONS=[
  {id:"D02",name:"Orbit"},{id:"D03",name:"Impact"},{id:"D05",name:"Seam"},
@@ -568,7 +573,7 @@ function collapsed(list,selId){
   const other=list.find(x=>x.id!==sel.id);
   return other?[sel,other]:[sel];
 }
-function scFourThumb(t){return t.diamond?"sc-diamond/"+t.diamond+"/strip.webp":t.pack4?"sc-four/"+t.pack4+"/strip.webp":ASSETS+"previews/"+t.id+".webp"}
+function scFourThumb(t){return t.motion?"sc-motion/"+t.motion+"/strip.webp":t.diamond?"sc-diamond/"+t.diamond+"/strip.webp":t.pack4?"sc-four/"+t.pack4+"/strip.webp":ASSETS+"previews/"+t.id+".webp"}
 function renderPickers(){
   const tplList=showAllTpl?TEMPLATES:collapsed(TEMPLATES,$("templateSel").value);
   const animList=showAllAnim?ANIMATIONS:collapsed(ANIMATIONS,$("animSel").value);
@@ -593,8 +598,8 @@ function renderLivePreview(){
   const a=ANIMATIONS.find(x=>x.id===$("animSel").value)||ANIMATIONS[0];
   $("prevStrip").src=scFourThumb(t);
   $("prevAnim").src=ASSETS+"previews/anim-"+ANIM_PACK[a.id]+".webp";
-  if(t.pack4||t.diamond){
-    const path=t.diamond?"sc-diamond/"+t.diamond:"sc-four/"+t.pack4;
+  if(t.pack4||t.diamond||t.motion){
+    const path=t.motion?"sc-motion/"+t.motion:t.diamond?"sc-diamond/"+t.diamond:"sc-four/"+t.pack4;
    $("prevCardsNote").textContent=t.name+" · Sample Cards";
    $("prevCards").innerHTML=[["preview","Match Preview"],["xi","Playing XI"],["striker","Striker"],["bowler","Bowler"],["i1","Scorecard"]].map(([k,n])=>
     '<figure><img loading="lazy" src="'+path+'/'+k+'.webp" alt="'+n+'"><figcaption>'+n+'</figcaption></figure>').join("");

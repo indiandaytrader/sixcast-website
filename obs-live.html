@@ -22,12 +22,13 @@
 <div id="blocked"><div><h1 id="blockedTitle">SixCast Link Locked</h1><p id="blockedText"></p></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="sc-manual/data.js?v=newbat1"></script>
+<script src="sc-manual/data.js?v=newbat1-motion1"></script>
 <script src="sc-manual/packs.js?v=191"></script>
 <script src="sc-manual/assets-data.js?v=191"></script>
 <script src="sc-manual/cards.js?v=newbat1"></script>
 <script src="sc-four/four.js?v=newbat1"></script>
 <script src="sc-diamond/diamond.js?v=4"></script>
+<script src="sc-motion/motion.js?v=1"></script>
 <script src="sc-manual/live.js?v=194"></script>
 <script src="sc-seven/normalize.js?v=701"></script>
 <script src="sc-seven/art.js?v=704"></script>
@@ -45,7 +46,8 @@ const $=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search);
 if(window.SCFour)SCFour.install();
 if(window.SCDiamond)SCDiamond.install();
-const PREMIUM=[...Object.keys(window.SCDiamond?.ids||{}),...SC7Data.ids,...Object.keys(window.SCFour?.ids||{}),"aurora","crimson","imperial","jade","platinum","plum","sapphire","solar","stealth","titanium","volt"];
+if(window.SCMotion)SCMotion.install();
+const PREMIUM=[...Object.keys(window.SCMotion?.ids||{}),...Object.keys(window.SCDiamond?.ids||{}),...SC7Data.ids,...Object.keys(window.SCFour?.ids||{}),"aurora","crimson","imperial","jade","platinum","plum","sapphire","solar","stealth","titanium","volt"];
 const ULTRA=["ultra-cobalt","ultra-emerald","ultra-glacier","ultra-indigo","ultra-nova","ultra-ruby","ultra-volt"];
 const LEGACY={"premium-classic":"imperial","solar-alloy":"solar","crimson-carbon":"crimson",
  "ultra":"ultra-cobalt","premium":"imperial"};
@@ -59,7 +61,7 @@ const overlaySessionId=(()=>{const a=new Uint8Array(12);crypto.getRandomValues(a
  return Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");})();
 function setBlocked(reason,title,text){
  if(blockedReason===reason)return;blockedReason=reason;
- if(reason){SCManual.reset();SCSeven.reset();$("blockedTitle").textContent=title;$("blockedText").textContent=text;
+ if(reason){window.SCMotion?.stop();SCManual.reset();SCSeven.reset();$("blockedTitle").textContent=title;$("blockedText").textContent=text;
   $("blocked").classList.add("show");$("cv").style.display="none";
   $("anim").classList.remove("show");$("waiting").classList.remove("show");}
  else{$("blocked").classList.remove("show");$("cv").style.display="";render();}
@@ -101,7 +103,7 @@ async function loadFonts(){
   await ff.load();document.fonts.add(ff);}catch(e){}}));
  fontsReady=true;}
 async function loadLayout(){
- const t=tplId();if(SCSeven.isSeven(t)||window.SCFour?.ids[t]||window.SCDiamond?.ids[t])return null;scFourBuffer=null;if(layout&&layoutTpl===t)return layout;
+ const t=tplId();if(window.SCMotion?.ids[t]||SCSeven.isSeven(t)||window.SCFour?.ids[t]||window.SCDiamond?.ids[t])return null;scFourBuffer=null;if(layout&&layoutTpl===t)return layout;
  try{layout=await (await fetch(ASSETS+t+"/layout.json",{cache:"no-cache"})).json();layoutTpl=t;}
  catch(e){layout=null;} return layout;}
 function preloadAnim(){EVENTS.forEach(e=>{const i=new Image();i.src=ASSETS+"anim/"+pack()+"/"+e+".webp";});
@@ -313,6 +315,13 @@ async function render(){
  if(!score||score.loaded===false){$("waiting").classList.add("show");return;}
  $("waiting").classList.remove("show");
  const gen=++renderGen,tplAtStart=tplId();
+ const motionKey=window.SCMotion?.ids[tplAtStart];
+ if(motionKey){
+   const activeId=settings.matchId;
+   await SCMotion.update($("cv"),motionKey,score,()=>gen===renderGen&&!blockedReason&&tplId()===tplAtStart&&settings.matchId===activeId);
+   return;
+ }
+ window.SCMotion?.stop();
  const packRenderer=window.SCDiamond?.ids[tplAtStart]?window.SCDiamond:window.SCFour;
  if(packRenderer?.ids[tplAtStart]){
    const dest=scFourBuffer||(scFourBuffer=document.createElement("canvas"));
@@ -462,13 +471,14 @@ async function fetchScore(){
   const s=r.ok?await r.json():null
   if(blockedReason||id!==settings.matchId||seq<=scoreApplied)return
   scoreApplied=seq
-  if(!s||(s.error&&!s.upcoming)||(s.matchId&&String(s.matchId)!==String(id))){if(SCSeven.isSeven(tplId()))SCSeven.missed();else SCManual.reset();return}
+  if(!s||(s.error&&!s.upcoming)||(s.matchId&&String(s.matchId)!==String(id))){if(SCSeven.isSeven(tplId()))SCSeven.missed();else{if(window.SCMotion?.ids[tplId()]){++renderGen;SCMotion.stop();score=null;prev=null;}SCManual.reset();}return}
   if(SCSeven.isSeven(tplId())){
    score=s;SCSeven.update(s,id);if(s.loaded!==false&&id===settings.matchId&&!blockedReason)detect(s);return
   }
-  SCManual.update(window.SCDiamond?.ids[tplId()]?SCDiamond.matchRows(s):s,id)
+  SCManual.update(window.SCMotion?.ids[tplId()]?SCMotion.matchRows(s):window.SCDiamond?.ids[tplId()]?SCDiamond.matchRows(s):s,id)
+  if(s.loaded===false&&window.SCMotion?.ids[tplId()]){++renderGen;SCMotion.stop();score=null;prev=null;}
   if(s.loaded!==false){score=s;await render();if(id===settings.matchId&&score===s&&!blockedReason)detect(s)}
- }catch(e){if(id===settings.matchId&&SCSeven.isSeven(tplId())){SCSeven.missed();console.error("SixCast 7 score",e)}else if(seq>scoreApplied&&id===settings.matchId)SCManual.reset()}
+ }catch(e){if(seq>=scoreApplied&&id===settings.matchId&&window.SCMotion?.ids[tplId()]){scoreApplied=seq;++renderGen;SCMotion.stop();score=null;prev=null;SCManual.reset()}else if(id===settings.matchId&&SCSeven.isSeven(tplId())){SCSeven.missed();console.error("SixCast 7 score",e)}else if(seq>scoreApplied&&id===settings.matchId)SCManual.reset()}
 }
 async function loadSettings(){
  const local=JSON.parse(localStorage.getItem("obsSettings")||"{}");
@@ -520,10 +530,10 @@ async function applySettings(d){
     "This OBS Plan Has Expired. Renew At sixcast.in Or WhatsApp 8003146070.");return;}
  if((blockedReason==="revoked"&&d.revoked===false)||blockedReason==="expired"||blockedReason==="limit")setBlocked("");
  if(d.matchId&&String(d.matchId)!==String(settings.matchId)){
-  if(SCSeven.isSeven(tplId()))SCSeven.switchPack();SCManual.reset();settings.matchId=String(d.matchId);score=null;prev=null;cancelAuto();changed=true;}
+  if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.reset();settings.matchId=String(d.matchId);score=null;prev=null;cancelAuto();changed=true;}
  if(d.template&&d.template!==settings.template){
   const prevSeven=SCSeven.isSeven(tplId());
-  SCManual.clear();settings.template=d.template;
+  window.SCMotion?.stop();SCManual.clear();settings.template=d.template;
   if(prevSeven||SCSeven.isSeven(tplId())){
    ++renderGen;SCSeven.switchPack();prev=null;
    if(score&&SCSeven.isSeven(tplId()))SCSeven.update(score,settings.matchId)
