@@ -1,0 +1,41 @@
+name: Release Mini Panel v1.3.0
+on:
+  push:
+    paths:
+      - '.github/workflows/release-mini-panel-v1.3.0.yml'
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts, reassemble and verify hashes
+        run: |
+          curl -fL -o "SixCast-Mini-Panel-Mac-arm64.zip.part-00" "https://muse.ai/files/1490722954122319/2608130573027941/h6gavpewqmlbsl7vk6fwah80/SixCast-Mini-Panel-Mac-arm64.zip.part-00"
+          curl -fL -o "SixCast-Mini-Panel-Mac-arm64.zip.part-01" "https://muse.ai/files/1490722954122319/1840234350526133/r8w14koww5g9erh46pmlhu5p/SixCast-Mini-Panel-Mac-arm64.zip.part-01"
+          curl -fL -o "SixCast-Mini-Panel-Mac-arm64.zip.part-02" "https://muse.ai/files/1490722954122319/1039820999196578/3srqwy5wfc1f1hyr562wz9b4/SixCast-Mini-Panel-Mac-arm64.zip.part-02"
+          curl -fL -o "SixCast-Mini-Panel-Mac-arm64.zip.part-03" "https://muse.ai/files/1490722954122319/1853050865916151/drju0uxc1p8wa9yzblewsn01/SixCast-Mini-Panel-Mac-arm64.zip.part-03"
+          curl -fL -o "SixCast-Mini-Panel-Mac-arm64.zip.part-04" "https://muse.ai/files/1490722954122319/1529100342440625/a9awgzc4f9m07s79zwcgxfqm/SixCast-Mini-Panel-Mac-arm64.zip.part-04"
+          curl -fL -o "SixCast-Mini-Panel-Mac-x64.zip.part-00" "https://muse.ai/files/1490722954122319/1530610272313332/mcapansissix1giqvdmgdolf/SixCast-Mini-Panel-Mac-x64.zip.part-00"
+          curl -fL -o "SixCast-Mini-Panel-Mac-x64.zip.part-01" "https://muse.ai/files/1490722954122319/1645305103518516/rofub29eed0g4qs6038djcmp/SixCast-Mini-Panel-Mac-x64.zip.part-01"
+          curl -fL -o "SixCast-Mini-Panel-Mac-x64.zip.part-02" "https://muse.ai/files/1490722954122319/1634173927990008/lcnsvya1p9r065m3ms7ywbza/SixCast-Mini-Panel-Mac-x64.zip.part-02"
+          curl -fL -o "SixCast-Mini-Panel-Mac-x64.zip.part-03" "https://muse.ai/files/1490722954122319/1189880790125431/yu6ui12d5hf1f5t5p0yuai4e/SixCast-Mini-Panel-Mac-x64.zip.part-03"
+          curl -fL -o "SixCast-Mini-Panel-Mac-x64.zip.part-04" "https://muse.ai/files/1490722954122319/1969297377778517/k3prjvlwzq0c1keewowpp823/SixCast-Mini-Panel-Mac-x64.zip.part-04"
+          curl -fL -o "SixCast-Mini-Panel-Setup.exe.part-00" "https://muse.ai/files/1490722954122319/1049009554151244/gu0vtu95gqp325h5ebklz98v/SixCast-Mini-Panel-Setup.exe.part-00"
+          curl -fL -o "SixCast-Mini-Panel-Setup.exe.part-01" "https://muse.ai/files/1490722954122319/2686955688401373/0cf5hr1bsgu8v29ljsxy05in/SixCast-Mini-Panel-Setup.exe.part-01"
+          curl -fL -o "SixCast-Mini-Panel-Setup.exe.part-02" "https://muse.ai/files/1490722954122319/2789204501497901/qd7susduqflsz13eai4co1b9/SixCast-Mini-Panel-Setup.exe.part-02"
+          curl -fL -o "SixCast-Mini-Panel-Setup.exe.part-03" "https://muse.ai/files/1490722954122319/1656610832201455/wnypl8m7lx0pep3or7o6odrd/SixCast-Mini-Panel-Setup.exe.part-03"
+          curl -fL -o "SixCast-Mini-Panel-Setup.exe.part-04" "https://muse.ai/files/1490722954122319/1172923542260792/kv9ctrpy8z6sh5i5ytzgu8gv/SixCast-Mini-Panel-Setup.exe.part-04"
+          cat SixCast-Mini-Panel-Setup.exe.part-* > SixCast-Mini-Panel-Setup.exe
+          cat SixCast-Mini-Panel-Mac-arm64.zip.part-* > SixCast-Mini-Panel-Mac-arm64.zip
+          cat SixCast-Mini-Panel-Mac-x64.zip.part-* > SixCast-Mini-Panel-Mac-x64.zip
+          echo "3941f52a2c49db2b3b2b76e67c46a0f1b352b178759dd55fa3892b18cfc6fb77  SixCast-Mini-Panel-Setup.exe" | sha256sum -c -
+          echo "fbc685f8a1a3b794dbd1f70f1967994866578057001a363bf71b74e6363aceca  SixCast-Mini-Panel-Mac-arm64.zip" | sha256sum -c -
+          echo "19a574ead75964ecc0075b15080646b88414139a840267b1c6c9c2985b682f9d  SixCast-Mini-Panel-Mac-x64.zip" | sha256sum -c -
+          ls -lh SixCast-Mini-Panel-Setup.exe SixCast-Mini-Panel-Mac-arm64.zip SixCast-Mini-Panel-Mac-x64.zip
+      - name: Create GitHub prerelease mini-panel-v1.3.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create mini-panel-v1.3.0 SixCast-Mini-Panel-Setup.exe SixCast-Mini-Panel-Mac-arm64.zip SixCast-Mini-Panel-Mac-x64.zip --repo indiandaytrader/sixcast-website --prerelease --title "SixCast Mini Panel v1.3.0" --notes "SixCast Mini Panel v1.3.0 for Windows and Mac. Always-on-top pin app for vMix / Streamlabs / XSplit, direct Google login, fully resizable, customizable keyboard shortcuts."
