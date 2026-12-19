@@ -131,6 +131,11 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
     <small class="note" id="channelNote">Enter Your YouTube Channel Once — After Saving It Is Permanent And Cannot Be Changed. Your OBS Links Are Locked To This Channel.</small>
     <div class="streamTabs" id="streamTabs"></div>
     <small class="note" id="streamNote"></small>
+    <div class="row hidden" id="linkControlRow" style="margin-top:10px">
+      <button class="btn ghost small" id="disableLinkBtn" type="button" style="margin-top:0">⛔ Disable This Link</button>
+      <button class="btn ghost small" id="deleteStreamBtn" type="button" style="margin-top:0;color:#ffb3b3;border-color:#7a2d2d">🗑 Delete This Stream</button>
+    </div>
+    <small class="note hidden" id="linkControlNote">Demo Finished? Select That Stream Above, Then Press Disable This Link — That Link Stops Working In OBS Immediately. Press Enable Link To Start It Again, Or Delete This Stream To Remove It Forever. Your Other Links Keep Working.</small>
     <label for="matchLink" id="matchLabel">CricHeroes Match Link</label>
     <input id="matchLink" placeholder="Paste CricHeroes Match Link Here">
     <label for="tournamentLink">CricHeroes Tournament Link</label>
@@ -356,15 +361,23 @@ async function saveStreams(){
 }
 function renderStreamTabs(){
   const lim=streamLimit();
-  $("streamTabs").innerHTML=streams.map((s,i)=>
+  $("streamTabs").innerHTML=streams.map((s,i)=>{
+    const off=!!(s.settings&&s.settings.disabled);
+    return '<span style="display:inline-flex;gap:4px;align-items:center">'+
     '<button type="button" class="streamTab'+(i===activeSlot?" sel":"")+'" data-slot="'+i+'"'+
     (i>=lim?' disabled title="'+limitMessage()+'" style="opacity:.45;cursor:not-allowed"':"")+'>'+
-    slotName(i)+(i>=lim?" 🔒":(s.settings&&s.settings.startedAt?" ●":""))+"</button>").join("")+
+    slotName(i)+(off?" ⛔":(i>=lim?" 🔒":(s.settings&&s.settings.startedAt?" ●":"")))+"</button>"+
+    /* selgoyt ONLY: remove button beside EVERY numbered stream in the list */
+    (hasUnlimitedLinks()&&i>0
+      ?'<button type="button" class="streamTab" data-remove-slot="'+i+'" title="Remove '+slotName(i)+' Forever" style="padding:10px 12px;color:#ffb3b3;border-color:#7a2d2d">🗑</button>'
+      :"")+"</span>";}).join("")+
     (streams.length<lim
       ?'<button type="button" class="streamTab add" id="addStreamBtn">+ Add Stream</button>'
       :"");
   document.querySelectorAll("[data-slot]").forEach(el=>el.onclick=()=>switchSlot(parseInt(el.dataset.slot,10)));
+  document.querySelectorAll("[data-remove-slot]").forEach(el=>el.onclick=()=>deleteStream(parseInt(el.dataset.removeSlot,10)));
   const add=$("addStreamBtn");if(add)add.onclick=addStream;
+  renderLinkControls();
   $("streamNote").textContent="You Are Editing "+slotName(activeSlot)+" Of "+streams.length+
     ". Same Gmail Login Works On Every Laptop — Each Laptop Selects Its Own Stream Number Here, Then Uses That Stream's Link In OBS. Never Edit The Same Stream Number From Two Laptops At Once."+
     " "+limitMessage()+(streams.length>lim?" Extra Streams Are Locked On This Plan.":"");
@@ -405,6 +418,65 @@ async function addStream(){
   loadSlotIntoEditor();
   showMsg("studioMsg",slotName(activeSlot)+" Added. Paste Its Match Link And Press Start Now To Create Its Own OBS Link.","ok");
 }
+/* Disable / delete a stream link — selgoyt@gmail.com ONLY (demo links sent
+   to customers). Disable posts revoked:true to that slot's token, so the
+   overlay blocks that link within ~2s; Enable posts revoked:false.
+   Delete also revokes the token, then removes the slot forever.
+   Nobody else ever sees these buttons. Stream 1 can be disabled but not
+   deleted (it is the original permanent link). */
+function renderLinkControls(){
+  const row=$("linkControlRow"),note=$("linkControlNote");
+  if(!row||!note)return;
+  const show=hasUnlimitedLinks()&&streams.length>0;
+  row.classList.toggle("hidden",!show);
+  note.classList.toggle("hidden",!show);
+  if(!show)return;
+  const off=!!(activeStream().settings&&activeStream().settings.disabled);
+  $("disableLinkBtn").textContent=off?"▶ Enable This Link":"⛔ Disable This Link";
+  const del=$("deleteStreamBtn");
+  del.disabled=activeSlot===0;
+  del.style.opacity=activeSlot===0?".45":"1";
+  del.title=activeSlot===0?"Stream 1 Is Your Original Link — Disable It Instead":"Remove "+slotName(activeSlot)+" Forever";
+}
+async function toggleDisableLink(){
+  if(!hasUnlimitedLinks()||!streams.length)return;
+  const slot=activeStream();
+  slot.settings=slot.settings||{};
+  const off=!slot.settings.disabled;
+  if(off&&!confirm("Disable "+slotName(activeSlot)+" Link? It Will Stop Working In OBS Immediately. Your Other Links Keep Working."))return;
+  slot.settings.disabled=off;
+  const sent=await postSettings({revoked:off,card:"hide",cardAt:Date.now()},slot.token);
+  try{await db.collection("obsLive").doc(slot.token).set(
+    {uid:user.uid,revoked:off,updatedAt:Date.now()},{merge:true});}catch(e){}
+  await saveStreams();
+  renderStreamTabs();
+  showMsg("studioMsg",sent
+    ?slotName(activeSlot)+(off?" Link Disabled. It Will Not Run In OBS Now. Press Enable Link To Start It Again."
+                          :" Link Enabled Again. It Will Run In OBS Now.")
+    :"Could Not Send To OBS. Check Internet And Try Again.",sent?"ok":"err");
+}
+async function deleteStream(i){
+  if(!hasUnlimitedLinks())return;
+  if(i===0){showMsg("studioMsg","Stream 1 Is Your Original Link — Use Disable This Link Instead.","err");return;}
+  if(i<0||i>=streams.length)return;
+  if(!confirm("Delete "+slotName(i)+" Forever? Its Link Will Stop Working Immediately And Cannot Come Back. Your Other Links Keep Working."))return;
+  const slot=streams[i];
+  await postSettings({revoked:true,matchId:"",card:"hide",cardAt:Date.now()},slot.token);
+  try{await db.collection("obsLive").doc(slot.token).delete();}catch(e){}
+  streams.splice(i,1);
+  if(activeSlot>=streams.length)activeSlot=streams.length-1;
+  else if(activeSlot>i)activeSlot--;
+  localStorage.setItem("obsSlot-"+user.uid,String(activeSlot));
+  await saveStreams();
+  /* Remaining streams renumber — re-push slot index + disabled state so
+     no other link is affected. */
+  streams.forEach((s,j)=>postSettings({slotIndex:j,streamLimit:streamLimit(),
+    revoked:!!(s.settings&&s.settings.disabled)},s.token));
+  loadSlotIntoEditor();
+  showMsg("studioMsg",slotName(i)+" Deleted. Its Link Will Not Work Now. Your Other Links Are Safe.","ok");
+}
+if($("disableLinkBtn"))$("disableLinkBtn").onclick=toggleDisableLink;
+if($("deleteStreamBtn"))$("deleteStreamBtn").onclick=()=>deleteStream(activeSlot);
 
 function showMsg(id,text,kind){const m=$(id);m.textContent=text;m.className="msg "+(kind||"info");}
 function setStep(n){[1,2,3,4].forEach(i=>$("st"+i).classList.toggle("on",i<=n));}
@@ -623,6 +695,7 @@ function route(){
      extra streams immediately after a plan downgrade. */
   streams.forEach((slot,i)=>postSettings({obsPlan:profile.obsPlan||profile.plan||"",
     obsUntilMs:profile.obsUntilMs||0,slotIndex:i,streamLimit:streamLimit(),
+    revoked:!!(slot.settings&&slot.settings.disabled),
     channel:profile.channel||""},slot.token));
   if(!profile.channel){const sc=localStorage.getItem("obsChannel-"+user.uid)||localStorage.getItem("obsChannel-"+(user.email||"").toLowerCase())||"";if(sc)profile.channel=sc;}
   $("regChannel").value=profile.channel||"";
@@ -708,6 +781,8 @@ $("startBtn").onclick=async()=>{
   if(!channelGate())return;
   if(activeSlot>=streamLimit()){
     showMsg("studioMsg",limitMessage()+" Upgrade To Monthly For 3 Streams.","err");return;}
+  if(activeStream().settings&&activeStream().settings.disabled){
+    showMsg("studioMsg",slotName(activeSlot)+" Link Is Disabled. Press Enable Link First, Then Start Now.","err");return;}
   if(!matchId)matchId=extractMatchId($("matchLink").value);
   if(!matchId){showMsg("studioMsg","Paste CricHeroes Match Link And Press Connect Match First.","err");return;}
   saveDraft();
