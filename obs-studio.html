@@ -288,11 +288,22 @@ let mode="register", auth=null, db=null, user=null, profile=null, matchId="";
    so links already saved in OBS keep working unchanged. */
 const MAX_STREAMS=5; /* absolute cap (owner Unlimited) */
 /* Plan stream limits (18 Dec 2026): One Day/Weekly/Trial = 1 stream,
-   Monthly/Customise = 3 streams, owner Unlimited = 5. */
+   Monthly/Customise = 3 streams, owner Unlimited = 5.
+   19 Dec 2026: selgoyt@gmail.com ONLY gets unlimited independent links —
+   Add Stream as many times as he wants, each link has its own token,
+   match, template and lock, and can be sent to a separate customer.
+   Creating/using a new link never stops the old links. Nobody else
+   (not even the other owner account) gets this. */
+const UNLIMITED_LINKS_EMAIL="selgoyt@gmail.com";
+const UNLIMITED_LINKS_CAP=999;
+function hasUnlimitedLinks(){
+  return (user&&user.email||"").toLowerCase()===UNLIMITED_LINKS_EMAIL;
+}
 const STREAM_LIMITS={trial:1,oneday:1,"one-day":1,one_day:1,daily:1,day:1,
   weekly:1,monthly:3,yearly:3,customise:3,customize:3,unlimited:5};
 function planId(){return String((profile&&(profile.obsPlan||profile.plan))||"").toLowerCase();}
 function streamLimit(){
+  if(hasUnlimitedLinks())return UNLIMITED_LINKS_CAP;
   if(typeof isUnlimited==="function"&&isUnlimited())return MAX_STREAMS;
   return STREAM_LIMITS[planId()]||1; /* Try Now / unknown = 1 */
 }
@@ -304,6 +315,8 @@ function planDisplayName(){
   const p=PLANS.find(x=>x.id===id);return p?p.name:"Try Now";
 }
 function limitMessage(){
+  if(hasUnlimitedLinks())
+    return "Unlimited Streams — Press + Add Stream To Create As Many Independent Links As You Want. Send Each Link To A Separate Customer; Every Link Runs On Its Own Match And Old Links Keep Working.";
   const n=streamLimit();
   return planDisplayName()+" Plan Includes "+n+" Stream"+(n===1?"":"s")+".";
 }
@@ -324,7 +337,7 @@ function initStreams(){
    try{const draft=JSON.parse(localStorage.getItem("obsSettings")||"{}");
     if(draft.matchId)profile.settings={...(profile.settings||{}),...draft};}catch(e){}}
   streams=saved.filter(x=>x&&/^[a-f0-9]{32,64}$/.test(x.token||""))
-    .slice(0,MAX_STREAMS)
+    .slice(0,Math.max(MAX_STREAMS,streamLimit()))
     .map(x=>({token:x.token,settings:x.settings||{}}));
   if(!streams.length)streams=[{token:profile.token,settings:profile.settings||{}}];
   /* Slot 1 must stay the original link even if stored data drifted. */
