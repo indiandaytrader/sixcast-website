@@ -29,7 +29,7 @@ label{display:block;font-weight:700;margin:16px 0 6px}input,select{width:100%;pa
 .btn:disabled{opacity:.55;cursor:wait}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .msg{margin-top:16px;padding:13px 16px;border-radius:10px;display:none}.msg.ok{display:block;background:#0d2b1a;border:1px solid #1f7a45;color:#b9f4cf}
 .msg.err{display:block;background:#33121c;border:1px solid #8a2440;color:#ffc9d4}.msg.info{display:block;background:#10243f;border:1px solid #2c4a73;color:#cfe2ff}
-.hidden{display:none!important}.linkbox{display:flex;gap:10px;margin-top:14px}.linkbox input{flex:1}
+.hidden{display:none!important}.linkbox{display:flex;gap:10px;margin-top:14px}.linkbox input{flex:1;min-width:0}.linkbox .btn{flex:0 0 auto}
 small.note{color:var(--dim);display:block;margin-top:10px}.preview{background:#040913;border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:16px;min-height:74px}
 .strip{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;font-weight:700}.strip .score{color:var(--gold);font:700 1.6rem Barlow,Arial,sans-serif}
 footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
@@ -63,7 +63,7 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 <main class="wrap">
   <h1>OBS <em>Studio</em></h1>
   <p>Try Now — Register Your Details, Then Create Your Secure OBS Link.</p>
-  <p style="font-weight:700;color:#ffb3b3;border:1px solid #7a2d2d;background:#2b0d0d;border-radius:10px;padding:12px 14px">⚠️ Your Stream Works Only On Your Registered Channel. Channel Cannot Be Changed After Saving.</p>
+  <p id="channelWarning" style="font-weight:700;color:#ffb3b3;border:1px solid #7a2d2d;background:#2b0d0d;border-radius:10px;padding:12px 14px">⚠️ Your Stream Works Only On Your Registered Channel. Channel Cannot Be Changed After Saving.</p>
   <p style="font-weight:700;color:var(--gold)">Works With OBS Studio, Streamlabs, vMix And XSplit — Paste Your Link As Browser Source 1920×1080</p>
   <div class="steps">
     <span class="step on" id="st1">1. Try Now</span>
@@ -126,9 +126,11 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
     <p id="planLine"></p>
     <h3 style="margin:18px 0 4px">My Streams</h3>
     <p class="note" style="display:block;margin:0">Running More Than One Live At The Same Time? Add A Stream For Each Live. Every Stream Has Its Own Permanent Link, Match, Template And Animation — One Plan Covers All Your Streams.</p>
+    <div id="channelFieldWrap">
     <label for="regChannel">Registered YouTube Channel</label>
     <div class="linkbox"><input id="regChannel" placeholder="Your YouTube Channel Name Or Link"><button class="btn ghost" id="saveChannelBtn" type="button" style="margin-top:0">Save Channel</button><button class="btn ghost hidden" id="removeChannelBtn" type="button" style="margin-top:0">Remove Channel</button></div>
     <small class="note" id="channelNote">Enter Your YouTube Channel Once — After Saving It Is Permanent And Cannot Be Changed. Your OBS Links Are Locked To This Channel.</small>
+    </div>
     <div class="streamTabs" id="streamTabs"></div>
     <small class="note" id="streamNote"></small>
     <div class="row hidden" id="linkControlRow" style="margin-top:10px">
@@ -841,12 +843,27 @@ function channelGate(){
 }
 const CHANNEL_REMOVE_EMAIL="selgoyt@gmail.com";
 function canRemoveChannel(){return (user&&user.email||"").toLowerCase()===CHANNEL_REMOVE_EMAIL;}
+let selgoytChannelCleared=false;
 function lockChannelField(){
   if(hasUnlimitedLinks()){
-   $("regChannel").readOnly=true;$("saveChannelBtn").disabled=true;
-   $("removeChannelBtn").classList.add("hidden");
-   $("channelNote").textContent="No YouTube Channel Needed On Your Account. Every Link You Create Runs Anywhere - It Will Never Show Locked. Disable Or Delete A Link Any Time From Your Stream List.";
+   /* selgoyt admin ONLY: no YouTube channel field at all. Hide the whole
+      field + warning, and clear any previously saved channel once so it
+      is removed from the account, not just hidden. */
+   $("channelFieldWrap").classList.add("hidden");
+   const w=$("channelWarning");if(w)w.classList.add("hidden");
+   if(!selgoytChannelCleared){
+    selgoytChannelCleared=true;
+    const had=!!(profile&&profile.channel);
+    if(profile)profile.channel="";
+    $("regChannel").value="";
+    try{localStorage.removeItem("obsChannel-"+user.uid);
+        localStorage.removeItem("obsChannel-"+(user.email||"").toLowerCase());}catch(e){}
+    if(had&&db)db.collection("obsUsers").doc(user.uid)
+      .set({channel:"",updatedAt:Date.now()},{merge:true}).catch(()=>{});
+   }
    return;}
+  $("channelFieldWrap").classList.remove("hidden");
+  const w=$("channelWarning");if(w)w.classList.remove("hidden");
   const locked=!!(profile&&profile.channel);
   $("regChannel").readOnly=locked;
   $("saveChannelBtn").disabled=locked;
