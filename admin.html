@@ -78,6 +78,9 @@ try{
   .row button{max-width:100%;white-space:normal;word-break:break-word;text-align:center}
   .chanrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
   .chanrow button{flex:1 1 230px;max-width:100%;white-space:normal;padding:12px 14px;font-size:15px}
+  .sectabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .sectabs button{flex:1 1 200px;padding:14px 16px;font-size:17px;border-radius:12px;background:transparent;color:var(--ink);border:1px solid var(--line)}
+  .sectabs button.active{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#231a00;border-color:var(--gold)}
   .buildtag{display:inline-block;background:#123f27;color:#5eeaa0;border:1px solid #1f7a48;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:800;vertical-align:middle}
 </style>
 </head>
@@ -104,6 +107,12 @@ try{
 
   <!-- DASHBOARD -->
   <section id="dashView" class="hidden">
+    <div class="sectabs">
+      <button id="tabMobile" class="active" type="button">Mobile Users</button>
+      <button id="tabObs" type="button">OBS Customers</button>
+    </div>
+    <p class="muted" style="margin:-6px 0 14px"><span class="buildtag">Admin Build 19 Dec — Mobile / OBS Sections</span></p>
+    <div id="mobileSection">
     <div class="stats">
       <div class="stat"><b id="stUsers">–</b><span>Total Users</span></div>
       <div class="stat"><b id="stPremium">–</b><span>Premium Active</span></div>
@@ -123,7 +132,9 @@ try{
     <div id="listMsg" class="msg"></div>
     <div id="userList"></div>
     <p class="muted" style="margin-top:16px">Premium changes apply the next time the user opens the app or taps GO LIVE.</p>
-    <h2 style="margin:34px 0 6px">OBS Studio Customers <span class="buildtag">Admin Build 19 Dec — Set Channel</span></h2>
+    </div>
+    <div id="obsSection" class="hidden">
+    <h2 style="margin:6px 0 6px">OBS Studio Customers <span class="buildtag">Admin Build 19 Dec — Set Channel</span></h2>
     <p class="muted">Separate OBS premium. Activate after purchase — Weekly ₹1,299 (7 days, 1 screen), Monthly ₹2,599 (30 days, 3 screens), Yearly ₹14,999 (365 days, 3 screens), Customise ₹1,499 (5 templates + 1 animation).</p>
     <div class="stats">
       <div class="stat"><b id="stObsUsers">–</b><span>OBS Customers</span></div>
@@ -132,6 +143,7 @@ try{
     <div class="tools"><button id="obsRefreshBtn" class="btn-gold btn-sm">Refresh OBS List</button></div>
     <div id="obsListMsg" class="msg"></div>
     <div id="obsUserList"></div>
+    </div>
   </section>
 </main>
 
@@ -154,6 +166,16 @@ const PLANS = [
   {id:"month", label:"1 Month", price:1599, days:30}
 ];
 const $ = id => document.getElementById(id);
+/* ---------- Mobile / OBS sections (19 Dec 2026) ---------- */
+function showSection(which){
+  const obs = which === "obs";
+  $("mobileSection").classList.toggle("hidden", obs);
+  $("obsSection").classList.toggle("hidden", !obs);
+  $("tabMobile").classList.toggle("active", !obs);
+  $("tabObs").classList.toggle("active", obs);
+}
+$("tabMobile").onclick = () => showSection("mobile");
+$("tabObs").onclick = () => showSection("obs");
 let users = [];
 
 function fmtDate(ms){ if(!ms) return "—"; const d=new Date(ms);
@@ -224,7 +246,7 @@ function render(){
     if (f==="free" && isPremium(u)) return false;
     if (f==="freeused" && !u.freeUsed) return false;
     if (!q) return true;
-    return [u.email,u.name,u.channelTitle,u.channelId,u.deviceId].join(" ").toLowerCase().includes(q);
+    return [u.email,u.name,u.channelTitle,u.channelId,u.adminChannel,u.deviceId].join(" ").toLowerCase().includes(q);
   });
 
   $("userList").innerHTML = shown.map(u=>{
@@ -238,7 +260,7 @@ function render(){
       </div>
       <div class="meta">
         ${u.name?`Name: <b>${esc(u.name)}</b> · `:""}
-        Channel: <b>${esc(u.channelTitle||"—")}</b>${u.channelId?` (${esc(u.channelId)})`:""}<br>
+        Channel: <b>${esc(u.adminChannel||u.channelTitle||"—")}</b>${!u.adminChannel&&u.channelId?` (${esc(u.channelId)})`:""}${u.adminChannel?" (Set by Admin)":""}<br>
         Device: ${esc(u.deviceId||"—")} · First seen: ${fmtDate(u.firstSeenMs)} · Last seen: ${fmtDate(u.lastSeenMs)}<br>
         Plan: <b>${esc(planTxt)}</b> · Valid till: <b>${fmtDate(u.premiumUntilMs)}</b> · Matches left: <b>${u.matchesLeft||0}</b>
         ${u.premiumNote?`<br>Note: ${esc(u.premiumNote)}`:""}
@@ -247,6 +269,11 @@ function render(){
         <button class="btn-gold btn-sm" onclick="togglePlan('${esc(u.id)}')">${prem?"Extend / Change Plan":"Activate Premium"}</button>
         ${prem?`<button class="btn-danger btn-sm" onclick="deactivate('${esc(u.id)}')">Deactivate</button>`:""}
       </div>
+      <div class="chanrow">
+        <button class="btn-gold" onclick="setMobileChannel('${esc(u.id)}')">${u.adminChannel?"Change":"Set"} YouTube Channel</button>
+        ${u.adminChannel?`<button class="btn-danger" onclick="removeMobileChannel('${esc(u.id)}')">Remove YouTube Channel</button>`:""}
+      </div>
+      <div class="msg" id="mobmsg-${esc(u.id)}"></div>
       <div class="planbox" id="plan-${esc(u.id)}">
         <div class="plans">
           ${PLANS.map(p=>`<div class="plan" data-plan="${p.id}" onclick="pickPlan('${esc(u.id)}','${p.id}',this)">
@@ -306,6 +333,50 @@ async function deactivate(id){
     await db.collection("users").doc(id).set(update, {merge:true});
     Object.assign(u, update); render();
   } catch(e){ alert("Failed: " + e.message); }
+}
+
+/* ---------- Mobile user YouTube channel (admin-set, 19 Dec 2026) ----------
+   Saved in `adminChannel`, NOT channelId/channelTitle: the mobile app
+   writes channelId/channelTitle itself on every login/GO LIVE sync
+   (PremiumSync.syncUser) and never reads them back, so an admin value
+   there would be overwritten by the app. `adminChannel` is untouched by
+   the app, so it stays saved/locked in admin. The app does not read
+   adminChannel yet — showing/locking it inside the app and clearing the
+   in-app "Channel: not connected" warning needs an app update. */
+async function setMobileChannel(id){
+  const u=users.find(x=>x.id===id);
+  if(!u)return;
+  const input=prompt("YouTube channel for "+(u.name||"Mobile User")+" ("+(u.email||id)+"):\n\nPaste the full channel link. The same channel can be saved on more than one account.",u.adminChannel||"");
+  if(input===null)return;
+  const channel=input.trim();
+  const msg=$("mobmsg-"+id);
+  if(!channel||!(/youtube\.com\//i.test(channel)||channel.startsWith("@"))){
+    if(msg){msg.textContent="Enter a valid YouTube channel link first (youtube.com/@…).";msg.className="msg bad";}
+    return;
+  }
+  if(!confirm("Set this YouTube channel for "+(u.name||"Mobile User")+" ("+(u.email||id)+")?\n\n"+channel))return;
+  const update={adminChannel:channel,channelRemovedAt:0,adminChannelSetAt:Date.now(),updatedAt:Date.now()};
+  try{
+    await db.collection("users").doc(id).set(update,{merge:true});
+    Object.assign(u,update);render();
+    const m2=$("mobmsg-"+id);
+    if(m2){m2.textContent="YouTube Channel Saved ✓ "+channel;m2.className="msg ok";}
+  }catch(e){if(msg){msg.textContent="Failed: "+e.message;msg.className="msg bad";}}
+}
+async function removeMobileChannel(id){
+  const u=users.find(x=>x.id===id);
+  if(!u||!u.adminChannel)return;
+  if(!confirm("Remove YouTube channel for "+(u.name||"Mobile User")+" ("+(u.email||id)+")?\n\n"+u.adminChannel))return;
+  const msg=$("mobmsg-"+id);
+  /* channelRemovedAt guard (same as OBS): marks an admin removal so the
+     removed channel is not restored as the admin-set channel. */
+  const update={adminChannel:"",channelRemovedAt:Date.now(),updatedAt:Date.now()};
+  try{
+    await db.collection("users").doc(id).set(update,{merge:true});
+    Object.assign(u,update);render();
+    const m2=$("mobmsg-"+id);
+    if(m2){m2.textContent="YouTube Channel Removed ✓";m2.className="msg ok";}
+  }catch(e){if(msg){msg.textContent="Failed: "+e.message;msg.className="msg bad";}}
 }
 
 /* ---------- OBS Studio customers (separate premium) ---------- */
