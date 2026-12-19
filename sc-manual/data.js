@@ -20,7 +20,7 @@ window.SCData=(()=>{
   if(!s||s.loaded===false&&!s.upcoming)return null
   const inn=number(s.innings),archive={},now=snapshot(s)
   for(const r of list(s.inningsList))if([1,2,3,4].includes(+r.innings))archive[r.innings]=snapshot(r)
-  if(inn>=1&&inn<=4)archive[inn]={...archive[inn],...Object.fromEntries(Object.entries(now).filter(([k,v])=>v!=null&&(!Array.isArray(v)||v.length)))}
+  if(inn>=1&&inn<=4)archive[inn]={batting:[],bowling:[],...archive[inn],...Object.fromEntries(Object.entries(now).filter(([k,v])=>v!=null&&(!Array.isArray(v)||v.length)))}
   for(const [n,a]of Object.entries(archive))a.title=['','1st Innings','2nd Innings','3rd Innings','4th Innings'][n]
   const cur=archive[inn]||now,bat=cur.batting,bowl=cur.bowling
   function merge(v,rows,team){
