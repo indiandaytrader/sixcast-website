@@ -5,6 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SixCast Admin</title>
 <meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<script>
+/* Admin must never run from a stale browser cache (19 Dec 2026: the Set
+   YouTube Channel button was live on GitHub but Bhanu bhai's screen still
+   showed the old page). Once per tab session, reload with a fresh ?v=
+   so the newest admin.html is fetched. */
+try{
+  if(!new URLSearchParams(location.search).get("v") &&
+     !sessionStorage.getItem("scAdminFresh")){
+    sessionStorage.setItem("scAdminFresh","1");
+    location.replace(location.pathname+"?v="+Date.now());
+  }
+}catch(e){}
+</script>
 <style>
   :root{--navy:#0a1a33;--navy2:#10264a;--gold:#f5b921;--gold2:#ffd75e;--ink:#eaf0fa;--mut:#9db2d0;--ok:#2ecc71;--bad:#e74c3c;--card:#12294f;--line:#23406e}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -58,6 +74,11 @@
   .msg.ok{color:#5eeaa0}.msg.bad{color:#ff9d8f}
   .hidden{display:none!important}
   .muted{color:var(--mut);font-size:13px}
+  .user{overflow:hidden}
+  .row button{max-width:100%;white-space:normal;word-break:break-word;text-align:center}
+  .chanrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .chanrow button{flex:1 1 230px;max-width:100%;white-space:normal;padding:12px 14px;font-size:15px}
+  .buildtag{display:inline-block;background:#123f27;color:#5eeaa0;border:1px solid #1f7a48;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:800;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -102,7 +123,7 @@
     <div id="listMsg" class="msg"></div>
     <div id="userList"></div>
     <p class="muted" style="margin-top:16px">Premium changes apply the next time the user opens the app or taps GO LIVE.</p>
-    <h2 style="margin:34px 0 6px">OBS Studio Customers</h2>
+    <h2 style="margin:34px 0 6px">OBS Studio Customers <span class="buildtag">Admin Build 19 Dec — Set Channel</span></h2>
     <p class="muted">Separate OBS premium. Activate after purchase — Weekly ₹1,299 (7 days, 1 screen), Monthly ₹2,599 (30 days, 3 screens), Yearly ₹14,999 (365 days, 3 screens), Customise ₹1,499 (5 templates + 1 animation).</p>
     <div class="stats">
       <div class="stat"><b id="stObsUsers">–</b><span>OBS Customers</span></div>
@@ -313,10 +334,12 @@ function renderObs(){
       <div class="uhead"><b>${esc(u.name||"OBS Customer")}</b> ${act?'<span class="badge b-on">OBS PREMIUM ACTIVE</span>':'<span class="badge b-off">OBS NOT ACTIVE</span>'}</div>
       <div class="muted">${esc(u.email||"")}${u.mobile?" · "+esc(u.mobile):""}${u.channel?" · "+esc(u.channel):""}<br>
       Plan: <b>${esc(plan?plan.label:(u.obsPlan||"—"))}</b> · Valid till: <b>${u.obsPlan==="unlimited"?"Never Expires":fmtDate(u.obsUntilMs)}</b></div>
+      <div class="chanrow">
+        <button class="btn-gold" onclick="setObsChannel('${esc(u.id)}')">${u.channel?"Change":"Set"} YouTube Channel</button>
+        ${u.channel?`<button class="btn-danger" onclick="removeObsChannel('${esc(u.id)}')">Remove YouTube Channel</button>`:""}
+      </div>
       <div class="row" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
         ${OBS_PLANS.map(p=>`<button class="btn-gold btn-sm" onclick="activateObs('${esc(u.id)}','${p.id}')">${act?"Extend":"Activate"} ${p.label}</button>`).join("")}
-        <button class="btn-ghost btn-sm" onclick="setObsChannel('${esc(u.id)}')">${u.channel?"Change":"Set"} YouTube Channel</button>
-        ${u.channel?`<button class="btn-danger btn-sm" onclick="removeObsChannel('${esc(u.id)}')">Remove YouTube Channel</button>`:""}
         ${act?`<button class="btn-danger btn-sm" onclick="deactivateObs('${esc(u.id)}')">Deactivate OBS</button>`:""}
       </div>
       <div class="msg" id="obsmsg-${esc(u.id)}"></div>
