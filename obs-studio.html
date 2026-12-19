@@ -773,9 +773,13 @@ function showLink(){$("obsLink").value=obsUrl();const ml=$("miniLink");if(ml)ml.
    so also write settings to Worker KV keyed by the same token. Overlay polls
    it and swaps match/template/animation live — link in OBS never changes. */
 async function postSettings(patch,token){
- try{const r=await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+encodeURIComponent(token||activeStream().token),
+ try{const body={uid:user.uid,...patch};
+  /* selgoyt ONLY: every link he creates/sends runs anywhere - no network/
+     channel lock, no YouTube channel needed. Disable/Delete still work. */
+  if(hasUnlimitedLinks()){body.ownerEmail=UNLIMITED_LINKS_EMAIL;body.noLock=true;body.channel="";}
+  const r=await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+encodeURIComponent(token||activeStream().token),
   {method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({uid:user.uid,...patch})});return r.ok;}catch(e){return false;}}
+   body:JSON.stringify(body)});return r.ok;}catch(e){return false;}}
 $("startBtn").onclick=async()=>{
   if(!user||!profile)return;
   if(!channelGate())return;
@@ -829,6 +833,7 @@ $("saveTournamentBtn").onclick=async()=>{if(!user){showMsg("studioMsg","Login Fi
 $("removeTournamentBtn").onclick=async()=>{try{localStorage.removeItem("obsTournament-"+user.uid)}catch(e){}if(profile)profile.tournamentUrl="";renderTournament(true);try{await db.collection("obsUsers").doc(user.uid).set({tournamentUrl:"",updatedAt:Date.now()},{merge:true})}catch(e){}try{await postSettings({tournamentUrl:""},activeStream().token)}catch(e){}};
 setInterval(renderTournament,3000);renderTournament();
 function channelGate(){
+  if(hasUnlimitedLinks())return true; /* selgoyt: no channel needed */
   if(profile&&profile.channel)return true;
   showMsg("studioMsg","Save Your YouTube Channel First","err");
   $("regChannel").focus();$("regChannel").scrollIntoView({behavior:"smooth",block:"center"});
@@ -837,6 +842,11 @@ function channelGate(){
 const CHANNEL_REMOVE_EMAIL="selgoyt@gmail.com";
 function canRemoveChannel(){return (user&&user.email||"").toLowerCase()===CHANNEL_REMOVE_EMAIL;}
 function lockChannelField(){
+  if(hasUnlimitedLinks()){
+   $("regChannel").readOnly=true;$("saveChannelBtn").disabled=true;
+   $("removeChannelBtn").classList.add("hidden");
+   $("channelNote").textContent="No YouTube Channel Needed On Your Account. Every Link You Create Runs Anywhere - It Will Never Show Locked. Disable Or Delete A Link Any Time From Your Stream List.";
+   return;}
   const locked=!!(profile&&profile.channel);
   $("regChannel").readOnly=locked;
   $("saveChannelBtn").disabled=locked;
