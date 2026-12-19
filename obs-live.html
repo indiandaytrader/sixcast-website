@@ -28,7 +28,7 @@
 <script src="sc-manual/cards.js?v=textfix3"></script>
 <script src="sc-four/four.js?v=needballs2"></script>
 <script src="sc-diamond/diamond.js?v=3"></script>
-<script src="sc-manual/live.js?v=192"></script>
+<script src="sc-manual/live.js?v=193"></script>
 <script src="sc-seven/normalize.js?v=701"></script>
 <script src="sc-seven/art.js?v=703"></script>
 <script src="sc-seven/live.js?v=702"></script>
@@ -344,26 +344,69 @@ function showEvent(kind){
    Panel press cancels the queue. */
 let autoQueue=[],autoTimer=null,autoBusyUntil=0;
 function cancelAuto(){autoQueue=[];clearTimeout(autoTimer);autoTimer=null;autoBusyUntil=0}
-function queueAuto(k,delay=0){
- if(autoQueue.some(x=>x.k===k))return;
- autoQueue.push({k,at:Date.now()+delay,tries:0});pumpAuto();}
+const normP=n=>String(n||"").replace(/\s*\(c\)\s*/gi," ").replace(/\s+/g," ").trim().toLowerCase();
+function queueAuto(k,delay=0,name=""){
+ const tag=k+"|"+normP(name);
+ if(autoQueue.some(x=>x.tag===tag))return;
+ autoQueue.push({k,tag,name:normP(name),at:Date.now()+delay,tries:0});pumpAuto();}
 function pumpAuto(){
  if(autoTimer||!autoQueue.length)return;
  const wait=Math.max(0,autoQueue[0].at-Date.now(),autoBusyUntil-Date.now());
  autoTimer=setTimeout(()=>{
   autoTimer=null;const item=autoQueue[0];if(!item)return;
-  const ok=SCSeven.isSeven(tplId())?SCSeven.auto(item.k):SCManual.auto(item.k);
+  let k=item.k;
+  /* Show the SAME player the card was queued for: if strike rotated while
+     the out card was up, resolve striker/partner from the live pair. */
+  if(item.name&&(k==="striker"||k==="partner")&&score){
+   const b=(score.batsmen||[]).find(x=>normP(x.name)===item.name);
+   if(!b){autoQueue.shift();pumpAuto();return;}
+   k=b.striker===true?"striker":b.striker===false?"partner":k;}
+  if(item.name&&k==="bowler"&&score&&normP(score.bowler?.name)!==item.name){
+   autoQueue.shift();pumpAuto();return;}
+  const ok=SCSeven.isSeven(tplId())?SCSeven.auto(k):SCManual.auto(k);
   if(ok){autoQueue.shift();autoBusyUntil=Date.now()+4700;}
-  else if(++item.tries>6)autoQueue.shift();
+  else if(++item.tries>14)autoQueue.shift();
   else item.at=Date.now()+1500;
   pumpAuto();
  },wait);}
-const pairNames=s=>(s.batsmen||[]).map(b=>String(b.name||"").replace(/\s*\(c\)\s*/gi," ").trim().toLowerCase()).filter(Boolean);
+/* Seen-crease tracking: a batsman is "new" the first time his name reaches
+   the crease this innings — survives feed polls where the pair is briefly
+   empty or still shows the out batsman. Bowler card fires on bowler NAME
+   change (the feed only names the new bowler from his first ball, when
+   balls%6 is 1, never 0 — the old %6===0 gate meant it never fired). */
+let seenCrease=new Set(),detectInnings=null,lastBowlerName="",lastBowlerCardAt=0,bowlerCardFor="";
+const spellBalls=b=>{const m=String(b?.overs??"").match(/^(\d+)(?:\.([0-5]))?$/);
+ return m?+m[1]*6+Number(m[2]||0):null;};
 function detect(s){
- if(!prev||s.innings!==prev.innings){
-  const opening=prev&&s.innings!==prev.innings;
-  prev=s;
-  if(opening||(s.balls??0)===0){queueAuto("striker",800);queueAuto("bowler");}
+ const pair=(s.batsmen||[]).filter(b=>normP(b.name));
+ const bowlerName=normP(s.bowler?.name);
+ if(!prev||s.innings!==prev.innings||detectInnings!==s.innings){
+  const opening=detectInnings!==null&&s.innings!==detectInnings;
+  const firstLoad=detectInnings===null;
+  /* Template/match re-init in the same innings keeps seen-crease memory so
+     a batsman who arrived during the switch still gets his card. */
+  const reinit=!firstLoad&&!opening&&seenCrease.size>0;
+  detectInnings=s.innings;
+  if(reinit)pair.forEach((b,i)=>{const n=normP(b.name);
+   if(n&&!seenCrease.has(n)){seenCrease.add(n);
+    queueAuto(b.striker===false||(i===1&&b.striker!==true)?"partner":"striker",600,b.name);}});
+  else seenCrease=new Set(pair.map(b=>normP(b.name)));
+  lastBowlerName=bowlerName;prev=s;
+  if(opening||(s.balls??0)===0){
+   const st=pair.find(b=>b.striker===true)||pair[0];
+   if(st)queueAuto("striker",800,st.name);
+   if(bowlerName){queueAuto("bowler",800,s.bowler.name);
+    bowlerCardFor=bowlerName+"|"+Math.floor((s.balls??0)/6);lastBowlerCardAt=Date.now();}}
+  else if(firstLoad){
+   /* Stream opened/refreshed mid-match: a 0(0) batsman has just walked in
+      and a bowler in his first 2 balls has just come on — show their
+      records once instead of waiting for the next wicket/over. */
+   pair.forEach((b,i)=>{if((b.balls??1)===0)
+    queueAuto(b.striker===false||(i===1&&b.striker!==true)?"partner":"striker",800,b.name);});
+   const sb=spellBalls(s.bowler);
+   if(bowlerName&&sb!==null&&sb<=2&&(s.balls??0)>0){
+    queueAuto("bowler",800,s.bowler.name);
+    bowlerCardFor=bowlerName+"|"+Math.floor((s.balls??0)/6);lastBowlerCardAt=Date.now();}}
   return;}
  const wicket=(s.wickets??0)>(prev.wickets??0);
  let kind="";
@@ -379,13 +422,20 @@ function detect(s){
   (s.batsmen||[]).find(b=>b.runs>=50)&&!(prev.batsmen||[]).some(b=>b.runs>=50)?"fifty":"";
  if(mile)kind=mile;
  if(kind)showEvent(kind);
- if(wicket)queueAuto("out",settings.animOn===false?600:2800);
- const before=pairNames(prev),nowPair=s.batsmen||[];
- nowPair.forEach((b,i)=>{
-  const n=String(b.name||"").replace(/\s*\(c\)\s*/gi," ").trim().toLowerCase();
-  if(n&&before.length&&!before.includes(n))queueAuto(b.striker===false||i===1&&b.striker!==true?"partner":"striker",wicket?(settings.animOn===false?600:2800):600);});
- const bowlerName=String(s.bowler?.name||"").trim().toLowerCase(),prevBowler=String(prev.bowler?.name||"").trim().toLowerCase();
- if(bowlerName&&prevBowler&&bowlerName!==prevBowler&&(s.balls??0)%6===0)queueAuto("bowler",600);
+ if(wicket){
+  const gone=(prev.batsmen||[]).find(b=>normP(b.name)&&!pair.some(n=>normP(n.name)===normP(b.name)));
+  queueAuto("out",settings.animOn===false?600:2800,gone?gone.name:"w"+s.wickets);}
+ pair.forEach((b,i)=>{
+  const n=normP(b.name);
+  if(n&&!seenCrease.has(n)){seenCrease.add(n);
+   queueAuto(b.striker===false||(i===1&&b.striker!==true)?"partner":"striker",
+    wicket?(settings.animOn===false?600:2800):600,b.name);}});
+ if(bowlerName&&lastBowlerName&&bowlerName!==lastBowlerName){
+  const tag=bowlerName+"|"+Math.floor((s.balls??0)/6);
+  if(tag!==bowlerCardFor&&Date.now()-lastBowlerCardAt>40000){
+   queueAuto("bowler",600,s.bowler.name);
+   bowlerCardFor=tag;lastBowlerCardAt=Date.now();}}
+ if(bowlerName)lastBowlerName=bowlerName;
  prev=s;}
 let scoreRequest=0,scoreApplied=0
 async function fetchScore(){
@@ -468,12 +518,13 @@ async function applySettings(d){
   const v=d.animOn!==false;
   if(v!==settings.animOn){settings.animOn=v;
    if(!v){clearTimeout(animTimer);$("anim").classList.remove("show");$("anim").removeAttribute("src");}}}
- if(d.cardAt){cancelAuto();
-   if(SCSeven.isSeven(tplId())){
-    if(+d.cardAt>lastSevenCommand){SCSeven.receive(d);if(+d.cardAt<=Date.now()+5000)lastSevenCommand=+d.cardAt}
-   }else if(+d.cardAt>lastSevenCommand){
-    SCManual.receive(d);if(+d.cardAt<=Date.now()+5000)lastSevenCommand=+d.cardAt
-   }
+ if(d.cardAt&&+d.cardAt>lastSevenCommand){
+   const freshPress=+d.cardAt>=sevenStarted-2000;
+   if(freshPress)cancelAuto();
+   if(+d.cardAt<=Date.now()+5000)lastSevenCommand=+d.cardAt;
+   if(freshPress){
+    if(SCSeven.isSeven(tplId()))SCSeven.receive(d);
+    else SCManual.receive(d);}
   }
  if(d.eventAt&&d.eventAt!==lastEventAt){lastEventAt=d.eventAt;
   if(d.event&&d.eventAt>=sevenStarted&&Date.now()-d.eventAt<15000)showEvent(String(d.event));}
