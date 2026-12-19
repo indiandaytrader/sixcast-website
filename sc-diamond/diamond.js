@@ -46,11 +46,13 @@ window.SCDiamond=(()=>{
   set()
   const max=width-2,orig=h
   let m=c.measureText(s)
-  if(m.width>max*1.18){
-   h=Math.max(h*.75,Math.min(h,h*max*1.15/m.width));set()
-   if(c.measureText(s).width>max*1.33){
+  if(m.width>max){
+   // Shrink the font first so long team/player names fit their plate
+   // instead of overflowing or being cut with an ellipsis.
+   h=Math.max(h*.52,Math.min(h,h*max/m.width));set()
+   if(c.measureText(s).width>max*1.12){
     const chars=Array.from(s).slice(0,96)
-    while(chars.length&&c.measureText(chars.join('')+'…').width>max*1.25)chars.pop()
+    while(chars.length&&c.measureText(chars.join('')+'…').width>max*1.08)chars.pop()
     s=chars.join('').trimEnd()+'…'
    }
    m=c.measureText(s)
@@ -103,11 +105,18 @@ window.SCDiamond=(()=>{
   let data={team:up(s.battingTeam),opp:opp?'v  '+opp:'',score:pair(score,num(s.wickets)),over:fmt(s.overs??ov(balls),'OV'),
     bowler:clipName(b.name,11),figures:pair(b.wickets,b.runs,'–'),bo:ok(ov(b.balls))?'('+ov(b.balls)+')':'',rate:crr,rateLabel:ok(crr)?'CRR':''}
   let ab=[d.striker,d.partner]
-  if(!ab.some(Boolean)&&Array.isArray(s.batsmen))ab=s.batsmen.filter(v=>v?.name&&v.striker==null&&v.out!==true&&v.status!=='OUT').slice(0,2)
+  // SCData drops a crease batter whose batting-card row is already OUT
+  // (wicket just fell / innings over), which blanked the names on Diamond
+  // strips while other templates still showed the feed's batsmen pair.
+  // Fall back per slot to the feed pair, then to NOT_OUT card rows.
+  const raw=(Array.isArray(s.batsmen)?s.batsmen:[]).filter(v=>v?.name)
+  const card=(Array.isArray(s.battingCard)?s.battingCard:[]).filter(v=>v?.name&&v.out!==true&&v.status==='NOT_OUT')
+  if(!ab[0])ab[0]=raw.find(v=>v.striker)||raw[0]||card.find(v=>v.striker)||card[0]
+  if(!ab[1])ab[1]=raw.find(v=>v!==ab[0]&&v.name!==ab[0]?.name&&!v.striker)||raw.find(v=>v.name!==ab[0]?.name)||card.find(v=>v.name!==ab[0]?.name)
   for(const [i,v] of ab.entries())if(v){
    data['n'+i]=clipName(v.name,10);data['r'+i]=num(v.runs);data['b'+i]=num(v.balls)!=null?'('+v.balls+')':''
   }
-  if(d.striker)icon(c,...t.bat.slice(0,3))
+  if(ab[0])icon(c,...t.bat.slice(0,3))
   if(ok(data.bowler))icon(c,...t.ball,'',true)
   if(t.chips)over(c,t.chips,s)
   let a1='',a2='',v1='',v2=''
