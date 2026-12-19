@@ -315,6 +315,7 @@ function renderObs(){
       Plan: <b>${esc(plan?plan.label:(u.obsPlan||"—"))}</b> · Valid till: <b>${u.obsPlan==="unlimited"?"Never Expires":fmtDate(u.obsUntilMs)}</b></div>
       <div class="row" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
         ${OBS_PLANS.map(p=>`<button class="btn-gold btn-sm" onclick="activateObs('${esc(u.id)}','${p.id}')">${act?"Extend":"Activate"} ${p.label}</button>`).join("")}
+        <button class="btn-ghost btn-sm" onclick="setObsChannel('${esc(u.id)}')">${u.channel?"Change":"Set"} YouTube Channel</button>
         ${u.channel?`<button class="btn-danger btn-sm" onclick="removeObsChannel('${esc(u.id)}')">Remove YouTube Channel</button>`:""}
         ${act?`<button class="btn-danger btn-sm" onclick="deactivateObs('${esc(u.id)}')">Deactivate OBS</button>`:""}
       </div>
@@ -353,6 +354,42 @@ async function removeObsChannel(id){
     Object.assign(u,update);renderObs();
     const m2=$("obsmsg-"+id);
     if(m2){m2.textContent="YouTube Channel Removed ✓ Customer can save a new channel now.";m2.className="msg ok";}
+  }catch(e){if(msg){msg.textContent="Failed: "+e.message;msg.className="msg bad";}}
+}
+async function setObsChannel(id){
+  const u=obsUsers.find(x=>x.id===id);
+  if(!u)return;
+  /* One channel may be registered on more than one account (owner order
+     19 Dec 2026: @ikonliveevent on both Panchal Tushar and IKON LIVE
+     STUDIO) — there is deliberately NO duplicate-channel check here or
+     in OBS Studio, so the same channel saves on both accounts. */
+  const preset=u.channel||((u.email||"").toLowerCase()==="ikonlivestudio@gmail.com"||(u.email||"").toLowerCase()==="panchaltushar389@gmail.com"?"https://www.youtube.com/@ikonliveevent":"");
+  const input=prompt("YouTube channel for "+(u.name||"OBS Customer")+" ("+(u.email||id)+"):\n\nPaste the full channel link. The same channel can be saved on more than one account.",preset);
+  if(input===null)return;
+  const channel=input.trim();
+  const msg=$("obsmsg-"+id);
+  if(!channel||!(/youtube\.com\//i.test(channel)||channel.startsWith("@"))){
+    if(msg){msg.textContent="Enter a valid YouTube channel link first (youtube.com/@…).";msg.className="msg bad";}
+    return;
+  }
+  if(!confirm("Set this YouTube channel for "+(u.name||"OBS Customer")+" ("+(u.email||id)+")?\n\n"+channel+"\n\nIt will show locked in the customer's OBS Studio."))return;
+  const update={channel,channelRemovedAt:0,updatedAt:Date.now()};
+  try{
+    await db.collection("obsUsers").doc(id).set(update,{merge:true});
+    /* Stamp the channel on every stream link too (Worker KV settings +
+       obsLive docs), same as Remove does in reverse. Plan, streams and
+       link lock are untouched. */
+    const tokens=new Set();
+    if(u.token)tokens.add(u.token);
+    if(Array.isArray(u.streams))u.streams.forEach(s=>{if(s&&s.token)tokens.add(s.token);});
+    for(const t of tokens){
+      try{await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+encodeURIComponent(t),
+        {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({channel})});}catch(e){}
+      try{await db.collection("obsLive").doc(t).set({channel,updatedAt:Date.now()},{merge:true});}catch(e){}
+    }
+    Object.assign(u,update);renderObs();
+    const m2=$("obsmsg-"+id);
+    if(m2){m2.textContent="YouTube Channel Saved ✓ "+channel;m2.className="msg ok";}
   }catch(e){if(msg){msg.textContent="Failed: "+e.message;msg.className="msg bad";}}
 }
 async function deactivateObs(id){
