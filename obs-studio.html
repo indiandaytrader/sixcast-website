@@ -149,6 +149,11 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
     <div class="pickGrid" id="templateGrid"></div>
     <button class="btn ghost small moreBtn" id="moreTplBtn" type="button">Show All Templates ▾</button>
     <label>Select Animation — Tap The Photo You Like</label>
+    <div class="row" id="animToggleRow" style="margin:6px 0">
+      <button class="btn gold small" id="animOnBtn" type="button" style="margin-top:0;flex:1">Animation ON</button>
+      <button class="btn ghost small" id="animOffBtn" type="button" style="margin-top:0;flex:1">Animation OFF</button>
+    </div>
+    <small class="note" id="animToggleNote" style="display:block;margin:0 0 8px">Event Animations (Four, Six, Wicket, No Ball, Fifty, Hundred) Will Play On Your Stream. Score Strip And Cards Will Always Show.</small>
     <div class="pickGrid" id="animGrid"></div>
     <button class="btn ghost small moreBtn" id="moreAnimBtn" type="button">Show All Animations ▾</button>
     <select id="templateSel" class="hidden" aria-hidden="true"></select>
@@ -392,6 +397,7 @@ function loadSlotIntoEditor(){
   matchId=s.matchId||"";
   if(s.template)$("templateSel").value=s.template;
   if(s.animation)$("animSel").value=s.animation;
+  animOn=s.animOn!==false;renderAnimToggle();
   $("preview").innerHTML=s.matchId
     ?'<div class="strip"><span>Match ID '+esc(s.matchId)+'</span><span class="score">Ready</span></div><p>Press Connect Match To Preview, Or Start Now To Update This Stream.</p>'
     :"<p>Match Preview Will Appear Here After Connect.</p>";
@@ -413,14 +419,14 @@ async function addStream(){
     showMsg("studioMsg",limitMessage()+" Upgrade To Monthly For 3 Streams.","err");return;}
   saveDraft();
   streams.push({token:randomToken(),settings:{
-    template:$("templateSel").value,animation:$("animSel").value}});
+    template:$("templateSel").value,animation:$("animSel").value,animOn}});
   activeSlot=streams.length-1;
   localStorage.setItem("obsSlot-"+user.uid,String(activeSlot));
   await saveStreams();
   if(hasUnlimitedLinks()){
     const ns=activeStream();
     await postSettings({revoked:false,linkDisabled:false,slotIndex:activeSlot,streamLimit:streamLimit(),
-      template:ns.settings.template,animation:ns.settings.animation},ns.token);
+      template:ns.settings.template,animation:ns.settings.animation,animOn:ns.settings.animOn!==false},ns.token);
     try{await db.collection("obsLive").doc(ns.token).set(
       {uid:user.uid,revoked:false,linkDisabled:false,ownerEmail:UNLIMITED_LINKS_EMAIL,noLock:true,channel:"",updatedAt:Date.now()},{merge:true});}catch(e){}
   }
@@ -509,6 +515,36 @@ function renderPlans(){
   $("buyBtn").href=waLink("Hello SixCast, I Want OBS "+p.name+" Plan (₹"+p.price+") Details.");
   $("waitWa").href=waLink("Hello SixCast, I Need Help With OBS Studio.");
 }
+/* Event animation On/Off — per stream, default ON for every old link.
+   OFF stops only the full-screen event animation (auto Four/Six/Wicket/
+   No Ball/Fifty/Hundred + manual REPLAY/event). Score strip, all cards
+   and Mini Panel buttons keep working exactly as before. */
+let animOn=true;
+function renderAnimToggle(){
+  const on=$("animOnBtn"),off=$("animOffBtn");if(!on||!off)return;
+  on.className="btn small "+(animOn?"gold":"ghost");on.style.marginTop="0";on.style.flex="1";
+  off.className="btn small "+(animOn?"ghost":"gold");off.style.marginTop="0";off.style.flex="1";
+  $("animToggleNote").textContent=animOn
+    ?"Event Animations (Four, Six, Wicket, No Ball, Fifty, Hundred) Will Play On Your Stream. Score Strip And Cards Will Always Show."
+    :"Event Animations Are OFF For This Stream — No Four, Six, Wicket Or Replay Animation Will Play. Score Strip And Cards Will Still Show As Normal.";
+  const g=$("animGrid");if(g)g.style.opacity=animOn?"1":".35";
+  const pa=$("prevAnim");if(pa&&pa.parentElement)pa.parentElement.style.opacity=animOn?"1":".35";
+}
+async function setAnimOn(v){
+  animOn=v;renderAnimToggle();saveDraft();
+  if(user&&profile&&streams.length&&activeStream().settings&&activeStream().settings.startedAt){
+    const sent=await postSettings({animOn:v},activeStream().token);
+    try{await db.collection("obsLive").doc(activeStream().token).set(
+      {uid:user.uid,animOn:v,updatedAt:Date.now()},{merge:true});}catch(e){}
+    await saveStreams();
+    showMsg("studioMsg",sent
+      ?slotName(activeSlot)+" Animation Is Now "+(v?"ON — Event Animations Will Play On Stream."
+        :"OFF — No Event Animation Will Play. Score Strip And Cards Will Still Show.")
+      :"Could Not Send To OBS. Check Internet And Try Again.",sent?"ok":"err");
+  }else{
+    showMsg("studioMsg","Animation "+(v?"ON":"OFF")+" Selected. Press Start Now To Apply It On Your OBS Link.","info");
+  }
+}
 const ASSETS="https://sixcast-obs-assets.sixcast.workers.dev/";
 const ANIM_PACK={D02:"orbit",D03:"impact",D05:"seam",SPLIT:"split",MATCHPLAY:"matchplay"};
 function renderSelects(){
@@ -519,8 +555,11 @@ function renderSelects(){
   if(saved.animation)$("animSel").value=saved.animation;
   if(saved.matchLink)$("matchLink").value=saved.matchLink;
   if(saved.matchId)matchId=saved.matchId;
-  renderPickers();
+  if(saved.animOn===false)animOn=false;
+  renderPickers();renderAnimToggle();
 }
+$("animOnBtn").onclick=()=>setAnimOn(true);
+$("animOffBtn").onclick=()=>setAnimOn(false);
 $("moreTplBtn").onclick=()=>{showAllTpl=!showAllTpl;renderPickers();};
 $("moreAnimBtn").onclick=()=>{showAllAnim=!showAllAnim;renderPickers();};
 let showAllTpl=false,showAllAnim=false;
@@ -799,7 +838,7 @@ $("connectBtn").onclick=async()=>{
 };
 function saveDraft(){
   const draft={matchLink:$("matchLink").value.trim(),matchId,
-    template:$("templateSel").value,animation:$("animSel").value};
+    template:$("templateSel").value,animation:$("animSel").value,animOn};
   if(streams.length){
     const cur=activeStream();
     cur.settings=Object.assign({},cur.settings,draft);
@@ -816,6 +855,7 @@ function obsUrl(){
     (s.matchId?"&m="+encodeURIComponent(s.matchId):"")+
     "&tpl="+encodeURIComponent(s.template||$("templateSel").value)+
     "&anim="+encodeURIComponent(s.animation||$("animSel").value)+
+    "&animOn="+(s.animOn===false?"0":"1")+
     "&sv=2"; /* fresh overlay code in vMix/OBS cache; old links keep working */
 }
 function miniUrl(){const slot=activeStream(),s=slot.settings||{};return location.origin+location.pathname.replace(/[^/]*$/,"")+"obs-mini-v5.html?u="+encodeURIComponent(user.uid)+"&t="+encodeURIComponent(slot.token)+(s.matchId?"&m="+encodeURIComponent(s.matchId):"");}
@@ -842,7 +882,7 @@ $("startBtn").onclick=async()=>{
   saveDraft();
   const slot=activeStream();
   const settings={matchLink:$("matchLink").value.trim(),matchId,
-    template:$("templateSel").value,animation:$("animSel").value,tournamentUrl:tournamentUrl(),startedAt:Date.now()};
+    template:$("templateSel").value,animation:$("animSel").value,animOn,tournamentUrl:tournamentUrl(),startedAt:Date.now()};
   slot.settings=settings;
   $("startBtn").disabled=true;
   /* KV first: the overlay polls settings/<slot token> every 2s, so this
