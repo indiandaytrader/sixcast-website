@@ -54,7 +54,7 @@ const PACKS={D02:"orbit",D03:"impact",D05:"seam",SPLIT:"split",MATCHPLAY:"matchp
 const EVENTS=["fifty","four","freehit","hattrick","hundred","noball","replay","runout","six","wicket"];
 let settings={matchId:q.get("m")||q.get("matchId")||"",template:q.get("tpl")||q.get("template")||"imperial",
  animation:q.get("anim")||q.get("animation")||"D02"};
-let blockedReason="",registeredChannel="",noLock=false; /* selgoyt ONLY: links he sends never lock, no channel needed */
+let blockedReason="",registeredChannel="",noLock=false,settingsKnown=false; /* selgoyt ONLY: links he sends never lock, no channel needed */
 const overlaySessionId=(()=>{const a=new Uint8Array(12);crypto.getRandomValues(a);
  return Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");})();
 function setBlocked(reason,title,text){
@@ -65,7 +65,12 @@ function setBlocked(reason,title,text){
  else{$("blocked").classList.remove("show");$("cv").style.display="";render();}
 }
 async function claimSession(){
- const token=q.get("t");if(!token||q.get("demo")==="1"||noLock)return;
+ /* Never claim/bind before settings are known: a noLock (selgoyt) link
+    opened first on mobile/PC must not bind that network and then show
+    Locked in the customer's vMix. Settings poll retries every 2s and
+    the claim heartbeat every 5s, so a real customer link still claims
+    as soon as its settings arrive. */
+ const token=q.get("t");if(!token||q.get("demo")==="1"||noLock||!settingsKnown)return;
  try{const r=await fetch(ASSETS+"session/"+encodeURIComponent(token),
    {method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({sessionId:overlaySessionId})});
@@ -415,7 +420,7 @@ async function loadSettings(){
    pack (strip + batsman/team/bowler/this-over/innings plates all load from
    tplId()) with no OBS refresh. URL params are only the initial fallback. */
 async function applySettings(d){
- if(!d)return;let changed=false;
+ if(!d||!Object.keys(d).length)return;settingsKnown=true;let changed=false;
  /* selgoyt ONLY — NO restrictions anywhere: his links never show Link
     Changed / Locked / Limit / Expired, whatever old flags say. The only
     stop is his own Disable/Delete switch (linkDisabled), which he asked

@@ -809,7 +809,8 @@ function obsUrl(){
     "obs-live.html?u="+encodeURIComponent(user.uid)+"&t="+encodeURIComponent(slot.token)+
     (s.matchId?"&m="+encodeURIComponent(s.matchId):"")+
     "&tpl="+encodeURIComponent(s.template||$("templateSel").value)+
-    "&anim="+encodeURIComponent(s.animation||$("animSel").value);
+    "&anim="+encodeURIComponent(s.animation||$("animSel").value)+
+    "&sv=2"; /* fresh overlay code in vMix/OBS cache; old links keep working */
 }
 function miniUrl(){const slot=activeStream(),s=slot.settings||{};return location.origin+location.pathname.replace(/[^/]*$/,"")+"obs-mini-v5.html?u="+encodeURIComponent(user.uid)+"&t="+encodeURIComponent(slot.token)+(s.matchId?"&m="+encodeURIComponent(s.matchId):"");}
 function showLink(){$("obsLink").value=obsUrl();const ml=$("miniLink");if(ml)ml.value=miniUrl();$("linkArea").classList.remove("hidden");setStep(4);SCPanel.start();}
@@ -839,8 +840,18 @@ $("startBtn").onclick=async()=>{
   slot.settings=settings;
   $("startBtn").disabled=true;
   /* KV first: the overlay polls settings/<slot token> every 2s, so this
-     stream updates live and no other stream is touched. */
-  await postSettings({...settings,obsPlan:profile.obsPlan||profile.plan||"",obsUntilMs:profile.obsUntilMs||0,slotIndex:activeSlot,streamLimit:streamLimit(),channel:profile.channel||"",revoked:false,linkDisabled:false},slot.token);
+     stream updates live and no other stream is touched. If this save
+     fails (mobile network/browser), the link has no settings/noLock stamp
+     on the server and will show Locked/blank in the customer's vMix —
+     so never call it Ready until the server confirms. Retry once. */
+  const payload={...settings,obsPlan:profile.obsPlan||profile.plan||"",obsUntilMs:profile.obsUntilMs||0,slotIndex:activeSlot,streamLimit:streamLimit(),channel:profile.channel||"",revoked:false,linkDisabled:false};
+  let sent=await postSettings(payload,slot.token);
+  if(!sent)sent=await postSettings(payload,slot.token);
+  if(!sent){
+    $("startBtn").disabled=false;
+    showMsg("studioMsg","Link Could Not Save To Server. Check Internet And Press Start Now Again — Do Not Send This Link Yet.","err");
+    return;
+  }
   try{
     await saveStreams();
     await db.collection("obsLive").doc(slot.token).set({
