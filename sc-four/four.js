@@ -148,6 +148,18 @@ window.SCFour=(()=>{
    const a=Object.values(d.innings||{}),v=a[page-1]
    if(v){left(42,86,230,32,v.title);left(325,62,510,46,v.team);right(1210,62,362,41,stat(v.score,'•',v.overs,'OV'))}
    else{left(335,61,578,42,d.result,em);a.slice(0,2).forEach((v,i)=>right(1210,36+47*i,280,30,stat(v.team,v.score),fg,false))}
+  }else if(SCPlus.special(k)){
+   if(!SCData.valid(k,d))return canvas
+   const [title,sub,main,val,stats]=SCPlus.data(k,d)
+   blank(390,556,1140,172)
+   left(67,35,230,28,title,head)
+   right(682,35,340,26,k==='overnow'?sub:'Fall of Wicket  '+d.recent.fall)
+   if(k==='overnow'){
+    SCPlus.boxes(c,d,40,74,482,77,fg,'SCFour0')
+    right(690,111,154,38,val,em)
+   }else{
+    left(44,107,225,35,main);text(348,107,125,34,val,em,'center',true);right(690,107,260,30,stats[0],fg)
+   }
   }else{
    const v=d.stand||{},b=d.bowler||{},a=d.potm||{}
    const ticker=[['Toss',d.toss],['Tournament',d.tournament,d.ground],['Partnership',stat(v.a,v.aRuns),stat(v.b,v.bRuns),stat(v.runs,'Runs')],['Boundaries',d.battingTeam,'',d.fours+d.sixes],['Fours & Sixes',d.battingTeam,stat(d.fours,'4s'),stat(d.sixes,'6s')],['Bowler Analysis',b.name,stat(ov(b.balls),'Overs'),figs(b)]]

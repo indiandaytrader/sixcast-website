@@ -184,6 +184,7 @@ window.SCDiamond=(()=>{
   }
  }
  function content(k,d,page){
+  if(SCPlus.special(k)){let row=SCPlus.data(k,d);if(k==='overnow')row[1]=d.opponent;return row}
   let a=d.stand||{},b=d.bowler||{},p=d.potm||{},r=d[k]||{}
   const figures=v=>pair(v.wickets,v.runs,'–'),vs=[d.teamA,d.teamB].filter(ok).join('   v   ')
   const info=(...a)=>a.filter(ok).join('   •   ')
@@ -220,7 +221,10 @@ window.SCDiamond=(()=>{
   c.drawImage(pic,0,0)
   tx(title,108,46,32,'#fff','BC',279,'left')
   tx(sub,1020,46,30,'#fff','BC',513,'right')
-  if(center){
+  if(k==='overnow'){
+    SCPlus.boxes(c,d,65,90,700,90,t.ink,'SCDIN')
+    tx(val,1074,136,47,t.ink,'IN',278,'right')
+  }else if(center){
     tx(main,282,136,43,t.ink,'BC',439)
     tx(center,571,136,33,t.ink,'IN',62)
     tx(val,850,136,43,t.ink,'BC',439)

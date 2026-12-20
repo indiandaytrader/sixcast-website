@@ -2,7 +2,34 @@
 window.SCManual=(()=>{
  const cv=document.getElementById('scExtra'),base=document.getElementById('cv'),opened=Date.now()
  let state,match,updated=0,lastAt=0,revision=0,hideTimer,previous='',press=0,index=0,active='',page=0
+ let held=false,modeAt=0,duration=0,fade=null,drawId=0,signature=''
+ function forget(){held=false;modeAt=0;base.style.opacity='';lastAt=0}
+ function arm(){
+  clearTimeout(hideTimer)
+  if(fade){fade.onfinish=null;fade.cancel();fade=null}
+  if(held||!duration||!active)return
+  const my=revision,secs=duration
+   hideTimer=setTimeout(()=>{if(my!==revision)return
+    const a=fade=cv.animate([{opacity:1},{opacity:0}],{duration:240,fill:'forwards'})
+    a.onfinish=()=>{if(!held&&my===revision)clear()}
+   },Math.max(0,secs*1000-320))
+
+ }
+ async function refresh(){
+  const k=active,id=SCData.ids[tplId()],my=revision
+  if(!SCPlus.special(k)||!duration||!SCData.valid(k,state))return
+  const sig=JSON.stringify(state[k])
+  if(sig===signature)return
+  signature=sig
+  const seq=++drawId,buf=document.createElement('canvas')
+  try{
+    await SCCards.render(buf,id,k,state,0)
+    if(seq!==drawId||my!==revision||blockedReason||id!==SCData.ids[tplId()])return
+    const c=cv.getContext('2d');c.clearRect(0,0,1920,1080);c.drawImage(buf,0,0)
+  }catch{if(seq===drawId&&my===revision)clear()}finally{buf.width=1}
+ }
  function clear(){
+  duration=0;signature='';fade=null
   ++revision;clearTimeout(hideTimer);active=''
   cv.getAnimations().forEach(a=>a.cancel())
   cv.style.opacity='0';base.style.visibility='';cv.style.top='0px'
@@ -12,10 +39,18 @@ window.SCManual=(()=>{
  function update(s,id){
   if(match!==id||state&&state.inn!==Number(s.innings))reset()
   match=id;state=SCData.build(s,state);updated=Date.now()
-  if(active&&!SCData.valid(active,state,page))clear()
+  if(active&&!SCData.valid(active,state,page))clear();else if(active&&SCPlus.special(active))refresh()
  }
  function receive(d){
-  const at=Number(d.cardAt),now=Date.now()
+  const cmd=SCPlus.read(d,settings.matchId),at=cmd.when,now=Date.now()
+  if(blockedReason||cmd.at>now+5000||cmd.at<modeAt||!cmd.at||d.matchId!=null&&String(d.matchId)!==String(settings.matchId))return
+  if(cmd.key==='idle'&&!String(d.card).startsWith('sc4:'+settings.matchId+':'))return
+  modeAt=cmd.at
+  base.style.opacity=cmd.bits&2?'0':''
+  const next=!!(cmd.bits&1)
+  if(held!==next){held=next;arm()}
+  if(cmd.key==='idle')return
+  d={card:cmd.key==='hide'?'hide':'manual1:'+cmd.key+':'+settings.matchId}
   if(!Number.isFinite(at)||at<=lastAt||at<opened||at>now+5000||now-at>15000)return
   lastAt=at
   if(d.card==='hide'){clear();previous='';return}
@@ -32,7 +67,7 @@ window.SCManual=(()=>{
   show(k,{page,data:state},k==='duck'?2.7:k==='xi'||/^i/.test(k)?7:4.5)
  }
  async function show(k,ctx,secs){
-  clear();const my=revision,id=SCData.ids[tplId()];active=k
+  clear();const my=revision,id=SCData.ids[tplId()];active=k;if(SCPlus.special(k))signature=JSON.stringify(ctx.data[k])
   const off=document.createElement('canvas')
   try{
    await SCCards.render(off,id,k,ctx.data||state,ctx.page||0)
@@ -45,10 +80,8 @@ window.SCManual=(()=>{
    const entry={orbit:'scale(.35) rotate(-12deg)',impact:'scale(1.65)',seam:'translateX(-450px) skewX(-9deg)',split:'scaleX(.06)',matchplay:'translateY(230px) scale(.8)'}[pack()]
    const frames=k==='duck'?[{opacity:0,transform:entry},{opacity:1,transform:'scale(1.055)'},{opacity:1,transform:'none'}]:[{opacity:0},{opacity:1}]
    cv.animate(frames,{duration:k==='duck'?460:260,easing:'ease-out'})
-   hideTimer=setTimeout(()=>{if(my!==revision)return
-    const a=cv.animate([{opacity:1},{opacity:0}],{duration:240,fill:'forwards'})
-    a.onfinish=()=>{if(my===revision)clear()}
-   },Math.max(0,secs*1000-320))
+   duration=secs;arm()
+   if(SCPlus.special(k)&&state!==ctx.data)refresh()
   }catch(e){if(my===revision)clear();console.error('SixCast card unavailable',k,e)}
  }
  function auto(k,name,career){
@@ -67,5 +100,5 @@ window.SCManual=(()=>{
   show(k,{page:0,data:state},k==='duck'?2.7:4.5)
   return true
  }
- return {update,receive,reset,clear,auto}
+ return {update,receive,reset,clear,auto,forget}
 })()

@@ -4,7 +4,7 @@ const root=new URL('.',document.currentScript.src),NA='',themes=window.SCThemes
 const groups={
  'Match Setup':{preview:'Match Preview',xi:'Playing XI'},
  'Players':{striker:'Striker',partner:'Non-Striker',bowler:'Current Bowler',last:'Previous Bowler',duck:'DUCK',out:'Out Batsman',newbat:'New Batsman',newbowl:'New Bowler'},
- 'Live Match':{stand:'Current Partnership',need:'Runs Needed',ticker:'Bottom Ticker'},
+ 'Live Match':{recent:'Last Wicket',overnow:'This Over',stand:'Current Partnership',need:'Runs Needed',ticker:'Bottom Ticker'},
  'Scorecards':{i1:'1st Innings',i2:'2nd Innings',i3:'3rd Innings',i4:'4th Innings'},
  'Result':{summary:'Match Summary',potm:'Player Of The Match'}}
 const labels=Object.assign({},...Object.values(groups)),images=new Map(),fonts=new Map()
@@ -27,6 +27,7 @@ const lines=(d,k)=>{
  default:return (Array.isArray(d[k])&&d[k].length?d[k]:[{}]).map(x=>[labels[k],x.name,x.team,x.stat,x.detail||d.tournament])
  }}
 function pages(id,k,d={}){
+ if(SCPlus.special(k))return 1
  const p=themes[id]
  if(/^i[1-4]$/.test(k)){
   const s=d.innings?.[k[1]]||{}
@@ -126,7 +127,30 @@ async function render(canvas,id,k,d={},page=0){
    if(detail)put('score',detail,{y:177,h:21})
   }
  }
- if(profile){
+ if(SCPlus.special(k)){
+  if(!SCData.valid(k,d))return canvas
+  const [cap,sub,who,value,info]=SCPlus.data(k,d),over=k==='overnow'
+  const bottom=S?225:U?(id===18||id===19?188:211):219
+  const width=S?1180:1540,ht=(bottom-y)*width/w
+  plate(x,y,w,bottom-y,960-width/2,855-ht,width)
+  if(S){
+    put('team',over?cap+'  ·  '+sub:cap+'   '+value,{x:821,y:149,w:295,h:19,align:'left'})
+    if(over)SCPlus.boxes(c,d,673,170,438,49,F.team[4],F.team[5])
+    else put('team',who,{x:674,y:193,w:438,h:30,align:'left'})
+    put('score',over?value:d.recent.fall,{x:1198,y:over?174:150,w:145,h:25,align:'center'})
+    if(!over){
+      const cut=info[0].indexOf(' b ')
+      if(info[0].length>16&&cut>0){
+        put('score',info[0].slice(0,cut),{x:1198,y:178,w:146,h:15,align:'center'})
+        put('score',info[0].slice(cut+1),{x:1198,y:198,w:146,h:15,align:'center'})
+      }else put('score',info[0],{x:1198,y:190,w:146,h:16,align:'center'})
+    }
+  }else if(over){
+    const f=F[U?'team.name':'team']
+    header('',cap,value,sub,'')
+    SCPlus.boxes(c,d,f[0],f[1]-30,f[2],60,f[4],f[5])
+  }else header(who,cap,d.recent.fall,info[0],sub,value)
+ }else if(profile){
   const m=d[k]||{},title=labels[k],width=U?510:S?500:Math.min(w,835)
   // New batsman/bowler: career records (Matches/Runs/Wickets from the
   // player profile feed) instead of a bare 0/0. No career data = the

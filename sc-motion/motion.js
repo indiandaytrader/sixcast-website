@@ -44,6 +44,7 @@ let now={},prior={},age=1
    return 1
  }
  function content(k,d,page){
+  if(SCPlus.special(k)){let row=SCPlus.data(k,d);if(k==='overnow')row[1]=d.opponent;return row}
   let a=d.stand||{},b=d.bowler||{},p=d.potm||{},r=d[k]||{}
   const figures=v=>pair(v.wickets,v.runs,'–'),vs=[d.teamA,d.teamB].filter(ok).join('   v   ')
   const info=(...a)=>a.filter(ok).join('   •   ')
@@ -396,7 +397,10 @@ function card(cv,k,d,page,idx){
  tx(title,68,29,34,s.cap,small?235:381,'left')
  tx(tag,w-232,30,28,W,small?255:484,'right')
  C.drawImage(brand,w-202,7,130,49)
- if(vs){
+ if(k==='overnow'){
+  SCPlus.boxes(C,d,63,65,w-452,78,s.type,'MotionInter')
+  tx(value,w-67,104,44,s.alt,280,'right','I')
+ }else if(vs){
  tx(name,67,103,39,s.type,441,'left','I')
  tx(value,w-67,103,39,s.type,441,'right','I')
  box(w/2-45,75,90,59,12,s.ink);tx(vs,w/2,104,34,s.cap,74)

@@ -1,6 +1,7 @@
 'use strict';
 (()=>{
  const $=id=>document.getElementById(id), buttons=[...document.querySelectorAll('[data-k]')]
+ const mode=SCPlus.transport();mode.reset()
  const settings='https://sixcast-obs-assets.sixcast.workers.dev/settings/'
  const scores='https://sixcast-obs-score.sixcast.workers.dev/api/obs-score?matchId='
  const limits={trial:1,oneday:1,'one-day':1,one_day:1,daily:1,day:1,weekly:1,monthly:3,yearly:3,customise:3,customize:3,unlimited:5}
@@ -18,7 +19,7 @@
  const note=(s,c='')=>{$('status').textContent=s;$('status').className=c}
  const guide=()=>{const el=$('status');el.className='bad';el.innerHTML='Open <a href="https://sixcast.in/obs-studio.html" target="_blank" rel="noopener" style="color:#ffca27;font-weight:700">Studio</a> &gt; Copy Mini Link &gt; Paste Full Personal Link Here. Plain Link Will Not Work Inside OBS.'}
  function clear(){
-  ++epoch;clearTimeout(pollTimer);state=null;active=null;stamp=feedback=0
+  mode.reset();++epoch;clearTimeout(pollTimer);state=null;active=null;stamp=feedback=0
   $('panel').hidden=true;$('match').textContent=''
  }
  async function request(url,options={}){
@@ -47,7 +48,8 @@
    const d=await request(settings+a.token)
    if(id!==epoch)return
    if(!valid(d,a)){state=null;$('panel').hidden=true;note('Connect your match and press Start Now in Studio.','bad');return}
-   a.mid=String(d.matchId||a.mid||linkMatch);if(d.channel)a.channel=d.channel
+   if(a.mid&&d.matchId&&a.mid!==String(d.matchId)){state=null;stamp=0;mode.reset();paint()}
+   a.mid=String(d.matchId||a.mid||linkMatch);mode.sync(d,a.mid);if(d.channel)a.channel=d.channel
    $('panel').hidden=false
    const s=await request(scores+a.mid)
    if(id!==epoch)return
@@ -88,17 +90,19 @@
   if(slots.some(a=>a.i===old))$('slot').value=old
   select()
  }
+ let waitingHide=false
  async function send(k){
+  if(busy&&k==='hide'){waitingHide=true;return}
   const a=active,id=epoch
   if(!a||busy||(!user&&!tokenMode)||$('panel').hidden)return
-  if(!['hide','replay'].includes(k)&&(!SCData.ready(k,state)||Date.now()-stamp>10000)){note('Wait for fresh match data.');return}
-  busy=true;for(const b of document.querySelectorAll("#panel button"))b.disabled=true;note('Sending…')
+  if(!['hide','replay','hold','strip'].includes(k)&&(!SCData.ready(k,state)||Date.now()-stamp>10000)){note('Wait for fresh match data.');return}
+  busy=true;for(const b of document.querySelectorAll("#panel button"))b.disabled=b.id!=='hide';note('Sending…')
   try{
    const d=await request(settings+a.token)
    if(id!==epoch)return
-   if(!valid(d,a)){select();return}
+   if(!valid(d,a)||String(d.matchId)!==a.mid){select();return}
    serial=Math.max(Date.now(),serial+1)
-   const patch=k==='replay'?{event:'REPLAY',eventAt:serial}:{card:k==='hide'?'hide':'manual1:'+k+':'+a.mid,cardAt:serial}
+   const patch=k==='replay'?{event:'REPLAY',eventAt:serial}:mode.make(k,d,a.mid,serial)
    const body={uid:ownerUid(),...patch,...((selgoytUser()||selgoytData(d))?{ownerEmail:'selgoyt@gmail.com',noLock:true,channel:'',revoked:false,linkDisabled:false}:{})}
    const writes=await Promise.allSettled([
     request(settings+a.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>{if(!r.ok)throw Error('settings')}),
@@ -106,10 +110,12 @@
    ])
    if(id!==epoch)return
    if(writes.every(w=>w.status==='rejected'))throw Error('write')
+   if(k!=='replay')mode.sync(patch,a.mid)
    note('Sent to Stream '+(a.i+1)+' · Check Preview','good')
   }catch{if(id===epoch)note('Command unconfirmed. Check Preview.','bad')}
-  finally{busy=false;for(const b of document.querySelectorAll("#panel button"))b.disabled=false;feedback=Date.now()+2000}
+  finally{busy=false;for(const b of document.querySelectorAll("#panel button"))b.disabled=false;feedback=Date.now()+2000;if(waitingHide){waitingHide=false;if(id===epoch)send('hide')}}
  }
+ document.querySelectorAll('[data-switch]').forEach(b=>b.onclick=()=>send(b.dataset.switch))
  buttons.forEach(b=>b.onclick=()=>send(b.dataset.k))
  $('hide').onclick=()=>send('hide');$('replay').onclick=()=>send('replay')
  $('slot').onchange=select;$('reload').onclick=()=>location.reload()
