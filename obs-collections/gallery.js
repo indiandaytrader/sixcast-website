@@ -14,7 +14,7 @@ catalogue.id='sc12'
 catalogue.setAttribute('aria-label','SixCast OBS packs')
 grid.before(catalogue)
 function tile(p){
- return '<button type="button" class="s12tile" data-key="'+p.key+'" style="--tone:'+p.accent+'"><span class="s12art"><img loading="lazy" decoding="async" width="768" height="432" src="'+path(p,'cover.webp')+'" alt=""><span class="s12flag">'+icon(p.event?'play':'photo')+(p.event?'01:33':Object.keys(p.layers).length+' photos')+'</span><span class="s12try">Try 1 Day FREE</span></span><span class="s12foot"><span><b>'+p.name+'</b><small>'+(p.event?'Video with '+p.event+' animations':'Score strip &amp; match cards')+'</small></span><i>'+icon(p.event?'play':'open')+'</i></span></button>'
+ return '<button type="button" class="s12tile" data-key="'+p.key+'" style="--tone:'+p.accent+'"><span class="s12art"><img loading="lazy" decoding="async" width="768" height="432" src="'+path(p,'cover.webp')+'" alt=""><span class="s12flag">'+icon('photo')+Object.keys(p.layers).length+' photos'+'</span><span class="s12try">Try 1 Day FREE</span></span><span class="s12foot"><span><b>'+p.name+'</b><small>'+(p.event?'Video with '+p.event+' animations':'Score strip &amp; match cards')+'</small></span><i class="s12go" title="Open SixCast Studio">'+icon('open')+'</i></span></button>'
 }
 for(let key of ['Motion','Diamond','Signature']){
  const rows=data.filter(p=>classes(p)===key)
@@ -133,6 +133,7 @@ get('.s12pager button').onclick=()=>go(index-1)
 get('.s12pager button:last-child').onclick=()=>go(index+1)
 $$('[data-m]',modal).forEach(b=>b.onclick=()=>{if(b.dataset.m!==mode)choose(b.dataset.m,index>27?0:index)})
 catalogue.onclick=e=>{
+ if(e.target.closest('.s12go')){location.href=(local?'https://sixcast.in/':'')+'obs-studio.html';return}
  const key=e.target.closest('[data-key]')?.dataset.key
  if(!key)return
  pack=data.find(p=>p.key===key);get('h2').textContent=pack.name
