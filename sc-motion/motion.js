@@ -49,9 +49,10 @@ let now={},prior={},age=1
   const figures=v=>pair(v.wickets,v.runs,'–'),vs=[d.teamA,d.teamB].filter(ok).join('   v   ')
   const info=(...a)=>a.filter(ok).join('   •   ')
   if(k==='preview')return page?['Match Details',d.tournament,d.ground,null,[info(d.date,d.time)]]:['Match Preview',d.tournament||d.stage,d.teamA,d.teamB,[info(d.ground,d.date,d.time)||d.stage||d.tournament],'VS']
-  if(k==='striker'||k==='partner'||k==='newbat')return [k==='newbat'?'New Batter':k==='striker'?'Striker':'Non-Striker',r.team||d.battingTeam,r.name,fmt(r.runs,'Runs'),(k==='newbat'&&r.career)?[fmt(r.career.matches,'Matches'),fmt(r.career.runs,'Career Runs'),fmt(r.career.wickets,'Wickets')]:[fmt(r.balls,'Balls'),fmt(r.fours,'Fours'),fmt(r.sixes,'Sixes'),fmt('SR',rate(r.runs,r.balls,100))]]
-  if(k==='bowler'||k==='last'||k==='newbowl')return [k==='newbowl'?(r.balls>=6?'Returning Bowler':'New Bowler'):k==='bowler'?'Current Bowler':'Previous Bowler',r.team||d.opponent,r.name,figures(r),(k==='newbowl'&&r.career)?[fmt(r.career.matches,'Matches'),fmt(r.career.runs,'Career Runs'),fmt(r.career.wickets,'Wickets')]:[fmt(asOvers(r.balls),'Overs'),fmt(r.maidens,'Maidens'),fmt('Econ',r.economy??rate(r.runs,r.balls)),fmt(r.dots,'Dots')]]
-  if(k==='out')return ['Out Batsman',d.battingTeam,d.out?.name,fmt(d.out?.runs,'Runs'),[fmt(d.out?.balls,'Balls'),d.out?.status==='OUT'?'':d.out?.status]]
+  if(k==='striker'||k==='partner'||k==='newbat')return [k==='newbat'?'New Batsman':k==='striker'?'Striker':'Non-Striker',r.team||d.battingTeam,r.name,fmt(r.runs,'Runs'),(k==='newbat'&&r.career)?[fmt(r.career.matches,'Matches'),fmt(r.career.runs,'Career Runs'),fmt(r.career.wickets,'Wickets')]:[fmt(r.balls,'Balls'),fmt(r.fours,'Fours'),fmt(r.sixes,'Sixes'),fmt('SR',rate(r.runs,r.balls,100))]]
+  if(k==='retbowl')return ['Returning Bowler',r.team||d.opponent,r.name,figures(r),[fmt(asOvers(r.balls),'Overs'),fmt(r.maidens,'Maidens'),fmt('Econ',r.economy??rate(r.runs,r.balls)),fmt(r.dots,'Dots'),r.prevOver?'Last Over '+r.prevOver:''].filter(Boolean).slice(0,4)]
+  if(k==='bowler'||k==='last'||k==='newbowl')return [k==='newbowl'?'New Bowler':k==='bowler'?'Current Bowler':'Previous Bowler',r.team||d.opponent,r.name,figures(r),(k==='newbowl'&&r.career)?[fmt(r.career.matches,'Matches'),fmt(r.career.innings,'Innings'),fmt(r.career.wickets,'Career Wkts'),fmt(r.career.best,'Best'),fmt(r.career.bowlAverage,'Avg'),fmt(r.career.economy,'Econ')].filter(Boolean).slice(0,4):[fmt(asOvers(r.balls),'Overs'),fmt(r.maidens,'Maidens'),fmt('Econ',r.economy??rate(r.runs,r.balls)),fmt(r.dots,'Dots')]]
+  if(k==='out')return ['Batsman Out',d.battingTeam,d.out?.name,fmt(d.out?.runs,'Runs'),[fmt(d.out?.balls,'Balls'),fmt(d.out?.fours,'Fours'),fmt(d.out?.sixes,'Sixes'),fmt('SR',rate(d.out?.runs,d.out?.balls,100)),d.out?.how||(d.out?.status==='OUT'?'':d.out?.status),fmt('Fall',d.out?.fall)].filter(Boolean).slice(0,4)]
   if(k==='stand')return ['Current Partnership',d.battingTeam,fmt(a.a,a.aRuns),fmt(a.b,a.bRuns),[fmt(a.runs,'Runs'),fmt(a.balls,'Balls')],'+']
   if(k==='need')return ['Runs Needed',fmt('Target',d.target),d.battingTeam,fmt(d.need,'Runs'),[fmt(d.remaining,'Balls Left'),fmt('Required Rate',rate(d.need,d.remaining))]]
   if(k==='duck')return ['DUCK',d.battingTeam,d.out.name,'0',[fmt(d.out.balls,'Balls'),d.out.status==='OUT'?'':d.out.status]]
@@ -391,7 +392,7 @@ function card(cv,k,d,page,idx){
  tx(title,180,44,34,s.cap,250);tx(tag,365,45,34,W,851,'left');C.drawImage(brand,1251,17,148,56)})
  return
  }
- const small=['striker','partner','bowler','last','duck','newbat','newbowl','out'].includes(k),right=k==='last'||k==='bowler'||k==='newbowl'
+ const small=['striker','partner','bowler','last','duck','newbat','newbowl','retbowl','out'].includes(k),right=k==='last'||k==='bowler'||k==='newbowl'||k==='retbowl'
  let w=small?822:1190
  C.translate(k==='duck'||!small?(1920-w)/2:right?947:151,563)
  plate(w,205,84,s=>{

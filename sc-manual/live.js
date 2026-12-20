@@ -48,7 +48,7 @@ window.SCManual=(()=>{
   const cmd=SCPlus.read(d,settings.matchId),at=cmd.when,now=Date.now()
   if(blockedReason||cmd.at>now+5000||cmd.at<modeAt||!cmd.at||d.matchId!=null&&String(d.matchId)!==String(settings.matchId))return
   if(cmd.key==='idle'&&!String(d.card).startsWith('sc4:'+settings.matchId+':'))return
-  modeAt=cmd.at
+  modeAt=cmd.at;window.__scAutoCards=!(cmd.bits&4)
   base.style.opacity=cmd.bits&2?'0':''
   const next=!!(cmd.bits&1)
   if(held!==next){held=next;arm()}
@@ -56,6 +56,7 @@ window.SCManual=(()=>{
   d={card:cmd.key==='hide'?'hide':'manual1:'+cmd.key+':'+settings.matchId}
   if(!Number.isFinite(at)||at<=lastAt||at<opened||at>now+5000||now-at>15000)return
   lastAt=at
+  window.__scCancelAuto?.()
   if(d.card==='hide'){clear();previous='';return}
   const [prefix,k,mid]=String(d.card).split(':')
   if(prefix!=='manual1'||mid!==String(settings.matchId)||blockedReason)return
@@ -67,7 +68,12 @@ window.SCManual=(()=>{
   if(!pages.length)return
   if(previous!==k||now-press>30000)index=0
   previous=k;press=now;page=pages[index++%pages.length]
-  show(k,{page,data:state},k==='duck'?2.7:k==='xi'||/^i/.test(k)?7:4.5)
+  if((k==='newbat'||k==='newbowl')&&window.__scCareerFor&&state){
+   const row=k==='newbat'?(state.striker?.balls===0?state.striker:state.partner?.balls===0?state.partner:state.striker):state.bowler
+   if(row){state[k]={...row,career:row.career||null}
+    Promise.race([window.__scCareerFor(row.name,k==='newbowl'),new Promise(r=>setTimeout(()=>r(null),1200))])
+     .then(c=>{if(c)state[k]={...row,career:c};show(k,{page,data:state},7)});return}}
+  show(k,{page,data:state},k==='duck'?2.7:['newbat','out','newbowl','retbowl'].includes(k)||k==='xi'||/^i/.test(k)?7:4.5)
  }
  async function show(k,ctx,secs){
   clear();const my=revision,id=SCData.ids[tplId()];active=k;if(SCPlus.special(k))signature=JSON.stringify(ctx.data[k])
@@ -99,21 +105,21 @@ window.SCManual=(()=>{
    if(SCPlus.special(k)&&state!==ctx.data)refresh()
   }catch(e){if(my===revision)clear();console.error('SixCast card unavailable',k,e)}
  }
- function auto(k,name,career){
-  if(!['newbat','newbowl','out','need'].includes(k))return false // manual cards sirf button par
-  if((k==='newbat'||k==='newbowl')&&state){
+ function auto(k,name,career,extra){
+  if(!['newbat','newbowl','retbowl','out','need'].includes(k))return false // manual cards sirf button par
+  if((k==='newbat'||k==='newbowl'||k==='retbowl')&&state){
    // Resolve the exact player the card was queued for (strike may have
    // rotated) and attach his career records.
    const norm=n=>String(n||'').replace(/\s*\(c\)\s*/gi,' ').replace(/\s+/g,' ').trim().toLowerCase()
-   const pool=k==='newbat'?[state.striker,state.partner]:[state.bowler]
+   const pool=k==='newbat'?[state.striker,state.partner]:[state.bowler,state.last]
    const row=pool.find(r=>r&&norm(r.name)===norm(name))||pool.find(Boolean)
-   if(row)state[k]={...row,career:career||null}
+   if(row)state[k]={...row,career:career||null,...(extra||{})}
   }
   if(blockedReason||match!==settings.matchId||Date.now()-updated>10000||!SCData.ready(k,state))return false
   const id=SCData.ids[tplId()]
   if(!id||!Object.hasOwn(SCCards.labels,k))return false
   previous=k;press=Date.now();page=0
-  show(k,{page:0,data:state},k==='duck'?2.7:4.5)
+  show(k,{page:0,data:state},['newbat','out','newbowl','retbowl'].includes(k)?7:4.5)
   return true
  }
  return {update,receive,reset,clear,auto,forget}

@@ -348,9 +348,9 @@ if(card==='xi'||/^i[1-4]$/.test(card)){
   })
  }
  line(w/2,107,w/2,h-20,matte,2,.19);end()
-}else if(['striker','partner','bowler','last','newbat','newbowl'].includes(card)){
- const bowl=['bowler','last','newbowl'].includes(card),v=state[card]
- let title={striker:'STRIKER',partner:'NON-STRIKER',bowler:'CURRENT BOWLER',last:'PREVIOUS BOWLER',newbat:'NEW BATSMAN',newbowl:'NEW BOWLER'}[card]
+}else if(['striker','partner','bowler','last','newbat','newbowl','retbowl'].includes(card)){
+ const bowl=['bowler','last','newbowl','retbowl'].includes(card),v=state[card]
+ let title={striker:'STRIKER',partner:'NON-STRIKER',bowler:'CURRENT BOWLER',last:'PREVIOUS BOWLER',newbat:'NEW BATSMAN',newbowl:'NEW BOWLER',retbowl:'RETURNING BOWLER'}[card]
  const cr=(card==='newbat'||card==='newbowl')&&v.career&&(v.career.matches!=null||v.career.runs!=null||v.career.wickets!=null)?v.career:null
  frame(bowl?790:80,427,1050,327,title,cr?cleanJoin(teamFor(v),'CAREER RECORDS'):teamFor(v))
  if(bowl)ball(85,151,accent,1.58);else bat(85,151,accent,1.55)
@@ -404,6 +404,18 @@ if(card==='xi'||/^i[1-4]$/.test(card)){
  frame(278,437,1364,315,m?'PLAYER OF THE MATCH':card==='out'?'OUT BATSMAN':'DUCK',teamFor(v))
  txt(682,170,v.name,64,inkText,1,1180)
  txt(682,254,m?cleanJoin(v.detail,v.stat)||cleanJoin(v.runs!=null?v.runs+' RUNS':'',v.wickets!=null?v.wickets+' WICKETS':'')||str(state.tournament):cleanJoin((v.runs??0)+' RUNS',v.balls!=null?v.balls+' BALLS':'',v.status&&v.status!=='OUT'?v.status:''),37,accent,0,1164)
+ end()
+}else if(card==='recent'){
+ const v=state.recent||state.out||{}
+ frame(80,427,1050,327,'LAST WICKET',state.battingTeam)
+ l(130,149,v.name,51,inkText,1,598);rt(991,149,(v.runs??'')+' ('+(v.balls??'')+')',54,accent,0,237)
+ bar(52,202,946);txt(650,254,cleanJoin(v.how,v.fall&&'FALL OF WICKET '+v.fall),34,accent,0,946)
+ end()
+}else if(card==='overnow'){
+ const v=state.overnow||{balls:state.raw?.thisOver||[],bowler:state.bowler?.name,total:''}
+ frame(790,427,1050,327,'THIS OVER',v.bowler||'')
+ txt(650,160,(v.balls||[]).join('   '),58,inkText,0,946)
+ txt(650,254,(v.total??'')+' RUNS THIS OVER',34,accent,0,946)
  end()
 }else throw Error('Unknown SixCast card')
 }

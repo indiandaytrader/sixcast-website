@@ -644,7 +644,7 @@ function stats(w,h,groups){
 
 // Per-innings observations only. No auto-show or external data source.
 const has=id=>keys.includes(id)
-const profileKeys=new Set(['striker','partner','bowler','last','recent','duck','newbat','newbowl','out'])
+const profileKeys=new Set(['striker','partner','bowler','last','recent','duck','newbat','newbowl','retbowl','out'])
 let obs=null
 const pkey=r=>up(r?.name).replace(/\s*\((C|WK)\)/g,'').trim()
 function learn(id,s,d,match){
@@ -674,17 +674,21 @@ function learn(id,s,d,match){
 }
 function player(k,w,h,d){
  const {acc,ink,paper}=sty
- const bowling=k==='bowler'||k==='last'||k==='newbowl',du=k==='duck',out=k==='recent'||du||k==='out'
+ const bowling=k==='bowler'||k==='last'||k==='newbowl'||k==='retbowl',du=k==='duck',out=k==='recent'||du||k==='out'
  const r=du?d.out:d[k],team=bowling?d.opponent:d.battingTeam
- let title=({striker:'Striker',partner:'Non-Striker',bowler:'Current Bowler',last:'Previous Bowler',recent:'Last Wicket',duck:'Duck',newbat:'New Batter',newbowl:'New Bowler',out:'Out Batsman'})[k]
+ let title=({striker:'Striker',partner:'Non-Striker',bowler:'Current Bowler',last:'Previous Bowler',recent:'Last Wicket',duck:'Duck',newbat:'New Batsman',newbowl:'New Bowler',retbowl:'Returning Bowler',out:'Batsman Out'})[k]
  if(k==='newbowl')title=d.apexBowler||(r.balls>=6?'Returning Bowler':'New Bowler')
  if(k==='bowler'&&d.apexBowler)title=d.apexBowler
  if((k==='striker'||k==='partner')&&d.apexNew?.includes(pkey(r)))title='New Batter'
  let val=bowling?joinStat(r.wickets,r.runs,'–'):out?ok(r.balls)?r.runs+' ('+r.balls+')':String(r.runs):r.runs+'*'
  let rows=bowling?[['Overs',asOvers(r.balls)],['Dots',r.dots],['Econ',r.economy??rate(r.runs,r.balls)],['Runs',r.runs]]:
  [['Balls',r.balls],['Fours',r.fours],['Sixes',r.sixes],['SR',rate(r.runs,r.balls,100)]]
- if((k==='newbat'||k==='newbowl')&&r.career&&(r.career.matches!=null||r.career.runs!=null||r.career.wickets!=null))
-  rows=[['Matches',r.career.matches],['Runs',r.career.runs],['Wickets',r.career.wickets]]
+ if((k==='newbat'||k==='newbowl')&&r.career&&(r.career.matches!=null||r.career.runs!=null||r.career.wickets!=null)){
+  const c=r.career
+  rows=(k==='newbat'?[['Matches',c.matches],['Innings',c.innings],['Runs',c.runs],['HS',c.highest],['Avg',c.average],['SR',c.strikeRate],['50s',c.fifties],['100s',c.hundreds]]
+   :[['Matches',c.matches],['Innings',c.innings],['Wickets',c.wickets],['Best',c.best],['Avg',c.bowlAverage],['Econ',c.economy],['Runs',c.runs]])
+   .filter(x=>ok(x[1])).slice(0,4)}
+ if(k==='retbowl')rows=[['Overs',asOvers(r.balls)],['Runs',r.runs],['Wkts',r.wickets],['Econ',r.economy??rate(r.runs,r.balls)],['Maidens',r.maidens],['Dots',r.dots],['Last Over',r.prevOver]].filter(x=>ok(x[1])).slice(0,4)
  drape(w,h,title,r.team||team||'',()=>{
  const cy=112
  staged(1,()=>{
@@ -834,7 +838,7 @@ function lineups(w,h,k,d){
 
 function paintCard(cv,i,k,d,page,t){
  sel(i);DTime=T=t
- const table=k==='xi'||/^i[1-4]$/.test(k),small=profileKeys.has(k),right=k==='bowler'||k==='last'||k==='newbowl'
+ const table=k==='xi'||/^i[1-4]$/.test(k),small=profileKeys.has(k),right=k==='bowler'||k==='last'||k==='newbowl'||k==='retbowl'
  let w=small?1040:table?1420:['preview','stand','summary'].includes(k)?1220:k==='overnow'?1040:k==='ticker'?1330:1120
  let h=small?246:table?658:k==='ticker'?156:k==='overnow'?202+Math.min(300,Math.floor((slotsFor(d.overnow.balls)-1)/12)*72):k==='summary'?page||Object.keys(d.innings||{}).length<2?229:307:k==='preview'&&!page&&!ok(d.ground)&&!ok(d.time)&&!ok(d.date)&&(!ok(d.stage)||!ok(d.tournament)||d.stage===d.tournament)?191:['stand','preview'].includes(k)?232:250
  const sx=small?724/w:1,sy=small?172/h:1

@@ -110,7 +110,7 @@ function boxes(c,d,x,y,w,h,fg,font){
 function read(d,mid){
  const [tag,m,bits,key,when]=String(d?.card||'').split(':')
  const at=Number(d?.cardAt)||0
- if(tag==='sc4'&&m===String(mid)&&/^[0-3]$/.test(bits)&&/^\w+$/.test(key)&&num(when)!=null&&+when<=at)return {at,bits:+bits,key,when:+when}
+ if(tag==='sc4'&&m===String(mid)&&/^[0-7]$/.test(bits)&&/^\w+$/.test(key)&&num(when)!=null&&+when<=at)return {at,bits:+bits,key,when:+when}
  if(tag==='manual1'&&bits===String(mid))return {at,bits:0,key:m,when:at}
  return {at,bits:0,key:tag==='hide'?'hide':'idle',when:tag==='hide'?at:0}
 }
@@ -119,9 +119,9 @@ function transport(){
  function reset(){match=null;local=null;paint(0)}
  function paint(bits){
   for(const b of document.querySelectorAll('button[data-switch]')){
-   const hold=b.dataset.switch==='hold',on=!!(bits&(hold?1:2))
-   b.textContent=hold?on?'Hold On':'Hold Off · Auto Hide':on?'Show Strip':'Hide Strip'
-   b.title=hold?on?'Hold On • Click for Auto Hide':'Auto Hide • Click to Hold':on?'Strip Hidden • Click to Show':'Strip Visible • Click to Hide'
+   const hold=b.dataset.switch==='hold',auto=b.dataset.switch==='auto',on=auto?!(bits&4):!!(bits&(hold?1:2))
+   b.textContent=auto?on?'Auto Player Cards ON':'Auto Player Cards OFF':hold?on?'Hold On':'Hold Off · Auto Hide':on?'Show Strip':'Hide Strip'
+   b.title=auto?'Automatic New Batsman / Out / Bowler Cards':hold?on?'Hold On • Click for Auto Hide':'Auto Hide • Click to Hold':on?'Strip Hidden • Click to Show':'Strip Visible • Click to Hide'
    b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',b.title);b.classList.toggle('gold',on)
   }
  }
@@ -131,7 +131,7 @@ function transport(){
   return local
  }
  function make(k,d,mid,now){
-  const old=sync(d,mid),at=Math.max(now,old.at+1),bit=k==='hold'?1:k==='strip'?2:0
+  const old=sync(d,mid),at=Math.max(now,old.at+1),bit=k==='hold'?1:k==='strip'?2:k==='auto'?4:0
   const bits=old.bits^bit, key=bit?old.key:k, when=bit?old.when:at
   return {card:bit||bits?'sc4:'+mid+':'+bits+':'+key+':'+when:k==='hide'?'hide':'manual1:'+k+':'+mid,cardAt:at}
  }

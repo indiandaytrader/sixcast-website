@@ -9,10 +9,11 @@
    bot turant take over karta hai, stream nahi rukta. Cards sirf manual
    trigger par dikhte hain — bots kabhi card auto-display nahi karte. */
 window.SCCardBots=(()=>{
- const CARDS=['preview','xi','striker','partner','bowler','prevbowler','last','stand','need','ticker','duck','i1','i2','i3','i4','summary','potm','lastwicket','thisover'];
+ const CARDS=['preview','xi','striker','partner','bowler','last','stand','need','ticker','duck','recent','overnow','newbat','out','newbowl','retbowl','i1','i2','i3','i4','summary','potm'];
+ const ROLES=['collection','verification','event-detection','mapping','validation-recovery'];
  const STALE_MS=3500;
  const groups={};
- function makeBot(card,i){return{card,index:i,role:i===0?'active':'failover',ready:false,snapshot:null,lastUpdate:0,lastOk:0,failures:0,takeovers:0,responseMs:null}}
+ function makeBot(card,i){return{card,index:i,role:ROLES[i],ready:false,snapshot:null,lastUpdate:0,lastOk:0,failures:0,takeovers:0,responseMs:null}}
  for(const c of CARDS)groups[c]={card:c,active:0,bots:[0,1,2,3,4].map(i=>makeBot(c,i)),lastUpdate:0,lastResponseMs:null,feedFailures:0};
  let lastFeedAt=0,lastScoreKey='';
  function cardReady(card,s){
@@ -33,9 +34,9 @@ window.SCCardBots=(()=>{
    at:Date.now()};
  }
  function promote(g,reason){
-  const old=g.bots[g.active];old.role='failover';
+  const old=g.bots[g.active];old.role=ROLES[old.index];
   for(let k=1;k<=5;k++){const n=(g.active+k)%5;const b=g.bots[n];
-   if(b.lastOk&&Date.now()-b.lastOk<STALE_MS||k===5){g.active=n;b.role='active';b.takeovers++;g.lastTakeover={at:Date.now(),reason:reason||'failover',from:old.index,to:n};return b}}
+   if(b.lastOk&&Date.now()-b.lastOk<STALE_MS||k===5){g.active=n;b.role=ROLES[b.index]+' (active)';b.takeovers++;g.lastTakeover={at:Date.now(),reason:reason||'failover',from:old.index,to:n};return b}}
  }
  function update(s){
   if(!s)return;const t0=(typeof performance!=='undefined'?performance.now():Date.now());

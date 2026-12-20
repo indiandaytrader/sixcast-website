@@ -1,14 +1,14 @@
 'use strict';
 window.SCSeven=(()=>{
  const {ids,build}=SC7Data
- const allowed=new Set(['preview','xi','need','stand','ticker','duck','out','striker','partner','bowler','last','newbat','newbowl','i1','i2','i3','i4','summary','potm'])
+ const allowed=new Set(['preview','xi','need','stand','ticker','duck','out','recent','overnow','striker','partner','bowler','last','newbat','newbowl','retbowl','i1','i2','i3','i4','summary','potm'])
  const isSeven=t=>ids.includes(t)
  const root=document.getElementById('scSeven'),base=document.getElementById('cv')
  const opened=Date.now()
  let latest=0,active='',state=null,match='',updated=0,selected='',pending=null,drawn='',fontReady=false,hideTimer=null
  SC7Art.ready.then(()=>{fontReady=true;paint()}).catch(e=>console.error('SixCast 7 • check local fonts',e))
  function clear(){clearTimeout(hideTimer);active='';pending=null;drawn='';root.replaceChildren();base.style.visibility=''}
- function armHide(){clearTimeout(hideTimer);hideTimer=setTimeout(()=>{active='';paint()},4500)}
+ function armHide(){clearTimeout(hideTimer);hideTimer=setTimeout(()=>{active='';paint()},['newbat','out','newbowl','retbowl'].includes(active)?7000:4500)}
  function reset(){clear();match=selected='';state=null;updated=0}
  function switchPack(){
   reset()
@@ -40,6 +40,10 @@ window.SCSeven=(()=>{
  function receive(d){
   const now=Date.now(),at=Number(d.cardAt)
   if(blockedReason||!Number.isFinite(at)||at<opened||at<=latest||at>now+5000||now-at>15000)return
+  const cmd=window.SCPlus?.read(d,settings.matchId)
+  if(cmd){window.__scAutoCards=!(cmd.bits&4);if(cmd.key==='hide'){latest=at;active='';pending=null;paint();return}
+   if(cmd.key!=='idle')d={...d,card:'manual1:'+cmd.key+':'+settings.matchId}}
+  window.__scCancelAuto?.()
   if(d.card==='hide'){latest=at;active='';pending=null;paint();return}
   const [prefix,key,mid]=String(d.card).split(':')
   if(prefix!=='manual1'||!allowed.has(key)||mid!==String(settings.matchId))return
@@ -50,12 +54,12 @@ window.SCSeven=(()=>{
   if(active)armHide();else clearTimeout(hideTimer)
   paint()
  }
- function auto(key,name,career){
-  if((key==='newbat'||key==='newbowl')&&state){
+ function auto(key,name,career,extra){
+  if((key==='newbat'||key==='newbowl'||key==='retbowl')&&state){
    const norm=n=>String(n||'').replace(/\s*\(c\)\s*/gi,' ').replace(/\s+/g,' ').trim().toLowerCase()
-   const pool=key==='newbat'?[state.striker,state.partner]:[state.bowler]
+   const pool=key==='newbat'?[state.striker,state.partner]:[state.bowler,state.last]
    const row=pool.find(r=>r&&norm(r.name)===norm(name))||pool.find(Boolean)
-   if(row)state[key]={...row,career:career||null}
+   if(row)state[key]={...row,career:career||null,...(extra||{})}
   }
   if(blockedReason||!allowed.has(key)||!state||match!==String(settings.matchId)||Date.now()-updated>10000||!SCData.ready(key,state))return false
   active=key;pending=null;armHide();paint();return true

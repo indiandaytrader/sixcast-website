@@ -69,7 +69,7 @@ window.SC7Data=(()=>{
   if(!d.stage&&!d.tournament&&d.teamA&&d.teamB)d.stage=str(s.matchType)||str(s.format)||'Match'
   if(!d.result&&str(s.summary)&&/^(completed|finished|result|ended)$/i.test(s.status))d.result=s.summary
   if(d.potm&&!d.potm.name)d.potm={...d.potm,name:player(d.potm)}
-  if(d.inn===1&&!(num(s.target)>0))d.target=undefined
+  if(!(d.inn>=2)){d.target=undefined;d.need=undefined} if(d.result)d.need=undefined
   const current=d.stand,stand=s.partnership||s.currentPartnership||{}
   // Partnership contributions are not each player's innings total.
   if(current){

@@ -3,7 +3,7 @@ window.SCCards=(()=>{
 const root=new URL('.',document.currentScript.src),NA='',themes=window.SCThemes
 const groups={
  'Match Setup':{preview:'Match Preview',xi:'Playing XI'},
- 'Players':{striker:'Striker',partner:'Non-Striker',bowler:'Current Bowler',last:'Previous Bowler',duck:'DUCK',out:'Out Batsman',newbat:'New Batsman',newbowl:'New Bowler'},
+ 'Players':{striker:'Striker',partner:'Non-Striker',bowler:'Current Bowler',last:'Previous Bowler',duck:'DUCK',out:'Out Batsman',newbat:'New Batsman',newbowl:'New Bowler',retbowl:'Returning Bowler'},
  'Live Match':{recent:'Last Wicket',overnow:'This Over',stand:'Current Partnership',need:'Runs Needed',ticker:'Bottom Ticker'},
  'Scorecards':{i1:'1st Innings',i2:'2nd Innings',i3:'3rd Innings',i4:'4th Innings'},
  'Result':{summary:'Match Summary',potm:'Player Of The Match'}}
@@ -21,7 +21,7 @@ const lines=(d,k)=>{
  case 'stand':return [['Current Partnership',fmt(s.a,s.aRuns),fmt(s.b,s.bRuns),fmt(s.runs,'Runs'),fmt(s.balls,'Balls'),d.battingTeam]]
  case 'need':return [['Runs Needed',d.battingTeam,fmt(d.remaining,'Balls'),fmt(d.need,'Runs'),d.opponent,fmt('Target',d.target)]]
  case 'duck':return [['DUCK',d.out?.confirmed===true&&d.out?.runs===0?d.out.name:NA,d.out?.confirmed===true&&d.out?.runs===0?fmt(d.out.balls,'Balls'):NA,d.out?.confirmed===true&&d.out?.runs===0?0:null]]
- case 'out':return [['Out Batsman',d.out?.name,fmt(d.out?.balls,'Balls'),d.out?.runs,d.out?.status&&d.out.status!=='OUT'?d.out.status:NA]]
+ case 'out':return [['Batsman Out',d.out?.name,fmt(d.out?.balls,'Balls'),d.out?.runs,d.out?.how||(d.out?.status&&d.out.status!=='OUT'?d.out.status:NA),fmt('Fall',d.out?.fall)]]
  case 'potm':return [['Player Of The Match',d.potm?.name,d.potm?.team,d.potm?.stat,d.potm?.detail]]
  case 'summary':return [[labels[k],d.result,d.tournament,d.margin],...Object.values(d.innings||{}).map((a,i)=>[labels[k],a.team,a.versus,a.score,fmt(a.overs,'Overs'),a.title])]
  default:return (Array.isArray(d[k])&&d[k].length?d[k]:[{}]).map(x=>[labels[k],x.name,x.team,x.stat,x.detail||d.tournament])
@@ -35,12 +35,12 @@ function pages(id,k,d={}){
   return p.ultra?A+B:Math.max(A,B)
  }
  if(k==='xi')return p.slim?2:1
- return ['striker','partner','bowler','last','out','newbat','newbowl'].includes(k)?1:lines(d,k).length
+ return ['striker','partner','bowler','last','out','newbat','newbowl','retbowl'].includes(k)?1:lines(d,k).length
 }
 async function render(canvas,id,k,d={},page=0){
  const p=themes[id]
  if(!p||!Object.prototype.hasOwnProperty.call(labels,k))throw Error('Unknown pack or card')
- const U=p.ultra,S=p.slim,profile=['striker','partner','bowler','last','out','newbat','newbowl'].includes(k),bowl=k==='bowler'||k==='last'||k==='newbowl'
+ const U=p.ultra,S=p.slim,profile=['striker','partner','bowler','last','out','newbat','newbowl','retbowl'].includes(k),bowl=k==='bowler'||k==='last'||k==='newbowl'||k==='retbowl'
  const score=/^i[1-4]$/.test(k),a=score?d.innings?.[k[1]]||{}:{},batPages=Math.max(1,Math.ceil((a.batting?.length||0)/(S?5:11))),isBowl=score&&page>=batPages
  const [file,bb,F]=p[profile?bowl?'w':'b':U&&isBowl?'l':'t']
  if(!images.has(file)){
@@ -174,7 +174,7 @@ async function render(canvas,id,k,d={},page=0){
     put(key,label,{y:yy-22,h:14,w:128});put(key,val(v),{w:128,h:19})
    }
   }else{
-   fields({name:val(m.name),'@role':title,'@scope':cr?((m.team?m.team+' • ':'')+'Career Records'):m.team||'This Match'})
+   fields({name:val(m.name),'@role':title,'@scope':cr?((m.team?m.team+' • ':'')+'Career Records'):k==='retbowl'&&m.prevOver?('Last Over  '+m.prevOver):m.team||'This Match'})
    const stats=cr&&bowl?[['matches','Matches',cr.matches],['wickets','Wkts',cr.wickets],['average','Runs',cr.runs],['economy','This Match',fmt(m.wickets,'/',m.runs)],['best','Overs',ov(m.balls)]]:cr?[['matches','Matches',cr.matches],['innings','Runs',cr.runs],['runs','Wkts',cr.wickets],['average',cr.average!=null?'Average':'This Match',cr.average!=null?cr.average:fmt(m.runs,'Runs')],['sr',cr.strikeRate!=null?'Strike Rate':'Balls',cr.strikeRate!=null?cr.strikeRate:m.balls],['fifties',cr.fifties!=null?'Fifties':'Fours',cr.fifties!=null?cr.fifties:m.fours],['hundreds',cr.hundreds!=null?'Hundreds':'Sixes',cr.hundreds!=null?cr.hundreds:m.sixes]]:bowl?[['matches','Overs',ov(m.balls)],['wickets','Wkts',m.wickets],['average','Runs',m.runs],['economy','Economy',rate(m.runs,m.balls,6)],['best','Maidens',m.maidens]]:[['matches','Runs',m.runs],['innings','Balls',m.balls],['runs','Fours',m.fours],['average','Sixes',m.sixes],['sr','SR',rate(m.runs,m.balls,100)],['fifties','4s Runs',Number.isFinite(m.fours)?4*m.fours:null],['hundreds','6s Runs',Number.isFinite(m.sixes)?6*m.sixes:null]]
    stats.forEach(([key,label,v])=>{put('@'+key,label);put(key,val(v))})
   }

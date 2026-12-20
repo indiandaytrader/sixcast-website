@@ -187,10 +187,10 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 #cardArea small{color:#b5c6dd;display:block}
 #cardArea .btn:disabled{opacity:.35;cursor:not-allowed}
 </style>
-<strong>Live Cards</strong> <button type="button" class="btn gold" data-card="hide">Hide Card</button> <button type="button" class="btn ghost" data-switch="hold">Auto Hide</button><button type="button" class="btn ghost" data-switch="strip">Hide Strip</button>
+<strong>Live Cards</strong> <button type="button" class="btn gold" data-card="hide">Hide Card</button> <button type="button" class="btn ghost" data-switch="hold">Auto Hide</button><button type="button" class="btn ghost" data-switch="strip">Hide Strip</button><button type="button" class="btn ghost" data-switch="auto">Auto Player Cards ON</button>
 <small id="scStatus" role="status">Waiting For Match Data</small>
 <fieldset hidden><legend>Match</legend><div class="buttons"><button hidden type="button" class="btn ghost" data-card="preview">Match Preview</button><button hidden type="button" class="btn ghost" data-card="xi">Playing XI</button><button hidden type="button" class="btn ghost" data-card="stand">Current Partnership</button><button hidden type="button" class="btn ghost" data-card="need">Runs Needed</button><button hidden type="button" class="btn ghost" data-card="ticker">Bottom Ticker</button><button hidden type="button" class="btn ghost" data-card="duck">DUCK</button><button type="button" class="btn ghost" data-card="recent">Last Wicket</button><button type="button" class="btn ghost" data-card="overnow">This Over</button></div></fieldset>
-<fieldset hidden><legend>Players</legend><div class="buttons"><button hidden type="button" class="btn ghost" data-card="striker">Striker</button><button hidden type="button" class="btn ghost" data-card="partner">Non-Striker</button><button hidden type="button" class="btn ghost" data-card="bowler">Current Bowler</button><button hidden type="button" class="btn ghost" data-card="last">Previous Bowler</button></div></fieldset>
+<fieldset hidden><legend>Players</legend><div class="buttons"><button hidden type="button" class="btn ghost" data-card="striker">Striker</button><button hidden type="button" class="btn ghost" data-card="partner">Non-Striker</button><button hidden type="button" class="btn ghost" data-card="bowler">Current Bowler</button><button hidden type="button" class="btn ghost" data-card="last">Previous Bowler</button><button hidden type="button" class="btn ghost" data-card="newbat">New Batsman Career</button><button hidden type="button" class="btn ghost" data-card="out">Batsman Out</button><button hidden type="button" class="btn ghost" data-card="newbowl">New Bowler Career</button><button hidden type="button" class="btn ghost" data-card="retbowl">Returning Bowler</button></div></fieldset>
 <fieldset hidden><legend>Batting &amp; Bowling Scorecards</legend><div class="buttons"><button hidden type="button" class="btn ghost" data-card="i1">1st Innings</button><button hidden type="button" class="btn ghost" data-card="i2">2nd Innings</button><button hidden type="button" class="btn ghost" data-card="i3">3rd Innings</button><button hidden type="button" class="btn ghost" data-card="i4">4th Innings</button></div></fieldset>
 <fieldset hidden><legend>Result</legend><div class="buttons"><button hidden type="button" class="btn ghost" data-card="summary">Match Summary</button><button hidden type="button" class="btn ghost" data-card="potm">Player Of The Match</button></div></fieldset>
       <div style="margin:14px 0;padding:12px;background:#0d1f3c;border:1px solid #ffd359;border-radius:12px;text-align:left">
@@ -248,10 +248,10 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="sc-manual/data.js?v=191-motion1"></script>
+<script src="sc-manual/data.js?v=playercards1"></script>
 <script src="sc-seven/normalize.js?v=701"></script>
 <script>SC7Data.controls()</script>
-<script src="sc-slim/controls.js?v=1"></script>
+<script src="sc-slim/controls.js?v=playercards1"></script>
 <script src="sc-manual/studio.js?v=192-c4"></script>
 <script>
 "use strict";

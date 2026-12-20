@@ -6,7 +6,7 @@ window.SCData=(()=>{
  const list=x=>Array.isArray(x)?x.filter(v=>v!=null):[]
  const player=v=>typeof v==='string'?v:v?.name||v?.playerName||v?.player
  const key=v=>String(player(v)||'').trim().toLowerCase()
- const normalized=v=>v?{...v,name:player(v),runs:number(v.runs),balls:number(v.balls)??balls(v.overs),wickets:number(v.wickets),fours:number(v.fours),sixes:number(v.sixes),economy:v.economy??v.econ,status:v.dismissal||v.howOut||v.status}:null
+ const normalized=v=>v?{...v,name:player(v),runs:number(v.runs),balls:number(v.balls)??balls(v.overs),wickets:number(v.wickets),fours:number(v.fours),sixes:number(v.sixes),economy:v.economy??v.econ,status:v.dismissal||v.howOut||v.status,dismissal:v.dismissal||v.howOut,bowlerName:typeof v.bowler==='string'?v.bowler:v.bowlerName,fielder:typeof v.fielder==='string'?v.fielder:v.fielderName,maidens:number(v.maidens),dots:number(v.dots),playerId:v.playerId||v.id}:null
  const isOut=v=>v?.out===true||v?.isOut===true||v?.status==='OUT'
  function snapshot(s){
   const bat=list(s.battingCard||s.batting||s.batsmenCard).map(normalized)
@@ -140,7 +140,14 @@ window.SCData=(()=>{
   // Feed fallOfWickets often has empty batsman names; batting-card order
   // makes the last OUT row the latest dismissal when counts match.
   if(!v&&w>0&&outs.length===w)v=outs[outs.length-1]
-  const out=v?{...normalized(v),confirmed:true}:null
+  const out=v?{...normalized(v),confirmed:true,
+   how:(()=>{let h=v.dismissal||v.howOut||fall?.dismissal||fall?.howOut||s.lastOut?.dismissal||s.lastDismissed?.dismissal
+    if(!h||/^(out|not[ _]out)$/i.test(h))return undefined
+    const bw=v.bowlerName||(typeof v.bowler==='string'?v.bowler:fall?.bowler),fl=v.fielderName||(typeof v.fielder==='string'?v.fielder:fall?.fielder)
+    if(fl&&!h.toLowerCase().includes(String(fl).toLowerCase()))h+=' '+fl
+    if(bw&&!/run out/i.test(h)&&!h.toLowerCase().includes(String(bw).toLowerCase()))h+=' b '+bw
+    return h})(),
+   fall:fall&&number(fall.score)!=null?fall.score+'/'+w:undefined}:null
   const score=number(s.score),used=number(s.balls)??balls(s.overs),baseline=w===0?0:number(fall?.score),start=w===0?0:balls(fall?.over)
   const p=s.partnership||s.currentPartnership||{}
   const stand={a:player(p.a||p.batter1)||striker?.name,b:player(p.b||p.batter2)||partner?.name,
@@ -152,10 +159,10 @@ window.SCData=(()=>{
   const sum=k=>bat.length&&bat.every(x=>x[k]>=0)?bat.reduce((a,x)=>a+x[k],0):undefined
   const target=number(s.target),max=number(s.maxOvers??s.totalOvers),award=s.playerOfTheMatch||s.potm
   const result=s.resultText||s.result?.text||(typeof s.result==='string'?s.result:undefined)
-  return {inn,w,outs,out,teamA,teamB,xiA:squad(teamA,'A'),xiB:squad(teamB,'B'),innings:archive,striker,partner,bowler,last,stand,
+  return {inn,w,outs,out,retbowl:bowler&&bowler.balls>=6?bowler:last,teamA,teamB,xiA:squad(teamA,'A'),xiB:squad(teamB,'B'),innings:archive,striker,partner,bowler,last,stand,
    stage:s.stage||s.matchTitle,tournament:s.tournamentName||s.tournament?.name||s.tournament,ground:s.groundName||s.ground||s.venue,date:s.matchDate||s.date,time:s.startTime,
    toss:s.tossText||s.toss?.text||s.toss,battingTeam:s.battingTeam,opponent:s.bowlingTeam,target:inn>=2?target:undefined,
-   need:inn>=2&&target>score?target-score:undefined,remaining:number(s.ballsLeft)??(max*6>=used?max*6-used:undefined),
+   need:inn>=2&&target>score&&!result?target-score:undefined,remaining:max>0&&used!=null?Math.max(0,max*6-used):number(s.ballsLeft),
    fours:number(s.fours??s.boundaries?.fours)??sum('fours'),sixes:number(s.sixes??s.boundaries?.sixes)??sum('sixes'),
    result,margin:s.marginText,potm:typeof award==='string'?{name:award}:award}
  }
@@ -163,7 +170,7 @@ window.SCData=(()=>{
   if(!d)return false
   const r=d[k]
   if(['striker','partner','newbat'].includes(k))return has(r?.name,r?.runs,r?.balls)
-  if(['bowler','last','newbowl'].includes(k))return has(r?.name,r?.runs,r?.wickets,r?.balls)&&(k!=='last'||norm(r)!==norm(d.bowler))
+  if(['bowler','last','newbowl','retbowl'].includes(k))return has(r?.name,r?.runs,r?.wickets,r?.balls)&&(k!=='last'||norm(r)!==norm(d.bowler))
   if(/^i[1-4]$/.test(k)){
    const a=d.innings[k[1]]
    return has(a?.team,a?.score,a?.overs)&&a.batting.length>0&&a.bowling.length>0&&a.batting.every(x=>has(x.name,x.runs,x.balls))&&a.bowling.every(x=>has(x.name,x.runs,x.wickets,x.overs))

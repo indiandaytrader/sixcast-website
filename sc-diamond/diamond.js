@@ -8,7 +8,7 @@ window.SCDiamond=(()=>{
  const files={BC:'BarlowCondensed-Bold.ttf',BI:'BarlowCondensed-BoldItalic.ttf',MS:'Montserrat-Bold.ttf',IN:'Inter-Bold.ttf',DM:'DMSans-Bold.ttf',IM:'Inter_700Bold_Italic.ttf'}
  function loadFonts(){
   return fonts||=Promise.all(Object.entries(files).map(async ([key,file])=>{
-   const path=window.SCAssets['fonts/'+file]||new URL('fonts/'+file,root).href
+   const path=window.SCAssets?.['fonts/'+file]||new URL(file==='Inter_700Bold_Italic.ttf'?'../sc-apex/Inter_700Bold.ttf':'fonts/'+file,root).href
    const face=new FontFace('SCD'+key,'url("'+path+'")')
    document.fonts.add(await face.load())
   })).catch(e=>{fonts=null;throw e})
@@ -193,11 +193,12 @@ window.SCDiamond=(()=>{
   if(k==='newbat'&&cr)return ['New Batsman',r.team,r.name,fmt(cr.runs,'Career Runs'),[fmt(cr.matches,'Matches'),fmt(cr.wickets,'Wickets'),fmt(r.runs,'This Match Runs'),fmt(r.balls,'Balls')]]
   if(k==='newbowl'&&cr)return ['New Bowler',r.team,r.name,fmt(cr.wickets,'Career Wkts'),[fmt(cr.matches,'Matches'),fmt(cr.runs,'Career Runs'),figures(r),fmt(ov(r.balls),'Overs')]]
   if(k==='striker'||k==='partner'||k==='newbat')return [k==='newbat'?'New Batsman':k==='striker'?'Striker':'Non-Striker',r.team,r.name,fmt(r.runs,'Runs'),[fmt(r.balls,'Balls'),fmt(r.fours,'Fours'),fmt(r.sixes,'Sixes'),fmt('SR',rate(r.runs,r.balls,100))]]
+  if(k==='retbowl')return ['Returning Bowler',r.team,r.name,figures(r),[fmt(ov(r.balls),'Overs'),fmt(r.maidens,'Maidens'),fmt('Econ',r.economy??rate(r.runs,r.balls)),r.prevOver?'Last Over '+r.prevOver:fmt(r.dots,'Dots')]]
   if(k==='bowler'||k==='last'||k==='newbowl')return [k==='newbowl'?'New Bowler':k==='bowler'?'Current Bowler':'Previous Bowler',r.team,r.name,figures(r),[fmt(ov(r.balls),'Overs'),fmt(r.maidens,'Maidens'),fmt('Econ',r.economy??rate(r.runs,r.balls)),fmt(r.dots,'Dots')]]
   if(k==='stand')return ['Current Partnership',d.battingTeam,fmt(a.a,a.aRuns),fmt(a.b,a.bRuns),[fmt(a.runs,'Runs'),fmt(a.balls,'Balls')],'+']
   if(k==='need')return ['Runs Needed',fmt('Target',d.target),d.battingTeam,fmt(d.need,'Runs'),[fmt(d.remaining,'Balls Left'),fmt('Required Rate',rate(d.need,d.remaining))]]
   if(k==='duck')return ['DUCK',d.battingTeam,d.out?.name,'0',[fmt(d.out?.balls,'Balls'),d.out?.status==='OUT'?'':d.out?.status]]
-  if(k==='out')return ['Out Batsman',d.battingTeam,d.out?.name,d.out?.runs,[fmt(d.out?.balls,'Balls'),fmt(d.out?.fours,'Fours'),fmt(d.out?.sixes,'Sixes'),d.out?.status==='OUT'?'':d.out?.status]]
+  if(k==='out')return ['Batsman Out',d.battingTeam,d.out?.name,d.out?.runs,[fmt(d.out?.balls,'Balls'),fmt(d.out?.fours,'Fours'),fmt(d.out?.sixes,'Sixes'),d.out?.how||(d.out?.status==='OUT'?'':d.out?.status)]]
   if(k==='summary'){
    let rows=Object.values(d.innings||{}),v=rows[page-1]
    if(v)return ['Match Summary',v.title,v.team,v.score,[fmt(v.overs,'Overs'),fmt('Extras',v.extras),fmt('CRR',v.crr)]]
@@ -214,8 +215,8 @@ window.SCDiamond=(()=>{
    c.translate(292,818);c.drawImage(pic,0,0)
    tx(title,137,79,32,'#fff','BC',190,'left');tx(sub,397,79,35,'#fff','BC',789,'left');return
   }
-  if(['striker','partner','last','bowler','newbat','newbowl'].includes(k)){
-   const side=k==='bowler'||k==='last'||k==='newbowl';c.translate(side?919:67,590);c.scale(.79,.79)
+  if(['striker','partner','last','bowler','newbat','newbowl','retbowl'].includes(k)){
+   const side=k==='bowler'||k==='last'||k==='newbowl'||k==='retbowl';c.translate(side?919:67,590);c.scale(.79,.79)
   }else if(k==='duck'||k==='out'){c.translate(542,367);c.scale(.71,.71)}
   else{c.translate(372,555)}
   c.drawImage(pic,0,0)

@@ -31,7 +31,7 @@ window.SCFour=(()=>{
   if(!fonts.length)for(const [i,file] of ['BarlowCondensed-Bold.ttf','BarlowCondensed-BoldItalic.ttf'].entries())
    fonts.push(new FontFace('SCFour'+i,'url("'+window.SCAssets['fonts/'+file]+'")').load().then(f=>document.fonts.add(f)))
   const green=p==='emerald',red=p==='crimson',yellow=p==='turbo',dark='#07152a',white='#ffffff',fg=green?'#0b3024':yellow?'#101319':white,em=green?'#006640':yellow?dark:red?'#ffcb7f':'#ffcd53',head=green||red?white:dark
-  const strip=k==='strip',chase=d.innings>=2&&d.target>0,table=/^i[1-4]$/.test(k),player=['striker','partner','bowler','last','newbat','newbowl'].includes(k),bowl=k==='bowler'||k==='last'||k==='newbowl'
+  const strip=k==='strip',chase=d.innings>=2&&d.target>0,table=/^i[1-4]$/.test(k),player=['striker','partner','bowler','last','newbat','newbowl','retbowl'].includes(k),bowl=k==='bowler'||k==='last'||k==='newbowl'||k==='retbowl'
   const kind=strip?chase?'need':'projected':k==='stand'?'partnership':k==='summary'?'result':'batting'
   const [img,second]=await Promise.all([image(p,kind),table?image(p,'bowling'):player?image(p,bowl?'return-bowler':'this-match'):null,...fonts])
   if(canvas.width!==1920||canvas.height!==1080){canvas.width=1920;canvas.height=1080}
@@ -125,7 +125,7 @@ window.SCFour=(()=>{
     }
    }
   }else if(player){
-   const v=d[k],title={striker:'Striker',partner:'Non-Striker',bowler:'Current Bowler',last:'Previous Bowler',newbat:'New Batsman',newbowl:'New Bowler'}[k]
+   const v=d[k],title={striker:'Striker',partner:'Non-Striker',bowler:'Current Bowler',last:'Previous Bowler',newbat:'New Batsman',newbowl:'New Bowler',retbowl:'Returning Bowler'}[k]
    const cr=(k==='newbat'||k==='newbowl')&&v.career&&(v.career.matches!=null||v.career.runs!=null||v.career.wickets!=null)?v.career:null
    const z=770/646;c.setTransform(z,0,0,z,bowl?1070:80,550)
    c.drawImage(second,0,0);c.drawImage(img,0,0,395,65,0,0,344,66)
@@ -163,7 +163,7 @@ window.SCFour=(()=>{
   }else{
    const v=d.stand||{},b=d.bowler||{},a=d.potm||{}
    const ticker=[['Toss',d.toss],['Tournament',d.tournament,d.ground],['Partnership',stat(v.a,v.aRuns),stat(v.b,v.bRuns),stat(v.runs,'Runs')],['Boundaries',d.battingTeam,'',d.fours+d.sixes],['Fours & Sixes',d.battingTeam,stat(d.fours,'4s'),stat(d.sixes,'6s')],['Bowler Analysis',b.name,stat(ov(b.balls),'Overs'),figs(b)]]
-   const line=k==='ticker'?ticker[page]:k==='preview'?page?['Match Details',d.ground,d.date,d.time]:['Match Preview',d.teamA,d.teamB,'VS']:k==='need'?['Runs Needed',d.battingTeam,stat(d.remaining,'Balls'),stat(d.need,'Runs')]:k==='duck'?['DUCK',d.out?.name,stat(d.out?.balls,'Balls'),'0']:k==='out'?['Out Batsman',d.out?.name,stat(d.out?.balls,'Balls'),d.out?.runs]:['Player Of The Match',a.name,a.team,a.stat]
+   const line=k==='ticker'?ticker[page]:k==='preview'?page?['Match Details',d.ground,d.date,d.time]:['Match Preview',d.teamA,d.teamB,'VS']:k==='need'?['Runs Needed',d.battingTeam,stat(d.remaining,'Balls'),stat(d.need,'Runs')]:k==='duck'?['DUCK',d.out?.name,stat(d.out?.balls,'Balls'),'0']:k==='out'?['Batsman Out',d.out?.name,stat(d.out?.balls,'Balls'),d.out?.runs]:['Player Of The Match',a.name,a.team,a.stat]
    const [label,main,other,num]=line,w=k==='ticker'?925:k==='duck'?650:k==='out'?850:1030
    blank((1920-w)/2,k==='ticker'?986-w*172/740:k==='duck'||k==='out'?433:580,w,172)
    left(67,35,230,28,label,head)
