@@ -419,9 +419,9 @@ function streamLimit(){
 function planDisplayName(){
   const id=planId();
   if(id==="unlimited")return "Unlimited";
-  if(id==="trial")return "Free Trial";
-  if(["oneday","one-day","one_day","daily","day"].includes(id))return "One Day";
-  const p=PLANS.find(x=>x.id===id);return p?p.name:"Try Now";
+  if(id==="trial")return "FREE";
+  if(["oneday","one-day","one_day","daily","day"].includes(id))return "FREE";
+  const p=PLANS.find(x=>x.id===id);return p?p.name:"Get";
 }
 function limitMessage(){
   if(hasUnlimitedLinks())
@@ -965,9 +965,9 @@ function isActive(){return FREE_MODE?!!profile:!!profile;} /* FREE: Registration
 function route(){
   $("planCard").classList.add("hidden");$("authCard").classList.add("hidden");
   $("waitCard").classList.add("hidden");$("studioCard").classList.remove("hidden");setStep(3);
-  const planName=isUnlimited()?"Unlimited":profile.obsPlan==="trial"?"Free Trial":((PLANS.find(x=>x.id===(profile.obsPlan||profile.plan))||{}).name||"Try Now");
+  const planName=isUnlimited()?"Unlimited":profile.obsPlan==="trial"?"FREE":((PLANS.find(x=>x.id===(profile.obsPlan||profile.plan))||{}).name||"Get");
   const active=isUnlimited()||effectiveObsActive();
-  $("planLine").textContent=(user.email||"")+" · "+(FREE_MODE?"100% FREE — No Payment Needed, No Expiry":isUnlimited()?"Unlimited Plan Active — Never Expires":active?planName+" Plan Active Till "+new Date(profile.obsUntilMs).toLocaleDateString("en-IN"):"Try Now Access Active")+". Paste CricHeroes Link, Choose Template And Animation, Press Start Now.";
+  $("planLine").textContent=(user.email||"")+" · "+(FREE_MODE?"100% FREE — No Payment Needed, No Expiry":isUnlimited()?"Unlimited Plan Active — Never Expires":active?planName+" Plan Active Till "+new Date(profile.obsUntilMs).toLocaleDateString("en-IN"):"FREE Access Active")+". Paste CricHeroes Link, Choose Template And Animation, Press Start Now.";
   initStreams();
   /* Push current plan + stream limit to every slot so the overlay blocks
      extra streams immediately after a plan downgrade. */

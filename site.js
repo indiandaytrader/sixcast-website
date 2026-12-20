@@ -7,7 +7,7 @@ hamb.onclick=()=>navigation(!menu.classList.contains('open'));
 document.addEventListener('click',e=>{if(!hamb.contains(e.target)&&menu.classList.contains('open'))navigation(false)});
 const names={'this-match':'This match',strip:'Score strip',team:'Team scorecard',batting:'Batting',bowling:'Bowling','team-score':'Team score','team-scorecard':'Scorecard',batsman:'Batter',bowler:'Bowler','strip-projected':'Projected','score-strip-projected':'Projected','batsman-career':'Batter','bowler-career':'Bowler','bowler-return':'Returning bowler','new-batsman':'New batter','new-bowler':'New bowler','new-batsman-career-card':'Batter','new-bowler-card':'Bowler','bowler-return-card':'Returning bowler','batsman-out':'Batter out','batsman-out-card':'Batter out','this-over':'This over',partnership:'Partnership',innings:'Innings',pause:'Break',result:'Result',four:'Four',six:'Six',wicket:'Wicket',freehit:'Free hit',fifty:'Fifty',hundred:'Hundred',hattrick:'Hat-trick',noball:'No ball',runout:'Run out',replay:'Replay'};
 const forOBS=document.body.dataset.audience==='obs';
-const cta=forOBS?'Start FREE':'See';
+const cta='Get';
 const keys=p=>Object.keys(p.views).filter(k=>!k.startsWith('plus'));
 const card=(p,a)=>'<article class="item"><button class="tile" data-demo="'+(a?'a':'p')+p.id+'" aria-label="'+cta+', '+p.name+'">'+
  '<span class="pic"><img loading="lazy" class="photo" src="'+(a?'events/'+p.id+'/'+p.cover+'.webp':'assets/match'+p.bg+'.webp')+'" alt="">'+(a?'':'<img loading="lazy" class="mini" src="packs/'+p.id+'/strip.webp" alt="">')+
