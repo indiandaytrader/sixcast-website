@@ -36,8 +36,15 @@ window.SCData=(()=>{
    return m
   }
   const notOut=bat.filter(x=>x.name&&!isOut(x)&&x.status==='NOT_OUT')
-  let striker=merge(s.striker||list(s.batsmen).find(x=>x.striker===true)||notOut.find(x=>x.striker)||notOut[0],bat,s.battingTeam)
-  let partner=merge(s.nonStriker||list(s.batsmen).find(x=>x.striker===false)||notOut.find(x=>norm(x)!==norm(striker)),bat,s.battingTeam)
+  // Candidate chain: feed ka striker/nonStriker kabhi purana OUT batsman
+  // chipka reh jata hai — merge use drop karta hai, lekin purani || chain
+  // me fallback kabhi chalta hi nahi tha, isliye naya batsman NOT_OUT
+  // card me hote hue bhi partner blank rehta aur strip par OUT wala
+  // batsman dikhta rehta tha (20 Dec photo: A. Poras OUT). Har candidate
+  // bari-bari try karo jab tak zinda batsman na mile.
+  const pick=(cands,exclude)=>{for(const c of cands){const m=merge(c,bat,s.battingTeam);if(m&&norm(m)!==norm(exclude))return m}}
+  let striker=pick([s.striker,list(s.batsmen).find(x=>x.striker===true),notOut.find(x=>x.striker),notOut[0],notOut[1]])
+  let partner=pick([s.nonStriker,list(s.batsmen).find(x=>x.striker===false),...notOut],striker)
   // Striker bots (20 Dec 2026): feed ka explicit striker marker kabhi
   // ek hi batsman par fixed/stale aa jata hai (bat icon hilta nahi).
   // Isliye parakh: Bot A explicit marker, Bot B runs/balls delta —
