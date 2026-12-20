@@ -47,6 +47,12 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 .cardRow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
 @media(max-width:760px){.cardRow{grid-template-columns:repeat(2,1fr)}}
 .cardRow figure{margin:0}.cardRow img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block}
+.cardRow.animCards figure{animation:scCardLoop 4.8s ease-in-out infinite}
+.cardRow.animCards figure:nth-child(2){animation-delay:.35s}.cardRow.animCards figure:nth-child(3){animation-delay:.7s}.cardRow.animCards figure:nth-child(4){animation-delay:1.05s}
+.cardRow.animCards figure:nth-child(5){animation-delay:1.4s}.cardRow.animCards figure:nth-child(6){animation-delay:1.75s}.cardRow.animCards figure:nth-child(7){animation-delay:2.1s}.cardRow.animCards figure:nth-child(8){animation-delay:2.45s}
+@keyframes scCardLoop{0%,100%{transform:translateY(0) scale(1);filter:brightness(1)}12%{transform:translateY(-5px) scale(1.025);filter:brightness(1.18)}24%{transform:translateY(0) scale(1);filter:brightness(1)}}
+.livePrev img.main.animStrip{animation:scStripLoop 4.8s ease-in-out infinite}
+@keyframes scStripLoop{0%,100%{filter:brightness(1)}15%{filter:brightness(1.22)}30%{filter:brightness(1)}}
 .cardRow figcaption{color:var(--dim);font-weight:700;font-size:.85rem;margin-top:6px}
 .streamTabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .streamTab{padding:10px 18px;border:1px solid var(--line);border-radius:999px;background:#0d1828;color:var(--fg);font:inherit;font-weight:700;cursor:pointer}
@@ -709,13 +715,38 @@ async function fillScSamples(){
     if(b64&&still.dataset.anim===pack)still.src=scBlob(b64.trim());
   }
 }
+/* Animation webp plays once (~2.5s); restart it on a timer so the preview
+   keeps looping. Blob is fetched once per pack and reused from cache,
+   so looping does not re-download. Pauses when tab hidden. */
+let animLoopTimer=null,animLoopPack="",animBlobCache={};
+async function startAnimLoop(pack){
+  if(animLoopPack===pack&&animLoopTimer)return;
+  animLoopPack=pack;clearInterval(animLoopTimer);animLoopTimer=null;
+  let url=animBlobCache[pack];
+  if(!url){
+    try{const r=await fetch(ASSETS+"anim/"+pack+"/six.webp");if(r.ok)url=URL.createObjectURL(await r.blob());}catch(e){}
+    if(!url)url=ASSETS+"anim/"+pack+"/six.webp";
+    animBlobCache[pack]=url;
+  }
+  if(animLoopPack!==pack)return;
+  const play=()=>{
+    if(document.hidden||animLoopPack!==pack)return;
+    const old=$("prevAnim");if(!old)return;
+    const img=old.cloneNode(false);img.removeAttribute("src");old.replaceWith(img);
+    requestAnimationFrame(()=>{img.src=url;});
+  };
+  play();animLoopTimer=setInterval(play,3200);
+}
 function renderLivePreview(){
   const t=TEMPLATES.find(x=>x.id===$("templateSel").value)||TEMPLATES[0];
   const a=ANIMATIONS.find(x=>x.id===$("animSel").value)||ANIMATIONS[0];
   $("prevStrip").src=scFourThumb(t);
   const animPack=ANIM_PACK[a.id],prevAnim=$("prevAnim");
   $("prevAnimStill").dataset.anim=animPack;$("prevAnimStill").removeAttribute("src");
-  if(prevAnim.dataset.pack!==animPack){prevAnim.dataset.pack=animPack;prevAnim.src=ASSETS+"anim/"+animPack+"/six.webp";}
+  startAnimLoop(animPack);
+  const animatedTpl=!!(t.apex||t.slim||t.motion);
+  $("prevCards").classList.toggle("animCards",animatedTpl);
+  $("prevStrip").classList.toggle("animStrip",animatedTpl);
   const sample=k=>"scsample:"+t.id+"/"+k;
   if(t.apex||t.slim||t.pack4||t.diamond||t.motion){
     const path=t.apex?"sc-apex/"+t.apex:t.slim?"sc-slim/"+t.slim:t.motion?"sc-motion/"+t.motion:t.diamond?"sc-diamond/"+t.diamond:"sc-four/"+t.pack4;
