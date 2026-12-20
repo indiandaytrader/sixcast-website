@@ -42,7 +42,7 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 .pick.sel span{color:var(--gold)}
 .livePrev{background:#040913;border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:18px}
 .livePrev img.main{width:100%;border-radius:10px;display:block}
-.livePrev .animWrap{position:relative;margin-top:12px}
+.livePrev .animWrap{position:relative;max-width:62%;margin:0 auto}
 .livePrev .animWrap img{width:100%;border-radius:10px;display:block}
 .cardRow{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:12px}
 .cardRow figure{margin:0}.cardRow img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block}
@@ -165,8 +165,8 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
     <select id="animSel" class="hidden" aria-hidden="true"></select>
     <div class="livePrev" id="livePrev">
       <h3 style="margin:0 0 10px">Your Selected Look</h3>
-      <img class="main" id="prevStrip" alt="Selected Template Score Strip Preview">
       <div class="animWrap"><img id="prevAnim" alt="Selected Animation Preview"></div>
+      <img class="main" id="prevStrip" alt="Selected Template Score Strip Preview" style="margin-top:12px">
       <p class="note" style="display:block;margin:12px 0 0" id="prevCardsNote"></p>
       <div class="cardRow" id="prevCards"></div>
     </div>
