@@ -120,7 +120,7 @@ window.SCDiamond=(()=>{
   if(ok(data.bowler))icon(c,...t.ball,'',true)
   if(t.chips)over(c,t.chips,s)
   let a1='',a2='',v1='',v2=''
-  if(d.need>0&&d.remaining>0&&!ok(d.result)&&num(s.target)>0){a1='NEED';v1=d.need;a2='OFF';v2=d.remaining}
+  if(d.inn>=2&&d.need>0&&d.remaining>0&&!ok(d.result)&&num(s.target)>0){a1='NEED';v1=d.need;a2='OFF';v2=d.remaining}
   else if(ok(crr)){
    a1='CRR';v1=crr
    if(max>0&&balls>0&&balls<max*6&&d.inn===1&&score!=null&&num(s.wickets)<10&&!ok(d.result)){a2='PROJ';v2=Math.round(score*max*6/balls)}

@@ -31,7 +31,7 @@ window.SCFour=(()=>{
   if(!fonts.length)for(const [i,file] of ['BarlowCondensed-Bold.ttf','BarlowCondensed-BoldItalic.ttf'].entries())
    fonts.push(new FontFace('SCFour'+i,'url("'+window.SCAssets['fonts/'+file]+'")').load().then(f=>document.fonts.add(f)))
   const green=p==='emerald',red=p==='crimson',yellow=p==='turbo',dark='#07152a',white='#ffffff',fg=green?'#0b3024':yellow?'#101319':white,em=green?'#006640':yellow?dark:red?'#ffcb7f':'#ffcd53',head=green||red?white:dark
-  const strip=k==='strip',chase=d.innings>=2||d.target>0,table=/^i[1-4]$/.test(k),player=['striker','partner','bowler','last','newbat','newbowl'].includes(k),bowl=k==='bowler'||k==='last'||k==='newbowl'
+  const strip=k==='strip',chase=d.innings>=2&&d.target>0,table=/^i[1-4]$/.test(k),player=['striker','partner','bowler','last','newbat','newbowl'].includes(k),bowl=k==='bowler'||k==='last'||k==='newbowl'
   const kind=strip?chase?'need':'projected':k==='stand'?'partnership':k==='summary'?'result':'batting'
   const [img,second]=await Promise.all([image(p,kind),table?image(p,'bowling'):player?image(p,bowl?'return-bowler':'this-match'):null,...fonts])
   if(canvas.width!==1920||canvas.height!==1080){canvas.width=1920;canvas.height=1080}

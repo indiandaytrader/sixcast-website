@@ -100,6 +100,7 @@ window.SCManual=(()=>{
   }catch(e){if(my===revision)clear();console.error('SixCast card unavailable',k,e)}
  }
  function auto(k,name,career){
+  if(!['newbat','newbowl','out','need'].includes(k))return false // manual cards sirf button par
   if((k==='newbat'||k==='newbowl')&&state){
    // Resolve the exact player the card was queued for (strike may have
    // rotated) and attach his career records.

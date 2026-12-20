@@ -154,8 +154,8 @@ window.SCData=(()=>{
   const result=s.resultText||s.result?.text||(typeof s.result==='string'?s.result:undefined)
   return {inn,w,outs,out,teamA,teamB,xiA:squad(teamA,'A'),xiB:squad(teamB,'B'),innings:archive,striker,partner,bowler,last,stand,
    stage:s.stage||s.matchTitle,tournament:s.tournamentName||s.tournament?.name||s.tournament,ground:s.groundName||s.ground||s.venue,date:s.matchDate||s.date,time:s.startTime,
-   toss:s.tossText||s.toss?.text||s.toss,battingTeam:s.battingTeam,opponent:s.bowlingTeam,target,
-   need:target>score?target-score:undefined,remaining:number(s.ballsLeft)??(max*6>=used?max*6-used:undefined),
+   toss:s.tossText||s.toss?.text||s.toss,battingTeam:s.battingTeam,opponent:s.bowlingTeam,target:inn>=2?target:undefined,
+   need:inn>=2&&target>score?target-score:undefined,remaining:number(s.ballsLeft)??(max*6>=used?max*6-used:undefined),
    fours:number(s.fours??s.boundaries?.fours)??sum('fours'),sixes:number(s.sixes??s.boundaries?.sixes)??sum('sixes'),
    result,margin:s.marginText,potm:typeof award==='string'?{name:award}:award}
  }
@@ -176,7 +176,7 @@ window.SCData=(()=>{
    case 'out':return d.out?.confirmed===true&&has(d.out.name,d.out.runs,d.out.balls)
 
    case 'stand':return has(d.stand?.a,d.stand?.b,d.stand?.aRuns,d.stand?.bRuns,d.stand?.runs)
-   case 'need':return has(d.need,d.remaining,d.battingTeam)&&d.remaining>0&&!present(d.result)
+   case 'need':return d.inn>=2&&has(d.need,d.remaining,d.battingTeam)&&d.remaining>0&&!present(d.result)
    case 'summary':return present(d.result)&&(i?has(Object.values(d.innings||{})[i-1]?.score,Object.values(d.innings||{})[i-1]?.team):true)
    case 'potm':return has(d.potm?.name)
    case 'ticker':return [has(d.toss),has(d.tournament),valid('stand',d),has(d.fours,d.sixes,d.battingTeam),has(d.fours,d.sixes,d.battingTeam),valid('bowler',d)][i]

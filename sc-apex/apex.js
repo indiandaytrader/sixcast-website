@@ -161,14 +161,14 @@ function model(s){
  if(a[0]&&!a[1]&&last&&norm(last)!==norm(a[0])&&liveBat.some(x=>norm(x)===norm(last)))a[1]={...last,justOut:true}
  const used=num(s.balls)??overBalls(s.overs),max=num(s.maxOvers??s.totalOvers)
  const cr=rate(s.score,used) || num(s.runRate),target=num(s.target)
- const chase=d.need>0&&d.remaining>0&&!ok(d.result)&&target>0&&d.w<10
+ const chase=d.inn>=2&&d.need>0&&d.remaining>0&&!ok(d.result)&&target>0&&d.w<10
  let proj=!ok(d.result)&&d.inn===1&&d.w<10&&max>0&&used>0&&used<max*6?Math.round(+s.score*max*6/used):null
  let stats=chase?['NEED',d.need,'OFF',d.remaining]:[ok(cr)?'CRR':'',cr,ok(proj)?'PROJ':target>0?'TGT':max>0?'OVERS':'',proj??(target>0?target:max)]
  const [l,r,m,n]=stats
  let chips=d.overnow?.balls||[]
  if(!chips.length&&Array.isArray(s.thisOver))chips=s.thisOver.map(t=>up(t?.label??t?.value??t?.runs??t)).filter(Boolean)
  const view={l,r,m,n,cr,team:up(s.battingTeam),opp:ok(s.bowlingTeam)?'v  '+up(s.bowlingTeam):'',score:s.score+'/'+s.wickets,ov:ok(s.overs)?s.overs:asOvers(used),chips,aux:stats.filter(ok).join(' '),
-  target:target>0?target:d.inn,extra:target>0?'TARGET':'INNINGS',bowler:compactName(b.name),fig:joinStat(b.wickets,b.runs,'–'),bo:asOvers(b.balls),strike:!!d.striker}
+  target:d.inn>=2&&target>0?target:d.inn,extra:d.inn>=2&&target>0?'TARGET':'INNINGS',bowler:compactName(b.name),fig:joinStat(b.wickets,b.runs,'–'),bo:asOvers(b.balls),strike:!!d.striker}
  for(let j=0;j<2;j++){
   const p=a[j]||{};view['b'+j]=compactName(p.name);view['r'+j]=num(p.runs);view['c'+j]=num(p.balls)
  }
@@ -757,6 +757,7 @@ function game(k,w,h,d,page){
  })
  return
  }
+ if(k!=='need'&&k!=='potm')return /* unknown card kabhi Runs Needed nahi banega */
  const pot=k==='potm',r=d.potm||{},cur=d.innings[d.inn],used=overBalls(cur?.overs)
  let title=pot?'Player of the Match':'Runs Needed',label=pot?r.team||d.tournament:fmt('Target',d.target)
  let v=pot?r.stat:up(fmt(d.need,'Runs'))

@@ -22,18 +22,18 @@
 <div id="blocked"><div><h1 id="blockedTitle">SixCast Link Locked</h1><p id="blockedText"></p></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="sc-manual/data.js?v=strikerbots2"></script>
+<script src="sc-manual/data.js?v=cardsaudit1"></script>
 <script src="sc-manual/packs.js?v=191"></script>
 <script src="sc-manual/assets-data.js?v=191"></script>
 <script src="sc-manual/cards.js?v=newbat1-c4"></script>
-<script src="sc-four/four.js?v=newbat1-c4"></script>
-<script src="sc-diamond/diamond.js?v=4-c4"></script>
-<script src="sc-motion/motion.js?v=1-c4"></script>
+<script src="sc-four/four.js?v=cardsaudit1"></script>
+<script src="sc-diamond/diamond.js?v=cardsaudit1"></script>
+<script src="sc-motion/motion.js?v=cardsaudit1"></script>
 <script src="sc-slim/controls.js?v=1"></script>
 <script src="sc-slim/card-bots.js?v=1"></script>
-<script src="sc-slim/slim.js?v=entrycards1"></script>
-<script src="sc-apex/apex.js?v=entrycards1"></script>
-<script src="sc-manual/live.js?v=194-c4-apex1"></script>
+<script src="sc-slim/slim.js?v=cardsaudit1"></script>
+<script src="sc-apex/apex.js?v=cardsaudit1"></script>
+<script src="sc-manual/live.js?v=cardsaudit1"></script>
 <script src="sc-seven/normalize.js?v=701"></script>
 <script src="sc-seven/art.js?v=704"></script>
 <script src="sc-seven/live.js?v=703"></script>
@@ -142,7 +142,7 @@ function values(s){
  const bat=s.batsmen||[],striker=bat.find(b=>b.striker)||bat[0]||{},partner=bat.find(b=>b!==striker)||bat[1]||{};
  const balls=num(s.balls)??0,totalOvers=num(s.maxOvers)||num(s.totalOvers)||num(s.matchOvers)||0;
  const crr=balls?(s.score/(balls/6)):0;
- const target=num(s.target)>0?num(s.target):null;
+ const target=(s.innings||1)>=2&&num(s.target)>0?num(s.target):null;
  const need=target?Math.max(0,target-(s.score||0)):null;
  const ballsLeft=num(s.ballsLeft)??num(s.ballsRemaining)??(totalOvers?Math.max(0,totalOvers*6-balls):null);
  const projected=totalOvers?Math.round(crr*totalOvers):Math.round(crr*20);
@@ -310,7 +310,7 @@ function currentView(){
  if(card==="team"||card==="innings"||card==="batting"||card==="bowling")return"team-scorecard";
  if(card==="batsman")return cardCtx.out?"batsman-out":"batsman-career";
  if(card==="bowler")return"bowler-return";
- const chase=score&&((score.innings||1)>=2||score.target);
+ const chase=score&&(score.innings||1)>=2&&score.target;
  return chase?"strip-need":"strip-projected";}
 let renderGen=0,scFourBuffer=null;
 async function render(){
@@ -374,6 +374,7 @@ function careerFor(name,bowl){
    .then(r=>r.ok?r.json():null).then(j=>j?.career||null).catch(()=>null));
  return careerCache.get(id);}
 function queueAuto(k,delay=0,name=""){
+ if(!["newbat","newbowl","out","need"].includes(k))return; /* manual cards sirf button par; auto sirf entry + chase needs */
  const tag=k+"|"+normP(name);
  if(autoQueue.some(x=>x.tag===tag))return;
  const item={k,tag,name:normP(name),rawName:name,at:Date.now()+delay,tries:0,career:null};
@@ -404,7 +405,7 @@ function pumpAuto(){
    empty or still shows the out batsman. Bowler card fires on bowler NAME
    change (the feed only names the new bowler from his first ball, when
    balls%6 is 1, never 0 — the old %6===0 gate meant it never fired). */
-let seenCrease=new Set(),detectInnings=null,lastBowlerName="",lastBowlerCardAt=0,bowlerCardFor="";
+let seenCrease=new Set(),detectInnings=null,lastBowlerName="",lastBowlerCardAt=0,bowlerCardFor="",needCardOver=-1;
 const spellBalls=b=>{const m=String(b?.overs??"").match(/^(\d+)(?:\.([0-5]))?$/);
  return m?+m[1]*6+Number(m[2]||0):null;};
 function detect(s){
@@ -422,6 +423,7 @@ function detect(s){
     queueAuto("newbat",600,b.name);}});
   else seenCrease=new Set(pair.map(b=>normP(b.name)));
   lastBowlerName=bowlerName;prev=s;
+  if(opening&&(s.innings||1)>=2&&num(s.target)>0){queueAuto("need",1600,"ov0");needCardOver=0;}
   if(opening||(s.balls??0)===0){
    const st=pair.find(b=>b.striker===true)||pair[0];
    if(st)queueAuto("newbat",800,st.name);
@@ -446,11 +448,11 @@ function detect(s){
   if(c==="4")kind="four";else if(c==="6")kind="six";
   else if(c==="NB")kind="noball";else if(c==="WD")kind="";
   else if(/W$/.test(c))kind="wicket";}
- if(!kind&&(s.score??0)-(prev.score??0)===6&&(s.balls??0)>(prev.balls??0))kind="six";
- if(!kind&&(s.score??0)-(prev.score??0)===4&&(s.balls??0)>(prev.balls??0))kind="four";
+ /* Boundary sirf ball chip se — score delta se wide/bye par galat
+    FOUR/SIX animation aa jata tha. */
  const mile=(s.batsmen||[]).find(b=>b.runs>=100)&&!(prev.batsmen||[]).some(b=>b.runs>=100)?"hundred":
   (s.batsmen||[]).find(b=>b.runs>=50)&&!(prev.batsmen||[]).some(b=>b.runs>=50)?"fifty":"";
- if(mile)kind=mile;
+ if(mile&&kind!=="wicket")kind=mile;
  if(kind)showEvent(kind);
  if(wicket){
   const gone=(prev.batsmen||[]).find(b=>normP(b.name)&&!pair.some(n=>normP(n.name)===normP(b.name)));
@@ -465,6 +467,11 @@ function detect(s){
    queueAuto("newbowl",600,s.bowler.name);
    bowlerCardFor=tag;lastBowlerCardAt=Date.now();}}
  if(bowlerName)lastBowlerName=bowlerName;
+ /* Auto Runs Needed: SIRF chase (2nd innings) me, har over khatm hone
+    par ek baar — pehli innings me kabhi nahi, flicker/repeat nahi. */
+ if((s.innings||1)>=2&&num(s.target)>0&&(s.balls??0)>0&&(s.balls??0)%6===0&&!s.resultText){
+  const ov=Math.floor((s.balls??0)/6);
+  if(ov!==needCardOver&&(prev.balls??0)<(s.balls??0)){needCardOver=ov;queueAuto("need",900,"ov"+ov);}}
  prev=s;}
 let scoreRequest=0,scoreApplied=0
 async function fetchScore(){

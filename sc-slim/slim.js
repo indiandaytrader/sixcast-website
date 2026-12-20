@@ -70,14 +70,14 @@ function model(s){
  let d=SCData.build(matchRows(s)),b=d?.bowler||{},a=[d?.striker,d?.partner]
  if(!a.some(Boolean)&&Array.isArray(s.batsmen))a=s.batsmen.filter(p=>ok(p?.name)&&p.striker==null&&!p.out&&!p.isOut&&p.status!=='OUT').slice(0,2)
  const balls=num(s.balls)??overBalls(s.overs),max=num(s.maxOvers??s.totalOvers)
- let chase=d?.need>0&&d.remaining>0&&!ok(d.result)&&num(s.target)>0&&d.w<10
+ let chase=d?.inn>=2&&d?.need>0&&d.remaining>0&&!ok(d.result)&&num(s.target)>0&&d.w<10
  let crr=rate(s.score,balls)||num(s.runRate)
  let proj=!ok(d.result)&&d.inn===1&&d.w<10&&max>0&&balls>0&&balls<max*6?Math.round(+s.score*max*6/balls):null
  let stats=chase?['NEED',d.need,'OFF',d.remaining]:
  [ok(crr)?'CRR':'',crr,ok(proj)?'PROJ':d.target>0?'TGT':max>0?'OVERS':'',proj??(d.target>0?d.target:max)]
  const [l,r,m,n]=stats
  const par=x=>ok(x)?'('+x+')':''
- const view={extra:num(s.target)>0?s.target:(d.inn??''),extraTitle:num(s.target)>0?'TARGET':d.inn?'INNINGS':'',team:up(s.battingTeam),opp:ok(s.bowlingTeam)?'v  '+up(s.bowlingTeam):'',score:s.score+'/'+s.wickets,
+ const view={extra:d.inn>=2&&num(s.target)>0?s.target:(d.inn??''),extraTitle:d.inn>=2&&num(s.target)>0?'TARGET':d.inn?'INNINGS':'',team:up(s.battingTeam),opp:ok(s.bowlingTeam)?'v  '+up(s.bowlingTeam):'',score:s.score+'/'+s.wickets,
  over:fmt(ok(s.overs)?s.overs:asOvers(balls),'OV'),bowler:clipName(b.name,10),fig:joinStat(b.wickets,b.runs,'–'),bo:par(asOvers(b.balls)),
  strike:!!d.striker,l,r,m,n,aux:[l,r,m,n].filter(ok).join(' '),short:[r,m,n].filter(ok).join(' '),
  chips:Array.isArray(s.thisOver)?s.thisOver.slice(-8).map(x=>up(x?.label??x?.value??x?.runs??x)):[]}
