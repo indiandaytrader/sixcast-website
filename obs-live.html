@@ -25,11 +25,14 @@
 <script src="sc-manual/data.js?v=newbat1-motion1"></script>
 <script src="sc-manual/packs.js?v=191"></script>
 <script src="sc-manual/assets-data.js?v=191"></script>
-<script src="sc-manual/cards.js?v=newbat1"></script>
-<script src="sc-four/four.js?v=newbat1"></script>
-<script src="sc-diamond/diamond.js?v=4"></script>
-<script src="sc-motion/motion.js?v=1"></script>
-<script src="sc-manual/live.js?v=194"></script>
+<script src="sc-manual/cards.js?v=newbat1-c4"></script>
+<script src="sc-four/four.js?v=newbat1-c4"></script>
+<script src="sc-diamond/diamond.js?v=4-c4"></script>
+<script src="sc-motion/motion.js?v=1-c4"></script>
+<script src="sc-slim/controls.js?v=1"></script>
+<script src="sc-slim/card-bots.js?v=1"></script>
+<script src="sc-slim/slim.js?v=1"></script>
+<script src="sc-manual/live.js?v=194-c4"></script>
 <script src="sc-seven/normalize.js?v=701"></script>
 <script src="sc-seven/art.js?v=704"></script>
 <script src="sc-seven/live.js?v=703"></script>
@@ -473,12 +476,12 @@ async function fetchScore(){
   scoreApplied=seq
   if(!s||(s.error&&!s.upcoming)||(s.matchId&&String(s.matchId)!==String(id))){if(SCSeven.isSeven(tplId()))SCSeven.missed();else{if(window.SCMotion?.ids[tplId()]){++renderGen;SCMotion.stop();score=null;prev=null;}SCManual.reset();}return}
   if(SCSeven.isSeven(tplId())){
-   score=s;SCSeven.update(s,id);if(s.loaded!==false&&id===settings.matchId&&!blockedReason)detect(s);return
+   score=s;window.SCCardBots?.update(s);SCSeven.update(s,id);if(s.loaded!==false&&id===settings.matchId&&!blockedReason)detect(s);return
   }
-  SCManual.update(window.SCMotion?.ids[tplId()]?SCMotion.matchRows(s):window.SCDiamond?.ids[tplId()]?SCDiamond.matchRows(s):s,id)
+  window.SCCardBots?.update(s);SCManual.update(window.SCMotion?.ids[tplId()]?SCMotion.matchRows(s):window.SCDiamond?.ids[tplId()]?SCDiamond.matchRows(s):s,id)
   if(s.loaded===false&&window.SCMotion?.ids[tplId()]){++renderGen;SCMotion.stop();score=null;prev=null;}
   if(s.loaded!==false){score=s;await render();if(id===settings.matchId&&score===s&&!blockedReason)detect(s)}
- }catch(e){if(seq>=scoreApplied&&id===settings.matchId&&window.SCMotion?.ids[tplId()]){scoreApplied=seq;++renderGen;SCMotion.stop();score=null;prev=null;SCManual.reset()}else if(id===settings.matchId&&SCSeven.isSeven(tplId())){SCSeven.missed();console.error("SixCast 7 score",e)}else if(seq>scoreApplied&&id===settings.matchId)SCManual.reset()}
+ }catch(e){window.SCCardBots?.feedFailed();if(seq>=scoreApplied&&id===settings.matchId&&window.SCMotion?.ids[tplId()]){scoreApplied=seq;++renderGen;SCMotion.stop();score=null;prev=null;SCManual.reset()}else if(id===settings.matchId&&SCSeven.isSeven(tplId())){SCSeven.missed();console.error("SixCast 7 score",e)}else if(seq>scoreApplied&&id===settings.matchId)SCManual.reset()}
 }
 async function loadSettings(){
  const local=JSON.parse(localStorage.getItem("obsSettings")||"{}");
@@ -530,7 +533,7 @@ async function applySettings(d){
     "This OBS Plan Has Expired. Renew At sixcast.in Or WhatsApp 8003146070.");return;}
  if((blockedReason==="revoked"&&d.revoked===false)||blockedReason==="expired"||blockedReason==="limit")setBlocked("");
  if(d.matchId&&String(d.matchId)!==String(settings.matchId)){
-  if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.reset();settings.matchId=String(d.matchId);score=null;prev=null;cancelAuto();changed=true;}
+  if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();settings.matchId=String(d.matchId);score=null;prev=null;cancelAuto();changed=true;}
  if(d.template&&d.template!==settings.template){
   const prevSeven=SCSeven.isSeven(tplId());
   window.SCMotion?.stop();SCManual.clear();settings.template=d.template;

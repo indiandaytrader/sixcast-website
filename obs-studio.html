@@ -185,9 +185,9 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 #cardArea small{color:#b5c6dd;display:block}
 #cardArea .btn:disabled{opacity:.35;cursor:not-allowed}
 </style>
-<strong>Live Cards</strong> <button type="button" class="btn gold" data-card="hide">Hide Card</button>
+<strong>Live Cards</strong> <button type="button" class="btn gold" data-card="hide">Hide Card</button> <button type="button" class="btn ghost" data-switch="hold">Auto Hide</button><button type="button" class="btn ghost" data-switch="strip">Hide Strip</button>
 <small id="scStatus" role="status">Waiting For Match Data</small>
-<fieldset hidden><legend>Match</legend><div class="buttons"><button hidden type="button" class="btn ghost" data-card="preview">Match Preview</button><button hidden type="button" class="btn ghost" data-card="xi">Playing XI</button><button hidden type="button" class="btn ghost" data-card="stand">Current Partnership</button><button hidden type="button" class="btn ghost" data-card="need">Runs Needed</button><button hidden type="button" class="btn ghost" data-card="ticker">Bottom Ticker</button><button hidden type="button" class="btn ghost" data-card="duck">DUCK</button></div></fieldset>
+<fieldset hidden><legend>Match</legend><div class="buttons"><button hidden type="button" class="btn ghost" data-card="preview">Match Preview</button><button hidden type="button" class="btn ghost" data-card="xi">Playing XI</button><button hidden type="button" class="btn ghost" data-card="stand">Current Partnership</button><button hidden type="button" class="btn ghost" data-card="need">Runs Needed</button><button hidden type="button" class="btn ghost" data-card="ticker">Bottom Ticker</button><button hidden type="button" class="btn ghost" data-card="duck">DUCK</button><button type="button" class="btn ghost" data-card="recent">Last Wicket</button><button type="button" class="btn ghost" data-card="overnow">This Over</button></div></fieldset>
 <fieldset hidden><legend>Players</legend><div class="buttons"><button hidden type="button" class="btn ghost" data-card="striker">Striker</button><button hidden type="button" class="btn ghost" data-card="partner">Non-Striker</button><button hidden type="button" class="btn ghost" data-card="bowler">Current Bowler</button><button hidden type="button" class="btn ghost" data-card="last">Previous Bowler</button></div></fieldset>
 <fieldset hidden><legend>Batting &amp; Bowling Scorecards</legend><div class="buttons"><button hidden type="button" class="btn ghost" data-card="i1">1st Innings</button><button hidden type="button" class="btn ghost" data-card="i2">2nd Innings</button><button hidden type="button" class="btn ghost" data-card="i3">3rd Innings</button><button hidden type="button" class="btn ghost" data-card="i4">4th Innings</button></div></fieldset>
 <fieldset hidden><legend>Result</legend><div class="buttons"><button hidden type="button" class="btn ghost" data-card="summary">Match Summary</button><button hidden type="button" class="btn ghost" data-card="potm">Player Of The Match</button></div></fieldset>
@@ -249,7 +249,8 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 <script src="sc-manual/data.js?v=191-motion1"></script>
 <script src="sc-seven/normalize.js?v=701"></script>
 <script>SC7Data.controls()</script>
-<script src="sc-manual/studio.js?v=192"></script>
+<script src="sc-slim/controls.js?v=1"></script>
+<script src="sc-manual/studio.js?v=192-c4"></script>
 <script>
 "use strict";
 /* SixCast Studio — purchase-gated portal.
@@ -262,6 +263,16 @@ const PLANS=[
  {id:"customise",name:"Customise",price:1499,days:30,note:"5 Templates + 1 Animation · 3 Streams"}
 ];
 const TEMPLATES=[
+ {"id":"obs-slim-sovereign-gold","name":"Sovereign Gold","slim":"slim-sovereign-gold"},
+ {"id":"obs-slim-tidal-blue","name":"Tidal Blue","slim":"slim-tidal-blue"},
+ {"id":"obs-slim-rosso-gt","name":"Rosso GT","slim":"slim-rosso-gt"},
+ {"id":"obs-slim-jade-pavilion","name":"Jade Pavilion","slim":"slim-jade-pavilion"},
+ {"id":"obs-slim-violet-pulse","name":"Violet Pulse","slim":"slim-violet-pulse"},
+ {"id":"obs-slim-sunstrike","name":"Sunstrike","slim":"slim-sunstrike"},
+ {"id":"obs-slim-monaco-pearl","name":"Monaco Pearl","slim":"slim-monaco-pearl"},
+ {"id":"obs-slim-aurora-silk","name":"Aurora Silk","slim":"slim-aurora-silk"},
+ {"id":"obs-slim-titanium-shift","name":"Titanium Shift","slim":"slim-titanium-shift"},
+ {"id":"obs-slim-imperial-sapphire","name":"Imperial Sapphire","slim":"slim-imperial-sapphire"},
  {"id":"obs-crown-reserve","name":"Crown Reserve","motion":"crown-reserve"},
  {"id":"obs-velocity-red","name":"Velocity Red","motion":"velocity-red"},
  {"id":"obs-pacific-halo","name":"Pacific Halo","motion":"pacific-halo"},
@@ -573,9 +584,9 @@ function collapsed(list,selId){
   const other=list.find(x=>x.id!==sel.id);
   return other?[sel,other]:[sel];
 }
-function scFourThumb(t){return t.motion?"sc-motion/"+t.motion+"/strip.webp":t.diamond?"sc-diamond/"+t.diamond+"/strip.webp":t.pack4?"sc-four/"+t.pack4+"/strip.webp":ASSETS+"previews/"+t.id+".webp"}
+function scFourThumb(t){return t.slim?"sc-slim/"+t.slim+"/strip.webp":t.motion?"sc-motion/"+t.motion+"/strip.webp":t.diamond?"sc-diamond/"+t.diamond+"/strip.webp":t.pack4?"sc-four/"+t.pack4+"/strip.webp":ASSETS+"previews/"+t.id+".webp"}
 function renderPickers(){
-  const tplList=showAllTpl?TEMPLATES:collapsed(TEMPLATES,$("templateSel").value);
+  const tplList=showAllTpl?TEMPLATES:TEMPLATES.filter((t,i)=>i<2||t.id===$("templateSel").value);
   const animList=showAllAnim?ANIMATIONS:collapsed(ANIMATIONS,$("animSel").value);
   $("moreTplBtn").textContent=showAllTpl?"Show Less Templates ▴":"Show All "+TEMPLATES.length+" Templates ▾";
   $("moreAnimBtn").textContent=showAllAnim?"Show Less Animations ▴":"Show All "+ANIMATIONS.length+" Animations ▾";
@@ -598,8 +609,8 @@ function renderLivePreview(){
   const a=ANIMATIONS.find(x=>x.id===$("animSel").value)||ANIMATIONS[0];
   $("prevStrip").src=scFourThumb(t);
   $("prevAnim").src=ASSETS+"previews/anim-"+ANIM_PACK[a.id]+".webp";
-  if(t.pack4||t.diamond||t.motion){
-    const path=t.motion?"sc-motion/"+t.motion:t.diamond?"sc-diamond/"+t.diamond:"sc-four/"+t.pack4;
+  if(t.slim||t.pack4||t.diamond||t.motion){
+    const path=t.slim?"sc-slim/"+t.slim:t.motion?"sc-motion/"+t.motion:t.diamond?"sc-diamond/"+t.diamond:"sc-four/"+t.pack4;
    $("prevCardsNote").textContent=t.name+" · Sample Cards";
    $("prevCards").innerHTML=[["preview","Match Preview"],["xi","Playing XI"],["striker","Striker"],["bowler","Bowler"],["i1","Scorecard"]].map(([k,n])=>
     '<figure><img loading="lazy" src="'+path+'/'+k+'.webp" alt="'+n+'"><figcaption>'+n+'</figcaption></figure>').join("");
@@ -928,7 +939,7 @@ async function sendLive(patch,okMsg){
     try{await db.collection("obsLive").doc(slot.token).set(
     {uid:user.uid,...patch,...(hasUnlimitedLinks()?{ownerEmail:UNLIMITED_LINKS_EMAIL,noLock:true,channel:"",revoked:false,linkDisabled:!!(slot.settings&&slot.settings.disabled)}:{}),updatedAt:Date.now()},{merge:true});}catch(e){}
     if(sent)showMsg("studioMsg",slotName(activeSlot)+" — "+okMsg,"ok");
-    else showMsg("studioMsg","Could Not Send To OBS. Check Internet And Try Again.","err");}
+    else showMsg("studioMsg","Could Not Send To OBS. Check Internet And Try Again.","err");return sent;}
   catch(e){showMsg("studioMsg","Could Not Send To OBS. Check Internet And Try Again.","err");}}
 $("replayBtn").onclick=()=>sendLive({event:"REPLAY",eventAt:Date.now()},
   "Replay Animation Playing On OBS Stream.");
