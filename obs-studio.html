@@ -59,6 +59,7 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 </style>
 <style>[data-tpl="obs-aurum"] img, .cardRow img[src^="sc-four/obs-aurum/"],[data-tpl="obs-solar-wave"] img, .cardRow img[src^="sc-four/obs-solar-wave/"],[data-tpl="obs-rajwada"] img, .cardRow img[src^="sc-four/obs-rajwada/"],[data-tpl="obs-blue-orbit"] img, .cardRow img[src^="sc-four/obs-blue-orbit/"],[data-tpl="obs-polar-glass"] img, .cardRow img[src^="sc-four/obs-polar-glass/"],[data-tpl="obs-rosewater"] img, .cardRow img[src^="sc-four/obs-rosewater/"],[data-tpl="obs-glacier-bay"] img, .cardRow img[src^="sc-four/obs-glacier-bay/"]{object-fit:contain}</style></head>
 <body>
+<div id="copyToast" role="status" aria-live="polite" style="position:fixed;top:18px;left:50%;transform:translate(-50%,-16px);z-index:9999;background:#123d22;color:#d9ffe4;border:1px solid #2e9e5b;border-radius:12px;padding:13px 22px;font-weight:800;font-size:16px;box-shadow:0 10px 30px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s">✓ Link Copied</div>
 <header><div class="wrap top"><div class="brand">Six<em>Cast</em></div><small>SixCast Studio</small></div></header>
 <main class="wrap">
   <h1>SixCast <em>Studio</em></h1>
@@ -1008,14 +1009,24 @@ $("startBtn").onclick=async()=>{
   showMsg("studioMsg",slotName(activeSlot)+" Link Is Ready. Add It In That Stream's OBS As Browser Source (1920 × 1080).","ok");
   $("startBtn").disabled=false;
 };
+/* Copy notification: upar saaf toast dikhta hai, 2.5 second me gayab —
+   taaki pata chale copy hui ya nahi. */
+let copyToastTimer=null;
+function showCopyToast(text){
+  const t=$("copyToast");if(!t)return;
+  t.textContent=text||"✓ Link Copied";
+  t.style.opacity="1";t.style.transform="translate(-50%,0)";
+  clearTimeout(copyToastTimer);
+  copyToastTimer=setTimeout(()=>{t.style.opacity="0";t.style.transform="translate(-50%,-16px)";},2500);
+}
 $("copyBtn").onclick=async()=>{
-  try{await navigator.clipboard.writeText($("obsLink").value);
-    showMsg("studioMsg","OBS Link Copied.","ok");}
-  catch(e){$("obsLink").select();document.execCommand("copy");
-    showMsg("studioMsg","OBS Link Copied.","ok");}
+  try{await navigator.clipboard.writeText($("obsLink").value);}
+  catch(e){$("obsLink").select();document.execCommand("copy");}
+  showCopyToast("✓ Link Copied");
+  showMsg("studioMsg","OBS Link Copied.","ok");
 };
 
-const copyMiniBtnEl=$("copyMiniBtn");if(copyMiniBtnEl)copyMiniBtnEl.onclick=async()=>{try{await navigator.clipboard.writeText($("miniLink").value);showMsg("studioMsg","Mini Panel Link Copied. Paste It In OBS Docks > Custom Browser Docks.","ok");}catch(e){$("miniLink").select();document.execCommand("copy");showMsg("studioMsg","Mini Panel Link Copied.","ok");}};
+const copyMiniBtnEl=$("copyMiniBtn");if(copyMiniBtnEl)copyMiniBtnEl.onclick=async()=>{try{await navigator.clipboard.writeText($("miniLink").value);}catch(e){$("miniLink").select();document.execCommand("copy");}showCopyToast("✓ Mini Panel Link Copied");showMsg("studioMsg","Mini Panel Link Copied. Paste It In OBS Docks > Custom Browser Docks.","ok");};
 async function sendLive(patch,okMsg){
   if(!user||!profile||!streams.length){showMsg("studioMsg","Login First, Then Press Start Now.", "err");return;}
   const slot=activeStream();
