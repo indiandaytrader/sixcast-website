@@ -52,6 +52,9 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 .streamTab:hover{border-color:#e6b441}.streamTab.sel{background:var(--gold);color:#0a111d;border-color:var(--gold)}
 .streamTab.add{border-style:dashed;color:var(--gold)}
 .stickyBar{position:sticky;bottom:0;z-index:20;background:#0a1424f2;border-top:1px solid var(--gold);padding:12px 0;margin-top:18px}
+#obsLinkLabel{scroll-margin-top:24px}
+.linkFlash{border-radius:12px;animation:linkFlash 1.3s ease-in-out 2}
+@keyframes linkFlash{0%,100%{box-shadow:0 0 0 0 #ffc63200}50%{box-shadow:0 0 0 4px var(--gold),0 0 24px #ffc63288}}
 .btn.small{min-height:38px;padding:8px 14px;font-size:.85rem;margin-top:8px;opacity:.85}
 .moreBtn{width:100%}
 @media(max-width:760px){.plans,.grid2{grid-template-columns:1fr}.linkbox{flex-direction:column}.pickGrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
@@ -970,6 +973,19 @@ function obsUrl(){
 }
 function miniUrl(){const slot=activeStream(),s=slot.settings||{};return location.origin+location.pathname.replace(/[^/]*$/,"")+"obs-mini-v5.html?u="+encodeURIComponent(user.uid)+"&t="+encodeURIComponent(slot.token)+(s.matchId?"&m="+encodeURIComponent(s.matchId):"");}
 function showLink(){$("obsLink").value=obsUrl();const ml=$("miniLink");if(ml)ml.value=miniUrl();$("linkArea").classList.remove("hidden");setStep(4);SCPanel.start();}
+/* Start Now ke baad page khud link-copy section tak scroll ho jaye —
+   customer ko neeche dhundhna na pade. Sirf successful Start Now par
+   chalta hai (showLink ke andar nahi, warna page load/stream switch
+   par bhi scroll ho jata). Copy box par gold flash taaki dikhe. */
+function scrollToLinkCopy(){
+  const area=$("linkArea"),label=$("obsLinkLabel"),box=$("obsLink").parentElement;
+  if(!area||area.classList.contains("hidden"))return;
+  requestAnimationFrame(()=>{
+    label.scrollIntoView({behavior:"smooth",block:"start"});
+    box.classList.remove("linkFlash");void box.offsetWidth;box.classList.add("linkFlash");
+    setTimeout(()=>box.classList.remove("linkFlash"),2800);
+  });
+}
 /* Permanent link sync: Firestore rules block unauthenticated overlay reads,
    so also write settings to Worker KV keyed by the same token. Overlay polls
    it and swaps match/template/animation live — link in OBS never changes. */
@@ -1015,7 +1031,7 @@ $("startBtn").onclick=async()=>{
       uid:user.uid,obsActive:true,obsPlan:profile.obsPlan||profile.plan||"",obsUntilMs:profile.obsUntilMs,...settings,revoked:false,linkDisabled:false,
       ...(hasUnlimitedLinks()?{ownerEmail:UNLIMITED_LINKS_EMAIL,noLock:true,channel:""}:{}),updatedAt:Date.now()});
   }catch(e){/* KV already updated; link still works */}
-  showLink();renderStreamTabs();
+  showLink();renderStreamTabs();scrollToLinkCopy();
   showMsg("studioMsg",slotName(activeSlot)+" Link Is Ready. Add It In That Stream's OBS As Browser Source (1920 × 1080).","ok");
   $("startBtn").disabled=false;
 };
