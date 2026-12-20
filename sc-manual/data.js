@@ -56,10 +56,19 @@ window.SCData=(()=>{
     const chip=String(list(s.thisOver).at(-1)?.label??list(s.thisOver).at(-1)??'').toUpperCase()
     const penalty=/WD|NB/.test(chip)?1:0
     const faced=pair.filter(x=>prevBot.fig[norm(x)]&&x.balls>prevBot.fig[norm(x)].balls)
-    if(faced.length===1&&dLegal<=1){
-     let swap=(dScore-penalty)%2===1 // Bot B delta
-     if(dLegal===1&&usedNow>0&&usedNow%6===0)swap=!swap
+    if(faced.length===1&&dLegal>=1){
+     // Bot B delta — poll gap me kai ball ek saath aayein tab bhi:
+     // sirf ek batsman ne face kiya, crossing parity + over-boundary
+     // swap gin kar naya striker.
+     let swap=(dScore-penalty)%2===1
+     if((Math.floor(usedNow/6)-Math.floor(prevBot.used/6))%2===1)swap=!swap
      vote(swap?pair.find(x=>x!==faced[0]).name:faced[0].name,2)
+    }else if(faced.length===2&&dLegal>1&&prevBot.striker){
+     // Dono ne face kiya (scorer burst): pichle verified striker se
+     // crossing parity + over-boundary gin kar prediction.
+     let swap=dScore%2===1
+     if((Math.floor(usedNow/6)-Math.floor(prevBot.used/6))%2===1)swap=!swap
+     vote(swap?pair.find(x=>norm(x)!==norm(prevBot.striker))?.name:prevBot.striker,2)
     }else if(!faced.length&&dLegal===0&&dScore>0&&prevBot.striker){
      // Wide/no-ball bina bat lage: penalty chhodkar crossing odd ho to swap
      const swap=(dScore-1)%2===1
@@ -70,7 +79,13 @@ window.SCData=(()=>{
      const fresh=pair.find(x=>!prevBot.fig[norm(x)]),survivor=pair.find(x=>x!==fresh)
      if(fresh&&survivor)vote(usedNow>0&&usedNow%6===0?survivor.name:fresh.name,1)
     }
-    if(dScore===0&&dLegal===0)vote(prevBot.striker,1) // Bot C continuity
+    // Bot C continuity — IDEMPOTENT: build() ek hi snapshot par kai
+    // baar chalta hai (manual/apex/slim/card modules). Pehli call delta
+    // se sahi striker chunti hai; agli call par score/balls same hain,
+    // isliye verified striker ko explicit stale marker se zyada weight
+    // do, warna tie par bat wapas purane naam par flip ho jata tha
+    // (20 Dec live bug: frame1 sahi, frame2 se bat fixed galat).
+    if(dScore===0&&dLegal===0)vote(prevBot.striker,3)
    }
    let winner=striker.name,best=0
    for(const x of pair){const w=votes.get(norm(x))||0;if(w>best){best=w;winner=x.name}}
@@ -85,7 +100,7 @@ window.SCData=(()=>{
   // koi delta nahi, feed ka naam (agla bowler) rehta hai.
   {
    const key=(s.matchId??'')+'|bowl|'+inn+'|'+norm(s.battingTeam)
-   const prevBowl=strikeBots[key],fig={}
+   const prevBowl=strikeBots[key]?.fig,prevFixed=strikeBots[key]?.fixed,fig={}
    for(const r of bowl)if(r.name)fig[norm(r)]={balls:r.balls??balls(r.overs),runs:r.runs,wickets:r.wickets,name:r.name}
    if(prevBowl){
     let grew=bowl.filter(r=>r.name&&prevBowl[norm(r)]&&(r.balls??balls(r.overs))>prevBowl[norm(r)].balls)
@@ -99,9 +114,19 @@ window.SCData=(()=>{
     if(grew.length===1&&norm(grew[0])!==norm(bowler)){
      const fixed=merge(grew[0],bowl,s.bowlingTeam)
      if(fixed)bowler=fixed
+    }else if(!grew.length&&prevFixed&&norm(prevFixed)!==norm(bowler)){
+     // Repeat build() same snapshot: delta nahi bacha, par pichli call
+     // ka corrected bowler yaad rakho — warna naam wapas stale feed
+     // naam (S Khan) par flip ho jata tha. Over break (used%6===0) par
+     // feed ka agla bowler hi sahi hai, wahan memory chhodo.
+     const usedNow3=number(s.balls)??balls(s.overs)
+     if(usedNow3!=null&&usedNow3%6!==0){
+      const fixed=merge(prevFixed,bowl,s.bowlingTeam)
+      if(fixed)bowler=fixed
+     }
     }
    }
-   strikeBots[key]=fig
+   strikeBots[key]={fig,fixed:bowler?.name}
   }
   if(bowler&&bowler.wickets==null)bowler.wickets=0
   const same=prev?.inn===inn&&inn&&prev.battingTeam===s.battingTeam
