@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SixCast OBS Studio</title>
+<title>SixCast Studio</title>
 <meta name="robots" content="noindex,nofollow">
 <style>
 :root{--base:#070e1a;--navy:#101d30;--panel:#101c2d;--gold:#ffc632;--fg:#f9fbff;--dim:#b4c0d1;--line:#29354a;color-scheme:dark}
@@ -59,9 +59,9 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 </style>
 <style>[data-tpl="obs-aurum"] img, .cardRow img[src^="sc-four/obs-aurum/"],[data-tpl="obs-solar-wave"] img, .cardRow img[src^="sc-four/obs-solar-wave/"],[data-tpl="obs-rajwada"] img, .cardRow img[src^="sc-four/obs-rajwada/"],[data-tpl="obs-blue-orbit"] img, .cardRow img[src^="sc-four/obs-blue-orbit/"],[data-tpl="obs-polar-glass"] img, .cardRow img[src^="sc-four/obs-polar-glass/"],[data-tpl="obs-rosewater"] img, .cardRow img[src^="sc-four/obs-rosewater/"],[data-tpl="obs-glacier-bay"] img, .cardRow img[src^="sc-four/obs-glacier-bay/"]{object-fit:contain}</style></head>
 <body>
-<header><div class="wrap top"><div class="brand">Six<em>Cast</em></div><small>OBS Studio</small></div></header>
+<header><div class="wrap top"><div class="brand">Six<em>Cast</em></div><small>SixCast Studio</small></div></header>
 <main class="wrap">
-  <h1>OBS <em>Studio</em></h1>
+  <h1>SixCast <em>Studio</em></h1>
   <p>Try Now — Register Your Details, Then Create Your Secure OBS Link.</p>
   <p id="channelWarning" style="font-weight:700;color:#ffb3b3;border:1px solid #7a2d2d;background:#2b0d0d;border-radius:10px;padding:12px 14px">⚠️ Your Stream Works Only On Your Registered Channel. Channel Cannot Be Changed After Saving.</p>
   <p style="font-weight:700;color:var(--gold)">Works With OBS Studio, Streamlabs, vMix And XSplit — Paste Your Link As Browser Source 1920×1080</p>
@@ -241,7 +241,7 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
     <div class="msg" id="studioMsg"></div>
   </section>
 </main>
-<footer><div class="wrap">SixCast OBS Studio · Need Help? WhatsApp 8003146070</div></footer>
+<footer><div class="wrap">SixCast Studio · Need Help? WhatsApp 8003146070</div></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -252,7 +252,7 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 <script src="sc-manual/studio.js?v=192"></script>
 <script>
 "use strict";
-/* SixCast OBS Studio — purchase-gated portal.
+/* SixCast Studio — purchase-gated portal.
    Firebase config is read at runtime from the existing same-origin
    admin.html so no api-key is duplicated in this page. */
 const PLANS=[
@@ -518,7 +518,7 @@ function renderPlans(){
     selectedPlan=el.dataset.plan;localStorage.setItem("obsPlan",selectedPlan);renderPlans();});
   const p=PLANS.find(x=>x.id===selectedPlan);
   $("buyBtn").href=waLink("Hello SixCast, I Want OBS "+p.name+" Plan (₹"+p.price+") Details.");
-  $("waitWa").href=waLink("Hello SixCast, I Need Help With OBS Studio.");
+  $("waitWa").href=waLink("Hello SixCast, I Need Help With SixCast Studio.");
 }
 /* Event animation On/Off — per stream, default ON for every old link.
    OFF stops only the full-screen event animation (auto Four/Six/Wicket/
@@ -637,7 +637,7 @@ $("havePlanBtn").onclick=openAuth;
 $("toggleAuth").onclick=()=>{
   mode=mode==="register"?"login":"register";
   $("regFields").classList.toggle("hidden",mode==="login");
-  $("authTitle").textContent=mode==="register"?"Register Your Details":"Login To OBS Studio";
+  $("authTitle").textContent=mode==="register"?"Register Your Details":"Login To SixCast Studio";
   $("authBtn").textContent=mode==="register"?"Register And Continue":"Login";
   $("toggleAuth").textContent=mode==="register"?"Already Registered? Login":"New Customer? Register";
 };

@@ -55,7 +55,7 @@ modal.innerHTML=`<div class="s12title"><div><small></small><h2 id="s12name"></h2
 <div class="s12player"><video muted playsinline controls preload="none" aria-label="Pack video"></video><button type="button" class="s12photo" aria-label="Zoom photo"><span><img alt=""><img alt="" class="s12base"></span></button></div>
 <p class="s12error" hidden>Unable to play the video. <button>Retry</button> or choose Photos.</p>
 <div class="s12pager"><button aria-label="Previous">${icon('left')}</button><strong aria-live="polite"></strong><button aria-label="Next">${icon('right')}</button></div>
-<div class="s12options"><select aria-label="Jump to a preview"></select><a href="${local?'https://sixcast.in/':''}obs-studio.html">Open OBS Studio ${icon('open')}</a></div>
+<div class="s12options"><select aria-label="Jump to a preview"></select><a href="${local?'https://sixcast.in/':''}obs-studio.html">Open SixCast Studio ${icon('open')}</a></div>
 <div class="s12note"></div>`
 document.body.append(modal)
 const get=q=>$(q,modal),video=get('video'),photo=get('.s12photo'),zoom=get('.s12photo span'),image=get('.s12photo img'),jump=get('select'),err=get('.s12error')
