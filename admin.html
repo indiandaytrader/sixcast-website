@@ -111,34 +111,31 @@ try{
       <button id="tabMobile" class="active" type="button">Mobile Users</button>
       <button id="tabObs" type="button">OBS Customers</button>
     </div>
-    <p class="muted" style="margin:-6px 0 14px"><span class="buildtag">Admin Build 19 Dec — Mobile / OBS Sections</span></p>
+    <p class="muted" style="margin:-6px 0 14px"><span class="buildtag">Admin Build 21 Dec — 100% FREE</span></p>
     <div id="mobileSection">
     <div class="stats">
       <div class="stat"><b id="stUsers">–</b><span>Total Users</span></div>
-      <div class="stat"><b id="stPremium">–</b><span>Premium Active</span></div>
-      <div class="stat"><b id="stFreeUsed">–</b><span>Free Match Used</span></div>
-      <div class="stat"><b id="stExpiring">–</b><span>Expiring in 3 Days</span></div>
+      <div class="stat"><b id="stBanned">–</b><span>Banned Users</span></div>
     </div>
     <div class="tools">
       <input id="searchIn" type="search" placeholder="Search email, channel, device…">
       <select id="filterSel">
         <option value="all">All users</option>
-        <option value="premium">Premium active</option>
-        <option value="free">Free / no premium</option>
-        <option value="freeused">Free match used</option>
+        <option value="banned">Banned users</option>
+        <option value="active">Active users</option>
       </select>
       <button id="refreshBtn" class="btn-gold btn-sm">Refresh</button>
     </div>
     <div id="listMsg" class="msg"></div>
     <div id="userList"></div>
-    <p class="muted" style="margin-top:16px">Premium changes apply the next time the user opens the app or taps GO LIVE.</p>
+    <p class="muted" style="margin-top:16px">SixCast is 100% FREE. Ban, channel unlink and password reset apply from here.</p>
     </div>
     <div id="obsSection" class="hidden">
-    <h2 style="margin:6px 0 6px">OBS Studio Customers <span class="buildtag">Admin Build 20 Dec — Activate 1 Day</span></h2>
-    <p class="muted">Separate OBS premium. Activate after purchase — Weekly ₹1,299 (7 days, 1 screen), Monthly ₹2,599 (30 days, 3 screens), Yearly ₹14,999 (365 days, 3 screens), Customise ₹1,499 (5 templates + 1 animation).</p>
+    <h2 style="margin:6px 0 6px">OBS Studio Customers <span class="buildtag">100% FREE</span></h2>
+    <p class="muted">SixCast Studio is 100% FREE for everyone. Ban, channel unlink and password reset apply from here.</p>
     <div class="stats">
       <div class="stat"><b id="stObsUsers">–</b><span>OBS Customers</span></div>
-      <div class="stat"><b id="stObsActive">–</b><span>OBS Premium Active</span></div>
+      <div class="stat"><b id="stObsBanned">–</b><span>Banned Customers</span></div>
     </div>
     <div class="tools"><button id="obsRefreshBtn" class="btn-gold btn-sm">Refresh OBS List</button></div>
     <div id="obsListMsg" class="msg"></div>
@@ -159,12 +156,6 @@ firebase.initializeApp({
 });
 const auth = firebase.auth(), db = firebase.firestore();
 const OWNERS = ["pubgbhabhutsingh@gmail.com", "selgoyt@gmail.com"];
-const PLANS = [
-  {id:"match", label:"1 Match", price:99,   matches:1},
-  {id:"day",   label:"1 Day",   price:499,  days:1},
-  {id:"week",  label:"1 Week",  price:999,  days:7},
-  {id:"month", label:"1 Month", price:1599, days:30}
-];
 const $ = id => document.getElementById(id);
 /* ---------- Mobile / OBS sections (19 Dec 2026) ---------- */
 function showSection(which){
@@ -181,8 +172,7 @@ let users = [];
 function fmtDate(ms){ if(!ms) return "—"; const d=new Date(ms);
   return d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}) +
          " " + d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}); }
-function isPremium(u){ const now=Date.now();
-  return u.premiumActive===true && ((u.premiumUntilMs||0)>now || (u.matchesLeft||0)>0); }
+function isBanned(u){ return u.banned===true; }
 function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
 /* ---------- login ---------- */
@@ -236,103 +226,81 @@ $("filterSel").onchange = render;
 function render(){
   const now = Date.now();
   $("stUsers").textContent = users.length;
-  $("stPremium").textContent = users.filter(isPremium).length;
-  $("stFreeUsed").textContent = users.filter(u=>u.freeUsed).length;
-  $("stExpiring").textContent = users.filter(u=>isPremium(u) && u.premiumUntilMs>now && u.premiumUntilMs-now < 3*864e5).length;
+  $("stBanned").textContent = users.filter(isBanned).length;
 
   const q = $("searchIn").value.trim().toLowerCase(), f = $("filterSel").value;
   const shown = users.filter(u=>{
-    if (f==="premium" && !isPremium(u)) return false;
-    if (f==="free" && isPremium(u)) return false;
-    if (f==="freeused" && !u.freeUsed) return false;
+    if (f==="banned" && !isBanned(u)) return false;
+    if (f==="active" && isBanned(u)) return false;
     if (!q) return true;
     return [u.email,u.name,u.channelTitle,u.channelId,u.adminChannel,u.deviceId].join(" ").toLowerCase().includes(q);
   });
 
   $("userList").innerHTML = shown.map(u=>{
-    const prem = isPremium(u);
-    const planTxt = u.premiumPlan ? (PLANS.find(p=>p.id===u.premiumPlan)?.label || u.premiumPlan) : "—";
+    const banned = isBanned(u);
     return `<div class="user" id="u-${esc(u.id)}">
       <div class="top">
         <span class="email">${esc(u.email||"(no email)")}</span>
-        ${prem ? '<span class="badge b-on">PREMIUM ACTIVE</span>' : '<span class="badge b-off">NO PREMIUM</span>'}
-        <span class="badge b-free">${u.freeUsed ? "Free match used" : "Free match available"}</span>
+        ${banned ? '<span class="badge b-off">BANNED</span>' : '<span class="badge b-on">FREE USER</span>'}
       </div>
       <div class="meta">
         ${u.name?`Name: <b>${esc(u.name)}</b> · `:""}
         Channel: <b>${esc(u.adminChannel||u.channelTitle||"—")}</b>${!u.adminChannel&&u.channelId?` (${esc(u.channelId)})`:""}${u.adminChannel?" (Set by Admin)":""}<br>
-        Device: ${esc(u.deviceId||"—")} · First seen: ${fmtDate(u.firstSeenMs)} · Last seen: ${fmtDate(u.lastSeenMs)}<br>
-        Plan: <b>${esc(planTxt)}</b> · Valid till: <b>${fmtDate(u.premiumUntilMs)}</b> · Matches left: <b>${u.matchesLeft||0}</b>
-        ${u.premiumNote?`<br>Note: ${esc(u.premiumNote)}`:""}
-      </div>
-      <div class="actions">
-        <button class="btn-gold btn-sm" onclick="togglePlan('${esc(u.id)}')">${prem?"Extend / Change Plan":"Activate Premium"}</button>
-        ${prem?`<button class="btn-danger btn-sm" onclick="deactivate('${esc(u.id)}')">Deactivate</button>`:""}
+        Device: ${esc(u.deviceId||"—")} · First seen: ${fmtDate(u.firstSeenMs)} · Last seen: ${fmtDate(u.lastSeenMs)}
+        ${banned&&u.bannedAt?`<br>Banned: <b>${fmtDate(u.bannedAt)}</b>`:""}
       </div>
       <div class="chanrow">
         <button class="btn-gold" onclick="setMobileChannel('${esc(u.id)}')">${u.adminChannel?"Change":"Set"} YouTube Channel</button>
-        ${u.adminChannel?`<button class="btn-danger" onclick="removeMobileChannel('${esc(u.id)}')">Remove YouTube Channel</button>`:""}
+        ${(u.adminChannel||u.channelId||u.channelTitle)?`<button class="btn-danger" onclick="unlinkMobileChannel('${esc(u.id)}')">Unlink YouTube Channel</button>`:""}
+      </div>
+      <div class="actions">
+        ${banned
+          ? `<button class="btn-gold btn-sm" onclick="setBan('users','${esc(u.id)}',false)">Unban User</button>`
+          : `<button class="btn-danger btn-sm" onclick="setBan('users','${esc(u.id)}',true)">Ban User</button>`}
+        ${u.email?`<button class="btn-ghost btn-sm" onclick="sendPasswordReset('${esc(u.email)}','mobmsg-${esc(u.id)}')">Send Password Reset Email</button>`:""}
       </div>
       <div class="msg" id="mobmsg-${esc(u.id)}"></div>
-      <div class="planbox" id="plan-${esc(u.id)}">
-        <div class="plans">
-          ${PLANS.map(p=>`<div class="plan" data-plan="${p.id}" onclick="pickPlan('${esc(u.id)}','${p.id}',this)">
-            <b>${p.label}</b><span>₹${p.price}</span></div>`).join("")}
-        </div>
-        <div class="row">
-          <input type="number" min="0" placeholder="Custom days" id="days-${esc(u.id)}">
-          <input type="number" min="0" placeholder="Custom matches" id="matches-${esc(u.id)}">
-          <input type="text" placeholder="Note (e.g. paid on UPI)" id="note-${esc(u.id)}" style="flex:2">
-        </div>
-        <div class="row" style="margin-top:12px">
-          <button class="btn-gold btn-sm" onclick="activate('${esc(u.id)}')">Save Premium</button>
-          <span class="muted">Plan adds on top of current validity. Custom days/matches add extra.</span>
-        </div>
-        <div class="msg" id="msg-${esc(u.id)}"></div>
-      </div>
     </div>`;
   }).join("") || '<p class="muted">No users match.</p>';
 }
 
-/* ---------- actions ---------- */
-const picked = {};
-function togglePlan(id){ $("plan-"+id).classList.toggle("open"); }
-function pickPlan(id, planId, el){
-  picked[id] = picked[id]===planId ? null : planId;
-  el.parentElement.querySelectorAll(".plan").forEach(p=>p.classList.toggle("sel", p.dataset.plan===picked[id]));
+/* ---------- admin controls: ban / password reset (21 Dec 2026) ----------
+   SixCast is 100% FREE, so premium plan controls are removed from this
+   panel. Old premium fields in Firestore are left untouched (parked). */
+async function setBan(collection,id,ban){
+  const list = collection==="users" ? users : obsUsers;
+  const u = list.find(x=>x.id===id);
+  if(!u)return;
+  if(!confirm((ban?"Ban ":"Unban ")+(u.name||u.email||id)+"?"+(ban?"\n\nThe user will be marked banned in SixCast.":"")))return;
+  const update={banned:ban,bannedAt:ban?Date.now():0,updatedAt:Date.now()};
+  try{
+    await db.collection(collection).doc(id).set(update,{merge:true});
+    Object.assign(u,update);
+    if(collection==="users")render();else renderObs();
+    const m=$( (collection==="users"?"mobmsg-":"obsmsg-")+id );
+    if(m){m.textContent=ban?"User Banned ✓":"User Unbanned ✓";m.className="msg ok";}
+  }catch(e){alert("Failed: "+e.message);}
 }
-async function activate(id){
-  const u = users.find(x=>x.id===id), msg = $("msg-"+id);
-  const plan = PLANS.find(p=>p.id===picked[id]);
-  const extraDays = parseInt($("days-"+id).value||"0",10)||0;
-  const extraMatches = parseInt($("matches-"+id).value||"0",10)||0;
-  if (!plan && !extraDays && !extraMatches){ msg.textContent="Choose a plan or enter custom days/matches."; msg.className="msg bad"; return; }
-  const now = Date.now();
-  const base = Math.max(now, u.premiumUntilMs||0);
-  const days = (plan?.days||0) + extraDays;
-  const update = {
-    premiumActive: true,
-    premiumPlan: plan ? plan.id : (u.premiumPlan || "custom"),
-    premiumUntilMs: days ? base + days*864e5 : (u.premiumUntilMs||0),
-    matchesLeft: (u.matchesLeft||0) + (plan?.matches||0) + extraMatches,
-    premiumUpdatedMs: now,
-    premiumNote: $("note-"+id).value.trim() || u.premiumNote || ""
-  };
-  try {
-    await db.collection("users").doc(id).set(update, {merge:true});
-    Object.assign(u, update);
-    msg.textContent = "Premium saved ✓"; msg.className = "msg ok";
-    setTimeout(render, 600);
-  } catch(e){ msg.textContent = "Failed: " + e.message; msg.className = "msg bad"; }
+async function sendPasswordReset(email,msgId){
+  const msg=$(msgId);
+  if(!confirm("Send password reset email to "+email+"?\n\nNote: Google-login users have no password — they sign in with Google."))return;
+  try{
+    await auth.sendPasswordResetEmail(email);
+    if(msg){msg.textContent="Password Reset Email Sent ✓ "+email;msg.className="msg ok";}
+  }catch(e){if(msg){msg.textContent="Failed: "+e.message;msg.className="msg bad";}}
 }
-async function deactivate(id){
-  const u = users.find(x=>x.id===id);
-  if (!confirm("Deactivate premium for " + (u.email||id) + "?")) return;
-  try {
-    const update = {premiumActive:false, premiumUntilMs:0, matchesLeft:0, premiumUpdatedMs:Date.now()};
-    await db.collection("users").doc(id).set(update, {merge:true});
-    Object.assign(u, update); render();
-  } catch(e){ alert("Failed: " + e.message); }
+async function unlinkMobileChannel(id){
+  const u=users.find(x=>x.id===id);
+  if(!u)return;
+  if(!confirm("Unlink YouTube channel for "+(u.name||"Mobile User")+" ("+(u.email||id)+")?"))return;
+  const msg=$("mobmsg-"+id);
+  const update={adminChannel:"",channelId:"",channelTitle:"",channelRemovedAt:Date.now(),updatedAt:Date.now()};
+  try{
+    await db.collection("users").doc(id).set(update,{merge:true});
+    Object.assign(u,update);render();
+    const m2=$("mobmsg-"+id);
+    if(m2){m2.textContent="YouTube Channel Unlinked ✓";m2.className="msg ok";}
+  }catch(e){if(msg){msg.textContent="Failed: "+e.message;msg.className="msg bad";}}
 }
 
 /* ---------- Mobile user YouTube channel (admin-set, 19 Dec 2026) ----------
@@ -366,7 +334,7 @@ async function setMobileChannel(id){
 async function removeMobileChannel(id){
   const u=users.find(x=>x.id===id);
   if(!u||!u.adminChannel)return;
-  if(!confirm("Remove YouTube channel for "+(u.name||"Mobile User")+" ("+(u.email||id)+")?\n\n"+u.adminChannel))return;
+  if(!confirm("Unlink YouTube channel for "+(u.name||"Mobile User")+" ("+(u.email||id)+")?\n\n"+u.adminChannel))return;
   const msg=$("mobmsg-"+id);
   /* channelRemovedAt guard (same as OBS): marks an admin removal so the
      removed channel is not restored as the admin-set channel. */
@@ -375,15 +343,12 @@ async function removeMobileChannel(id){
     await db.collection("users").doc(id).set(update,{merge:true});
     Object.assign(u,update);render();
     const m2=$("mobmsg-"+id);
-    if(m2){m2.textContent="YouTube Channel Removed ✓";m2.className="msg ok";}
+    if(m2){m2.textContent="YouTube Channel Unlinked ✓";m2.className="msg ok";}
   }catch(e){if(msg){msg.textContent="Failed: "+e.message;msg.className="msg bad";}}
 }
 
-/* ---------- OBS Studio customers (separate premium) ---------- */
+/* ---------- OBS Studio customers (100% FREE) ---------- */
 let obsUsers=[];
-const OBS_PLANS=[{id:"admin1day",label:"1 Day",days:1},{id:"weekly",label:"Weekly ₹1,299",days:7},{id:"monthly",label:"Monthly ₹2,599",days:30},{id:"yearly",label:"Yearly ₹14,999",days:365},{id:"customise",label:"Customise ₹1,499",days:30},{id:"unlimited",label:"Unlimited (Never Expires)",days:0}];
-const UNLIMITED_UNTIL_MS=4102444800000; /* 1 Jan 2100 */
-function obsIsActive(u){return u.obsActive===true&&(u.obsUntilMs||0)>Date.now();}
 async function loadObsUsers(){
   $("obsListMsg").textContent="Loading OBS customers…";$("obsListMsg").className="msg";
   try{
@@ -397,51 +362,31 @@ async function loadObsUsers(){
 $("obsRefreshBtn").onclick=loadObsUsers;
 function renderObs(){
   $("stObsUsers").textContent=obsUsers.length;
-  $("stObsActive").textContent=obsUsers.filter(obsIsActive).length;
+  $("stObsBanned").textContent=obsUsers.filter(isBanned).length;
   $("obsUserList").innerHTML=obsUsers.map(u=>{
-    const act=obsIsActive(u);
-    const plan=OBS_PLANS.find(p=>p.id===u.obsPlan);
+    const banned=isBanned(u);
     return `<div class="user">
-      <div class="uhead"><b>${esc(u.name||"OBS Customer")}</b> ${act?'<span class="badge b-on">OBS PREMIUM ACTIVE</span>':'<span class="badge b-off">OBS NOT ACTIVE</span>'}</div>
-      <div class="muted">${esc(u.email||"")}${u.mobile?" · "+esc(u.mobile):""}${u.channel?" · "+esc(u.channel):""}<br>
-      Plan: <b>${esc(plan?plan.label:(u.obsPlan||"—"))}</b> · Valid till: <b>${u.obsPlan==="unlimited"?"Never Expires":fmtDate(u.obsUntilMs)}</b></div>
+      <div class="uhead"><b>${esc(u.name||"OBS Customer")}</b> ${banned?'<span class="badge b-off">BANNED</span>':'<span class="badge b-on">FREE CUSTOMER</span>'}</div>
+      <div class="muted">${esc(u.email||"")}${u.mobile?" · "+esc(u.mobile):""}${u.channel?" · "+esc(u.channel):""}
+      ${banned&&u.bannedAt?`<br>Banned: <b>${fmtDate(u.bannedAt)}</b>`:""}</div>
       <div class="chanrow">
         <button class="btn-gold" onclick="setObsChannel('${esc(u.id)}')">${u.channel?"Change":"Set"} YouTube Channel</button>
-        ${u.channel?`<button class="btn-danger" onclick="removeObsChannel('${esc(u.id)}')">Remove YouTube Channel</button>`:""}
+        ${u.channel?`<button class="btn-danger" onclick="removeObsChannel('${esc(u.id)}')">Unlink YouTube Channel</button>`:""}
       </div>
-      <div class="row" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
-        ${OBS_PLANS.map(p=>`<button class="btn-gold btn-sm" onclick="activateObs('${esc(u.id)}','${p.id}')">${act?"Extend":"Activate"} ${p.label}</button>`).join("")}
-        ${act?`<button class="btn-danger btn-sm" onclick="deactivateObs('${esc(u.id)}')">Deactivate OBS</button>`:""}
+      <div class="actions">
+        ${banned
+          ? `<button class="btn-gold btn-sm" onclick="setBan('obsUsers','${esc(u.id)}',false)">Unban Customer</button>`
+          : `<button class="btn-danger btn-sm" onclick="setBan('obsUsers','${esc(u.id)}',true)">Ban Customer</button>`}
+        ${u.email?`<button class="btn-ghost btn-sm" onclick="sendPasswordReset('${esc(u.email)}','obsmsg-${esc(u.id)}')">Send Password Reset Email</button>`:""}
       </div>
       <div class="msg" id="obsmsg-${esc(u.id)}"></div>
     </div>`;
   }).join("")||'<p class="muted">No OBS customers yet.</p>';
 }
-async function activateObs(id,planId){
-  const u=obsUsers.find(x=>x.id===id),plan=OBS_PLANS.find(p=>p.id===planId),msg=$("obsmsg-"+id);
-  /* Admin-only 1 Day activation (owner order 20 Dec 2026): not a public
-     offer anywhere on the website. Internal plan id "admin1day" — Studio
-     shows it as active access till the date (1 stream), never as a
-     "1 Day" plan for sale. Validity follows the same Extend logic as
-     every plan below: from current expiry if still valid, else from now. */
-  if(planId==="admin1day"&&!confirm("Activate 1 Day for "+(u.name||"OBS Customer")+" ("+(u.email||id)+")?\n\nOBS access will be active for 1 day."))return;
-  const base=Math.max(Date.now(),u.obsUntilMs||0);
-  /* Extending an already-active paid plan by 1 day keeps that plan (and
-     its screen count); only an inactive customer gets the admin1day id. */
-  const keepPlan=planId==="admin1day"&&obsIsActive(u)&&u.obsPlan&&u.obsPlan!=="admin1day";
-  const update=keepPlan
-    ?{obsActive:true,obsUntilMs:base+864e5,obsUpdatedMs:Date.now()}
-    :planId==="unlimited"
-    ?{obsActive:true,obsPlan:"unlimited",plan:"unlimited",obsUntilMs:UNLIMITED_UNTIL_MS,obsUpdatedMs:Date.now()}
-    :{obsActive:true,obsPlan:planId,obsUntilMs:base+plan.days*864e5,obsUpdatedMs:Date.now()};
-  try{await db.collection("obsUsers").doc(id).set(update,{merge:true});Object.assign(u,update);
-    msg.textContent="OBS Premium saved ✓";msg.className="msg ok";setTimeout(renderObs,600);
-  }catch(e){msg.textContent="Failed: "+e.message;msg.className="msg bad";}
-}
 async function removeObsChannel(id){
   const u=obsUsers.find(x=>x.id===id);
   if(!u||!u.channel)return;
-  if(!confirm("Remove YouTube channel for "+(u.name||"OBS Customer")+" ("+(u.email||id)+")?\n\n"+u.channel+"\n\nThe customer can save a new channel in OBS Studio after this."))return;
+  if(!confirm("Unlink YouTube channel for "+(u.name||"OBS Customer")+" ("+(u.email||id)+")?\n\n"+u.channel+"\n\nThe customer can save a new channel in OBS Studio after this."))return;
   const msg=$("obsmsg-"+id);
   const update={channel:"",channelRemovedAt:Date.now(),updatedAt:Date.now()};
   try{
@@ -458,7 +403,7 @@ async function removeObsChannel(id){
     }
     Object.assign(u,update);renderObs();
     const m2=$("obsmsg-"+id);
-    if(m2){m2.textContent="YouTube Channel Removed ✓ Customer can save a new channel now.";m2.className="msg ok";}
+    if(m2){m2.textContent="YouTube Channel Unlinked ✓ Customer can save a new channel now.";m2.className="msg ok";}
   }catch(e){if(msg){msg.textContent="Failed: "+e.message;msg.className="msg bad";}}
 }
 async function setObsChannel(id){
@@ -496,13 +441,6 @@ async function setObsChannel(id){
     const m2=$("obsmsg-"+id);
     if(m2){m2.textContent="YouTube Channel Saved ✓ "+channel;m2.className="msg ok";}
   }catch(e){if(msg){msg.textContent="Failed: "+e.message;msg.className="msg bad";}}
-}
-async function deactivateObs(id){
-  const u=obsUsers.find(x=>x.id===id);
-  if(!confirm("Deactivate OBS premium for "+(u.email||id)+"?"))return;
-  try{const update={obsActive:false,obsUntilMs:0,obsUpdatedMs:Date.now()};
-    await db.collection("obsUsers").doc(id).set(update,{merge:true});Object.assign(u,update);renderObs();
-  }catch(e){alert("Failed: "+e.message);}
 }
 </script>
 </body>
