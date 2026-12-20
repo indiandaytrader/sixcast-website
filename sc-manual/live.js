@@ -21,6 +21,7 @@ window.SCManual=(()=>{
   const sig=JSON.stringify(state[k])
   if(sig===signature)return
   signature=sig
+  if(window.SCApex?.has(id)){SCApex.revise(id,k,state);return}
   const seq=++drawId,buf=document.createElement('canvas')
   try{
     await SCCards.render(buf,id,k,state,0)
@@ -29,6 +30,7 @@ window.SCManual=(()=>{
   }catch{if(seq===drawId&&my===revision)clear()}finally{buf.width=1}
  }
  function clear(){
+  window.SCApex?.stopCard()
   duration=0;signature='';fade=null
   ++revision;clearTimeout(hideTimer);active=''
   cv.getAnimations().forEach(a=>a.cancel())
@@ -39,6 +41,7 @@ window.SCManual=(()=>{
  function update(s,id){
   if(match!==id||state&&state.inn!==Number(s.innings))reset()
   match=id;state=SCData.build(s,state);updated=Date.now()
+  window.SCApex?.learn(SCData.ids[tplId()],s,state,id)
   if(active&&!SCData.valid(active,state,page))clear();else if(active&&SCPlus.special(active))refresh()
  }
  function receive(d){
@@ -70,6 +73,18 @@ window.SCManual=(()=>{
   clear();const my=revision,id=SCData.ids[tplId()];active=k;if(SCPlus.special(k))signature=JSON.stringify(ctx.data[k])
   const off=document.createElement('canvas')
   try{
+   if(window.SCApex?.has(id)){
+    await SCApex.ready()
+    const valid=()=>my===revision&&!blockedReason&&id===SCData.ids[tplId()]
+    if(!valid())return
+    if(Date.now()-press>5000||!SCData.valid(k,state,ctx.page||0)){clear();return}
+    const input=SCPlus.special(k)?state:ctx.data||state
+    if(SCPlus.special(k))signature=JSON.stringify(input[k])
+    SCApex.animate(cv,id,k,input,ctx.page||0,valid)
+    cv.style.opacity='1'
+    duration=secs;arm()
+    return
+   }
    await SCCards.render(off,id,k,ctx.data||state,ctx.page||0)
    if(Date.now()-press>10000){if(my===revision)clear();return}
    if(my!==revision||blockedReason||id!==SCData.ids[tplId()])return
