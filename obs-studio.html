@@ -465,7 +465,7 @@ function loadSlotIntoEditor(){
   matchId=s.matchId||"";
   if(s.template)$("templateSel").value=s.template;
   if(s.animation)$("animSel").value=s.animation;
-  animOn=s.animOn!==false;renderAnimToggle();
+  animOn=s.animOn!==false;showAllTpl=false;showAllAnim=false;renderAnimToggle();
   $("preview").innerHTML=s.matchId
     ?'<div class="strip"><span>Match ID '+esc(s.matchId)+'</span><span class="score">Ready</span></div><p>Press Connect Match To Preview, Or Start Now To Update This Stream.</p>'
     :"<p>Match Preview Will Appear Here After Connect.</p>";
@@ -633,12 +633,11 @@ $("moreAnimBtn").onclick=()=>{showAllAnim=!showAllAnim;renderPickers();};
 let showAllTpl=false,showAllAnim=false;
 function collapsed(list,selId){
   const sel=list.find(x=>x.id===selId)||list[0];
-  const other=list.find(x=>x.id!==sel.id);
-  return other?[sel,other]:[sel];
+  return [sel];
 }
 function scFourThumb(t){return t.apex?"sc-apex/"+t.apex+"/strip.webp":t.slim?"sc-slim/"+t.slim+"/strip.webp":t.motion?"sc-motion/"+t.motion+"/strip.webp":t.diamond?"sc-diamond/"+t.diamond+"/strip.webp":t.pack4?"sc-four/"+t.pack4+"/strip.webp":ASSETS+"previews/"+t.id+".webp"}
 function renderPickers(){
-  const tplList=showAllTpl?TEMPLATES:TEMPLATES.filter((t,i)=>i<2||t.id===$("templateSel").value);
+  const tplList=showAllTpl?TEMPLATES:collapsed(TEMPLATES,$("templateSel").value);
   const animList=showAllAnim?ANIMATIONS:collapsed(ANIMATIONS,$("animSel").value);
   $("moreTplBtn").textContent=showAllTpl?"Show Less Templates ▴":"Show All "+TEMPLATES.length+" Templates ▾";
   $("moreAnimBtn").textContent=showAllAnim?"Show Less Animations ▴":"Show All "+ANIMATIONS.length+" Animations ▾";
@@ -651,9 +650,9 @@ function renderPickers(){
     '<img loading="lazy" src="'+ASSETS+"previews/anim-"+ANIM_PACK[a.id]+'.webp" alt="'+a.name+' Animation">'+
     "<span>"+a.name+" Animation</span></button>").join("");
   document.querySelectorAll("[data-tpl]").forEach(el=>el.onclick=()=>{
-    if(!channelGate())return;$("templateSel").value=el.dataset.tpl;saveDraft();renderPickers();});
+    if(!channelGate())return;$("templateSel").value=el.dataset.tpl;showAllTpl=false;saveDraft();renderPickers();});
   document.querySelectorAll("[data-anim]").forEach(el=>el.onclick=()=>{
-    if(!channelGate())return;$("animSel").value=el.dataset.anim;saveDraft();renderPickers();});
+    if(!channelGate())return;$("animSel").value=el.dataset.anim;showAllAnim=false;saveDraft();renderPickers();});
   renderLivePreview();
 }
 function renderLivePreview(){
@@ -981,7 +980,7 @@ function scrollToLinkCopy(){
   const area=$("linkArea"),label=$("obsLinkLabel"),box=$("obsLink").parentElement;
   if(!area||area.classList.contains("hidden"))return;
   requestAnimationFrame(()=>{
-    label.scrollIntoView({behavior:"smooth",block:"start"});
+    box.scrollIntoView({behavior:"smooth",block:"center"});
     box.classList.remove("linkFlash");void box.offsetWidth;box.classList.add("linkFlash");
     setTimeout(()=>box.classList.remove("linkFlash"),2800);
   });
