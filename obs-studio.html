@@ -42,9 +42,10 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 .pick.sel span{color:var(--gold)}
 .livePrev{background:#040913;border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:18px}
 .livePrev img.main{width:100%;border-radius:10px;display:block}
-.livePrev .animWrap{position:relative;max-width:62%;margin:0 auto}
-.livePrev .animWrap img{width:100%;border-radius:10px;display:block}
-.cardRow{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:12px}
+.livePrev .animWrap{position:relative;max-width:62%;margin:0 auto;aspect-ratio:16/9}
+.livePrev .animWrap img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.cardRow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
+@media(max-width:760px){.cardRow{grid-template-columns:repeat(2,1fr)}}
 .cardRow figure{margin:0}.cardRow img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block}
 .cardRow figcaption{color:var(--dim);font-weight:700;font-size:.85rem;margin-top:6px}
 .streamTabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -165,7 +166,7 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
     <select id="animSel" class="hidden" aria-hidden="true"></select>
     <div class="livePrev" id="livePrev">
       <h3 style="margin:0 0 10px">Your Selected Look</h3>
-      <div class="animWrap"><img id="prevAnim" alt="Selected Animation Preview"></div>
+      <div class="animWrap"><img id="prevAnimStill" alt="Selected Animation Preview"><img id="prevAnim" alt="" aria-hidden="true"></div>
       <img class="main" id="prevStrip" alt="Selected Template Score Strip Preview" style="margin-top:12px">
       <p class="note" style="display:block;margin:12px 0 0" id="prevCardsNote"></p>
       <div class="cardRow" id="prevCards"></div>
@@ -682,25 +683,60 @@ function renderPickers(){
     if(!channelGate())return;$("animSel").value=el.dataset.anim;showAllAnim=false;saveDraft();renderPickers();});
   renderLivePreview();
 }
+/* Sample preview images ship as per-pack base64 text (sc-sample/<pack>.txt):
+   GitHub web upload of 217 binary files was impractical, and only the
+   selected pack (~40 KB) loads. Decoded to blob URLs, cached per pack. */
+const scSampleCache={};
+function scBlob(b64){const bin=atob(b64),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return URL.createObjectURL(new Blob([a],{type:"image/webp"}));}
+async function scPack(id){
+  if(!scSampleCache[id])scSampleCache[id]=fetch("sc-sample/"+id+".txt").then(r=>r.ok?r.json():{}).catch(()=>({}));
+  return scSampleCache[id];
+}
+async function fillScSamples(){
+  const imgs=[...document.querySelectorAll("img[data-sc]")];
+  const packs=[...new Set(imgs.map(i=>i.dataset.sc.split("/")[0]))];
+  for(const p of packs){
+    const d=await scPack(p);
+    imgs.filter(i=>i.dataset.sc.startsWith(p+"/")).forEach(i=>{
+      const k=i.dataset.sc.split("/")[1];
+      if(d[k]&&document.contains(i))i.src=scBlob(d[k]);
+    });
+  }
+  const still=$("prevAnimStill");
+  if(still&&still.dataset.anim){
+    const pack=still.dataset.anim;
+    const b64=await fetch("sc-sample/anim-"+pack+".txt").then(r=>r.ok?r.text():"").catch(()=>"");
+    if(b64&&still.dataset.anim===pack)still.src=scBlob(b64.trim());
+  }
+}
 function renderLivePreview(){
   const t=TEMPLATES.find(x=>x.id===$("templateSel").value)||TEMPLATES[0];
   const a=ANIMATIONS.find(x=>x.id===$("animSel").value)||ANIMATIONS[0];
   $("prevStrip").src=scFourThumb(t);
-  $("prevAnim").src=ASSETS+"previews/anim-"+ANIM_PACK[a.id]+".webp";
+  const animPack=ANIM_PACK[a.id],prevAnim=$("prevAnim");
+  $("prevAnimStill").dataset.anim=animPack;$("prevAnimStill").removeAttribute("src");
+  if(prevAnim.dataset.pack!==animPack){prevAnim.dataset.pack=animPack;prevAnim.src=ASSETS+"anim/"+animPack+"/six.webp";}
+  const sample=k=>"scsample:"+t.id+"/"+k;
   if(t.apex||t.slim||t.pack4||t.diamond||t.motion){
     const path=t.apex?"sc-apex/"+t.apex:t.slim?"sc-slim/"+t.slim:t.motion?"sc-motion/"+t.motion:t.diamond?"sc-diamond/"+t.diamond:"sc-four/"+t.pack4;
-   $("prevCardsNote").textContent=t.name+(t.apex?" · Cards From A Recorded Match":" · Sample Cards");
-   $("prevCards").innerHTML=[["preview","Match Preview"],["xi","Playing XI"],["striker","Striker"],["bowler","Bowler"],["i1","Scorecard"]].map(([k,n])=>
-    '<figure><img loading="lazy" src="'+path+'/'+k+'.webp" alt="'+n+'"><figcaption>'+n+'</figcaption></figure>').join("");
+   $("prevCardsNote").textContent=t.name+" · Sample Cards";
+   $("prevCards").innerHTML=[["preview","Match Preview",path+"/preview.webp"],["xi","Playing XI",path+"/xi.webp"],["striker","Striker",path+"/striker.webp"],["bowler","Bowler",path+"/bowler.webp"],["i1","Scorecard",path+"/i1.webp"],["stand","Partnership",sample("stand")],["recent","Last Wicket",sample("recent")],["overnow","This Over",sample("overnow")]].map(([k,n,src])=>
+    '<figure><img loading="lazy" '+(src.startsWith("scsample:")?'data-sc="'+src.slice(9)+'"':'src="'+src+'"')+' alt="'+n+'"><figcaption>'+n+'</figcaption></figure>').join("");
+   fillScSamples();
    return;
   }
   const ultra=t.id.startsWith("ultra-");
-  const cards=[["team","Team Scorecard"],["batsman","Batsman Card"],["bowler","Bowler Card"]];
-  if(ultra)cards.push(["thisover","This Over Card"]);
-  $("prevCardsNote").textContent="All Cards Below Come From Your Selected "+t.name+" Pack Only — Team, Batsman, Bowler"+(ultra?", This Over":"")+" And Innings Cards All Match This Same Design On Your Stream.";
+  const cards=[["preview","Match Preview",sample("preview")],["xi","Playing XI",sample("xi")],
+   ["team","Team Scorecard",ASSETS+"previews/"+t.id+"-team.webp"],
+   ["batsman","Batsman Card",ASSETS+"previews/"+t.id+"-batsman.webp"],
+   ["bowler","Bowler Card",ASSETS+"previews/"+t.id+"-bowler.webp"],
+   ["stand","Partnership",sample("stand")],["recent","Last Wicket",sample("recent")],
+   ultra?["thisover","This Over",ASSETS+"previews/"+t.id+"-thisover.webp"]:["overnow","This Over",sample("overnow")]];
+  $("prevCardsNote").textContent=t.name+" · Sample Cards";
   $("prevCards").innerHTML=cards.map(c=>
-    "<figure><img loading=\"lazy\" src=\""+ASSETS+"previews/"+t.id+"-"+c[0]+'.webp" alt="'+t.name+" "+c[1]+'">'+
+    '<figure><img loading="lazy" '+(c[2].startsWith("scsample:")?'data-sc="'+c[2].slice(9)+'"':'src="'+c[2]+'"')+' alt="'+t.name+" "+c[1]+'">'+
     "<figcaption>"+c[1]+"</figcaption></figure>").join("");
+  fillScSamples();
 }
 async function loadFirebase(){
   if(auth)return true;
