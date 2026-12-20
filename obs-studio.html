@@ -139,7 +139,8 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
     </div>
     <small class="note hidden" id="linkControlNote">Demo Finished? Select That Stream Above, Then Press Disable This Link — That Link Stops Working In OBS Immediately. Press Enable Link To Start It Again, Or Delete This Stream To Remove It Forever. Your Other Links Keep Working.</small>
     <label for="matchLink" id="matchLabel">CricHeroes Match Link</label>
-    <input id="matchLink" placeholder="Paste CricHeroes Match Link Here">
+    <div class="linkbox"><input id="matchLink" placeholder="Paste CricHeroes Match Link Here"><button class="btn ghost hidden" id="removeMatchBtn" type="button" style="margin-top:0">Remove</button></div>
+    <small class="note" id="matchNote"></small>
     <label for="tournamentLink">CricHeroes Tournament Link</label>
     <div class="linkbox"><input id="tournamentLink" placeholder="Paste CricHeroes Tournament Link Here"><button class="btn ghost" id="saveTournamentBtn" type="button" style="margin-top:0">Save Tournament</button><button class="btn ghost hidden" id="removeTournamentBtn" type="button" style="margin-top:0">Remove</button></div>
     <small class="note" id="tournamentNote"></small>
@@ -359,7 +360,17 @@ function initStreams(){
    if(Array.isArray(local)&&local.length){
     if(!saved.length)saved=local;
     else saved=saved.map((x,i)=>{const l=local.find(y=>y&&y.token===x.token)||local[i];
-     return l&&l.settings&&l.settings.matchId&&!(x.settings&&x.settings.matchId)?{...x,settings:{...(x.settings||{}),...l.settings}}:x});
+     if(!l||!l.settings)return x;
+     const xs=x.settings||{},ls=l.settings;
+     /* Saved match link kabhi na ude: local copy me link hai aur server
+        copy me nahi, ya local copy nayi hai (updatedAt), to local match
+        fields rakho. Baaki settings server wali hi rehti hain. */
+     const localNewer=(ls.updatedAt||0)>(xs.updatedAt||0);
+     if(ls.matchLink&&(!xs.matchLink||localNewer))
+       return {...x,settings:{...xs,matchLink:ls.matchLink,matchId:ls.matchId||xs.matchId||"",updatedAt:Math.max(ls.updatedAt||0,xs.updatedAt||0)}};
+     if(ls.matchId&&!xs.matchId)
+       return {...x,settings:{...xs,matchId:ls.matchId}};
+     return x});
    }}catch(e){}
   if(!profile.settings||!profile.settings.matchId){
    try{const draft=JSON.parse(localStorage.getItem("obsSettings")||"{}");
@@ -383,6 +394,22 @@ function initStreams(){
   if(!legacyTournament)legacyTournament=(profile&&profile.tournamentUrl)||"";
   streams.forEach(s=>{s.settings=s.settings||{};
     if(s.settings.tournamentUrl===undefined)s.settings.tournamentUrl=legacyTournament;});
+  /* Match link migration (20 Dec): jinhone pehle se match link daal rakhi
+     hai unki link automatically save rahe — purani jagah (profile.settings
+     / local draft obsSettings) se usi stream me copy karo jiska matchId
+     match kare, warna Stream 1 me agar wahan link nahi hai. Kisi ki saved
+     link overwrite/remove nahi hoti; route() ke saveStreams() se ye
+     Firestore me bhi save ho jati hai. */
+  try{
+   const draft=JSON.parse(localStorage.getItem("obsSettings")||"{}");
+   const legacyMatch=(profile.settings&&profile.settings.matchLink)?profile.settings:draft;
+   if(legacyMatch&&legacyMatch.matchLink){
+    let target=streams.find(s=>legacyMatch.matchId&&s.settings.matchId===legacyMatch.matchId&&!s.settings.matchLink);
+    if(!target&&!streams[0].settings.matchLink&&!streams[0].settings.matchRemovedAt)target=streams[0];
+    if(target){target.settings.matchLink=legacyMatch.matchLink;
+     if(!target.settings.matchId&&legacyMatch.matchId)target.settings.matchId=legacyMatch.matchId;}
+   }
+  }catch(e){}
   try{localStorage.setItem("obsStreams-"+user.uid,JSON.stringify(streams));}catch(e){}
   const want=parseInt(localStorage.getItem("obsSlot-"+user.uid)||"0",10);
   activeSlot=(want>=0&&want<Math.min(streams.length,streamLimit()))?want:0;
@@ -428,7 +455,7 @@ function loadSlotIntoEditor(){
   $("preview").innerHTML=s.matchId
     ?'<div class="strip"><span>Match ID '+esc(s.matchId)+'</span><span class="score">Ready</span></div><p>Press Connect Match To Preview, Or Start Now To Update This Stream.</p>'
     :"<p>Match Preview Will Appear Here After Connect.</p>";
-  renderPickers();renderStreamTabs();renderTournament(true);
+  renderPickers();renderStreamTabs();renderTournament(true);renderMatch();
   if(s.startedAt)showLink();
   else{$("linkArea").classList.add("hidden");}
 }
@@ -863,18 +890,63 @@ $("connectBtn").onclick=async()=>{
     showMsg("studioMsg","Match Link Saved. Press Start Now To Create Your OBS Link.","info");
   }
 };
+/* Match link tournament ki tarah FIX rehti hai: saved link box me locked
+   (readOnly) dikhti hai, refresh/reload par wapas wahi aati hai, aur sirf
+   Remove button dabane par hatti hai — uske baad nayi link daal sakte hain. */
+function renderMatch(){
+  const s=streams.length?(activeStream().settings||{}):{};
+  const saved=!!(s.matchLink&&s.matchId);
+  const i=$("matchLink");
+  if(saved)i.value=s.matchLink;
+  i.readOnly=saved;
+  $("removeMatchBtn").classList.toggle("hidden",!saved);
+  $("matchNote").textContent=saved
+    ?"🔒 "+slotName(activeSlot)+" Match Link Saved — Only This Stream Uses It. It Stays Saved After Refresh. Press Remove Only If You Want To Change This Stream's Match."
+    :"Paste The Match Link And Press Connect Match — It Will Stay Saved For This Stream, Even After Refresh.";
+}
+$("removeMatchBtn").onclick=async()=>{
+  if(!user||!streams.length)return;
+  const slot=activeStream();
+  if(!confirm("Remove "+slotName(activeSlot)+" Match Link? Other Streams Will Not Change. You Can Paste A New Match Link After This."))return;
+  slot.settings=Object.assign({},slot.settings,{matchLink:"",matchId:"",matchRemovedAt:Date.now(),updatedAt:Date.now()});
+  matchId="";$("matchLink").value="";
+  try{const d=JSON.parse(localStorage.getItem("obsSettings")||"{}");
+   d.matchLink="";d.matchId="";localStorage.setItem("obsSettings",JSON.stringify(d));}catch(e){}
+  $("preview").innerHTML="<p>Match Preview Will Appear Here After Connect.</p>";
+  renderMatch();
+  try{await saveStreams();}catch(e){}
+  try{await postSettings({matchId:"",matchLink:""},slot.token);}catch(e){}
+  showMsg("studioMsg",slotName(activeSlot)+" Match Removed. Paste The New Match Link And Press Connect Match. Other Streams Are Not Changed.","ok");
+};
 function saveDraft(){
-  const draft={matchLink:$("matchLink").value.trim(),matchId,
-    template:$("templateSel").value,animation:$("animSel").value,animOn};
-  if(streams.length){
-    const cur=activeStream();
+  const cur=streams.length?activeStream():null;
+  const savedLink=cur&&cur.settings?cur.settings.matchLink:"";
+  let link=$("matchLink").value.trim();
+  /* Refresh/blank box saved link ko kabhi na udaye: box khaali hai aur
+     saved link hai to wahi rakho. Link sirf Remove se hatti hai. */
+  if(!link&&savedLink){link=savedLink;$("matchLink").value=link;
+    if(!matchId&&cur.settings.matchId)matchId=cur.settings.matchId;}
+  const draft={matchLink:link,matchId,
+    template:$("templateSel").value,animation:$("animSel").value,animOn,updatedAt:Date.now()};
+  if(cur){
     cur.settings=Object.assign({},cur.settings,draft);
+    if(link)delete cur.settings.matchRemovedAt;
     profile.settings=streams[0].settings;
     try{localStorage.setItem("obsStreams-"+user.uid,JSON.stringify(streams));}catch(e){}
+    /* Firestore me bhi save karo taaki refresh/dusre login par link wapas
+       aaye — pehle ye sirf Start Now par save hota tha. */
+    if(user&&db)saveStreams().catch(()=>{});
   }
   localStorage.setItem("obsSettings",JSON.stringify(draft));
+  renderMatch();
 }
-["matchLink","templateSel","animSel"].forEach(id=>$(id).addEventListener("change",saveDraft));
+["matchLink","templateSel","animSel"].forEach(id=>$(id).addEventListener("change",()=>{
+  if(id==="matchLink"){const v=$("matchLink").value.trim();
+    const idFromLink=extractMatchId(v);
+    if(idFromLink)matchId=idFromLink;
+    else if(v&&streams.length&&activeStream().settings&&v!==activeStream().settings.matchLink)matchId="";}
+  saveDraft();
+}));
 function obsUrl(){
   const slot=activeStream(),s=slot.settings||{};
   return location.origin+location.pathname.replace(/[^/]*$/,"")+
@@ -909,8 +981,9 @@ $("startBtn").onclick=async()=>{
   saveDraft();
   const slot=activeStream();
   const settings={matchLink:$("matchLink").value.trim(),matchId,
-    template:$("templateSel").value,animation:$("animSel").value,animOn,tournamentUrl:tournamentUrl(),startedAt:Date.now()};
-  slot.settings=settings;
+    template:$("templateSel").value,animation:$("animSel").value,animOn,tournamentUrl:tournamentUrl(),startedAt:Date.now(),updatedAt:Date.now()};
+  slot.settings=Object.assign({},slot.settings,settings);
+  delete slot.settings.matchRemovedAt;
   $("startBtn").disabled=true;
   /* KV first: the overlay polls settings/<slot token> every 2s, so this
      stream updates live and no other stream is touched. If this save
