@@ -73,25 +73,25 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 <header><div class="wrap top"><div class="brand">Six<em>Cast</em></div><small>SixCast Studio</small></div></header>
 <main class="wrap">
   <h1>SixCast <em>Studio</em></h1>
-  <p>Try Now — Register Your Details, Then Create Your Secure OBS Link.</p>
+  <div role="note" aria-label="SixCast Is 100 Percent Free" style="background:linear-gradient(125deg,#ffc632,#ffdf7e);color:#0a111d;border-radius:16px;padding:20px 24px;text-align:center;box-shadow:0 18px 44px rgba(0,0,0,.35);margin:0 0 26px"><strong style="display:block;font:700 clamp(2rem,5vw,3.4rem)/1.05 Barlow,Arial,sans-serif">100% FREE — No Payment Needed</strong><span style="display:block;margin-top:6px;font-weight:700">FREE · FREE · FREE — The SixCast Mobile App And SixCast Studio Are Completely Free.</span></div><p>Register Free, Then Create Your Secure OBS Link.</p>
   <p id="channelWarning" style="font-weight:700;color:#ffb3b3;border:1px solid #7a2d2d;background:#2b0d0d;border-radius:10px;padding:12px 14px">⚠️ Your Stream Works Only On Your Registered Channel. Channel Cannot Be Changed After Saving.</p>
   <p style="font-weight:700;color:var(--gold)">Works With OBS Studio, Streamlabs, vMix And XSplit — Paste Your Link As Browser Source 1920×1080</p>
   <div class="steps">
-    <span class="step on" id="st1">1. Try Now</span>
+    <span class="step on" id="st1">1. FREE</span>
     <span class="step" id="st2">2. Register</span>
     <span class="step" id="st3">3. Create Link</span>
     <span class="step" id="st4">4. Go Live In OBS</span>
   </div>
 
   <section class="card" id="planCard">
-    <h2>Try SixCast OBS Now</h2>
-    <p>Register Free And Create Your OBS Link. Paid Plans Coming Soon.</p>
-    <div class="plans" id="plans"></div>
+    <h2>Start SixCast Studio FREE</h2>
+    <p>100% FREE — No Payment Needed. Register Free And Create Your OBS Link.</p>
+    <!-- FREE MODE: Paid Plan Cards Parked (Code Neeche renderPlans/PLANS Me Rakha Hai, FREE_MODE=false Karne Par Wapas Chalu). --><div class="plans hidden" id="plans"></div>
     <div class="row">
-      <a class="btn gold" id="buyBtn" href="#" target="_blank" rel="noopener">Plan Enquiry On WhatsApp</a>
-      <button class="btn ghost" id="havePlanBtn" type="button">Try Now — Register Free</button>
+      <a class="btn gold hidden" id="buyBtn" href="#" target="_blank" rel="noopener">Plan Enquiry On WhatsApp</a>
+      <button class="btn gold" id="havePlanBtn" type="button">Register FREE — Start Now</button>
     </div>
-    <small class="note">No Payment Needed For Try Now. Register Once, Studio Opens Immediately.</small>
+    <small class="note">No Payment Needed. Register Once, Studio Opens Immediately — FREE Forever.</small>
     <div class="msg" id="planMsg"></div>
   </section>
 
@@ -122,10 +122,10 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
   </section>
 
   <section class="card hidden" id="waitCard">
-    <h2>Activation Pending</h2>
-    <p id="waitText">Your Registration Is Saved. Studio Opens After Your Purchase Is Activated.</p>
+    <h2>FREE — No Payment Needed</h2>
+    <p id="waitText">Your Registration Is Saved. Press Check Again To Open Studio.</p>
     <div class="row">
-      <a class="btn gold" id="waitWa" href="#" target="_blank" rel="noopener">Send Payment Screenshot On WhatsApp</a>
+      <a class="btn gold" id="waitWa" href="#" target="_blank" rel="noopener">Ask On WhatsApp</a>
       <button class="btn ghost" id="recheckBtn" type="button">Check Again</button>
       <button class="btn ghost" id="logoutBtn1" type="button">Logout</button>
     </div>
@@ -136,7 +136,7 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
     <h2>Create Your OBS Link</h2>
     <p id="planLine"></p>
     <h3 style="margin:18px 0 4px">My Streams</h3>
-    <p class="note" style="display:block;margin:0">Running More Than One Live At The Same Time? Add A Stream For Each Live. Every Stream Has Its Own Permanent Link, Match, Template And Animation — One Plan Covers All Your Streams.</p>
+    <p class="note" style="display:block;margin:0">Running More Than One Live At The Same Time? Add A Stream For Each Live. Every Stream Has Its Own Permanent Link, Match, Template And Animation — FREE For All Your Streams.</p>
     <div id="channelFieldWrap">
     <label for="regChannel">Registered YouTube Channel</label>
     <div class="linkbox"><input id="regChannel" placeholder="Your YouTube Channel Name Or Link"><button class="btn ghost" id="saveChannelBtn" type="button" style="margin-top:0">Save Channel</button><button class="btn ghost hidden" id="removeChannelBtn" type="button" style="margin-top:0">Remove Channel</button></div>
@@ -183,7 +183,7 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
     </div></div>
     <div id="linkArea" class="hidden">
       <p class="note" style="display:block;margin:0 0 10px">This Link Belongs To The Selected Stream Only And Works Forever. Keep It Saved In That Stream's OBS Permanently. For Every Match, Select The Same Stream Here, Paste The New CricHeroes Link, Change Template Or Animation If You Want, And Press Start Now. Your Other Streams Will Not Change.</p>
-      <p class="note" style="display:block;margin:0 0 10px;font-weight:700;color:var(--gold)">🔒 This Link Is Permanent For Your Plan Period. A New Link Cannot Be Created And This Link Will Not Change — Save It In OBS Once And Use The Same Link For Every Match.</p>
+      <p class="note" id="permanentLinkNote" style="display:block;margin:0 0 10px;font-weight:700;color:var(--gold)">🔒 This Link Is Permanent And FREE. A New Link Cannot Be Created And This Link Will Not Change — Save It In OBS Once And Use The Same Link For Every Match.</p>
       <label for="obsLink" id="obsLinkLabel">Your Secure OBS Browser Source Link</label>
       <div class="linkbox"><input id="obsLink" readonly><button class="btn gold" id="copyBtn" type="button" style="margin-top:0">Copy Link</button></div>
       <div id="cardArea">
@@ -274,6 +274,31 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 /* SixCast Studio — purchase-gated portal.
    Firebase config is read at runtime from the existing same-origin
    admin.html so no api-key is duplicated in this page. */
+/* FREE MODE (20 Dec 2026 Faisla): Website + SixCast Studio Sab FREE.
+   Paid Code Delete NAHI Kiya — PLANS/renderPlans/buyBtn Neeche Parked Hai.
+   Paid Wapas Chalu Karna Ho To Sirf FREE_MODE=false Karo (Plan Cards +
+   WhatsApp Enquiry Bhi Wapas Dikhane Ke Liye Upar HTML Me plans/buyBtn
+   Se 'hidden' Class Hatao). FREE_MODE Me: Naya Register Free, Purane
+   Customer Ka Plan Expire Ho Tab Bhi Studio + OBS Link Band Nahi Hota —
+   Overlay Ko Effective Expiry Far-Future Bheji Jati Hai (Firestore
+   Profile Ka Asli obsUntilMs Overwrite NAHI Hota, Taaki Paid Restore
+   Par Asli Data Waisa Hi Mile). Admin 'Activate 1 Day' Admin Panel Me
+   Hai, Yahan Kuch Nahi Badla. 20 Dec 22:07: FREE Period Me Lock Bhi
+   Band — Channel Register Sirf Naam Ke Liye, Link Kahin Bhi Chalega
+   Selgoyt Jaisa; Channel/Network/Link Changed/Stream-Limit Lock
+   Enforce Nahi Hota, Code Park Hai (FREE_MODE=false Par Wapas).
+   Sirf Owner Disable/Delete FREE Me Bhi Chalega. NOTE: OBS vMix Graphics Packs
+   (animation-packs.html) Paid Hi Rahenge — Woh Is File Se Alag Hai. */
+const FREE_MODE=true;
+const FREE_UNTIL_MS=4102444800000; /* 1 Jan 2100 — FREE, Never Expires */
+function effectiveObsUntilMs(){
+  const until=(profile&&profile.obsUntilMs)||0;
+  return FREE_MODE?Math.max(FREE_UNTIL_MS,until):until;
+}
+function effectiveObsActive(){
+  if(FREE_MODE)return true;
+  return !!(profile&&profile.obsActive&&profile.obsUntilMs>Date.now());
+}
 const PLANS=[
  {id:"weekly",name:"Weekly",price:1299,days:7,note:"7 Days OBS Access · 1 Stream"},
  {id:"monthly",name:"Monthly",price:2599,days:30,note:"30 Days OBS Access · 3 Streams"},
@@ -355,11 +380,39 @@ const UNLIMITED_LINKS_CAP=9999; /* selgoyt: no restriction */
 function hasUnlimitedLinks(){
   return (user&&user.email||"").toLowerCase()===UNLIMITED_LINKS_EMAIL;
 }
+/* FREE period lock band (20 Dec 2026, Bhanu bhai): channel register sirf
+   naam ke liye, link kahin bhi / kisi bhi channel / kisi bhi network par
+   chalega, selgoyt link jaisa. Channel lock + network lock + Link Changed
+   (revoked) + stream-limit lock FREE_MODE me enforce nahi hota. Lock code
+   park hai, delete nahi: FREE_MODE=false karte hi purana lock wapas
+   (postSettings tab noLock:false stamp bhejta hai). Sirf owner ka
+   Disable/Delete (linkDisabled, selgoyt control) FREE me bhi chalega. */
+function lockStamp(){
+  if(hasUnlimitedLinks())return{ownerEmail:UNLIMITED_LINKS_EMAIL,noLock:true,channel:""};
+  return{noLock:FREE_MODE};
+}
+function applyFreeLockTexts(){
+  const w=$("channelWarning"),cn=$("channelNote"),ln=$("lockNote"),pn=$("permanentLinkNote");
+  if(FREE_MODE){
+    if(w){w.textContent="✅ FREE Period: Register Your YouTube Channel For Your Account. Your Links Have No Channel Lock And No Network Lock — They Run Anywhere.";
+      w.style.cssText="font-weight:700;color:#b9f4cf;border:1px solid #1f7a45;background:#0d2b1a;border-radius:10px;padding:12px 14px";}
+    if(cn)cn.textContent="Your YouTube Channel Is Registered For Your Account Only. In The FREE Period Your Links Have No Channel Lock And No Network Lock — They Run Anywhere, On Any Channel. You Can Update This Channel Anytime.";
+    if(ln)ln.textContent="Paste This Link In OBS / Streamlabs / vMix / XSplit As Browser Source (1920 × 1080). FREE Period: This Link Has No Lock — It Runs On Any Channel, Any Network, Anywhere.";
+    if(pn)pn.textContent="🔓 FREE Period: No Lock On This Link — It Runs On Any Channel, Any Network, Anywhere. Create More Links Anytime With + Add Stream; Every Link Keeps Working.";
+    const rl=$("resetLockBtn");if(rl&&rl.parentElement)rl.parentElement.classList.add("hidden");
+  }else{
+    if(w){w.textContent="⚠️ Your Stream Works Only On Your Registered Channel. Channel Cannot Be Changed After Saving.";
+      w.style.cssText="font-weight:700;color:#ffb3b3;border:1px solid #7a2d2d;background:#2b0d0d;border-radius:10px;padding:12px 14px";}
+    if(ln)ln.textContent="Paste This Link In OBS / Streamlabs / vMix / XSplit As Browser Source (1920 × 1080). It Locks To Your Channel Account And Network — It Will Not Run Anywhere Else. Do Not Share This Link.";
+    if(pn)pn.textContent="🔒 This Link Is Permanent For Your Plan Period. A New Link Cannot Be Created And This Link Will Not Change — Save It In OBS Once And Use The Same Link For Every Match.";
+  }
+}
 const STREAM_LIMITS={trial:1,oneday:1,"one-day":1,one_day:1,daily:1,day:1,
   weekly:1,monthly:3,yearly:3,customise:3,customize:3,unlimited:5};
 function planId(){return String((profile&&(profile.obsPlan||profile.plan))||"").toLowerCase();}
 function streamLimit(){
   if(hasUnlimitedLinks())return UNLIMITED_LINKS_CAP;
+  if(FREE_MODE)return UNLIMITED_LINKS_CAP; /* FREE: stream-limit lock band, unlimited links selgoyt jaise */
   if(typeof isUnlimited==="function"&&isUnlimited())return MAX_STREAMS;
   return STREAM_LIMITS[planId()]||1; /* Try Now / unknown = 1 */
 }
@@ -374,6 +427,7 @@ function limitMessage(){
   if(hasUnlimitedLinks())
     return "Unlimited Streams — Press + Add Stream To Create As Many Independent Links As You Want. Send Each Link To A Separate Customer; Every Link Runs On Its Own Match And Old Links Keep Working.";
   const n=streamLimit();
+  if(FREE_MODE)return "FREE — Unlimited Streams, No Lock. Create As Many Links As You Want; Every Link Runs Anywhere. No Payment Needed.";
   return planDisplayName()+" Plan Includes "+n+" Stream"+(n===1?"":"s")+".";
 }
 let streams=[],activeSlot=0;
@@ -468,7 +522,7 @@ function renderStreamTabs(){
   renderLinkControls();
   $("streamNote").textContent="You Are Editing "+slotName(activeSlot)+" Of "+streams.length+
     ". Same Gmail Login Works On Every Laptop — Each Laptop Selects Its Own Stream Number Here, Then Uses That Stream's Link In OBS. Never Edit The Same Stream Number From Two Laptops At Once."+
-    " "+limitMessage()+(streams.length>lim?" Extra Streams Are Locked On This Plan.":"");
+    " "+limitMessage()+(streams.length>lim?(FREE_MODE?" Extra Streams Are Locked.":" Extra Streams Are Locked On This Plan."):"");
   $("matchLabel").textContent=slotName(activeSlot)+" — CricHeroes Match Link";
   $("obsLinkLabel").textContent=slotName(activeSlot)+" — Secure OBS Browser Source Link";
 }
@@ -487,7 +541,7 @@ function loadSlotIntoEditor(){
   else{$("linkArea").classList.add("hidden");}
 }
 function switchSlot(i){
-  if(i>=streamLimit()){showMsg("studioMsg",limitMessage()+" Upgrade To Monthly For 3 Streams.","err");return;}
+  if(i>=streamLimit()){showMsg("studioMsg",limitMessage()+(FREE_MODE?"":" Upgrade To Monthly For 3 Streams."),"err");return;}
   if(i===activeSlot||i<0||i>=streams.length)return;
   saveDraft();
   activeSlot=i;
@@ -497,19 +551,19 @@ function switchSlot(i){
 }
 async function addStream(){
   if(streams.length>=streamLimit()){
-    showMsg("studioMsg",limitMessage()+" Upgrade To Monthly For 3 Streams.","err");return;}
+    showMsg("studioMsg",limitMessage()+(FREE_MODE?"":" Upgrade To Monthly For 3 Streams."),"err");return;}
   saveDraft();
   streams.push({token:randomToken(),settings:{
     template:$("templateSel").value,animation:$("animSel").value,animOn,tournamentUrl:""}});
   activeSlot=streams.length-1;
   localStorage.setItem("obsSlot-"+user.uid,String(activeSlot));
   await saveStreams();
-  if(hasUnlimitedLinks()){
+  if(FREE_MODE||hasUnlimitedLinks()){
     const ns=activeStream();
     await postSettings({revoked:false,linkDisabled:false,slotIndex:activeSlot,streamLimit:streamLimit(),
       template:ns.settings.template,animation:ns.settings.animation,animOn:ns.settings.animOn!==false},ns.token);
     try{await db.collection("obsLive").doc(ns.token).set(
-      {uid:user.uid,revoked:false,linkDisabled:false,ownerEmail:UNLIMITED_LINKS_EMAIL,noLock:true,channel:"",updatedAt:Date.now()},{merge:true});}catch(e){}
+      {uid:user.uid,revoked:false,linkDisabled:false,channel:(profile&&profile.channel)||"",...lockStamp(),updatedAt:Date.now()},{merge:true});}catch(e){}
   }
   loadSlotIntoEditor();
   showMsg("studioMsg",slotName(activeSlot)+" Added. Paste Its Match Link And Press Start Now To Create Its Own OBS Link.","ok");
@@ -524,6 +578,7 @@ function renderLinkControls(){
   const row=$("linkControlRow"),note=$("linkControlNote");
   if(!row||!note)return;
   const show=hasUnlimitedLinks()&&streams.length>0;
+  if(FREE_MODE){const rl=$("resetLockBtn");if(rl&&rl.parentElement)rl.parentElement.classList.add("hidden");}
   row.classList.toggle("hidden",!show);
   note.classList.toggle("hidden",!show);
   if(!show)return;
@@ -546,7 +601,7 @@ async function toggleDisableLink(){
   slot.settings.disabled=off;
   const sent=await postSettings({linkDisabled:off,revoked:false,card:"hide",cardAt:Date.now()},slot.token);
   try{await db.collection("obsLive").doc(slot.token).set(
-    {uid:user.uid,linkDisabled:off,revoked:false,ownerEmail:UNLIMITED_LINKS_EMAIL,noLock:true,channel:"",updatedAt:Date.now()},{merge:true});}catch(e){}
+    {uid:user.uid,linkDisabled:off,revoked:false,channel:"",...lockStamp(),updatedAt:Date.now()},{merge:true});}catch(e){}
   await saveStreams();
   renderStreamTabs();
   showMsg("studioMsg",sent
@@ -562,7 +617,7 @@ async function deleteStream(i){
   const slot=streams[i];
   await postSettings({linkDisabled:true,revoked:false,matchId:"",card:"hide",cardAt:Date.now()},slot.token);
   try{await db.collection("obsLive").doc(slot.token).set(
-    {uid:user.uid,linkDisabled:true,revoked:false,ownerEmail:UNLIMITED_LINKS_EMAIL,noLock:true,channel:"",matchId:"",updatedAt:Date.now()},{merge:true});}catch(e){}
+    {uid:user.uid,linkDisabled:true,revoked:false,channel:"",...lockStamp(),matchId:"",updatedAt:Date.now()},{merge:true});}catch(e){}
   streams.splice(i,1);
   if(activeSlot>=streams.length)activeSlot=streams.length-1;
   else if(activeSlot>i)activeSlot--;
@@ -587,6 +642,10 @@ const UNLIMITED_UNTIL_MS=4102444800000; /* 1 Jan 2100 — owner Unlimited, never
 const TRIAL_EMAILS={"mgajjar100@gmail.com":1797618599000}; /* free trial: 18 Dec 2026 11:59 PM IST tak */
 function isUnlimited(){return !!profile&&(profile.obsPlan==="unlimited"||OWNER_EMAILS.includes((user&&user.email||"").toLowerCase()));}
 function renderPlans(){
+  if(FREE_MODE){ /* Paid Plan Cards + Price WhatsApp Link Parked */
+    $("waitWa").href=waLink("Hello SixCast, I Need Help With SixCast Studio.");
+    return;
+  }
   $("plans").innerHTML=PLANS.map(p=>
     '<button type="button" class="plan'+(p.id===selectedPlan?" sel":"")+'" data-plan="'+p.id+'">'+
     "<b>"+p.name+"</b><strong>₹"+p.price.toLocaleString("en-IN")+"</strong><span>"+p.note+"</span></button>").join("");
@@ -815,7 +874,7 @@ $("authForm").onsubmit=async e=>{
        once per account from the server (verified login token, paid/
        unlimited/existing-trial accounts excluded there). Repeat logins
        return the same expiry — never a fresh day. */
-    if(!trialUntil&&profile.obsPlan!=="unlimited"&&
+    if(!FREE_MODE&&typeof trialUntil!=="undefined"&&!trialUntil&&profile&&profile.obsPlan!=="unlimited"&&
        !(profile.obsActive&&profile.obsUntilMs>Date.now())&&
        !(profile.obsPlan&&profile.obsPlan!=="trial")){
       try{
@@ -902,23 +961,23 @@ async function onUser(u){
   }catch(e){/* Firestore slow/blocked: studio still opens, settings save locally */}
   route();
 }
-function isActive(){return !!profile;} /* Try Now: registration is the only gate. Paid activation comes later. */
+function isActive(){return FREE_MODE?!!profile:!!profile;} /* FREE: Registration Hi Gate Hai, Expiry Par Band Nahi. */
 function route(){
   $("planCard").classList.add("hidden");$("authCard").classList.add("hidden");
   $("waitCard").classList.add("hidden");$("studioCard").classList.remove("hidden");setStep(3);
   const planName=isUnlimited()?"Unlimited":profile.obsPlan==="trial"?"Free Trial":((PLANS.find(x=>x.id===(profile.obsPlan||profile.plan))||{}).name||"Try Now");
-  const active=isUnlimited()||(profile.obsActive&&profile.obsUntilMs>Date.now());
-  $("planLine").textContent=(user.email||"")+" · "+(isUnlimited()?"Unlimited Plan Active — Never Expires":active?planName+" Plan Active Till "+new Date(profile.obsUntilMs).toLocaleDateString("en-IN"):"Try Now Access Active")+". Paste CricHeroes Link, Choose Template And Animation, Press Start Now.";
+  const active=isUnlimited()||effectiveObsActive();
+  $("planLine").textContent=(user.email||"")+" · "+(FREE_MODE?"100% FREE — No Payment Needed, No Expiry":isUnlimited()?"Unlimited Plan Active — Never Expires":active?planName+" Plan Active Till "+new Date(profile.obsUntilMs).toLocaleDateString("en-IN"):"Try Now Access Active")+". Paste CricHeroes Link, Choose Template And Animation, Press Start Now.";
   initStreams();
   /* Push current plan + stream limit to every slot so the overlay blocks
      extra streams immediately after a plan downgrade. */
   streams.forEach((slot,i)=>{postSettings({obsPlan:profile.obsPlan||profile.plan||"",
-    obsUntilMs:profile.obsUntilMs||0,slotIndex:i,streamLimit:streamLimit(),
+    obsUntilMs:effectiveObsUntilMs(),slotIndex:i,streamLimit:streamLimit(),
     revoked:false,linkDisabled:!!(slot.settings&&slot.settings.disabled),
     channel:profile.channel||""},slot.token);
-   if(hasUnlimitedLinks()&&db)db.collection("obsLive").doc(slot.token).set(
+   if(db)db.collection("obsLive").doc(slot.token).set(
     {uid:user.uid,revoked:false,linkDisabled:!!(slot.settings&&slot.settings.disabled),
-     ownerEmail:UNLIMITED_LINKS_EMAIL,noLock:true,channel:"",updatedAt:Date.now()},{merge:true}).catch(()=>{});});
+     channel:profile.channel||"",...lockStamp(),updatedAt:Date.now()},{merge:true}).catch(()=>{});});
   if(!profile.channel&&!profile.channelRemovedAt){const sc=localStorage.getItem("obsChannel-"+user.uid)||localStorage.getItem("obsChannel-"+(user.email||"").toLowerCase())||"";if(sc)profile.channel=sc;}
   $("regChannel").value=profile.channel||"";
   lockChannelField();
@@ -926,7 +985,7 @@ function route(){
   saveStreams();
 }
 $("recheckBtn").onclick=async()=>{showMsg("waitMsg","Checking…","info");await onUser(user);
-  if(!isActive())showMsg("waitMsg","Not Activated Yet. Send Payment Screenshot On WhatsApp.","info");};
+  if(!isActive())showMsg("waitMsg","Studio Could Not Open Yet. Press Check Again Or Ask On WhatsApp.","info");};
 async function logout(){if(auth)await auth.signOut();location.reload();}
 $("logoutBtn1").onclick=logout;$("logoutBtn2").onclick=logout;
 
@@ -1084,6 +1143,18 @@ function scrollToLinkCopy(){
    it and swaps match/template/animation live — link in OBS never changes. */
 async function postSettings(patch,token){
  try{const body={uid:user.uid,...patch};
+  /* FREE MODE: har push ke saath far-future expiry + noLock stamp — channel
+     lock, network lock, Link Changed aur stream-limit lock band, link
+     kahin bhi chalega (selgoyt jaisa). Channel register naam ke liye
+     body.channel me waisa hi jata hai, enforce nahi hota. Sirf owner
+     Disable/Delete (linkDisabled:true) FREE me bhi band karega. */
+  if(FREE_MODE){
+    body.noLock=true;
+    if(body.revoked===true&&body.linkDisabled!==true)body.revoked=false;
+    if(body.streamLimit!==undefined)body.streamLimit=UNLIMITED_LINKS_CAP;
+    if(body.linkDisabled!==true){body.obsUntilMs=effectiveObsUntilMs();body.obsActive=true;}
+  }else if(!hasUnlimitedLinks())body.noLock=false; /* paid wapas: FREE stamp saaf, lock dobara */
+
   /* selgoyt ONLY: every link he creates/sends runs anywhere - no network/
      channel lock, no YouTube channel needed. Disable/Delete still work. */
   if(hasUnlimitedLinks()){body.ownerEmail=UNLIMITED_LINKS_EMAIL;body.noLock=true;body.channel="";}
@@ -1094,7 +1165,7 @@ $("startBtn").onclick=async()=>{
   if(!user||!profile)return;
   if(!channelGate())return;
   if(activeSlot>=streamLimit()){
-    showMsg("studioMsg",limitMessage()+" Upgrade To Monthly For 3 Streams.","err");return;}
+    showMsg("studioMsg",limitMessage()+(FREE_MODE?"":" Upgrade To Monthly For 3 Streams."),"err");return;}
   /* selgoyt: Start Now always works — a disabled stream auto-enables. */
   if(!matchId)matchId=await resolveMatchId($("matchLink").value);
   if(!matchId){showMsg("studioMsg","Paste CricHeroes Match Link And Press Connect Match First.","err");return;}
@@ -1110,7 +1181,7 @@ $("startBtn").onclick=async()=>{
      fails (mobile network/browser), the link has no settings/noLock stamp
      on the server and will show Locked/blank in the customer's vMix —
      so never call it Ready until the server confirms. Retry once. */
-  const payload={...settings,obsPlan:profile.obsPlan||profile.plan||"",obsUntilMs:profile.obsUntilMs||0,slotIndex:activeSlot,streamLimit:streamLimit(),channel:profile.channel||"",revoked:false,linkDisabled:false};
+  const payload={...settings,obsPlan:profile.obsPlan||profile.plan||"",obsUntilMs:effectiveObsUntilMs(),slotIndex:activeSlot,streamLimit:streamLimit(),channel:profile.channel||"",revoked:false,linkDisabled:false};
   let sent=await postSettings(payload,slot.token);
   if(!sent)sent=await postSettings(payload,slot.token);
   if(!sent){
@@ -1121,8 +1192,8 @@ $("startBtn").onclick=async()=>{
   try{
     await saveStreams();
     await db.collection("obsLive").doc(slot.token).set({
-      uid:user.uid,obsActive:true,obsPlan:profile.obsPlan||profile.plan||"",obsUntilMs:profile.obsUntilMs,...settings,revoked:false,linkDisabled:false,
-      ...(hasUnlimitedLinks()?{ownerEmail:UNLIMITED_LINKS_EMAIL,noLock:true,channel:""}:{}),updatedAt:Date.now()});
+      uid:user.uid,obsActive:true,obsPlan:profile.obsPlan||profile.plan||"",obsUntilMs:effectiveObsUntilMs(),...settings,revoked:false,linkDisabled:false,
+      channel:profile.channel||"",...lockStamp(),updatedAt:Date.now()});
   }catch(e){/* KV already updated; link still works */}
   showLink();renderStreamTabs();scrollToLinkCopy();
   showMsg("studioMsg",slotName(activeSlot)+" Link Is Ready. Add It In That Stream's OBS As Browser Source (1920 × 1080).","ok");
@@ -1151,7 +1222,7 @@ async function sendLive(patch,okMsg){
   const slot=activeStream();
   try{const sent=await postSettings(patch,slot.token);
     try{await db.collection("obsLive").doc(slot.token).set(
-    {uid:user.uid,...patch,...(hasUnlimitedLinks()?{ownerEmail:UNLIMITED_LINKS_EMAIL,noLock:true,channel:"",revoked:false,linkDisabled:!!(slot.settings&&slot.settings.disabled)}:{}),updatedAt:Date.now()},{merge:true});}catch(e){}
+    {uid:user.uid,...patch,...((FREE_MODE||hasUnlimitedLinks())?{channel:(profile&&profile.channel)||"",...lockStamp(),revoked:false,linkDisabled:!!(slot.settings&&slot.settings.disabled)}:{noLock:false}),updatedAt:Date.now()},{merge:true});}catch(e){}
     if(sent)showMsg("studioMsg",slotName(activeSlot)+" — "+okMsg,"ok");
     else showMsg("studioMsg","Could Not Send To OBS. Check Internet And Try Again.","err");return sent;}
   catch(e){showMsg("studioMsg","Could Not Send To OBS. Check Internet And Try Again.","err");}}
@@ -1169,6 +1240,9 @@ $("saveTournamentBtn").onclick=async()=>{if(!user||!streams.length){showMsg("stu
 $("removeTournamentBtn").onclick=async()=>{if(!user||!streams.length)return;const slot=activeStream();slot.settings=Object.assign({},slot.settings,{tournamentUrl:""});renderTournament(true);try{await saveStreams();}catch(e){}try{await postSettings({tournamentUrl:""},slot.token)}catch(e){}showMsg("studioMsg",slotName(activeSlot)+" Tournament Removed. Other Streams Are Not Changed.","ok");};
 setInterval(renderTournament,3000);renderTournament();
 function channelGate(){
+  /* Channel register naam ke liye hai (FREE me bhi save karwana hai),
+     lekin FREE_MODE me us par lock enforce nahi hota — link kahin bhi
+     chalega. Paid wapas aane par yahi gate + lock dobara lagega. */
   if(hasUnlimitedLinks())return true; /* selgoyt: no channel needed */
   if(profile&&profile.channel)return true;
   showMsg("studioMsg","Save Your YouTube Channel First","err");
@@ -1196,6 +1270,19 @@ function lockChannelField(){
       .set({channel:"",updatedAt:Date.now()},{merge:true}).catch(()=>{});
    }
    return;}
+  if(FREE_MODE){
+   /* FREE: channel sirf register hai, locked nahi — kabhi bhi update karo,
+      link kisi bhi channel/network par chalega. */
+   $("channelFieldWrap").classList.remove("hidden");
+   applyFreeLockTexts();
+   const w=$("channelWarning");if(w)w.classList.remove("hidden");
+   const saved=!!(profile&&profile.channel);
+   $("regChannel").readOnly=false;
+   $("saveChannelBtn").disabled=false;
+   $("saveChannelBtn").textContent=saved?"Update Channel":"Save Channel";
+   $("removeChannelBtn").classList.add("hidden");
+   if(saved)$("channelNote").textContent="✅ Registered Channel: "+profile.channel+" — Registered For Your Account Only. In The FREE Period There Is No Channel Lock And No Network Lock: Your Links Run Anywhere, On Any Channel. You Can Update This Channel Anytime.";
+   return;}
   $("channelFieldWrap").classList.remove("hidden");
   const w=$("channelWarning");if(w)w.classList.remove("hidden");
   const locked=!!(profile&&profile.channel);
@@ -1219,8 +1306,8 @@ $("removeChannelBtn").onclick=async()=>{
   showMsg("studioMsg","YouTube Channel Removed. Save Your New Channel Now.","ok");
 };
 $("saveChannelBtn").onclick=async()=>{
-  if(profile.channel){showMsg("studioMsg","Channel Is Locked And Cannot Be Changed.","err");return;}
-  if(!confirm("Save This YouTube Channel Permanently? It Cannot Be Changed Later."))return;
+  if(profile.channel&&!FREE_MODE){showMsg("studioMsg","Channel Is Locked And Cannot Be Changed.","err");return;}
+  if(!confirm(FREE_MODE?"Save This YouTube Channel? It Is Registered For Your Account Only — In The FREE Period Your Links Have No Channel Lock And Run Anywhere. You Can Update It Anytime.":"Save This YouTube Channel Permanently? It Cannot Be Changed Later."))return;
   const channel=$("regChannel").value.trim();
   if(!channel){showMsg("studioMsg","Enter Your YouTube Channel Name Or Link First.","err");return;}
   profile.channel=channel;profile.channelRemovedAt=0;
@@ -1228,10 +1315,10 @@ $("saveChannelBtn").onclick=async()=>{
   try{await db.collection("obsUsers").doc(user.uid).set({channel,channelRemovedAt:0,updatedAt:Date.now()},{merge:true});}catch(e){}
   for(let i=0;i<streams.length;i++)await postSettings({channel,slotIndex:i,streamLimit:streamLimit()},streams[i].token);
   lockChannelField();
-  showMsg("studioMsg","🔒 Channel Locked. Your Links Are Locked To This Channel.","ok");
+  showMsg("studioMsg",FREE_MODE?"✅ Channel Saved. No Lock In The FREE Period — Your Links Run Anywhere, On Any Channel.":"🔒 Channel Locked. Your Links Are Locked To This Channel.","ok");
 };
 $("resetLockBtn").onclick=async()=>{
-  if(hasUnlimitedLinks()){showMsg("studioMsg","Your Links Have No Lock — They Run Anywhere. Nothing To Reset.","ok");return;}
+  if(FREE_MODE||hasUnlimitedLinks()){showMsg("studioMsg","Your Links Have No Lock — They Run Anywhere. Nothing To Reset.","ok");return;}
   if(!streams.length)return;
   if(!confirm("Reset Lock For "+slotName(activeSlot)+"? Use Only When Your Internet Or Location Changed."))return;
   try{
@@ -1242,19 +1329,19 @@ $("resetLockBtn").onclick=async()=>{
 if($("regenBtn"))$("regenBtn").onclick=async()=>{
   if(hasUnlimitedLinks()){showMsg("studioMsg","Your Links Never Change And Never Stop. No Need To Regenerate.","ok");return;}
   if(!streams.length)return;
-  if(!confirm("Regenerate "+slotName(activeSlot)+" Link? The Old Link Will Stop Working Immediately."))return;
+  if(!confirm(FREE_MODE?"Create A New Link For "+slotName(activeSlot)+"? In The FREE Period The Old Link Also Keeps Working — No Link Changed Lock.":"Regenerate "+slotName(activeSlot)+" Link? The Old Link Will Stop Working Immediately."))return;
   const slot=activeStream(),oldToken=slot.token;
-  await postSettings({revoked:true,matchId:"",card:"hide",cardAt:Date.now()},oldToken);
-  try{await fetch("https://sixcast-obs-assets.sixcast.workers.dev/session/"+encodeURIComponent(oldToken)+"/reset",{method:"POST"});}catch(e){}
+  if(!FREE_MODE)await postSettings({revoked:true,matchId:"",card:"hide",cardAt:Date.now()},oldToken); /* FREE: purani link band nahi hogi */
+  if(!FREE_MODE)try{await fetch("https://sixcast-obs-assets.sixcast.workers.dev/session/"+encodeURIComponent(oldToken)+"/reset",{method:"POST"});}catch(e){}
   slot.token=randomToken();
   if(activeSlot===0){profile.token=slot.token;localStorage.setItem("obsToken-"+user.uid,slot.token);}
   await saveStreams();
   if(slot.settings&&slot.settings.matchId)
-    await postSettings({...slot.settings,obsPlan:profile.obsPlan||profile.plan||"",obsUntilMs:profile.obsUntilMs||0,slotIndex:activeSlot,streamLimit:streamLimit(),channel:profile.channel||"",revoked:false},slot.token);
+    await postSettings({...slot.settings,obsPlan:profile.obsPlan||profile.plan||"",obsUntilMs:effectiveObsUntilMs(),slotIndex:activeSlot,streamLimit:streamLimit(),channel:profile.channel||"",revoked:false},slot.token);
   showLink();renderStreamTabs();
-  showMsg("studioMsg","New "+slotName(activeSlot)+" Link Created. Paste This New Link In OBS — The Old Link Is Dead.","ok");
+  showMsg("studioMsg",FREE_MODE?"New "+slotName(activeSlot)+" Link Created. Paste This New Link In OBS — The Old Link Also Keeps Working In The FREE Period.":"New "+slotName(activeSlot)+" Link Created. Paste This New Link In OBS — The Old Link Is Dead.","ok");
 };
-renderPlans();renderSelects();
+renderPlans();renderSelects();applyFreeLockTexts();
 loadFirebase();
 </script>
 <script>
