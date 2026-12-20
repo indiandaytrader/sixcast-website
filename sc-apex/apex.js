@@ -128,7 +128,7 @@ const brandSlot=()=>{
  mark(960,88,22.2)
  const period=fastDemo?1.35:4.65
  const a=(T-(fastDemo?.32:.48))/period,i=Math.max(0,Math.floor(a)),u=i===0?1:smooth((a-i)*period/(fastDemo?.24:.38))
- const phrases=[['For Overlays','Visit sixcast.in'],['On Mobile?','Download the App'],['Get the App','at sixcast.in'],['Live Scores','via CricHeroes']]
+ const phrases=[['FREE Overlays','Visit sixcast.in'],['Score Strip?','FREE On Mobile'],['Get Free App','at sixcast.in'],['Live Scores','via CricHeroes']]
  const label=(j,p)=>{let [left,right]=phrases[j%4]
  save(()=>{C.globalAlpha*=1-Math.abs(p);C.translate(0,39*p)
  tx(left,784,24,25,W,185)

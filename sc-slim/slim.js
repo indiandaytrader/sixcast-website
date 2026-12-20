@@ -221,7 +221,7 @@ function tag(){
  save(()=>{
  C.globalAlpha*=txt*smooth((T-.34)/.35)
  C.translate(0,-39*u)
- tx('For Overlays, Visit',711,24,24,W,166)
+ tx('Free Overlays, Visit',711,24,24,W,166)
  })
  if(url>0){
  save(()=>{
@@ -251,7 +251,7 @@ function tag(){
  })
  C.clip(box(960,6,226,35,0))
  save(()=>{C.globalAlpha*=txt*smooth((T-.54)/.33);C.translate(0,38*u);tx('Live Scores via CricHeroes',1070,24,24,W,210)})
- save(()=>{C.globalAlpha*=u;C.translate(0,-38*(1-u));box(975,12,14,24,3,null,accent,2);line(980,32,984,32,accent,1.5);tx('Also Available on Mobile',1088,24,23.5,W,187)})
+ save(()=>{C.globalAlpha*=u;C.translate(0,-38*(1-u));box(975,12,14,24,3,null,accent,2);line(980,32,984,32,accent,1.5);tx('Free Score Strip On Mobile',1088,24,23.5,W,187)})
  })
  sheen(shape,((T+.25)%5)*354+307,62,.14)
  })
