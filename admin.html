@@ -134,7 +134,7 @@ try{
     <p class="muted" style="margin-top:16px">Premium changes apply the next time the user opens the app or taps GO LIVE.</p>
     </div>
     <div id="obsSection" class="hidden">
-    <h2 style="margin:6px 0 6px">OBS Studio Customers <span class="buildtag">Admin Build 19 Dec — Set Channel</span></h2>
+    <h2 style="margin:6px 0 6px">OBS Studio Customers <span class="buildtag">Admin Build 20 Dec — Activate 1 Day</span></h2>
     <p class="muted">Separate OBS premium. Activate after purchase — Weekly ₹1,299 (7 days, 1 screen), Monthly ₹2,599 (30 days, 3 screens), Yearly ₹14,999 (365 days, 3 screens), Customise ₹1,499 (5 templates + 1 animation).</p>
     <div class="stats">
       <div class="stat"><b id="stObsUsers">–</b><span>OBS Customers</span></div>
@@ -381,7 +381,7 @@ async function removeMobileChannel(id){
 
 /* ---------- OBS Studio customers (separate premium) ---------- */
 let obsUsers=[];
-const OBS_PLANS=[{id:"weekly",label:"Weekly ₹1,299",days:7},{id:"monthly",label:"Monthly ₹2,599",days:30},{id:"yearly",label:"Yearly ₹14,999",days:365},{id:"customise",label:"Customise ₹1,499",days:30},{id:"unlimited",label:"Unlimited (Never Expires)",days:0}];
+const OBS_PLANS=[{id:"admin1day",label:"1 Day",days:1},{id:"weekly",label:"Weekly ₹1,299",days:7},{id:"monthly",label:"Monthly ₹2,599",days:30},{id:"yearly",label:"Yearly ₹14,999",days:365},{id:"customise",label:"Customise ₹1,499",days:30},{id:"unlimited",label:"Unlimited (Never Expires)",days:0}];
 const UNLIMITED_UNTIL_MS=4102444800000; /* 1 Jan 2100 */
 function obsIsActive(u){return u.obsActive===true&&(u.obsUntilMs||0)>Date.now();}
 async function loadObsUsers(){
@@ -419,8 +419,19 @@ function renderObs(){
 }
 async function activateObs(id,planId){
   const u=obsUsers.find(x=>x.id===id),plan=OBS_PLANS.find(p=>p.id===planId),msg=$("obsmsg-"+id);
+  /* Admin-only 1 Day activation (owner order 20 Dec 2026): not a public
+     offer anywhere on the website. Internal plan id "admin1day" — Studio
+     shows it as active access till the date (1 stream), never as a
+     "1 Day" plan for sale. Validity follows the same Extend logic as
+     every plan below: from current expiry if still valid, else from now. */
+  if(planId==="admin1day"&&!confirm("Activate 1 Day for "+(u.name||"OBS Customer")+" ("+(u.email||id)+")?\n\nOBS access will be active for 1 day."))return;
   const base=Math.max(Date.now(),u.obsUntilMs||0);
-  const update=planId==="unlimited"
+  /* Extending an already-active paid plan by 1 day keeps that plan (and
+     its screen count); only an inactive customer gets the admin1day id. */
+  const keepPlan=planId==="admin1day"&&obsIsActive(u)&&u.obsPlan&&u.obsPlan!=="admin1day";
+  const update=keepPlan
+    ?{obsActive:true,obsUntilMs:base+864e5,obsUpdatedMs:Date.now()}
+    :planId==="unlimited"
     ?{obsActive:true,obsPlan:"unlimited",plan:"unlimited",obsUntilMs:UNLIMITED_UNTIL_MS,obsUpdatedMs:Date.now()}
     :{obsActive:true,obsPlan:planId,obsUntilMs:base+plan.days*864e5,obsUpdatedMs:Date.now()};
   try{await db.collection("obsUsers").doc(id).set(update,{merge:true});Object.assign(u,update);
