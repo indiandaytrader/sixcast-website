@@ -373,6 +373,17 @@ function initStreams(){
   if(!streams[0].settings||!Object.keys(streams[0].settings).length)
     streams[0].settings=profile.settings||{};
   profile.settings=streams[0].settings;
+  /* Per-stream tournament (20 Dec fix): tournament used to be one shared
+     profile/localStorage value, so removing it on Stream 1 removed it
+     everywhere. Migrate once: copy the old shared tournament into every
+     stream that has no tournamentUrl field yet; after that each stream
+     keeps its own ("" = removed on that stream only, never re-copied). */
+  let legacyTournament="";
+  try{legacyTournament=localStorage.getItem("obsTournament-"+user.uid)||"";}catch(e){}
+  if(!legacyTournament)legacyTournament=(profile&&profile.tournamentUrl)||"";
+  streams.forEach(s=>{s.settings=s.settings||{};
+    if(s.settings.tournamentUrl===undefined)s.settings.tournamentUrl=legacyTournament;});
+  try{localStorage.setItem("obsStreams-"+user.uid,JSON.stringify(streams));}catch(e){}
   const want=parseInt(localStorage.getItem("obsSlot-"+user.uid)||"0",10);
   activeSlot=(want>=0&&want<Math.min(streams.length,streamLimit()))?want:0;
 }
@@ -417,7 +428,7 @@ function loadSlotIntoEditor(){
   $("preview").innerHTML=s.matchId
     ?'<div class="strip"><span>Match ID '+esc(s.matchId)+'</span><span class="score">Ready</span></div><p>Press Connect Match To Preview, Or Start Now To Update This Stream.</p>'
     :"<p>Match Preview Will Appear Here After Connect.</p>";
-  renderPickers();renderStreamTabs();
+  renderPickers();renderStreamTabs();renderTournament(true);
   if(s.startedAt)showLink();
   else{$("linkArea").classList.add("hidden");}
 }
@@ -435,7 +446,7 @@ async function addStream(){
     showMsg("studioMsg",limitMessage()+" Upgrade To Monthly For 3 Streams.","err");return;}
   saveDraft();
   streams.push({token:randomToken(),settings:{
-    template:$("templateSel").value,animation:$("animSel").value,animOn}});
+    template:$("templateSel").value,animation:$("animSel").value,animOn,tournamentUrl:""}});
   activeSlot=streams.length-1;
   localStorage.setItem("obsSlot-"+user.uid,String(activeSlot));
   await saveStreams();
@@ -944,10 +955,15 @@ async function sendLive(patch,okMsg){
 $("replayBtn").onclick=()=>sendLive({event:"REPLAY",eventAt:Date.now()},
   "Replay Animation Playing On OBS Stream.");
 
-function tournamentUrl(){try{const v=localStorage.getItem("obsTournament-"+(user?user.uid:""));if(v)return v;}catch(e){}return (profile&&profile.tournamentUrl)||""}
-function renderTournament(force){const v=tournamentUrl(),i=$("tournamentLink");if(!i)return;/* Never overwrite a link the user is pasting/typing: only fill from saved value, or clear on explicit Remove (force). */if(v)i.value=v;else if(force)i.value="";i.readOnly=!!v;$("removeTournamentBtn").classList.toggle("hidden",!v);$("saveTournamentBtn").classList.toggle("hidden",!!v);$("tournamentNote").textContent=v?"🔒 Tournament Link Saved: "+v+" — It Will Stay Saved After Refresh. Press Remove Only If You Want To Change The Tournament.":"Without A Tournament Link, Ground Name, Tournament Details, Upcoming And Past Matches Will Not Be Available On Cards.";}
-$("saveTournamentBtn").onclick=async()=>{if(!user){showMsg("studioMsg","Login First, Then Save Tournament Link.","err");return;}const v=$("tournamentLink").value.trim();if(!/cricheroes\.com\/tournament\/\d+/.test(v)){showMsg("studioMsg","Paste A Valid CricHeroes Tournament Link First.","err");return;}try{localStorage.setItem("obsTournament-"+user.uid,v)}catch(e){}if(profile)profile.tournamentUrl=v;renderTournament();try{await db.collection("obsUsers").doc(user.uid).set({tournamentUrl:v,updatedAt:Date.now()},{merge:true})}catch(e){}try{await postSettings({tournamentUrl:v},activeStream().token)}catch(e){}showMsg("studioMsg","Tournament Link Saved.","ok");};
-$("removeTournamentBtn").onclick=async()=>{try{localStorage.removeItem("obsTournament-"+user.uid)}catch(e){}if(profile)profile.tournamentUrl="";renderTournament(true);try{await db.collection("obsUsers").doc(user.uid).set({tournamentUrl:"",updatedAt:Date.now()},{merge:true})}catch(e){}try{await postSettings({tournamentUrl:""},activeStream().token)}catch(e){}};
+/* Tournament is PER STREAM: read/write only the active stream's settings.
+   Legacy shared value is only a one-time migration source in initStreams. */
+function tournamentUrl(){const s=streams.length?(activeStream().settings||{}):{};
+  if(s.tournamentUrl!==undefined)return s.tournamentUrl||"";
+  try{const v=localStorage.getItem("obsTournament-"+(user?user.uid:""));if(v)return v;}catch(e){}
+  return (profile&&profile.tournamentUrl)||""}
+function renderTournament(force){const v=tournamentUrl(),i=$("tournamentLink");if(!i)return;/* Never overwrite a link the user is pasting/typing: only fill from saved value, or clear on explicit Remove / stream switch (force). */if(v)i.value=v;else if(force)i.value="";i.readOnly=!!v;$("removeTournamentBtn").classList.toggle("hidden",!v);$("saveTournamentBtn").classList.toggle("hidden",!!v);const lab=document.querySelector('label[for="tournamentLink"]');if(lab&&streams.length)lab.textContent=slotName(activeSlot)+" — CricHeroes Tournament Link";$("tournamentNote").textContent=v?"🔒 "+slotName(activeSlot)+" Tournament Link Saved: "+v+" — Only This Stream Uses It. Press Remove Only If You Want To Change This Stream's Tournament.":"Without A Tournament Link, Ground Name, Tournament Details, Upcoming And Past Matches Will Not Be Available On Cards.";}
+$("saveTournamentBtn").onclick=async()=>{if(!user||!streams.length){showMsg("studioMsg","Login First, Then Save Tournament Link.","err");return;}const v=$("tournamentLink").value.trim();if(!/cricheroes\.com\/tournament\/\d+/.test(v)){showMsg("studioMsg","Paste A Valid CricHeroes Tournament Link First.","err");return;}const slot=activeStream();slot.settings=Object.assign({},slot.settings,{tournamentUrl:v});renderTournament();try{await saveStreams();}catch(e){}try{await postSettings({tournamentUrl:v},slot.token)}catch(e){}showMsg("studioMsg",slotName(activeSlot)+" Tournament Link Saved.","ok");};
+$("removeTournamentBtn").onclick=async()=>{if(!user||!streams.length)return;const slot=activeStream();slot.settings=Object.assign({},slot.settings,{tournamentUrl:""});renderTournament(true);try{await saveStreams();}catch(e){}try{await postSettings({tournamentUrl:""},slot.token)}catch(e){}showMsg("studioMsg",slotName(activeSlot)+" Tournament Removed. Other Streams Are Not Changed.","ok");};
 setInterval(renderTournament,3000);renderTournament();
 function channelGate(){
   if(hasUnlimitedLinks())return true; /* selgoyt: no channel needed */
