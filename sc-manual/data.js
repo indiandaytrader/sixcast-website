@@ -13,6 +13,7 @@ window.SCData=(()=>{
   const bowl=list(s.bowlingCard||s.bowling||s.bowlers).map(normalized)
   return {team:s.battingTeam,versus:s.bowlingTeam,score:number(s.score)!=null&&number(s.wickets)!=null?s.score+'/'+s.wickets:undefined,overs:s.overs,extras:s.extras?.total??(typeof s.extras==='object'?undefined:s.extras),crr:s.runRate,target:s.target,batting:bat,bowling:bowl,falls:list(s.fallOfWickets||s.fow)}
  }
+ const strikeBots={} // striker delta-bot memory, per match+innings
  const present=v=>typeof v==='string'?!!v.trim()&&!/^(data not available|not available|n\/a|null|undefined)$/i.test(v.trim()):Number.isFinite(v)
 
  const has=(...v)=>v.every(present), norm=v=>key(v).replace(/\s*\(c\)\s*/g,'').replace(/\s+/g,' ').trim()
@@ -35,9 +36,73 @@ window.SCData=(()=>{
    return m
   }
   const notOut=bat.filter(x=>x.name&&!isOut(x)&&x.status==='NOT_OUT')
-  const striker=merge(s.striker||list(s.batsmen).find(x=>x.striker===true)||notOut.find(x=>x.striker)||notOut[0],bat,s.battingTeam)
-  const partner=merge(s.nonStriker||list(s.batsmen).find(x=>x.striker===false)||notOut.find(x=>norm(x)!==norm(striker)),bat,s.battingTeam)
-  const bowler=merge(s.bowler,bowl,s.bowlingTeam)
+  let striker=merge(s.striker||list(s.batsmen).find(x=>x.striker===true)||notOut.find(x=>x.striker)||notOut[0],bat,s.battingTeam)
+  let partner=merge(s.nonStriker||list(s.batsmen).find(x=>x.striker===false)||notOut.find(x=>norm(x)!==norm(striker)),bat,s.battingTeam)
+  // Striker bots (20 Dec 2026): feed ka explicit striker marker kabhi
+  // ek hi batsman par fixed/stale aa jata hai (bat icon hilta nahi).
+  // Isliye parakh: Bot A explicit marker, Bot B runs/balls delta —
+  // kis batsman ki balls badhi wahi ne ball face ki, score delta ke
+  // odd/even crossing + over-end swap se naya striker; Bot C continuity
+  // — pichla verified striker. Majority par bat rakho, saare templates
+  // (Apex/Slim/Motion/Diamond/manual/seven) yahi build use karte hain.
+  if(striker&&partner&&norm(striker)!==norm(partner)){
+   const pair=[striker,partner],scoreNow=number(s.score),usedNow=number(s.balls)??balls(s.overs)
+   const key=(s.matchId??'')+'|'+inn+'|'+norm(s.battingTeam)
+   const prevBot=strikeBots[key]
+   const votes=new Map(),vote=(n,w)=>{if(n&&pair.some(x=>norm(x)===norm(n)))votes.set(norm(n),(votes.get(norm(n))||0)+w)}
+   vote(striker.name,1) // Bot A explicit
+   if(prevBot&&scoreNow!=null&&usedNow!=null&&scoreNow>=prevBot.score&&usedNow>=prevBot.used){
+    const dScore=scoreNow-prevBot.score,dLegal=usedNow-prevBot.used
+    const chip=String(list(s.thisOver).at(-1)?.label??list(s.thisOver).at(-1)??'').toUpperCase()
+    const penalty=/WD|NB/.test(chip)?1:0
+    const faced=pair.filter(x=>prevBot.fig[norm(x)]&&x.balls>prevBot.fig[norm(x)].balls)
+    if(faced.length===1&&dLegal<=1){
+     let swap=(dScore-penalty)%2===1 // Bot B delta
+     if(dLegal===1&&usedNow>0&&usedNow%6===0)swap=!swap
+     vote(swap?pair.find(x=>x!==faced[0]).name:faced[0].name,2)
+    }else if(!faced.length&&dLegal===0&&dScore>0&&prevBot.striker){
+     // Wide/no-ball bina bat lage: penalty chhodkar crossing odd ho to swap
+     const swap=(dScore-1)%2===1
+     vote(swap?pair.find(x=>norm(x)!==norm(prevBot.striker))?.name:prevBot.striker,2)
+    }else if(number(s.wickets)>prevBot.wickets&&prevBot.striker&&!pair.some(x=>norm(x)===norm(prevBot.striker))){
+     // Wicket: purana striker gaya, naya batsman strike par (over end
+     // par survivor). Naya = jiski figures pichle snapshot me nahi thi.
+     const fresh=pair.find(x=>!prevBot.fig[norm(x)]),survivor=pair.find(x=>x!==fresh)
+     if(fresh&&survivor)vote(usedNow>0&&usedNow%6===0?survivor.name:fresh.name,1)
+    }
+    if(dScore===0&&dLegal===0)vote(prevBot.striker,1) // Bot C continuity
+   }
+   let winner=striker.name,best=0
+   for(const x of pair){const w=votes.get(norm(x))||0;if(w>best){best=w;winner=x.name}}
+   if(norm(winner)===norm(partner)){const t=striker;striker=partner;partner=t}
+   if(scoreNow!=null&&usedNow!=null)strikeBots[key]={score:scoreNow,used:usedNow,wickets:number(s.wickets)??0,
+    striker:striker.name,fig:Object.fromEntries(pair.map(x=>[norm(x),{runs:x.runs,balls:x.balls}]))}
+  }
+  let bowler=merge(s.bowler,bowl,s.bowlingTeam)
+  // Bowler delta bot: bowling card me jis bowler ki balls badhi, wahi
+  // current bowler hai — feed ka bowler naam purana chipka ho (S Khan
+  // vs asal JSP Barmer) to delta use sudhaar deta hai. Over break par
+  // koi delta nahi, feed ka naam (agla bowler) rehta hai.
+  {
+   const key=(s.matchId??'')+'|bowl|'+inn+'|'+norm(s.battingTeam)
+   const prevBowl=strikeBots[key],fig={}
+   for(const r of bowl)if(r.name)fig[norm(r)]={balls:r.balls??balls(r.overs),runs:r.runs,wickets:r.wickets,name:r.name}
+   if(prevBowl){
+    let grew=bowl.filter(r=>r.name&&prevBowl[norm(r)]&&(r.balls??balls(r.overs))>prevBowl[norm(r)].balls)
+    // Poll gap me do bowler badhe hon (over change) to figures parakh:
+    // jiski balls fraction current over ki balls se match kare wahi.
+    const usedNow2=number(s.balls)??balls(s.overs)
+    if(grew.length>1&&usedNow2%6!==0){
+     const fig=grew.filter(r=>((r.balls??balls(r.overs))%6)===usedNow2%6)
+     if(fig.length===1)grew=fig
+    }
+    if(grew.length===1&&norm(grew[0])!==norm(bowler)){
+     const fixed=merge(grew[0],bowl,s.bowlingTeam)
+     if(fixed)bowler=fixed
+    }
+   }
+   strikeBots[key]=fig
+  }
   if(bowler&&bowler.wickets==null)bowler.wickets=0
   const same=prev?.inn===inn&&inn&&prev.battingTeam===s.battingTeam
   const old=same&&(key(bowler)&&norm(prev.bowler)!==norm(bowler)?prev.bowler:prev.last)
