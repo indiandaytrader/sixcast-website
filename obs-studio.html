@@ -631,14 +631,35 @@ $("animOffBtn").onclick=()=>setAnimOn(false);
 $("moreTplBtn").onclick=()=>{showAllTpl=!showAllTpl;renderPickers();};
 $("moreAnimBtn").onclick=()=>{showAllAnim=!showAllAnim;renderPickers();};
 let showAllTpl=false,showAllAnim=false;
-function collapsed(list,selId){
-  const sel=list.find(x=>x.id===selId)||list[0];
-  return [sel];
+function pickerCols(gridId){
+  const g=$(gridId);if(!g)return 1;
+  const min=window.innerWidth<=760?150:220;
+  return Math.max(1,Math.floor((g.clientWidth+12)/(min+12)));
 }
+function collapsed(list,selId,gridId){
+  const i=Math.max(0,list.findIndex(x=>x.id===selId));
+  const n=Math.min(list.length,pickerCols(gridId));
+  const out=[];
+  for(let k=0;k<n;k++)out.push(list[(i+k)%list.length]);
+  return out;
+}
+let lastPickerCols=0,pickerResizeTimer=null;
+window.addEventListener("resize",()=>{
+  clearTimeout(pickerResizeTimer);
+  pickerResizeTimer=setTimeout(()=>{
+    const c=pickerCols("templateGrid");
+    if(c!==lastPickerCols){lastPickerCols=c;if(!showAllTpl||!showAllAnim)renderPickers();}
+  },150);
+});
+if(window.ResizeObserver)new ResizeObserver(()=>{
+  const c=pickerCols("templateGrid");
+  if(c!==lastPickerCols){lastPickerCols=c;if(!showAllTpl||!showAllAnim)renderPickers();}
+}).observe($("templateGrid"));
 function scFourThumb(t){return t.apex?"sc-apex/"+t.apex+"/strip.webp":t.slim?"sc-slim/"+t.slim+"/strip.webp":t.motion?"sc-motion/"+t.motion+"/strip.webp":t.diamond?"sc-diamond/"+t.diamond+"/strip.webp":t.pack4?"sc-four/"+t.pack4+"/strip.webp":ASSETS+"previews/"+t.id+".webp"}
 function renderPickers(){
-  const tplList=showAllTpl?TEMPLATES:collapsed(TEMPLATES,$("templateSel").value);
-  const animList=showAllAnim?ANIMATIONS:collapsed(ANIMATIONS,$("animSel").value);
+  lastPickerCols=pickerCols("templateGrid");
+  const tplList=showAllTpl?TEMPLATES:collapsed(TEMPLATES,$("templateSel").value,"templateGrid");
+  const animList=showAllAnim?ANIMATIONS:collapsed(ANIMATIONS,$("animSel").value,"animGrid");
   $("moreTplBtn").textContent=showAllTpl?"Show Less Templates ▴":"Show All "+TEMPLATES.length+" Templates ▾";
   $("moreAnimBtn").textContent=showAllAnim?"Show Less Animations ▴":"Show All "+ANIMATIONS.length+" Animations ▾";
   $("templateGrid").innerHTML=tplList.map(t=>
