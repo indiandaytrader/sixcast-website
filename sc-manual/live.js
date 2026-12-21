@@ -40,7 +40,7 @@ window.SCManual=(()=>{
  }
  function reset(){clear();state=null;previous='';updated=0}
  const normName=n=>String(n||'').replace(/\s*\(c\)\s*/gi,' ').replace(/\s+/g,' ').trim().toLowerCase()
- /* ISPL new batsman: extra card canvas par nahi — strip khud compact
+ /* ISPL new batsman: extra card canvas par nahi - strip khud compact
     scoreboard + newcomer patti layout me jayegi. Pehle clear() taaki
     koi purana card upar na rahe aur manual mode band ho. */
  function newcomer(row,career,data){

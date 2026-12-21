@@ -18,7 +18,7 @@
 <canvas id="scExtra" width="1920" height="1080" style="position:absolute;inset:0;opacity:0;pointer-events:none"></canvas>
 <div id="scSeven" style="position:absolute;inset:0;pointer-events:none"></div>
 <img id="anim" alt="">
-<div id="waiting">SixCast OBS — Waiting For Match…</div>
+<div id="waiting">SixCast OBS - Waiting For Match…</div>
 <div id="blocked"><div><h1 id="blockedTitle">SixCast Link Locked</h1><p id="blockedText"></p></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -32,16 +32,16 @@
 <script src="sc-slim/controls.js?v=playercards1"></script>
 <script src="sc-slim/card-bots.js?v=playercards1"></script>
 <script src="sc-slim/slim.js?v=freeoverlays1"></script>
-<script src="sc-apex/apex.js?v=freeoverlays1-ispl1"></script>
-<script src="sc-manual/m25-profiles.js?v=ispl1"></script>
-<script src="sc-ispl/ispl.js?v=1"></script>
-<script src="sc-manual/live.js?v=playercards1-ispl1"></script>
+<script src="sc-apex/apex.js?v=dashfix1"></script>
+<script src="sc-manual/m25-profiles.js?v=dashfix1"></script>
+<script src="sc-ispl/ispl.js?v=dashfix1"></script>
+<script src="sc-manual/live.js?v=dashfix1"></script>
 <script src="sc-seven/normalize.js?v=playercards1"></script>
 <script src="sc-seven/art.js?v=playercards1"></script>
 <script src="sc-seven/live.js?v=playercards1"></script>
 <script>
 "use strict";
-/* SixCast OBS Live — real premium/ultra template plates + layout.json text,
+/* SixCast OBS Live - real premium/ultra template plates + layout.json text,
    real animation packs (animated WebP), card system. Settings from Firestore
    obsLive/{token}, URL params m/tpl/anim/card/event, localStorage fallback. */
 const SCORE_PROXY_URL="https://sixcast-obs-score.sixcast.workers.dev/api/obs-score";
@@ -209,7 +209,7 @@ function values(s){
  set("partner.short",shortName(partner.name).toUpperCase());set("partner.runs",partner.runs??"");
  set("partner.balls",partner.name?("("+partner.balls+")"):"");
  set("bowler.short",shortName(bowler.name).toUpperCase());
- set("bowler.figures",bowler.name?((bowler.wickets??0)+"–"+(bowler.runs??0)):"");
+ set("bowler.figures",bowler.name?((bowler.wickets??0)+"-"+(bowler.runs??0)):"");
  set("bowler.spell",bowler.name?("("+bowler.overs+")"):"");
  set("chase.runs",need??projected);set("chase.balls",ballsLeft??"");
  set("chase.summary",s.needLine||"");set("chase.context",target?("TARGET "+target+(totalOvers?"    /    "+totalOvers+" OVERS":"")):"");
@@ -222,7 +222,7 @@ function values(s){
  set("bowler.name",String(ctxBowl.name||"").toUpperCase());
  set("bowler.dots",ctxBowl.dots??"");set("bowler.maidens",ctxBowl.maidens??"");
  set("bowler.econ",ctxBowl.name?econ(ctxBowl.runs||0,ctxBowl.overs):"");
- if(cardMode==="bowler"){set("bowler.figures",(ctxBowl.wickets??0)+"–"+(ctxBowl.runs??0));
+ if(cardMode==="bowler"){set("bowler.figures",(ctxBowl.wickets??0)+"-"+(ctxBowl.runs??0));
   set("bowler.spell","("+(ctxBowl.overs??"0.0")+")");}
  for(let i=1;i<=6;i++){set("over.ball"+i,thisOver[i-1]||"");set("over.index"+i,i);}
  set("over.number","OVER "+(Math.floor(balls/6)+(balls%6?1:0)||1));
@@ -361,7 +361,7 @@ function showEvent(kind){
  clearTimeout(animTimer);
  const dur=animDur[pack()+"/"+ev]||2600;
  animTimer=setTimeout(()=>{img.classList.remove("show");img.removeAttribute("src");},dur);}
-/* Default cards: out batsman (runs/balls), new batsman, new bowler —
+/* Default cards: out batsman (runs/balls), new batsman, new bowler -
    every template pack, queued after the event animation. Manual Mini
    Panel press cancels the queue. */
 let autoQueue=[],autoTimer=null,autoBusyUntil=0;
@@ -403,7 +403,7 @@ function pumpAuto(){
   let k=item.k;
   /* Show the SAME player the card was queued for: if strike rotated while
      the out card was up, resolve striker/partner from the live pair. */
-  /* New batsman card stays NEW BATSMAN whichever end he is at — never
+  /* New batsman card stays NEW BATSMAN whichever end he is at - never
      relabelled Striker/Non-Striker. Only drop it if he left the crease. */
   if(item.name&&k==="newbat"&&score&&!(score.batsmen||[]).some(x=>normP(x.name)===item.name)){
    autoQueue.shift();pumpAuto();return;}
@@ -416,10 +416,10 @@ function pumpAuto(){
   pumpAuto();
  },wait);}
 /* Seen-crease tracking: a batsman is "new" the first time his name reaches
-   the crease this innings — survives feed polls where the pair is briefly
+   the crease this innings - survives feed polls where the pair is briefly
    empty or still shows the out batsman. Bowler card fires on bowler NAME
    change (the feed only names the new bowler from his first ball, when
-   balls%6 is 1, never 0 — the old %6===0 gate meant it never fired). */
+   balls%6 is 1, never 0 - the old %6===0 gate meant it never fired). */
 let seenCrease=new Set(),detectInnings=null,lastBowlerName="",lastBowlerCardAt=0,bowlerCardFor="",needCardOver=-1;
 /* Bowler-wise history: har bowler ke completed overs (chips/runs/wkts)
    taaki Returning Bowler card par USI bowler ka pichla over aaye,
@@ -482,7 +482,7 @@ function detect(s){
   if(c==="4")kind="four";else if(c==="6")kind="six";
   else if(c==="NB")kind="noball";else if(c==="WD")kind="";
   else if(/W$/.test(c))kind="wicket";}
- /* Boundary sirf ball chip se — score delta se wide/bye par galat
+ /* Boundary sirf ball chip se - score delta se wide/bye par galat
     FOUR/SIX animation aa jata tha. */
  const mile=(s.batsmen||[]).find(b=>b.runs>=100)&&!(prev.batsmen||[]).some(b=>b.runs>=100)?"hundred":
   (s.batsmen||[]).find(b=>b.runs>=50)&&!(prev.batsmen||[]).some(b=>b.runs>=50)?"fifty":"";
@@ -503,7 +503,7 @@ function detect(s){
  if(bowlerName){lastBowlerName=bowlerName;seenBowlers.add(bowlerName);}
  recordOver(s);
  /* Auto Runs Needed: SIRF chase (2nd innings) me, har over khatm hone
-    par ek baar — pehli innings me kabhi nahi, flicker/repeat nahi. */
+    par ek baar - pehli innings me kabhi nahi, flicker/repeat nahi. */
  if((s.innings||1)>=2&&num(s.target)>0&&(s.balls??0)>0&&(s.balls??0)%6===0&&!s.resultText){
   const ov=Math.floor((s.balls??0)/6);
   if(ov!==needCardOver&&(prev.balls??0)<(s.balls??0)){needCardOver=ov;queueAuto("need",900,"ov"+ov);}}
@@ -518,7 +518,7 @@ async function fetchScore(){
   if(s&&!s.error)try{localStorage.setItem("obsLastScore",JSON.stringify({id,s,at:Date.now()}));}catch(e){}
   if(blockedReason||id!==settings.matchId||seq<=scoreApplied)return
   scoreApplied=seq
-  if(!s)return;/* FAILOVER: dono bot band — purana score tika rahega */
+  if(!s)return;/* FAILOVER: dono bot band - purana score tika rahega */
   if((s.error&&!s.upcoming)||(s.matchId&&String(s.matchId)!==String(id))){if(SCSeven.isSeven(tplId()))SCSeven.missed();else{if(window.SCMotion?.ids[tplId()]){++renderGen;SCMotion.stop();score=null;prev=null;}SCManual.reset();}return}
   if(SCSeven.isSeven(tplId())){
    score=s;window.SCCardBots?.update(s);SCSeven.update(s,id);if(s.loaded!==false&&id===settings.matchId&&!blockedReason)detect(s);return
@@ -526,7 +526,7 @@ async function fetchScore(){
   window.SCCardBots?.update(s);SCManual.update(window.SCMotion?.ids[tplId()]?SCMotion.matchRows(s):window.SCDiamond?.ids[tplId()]?SCDiamond.matchRows(s):s,id)
   if(s.loaded===false&&window.SCMotion?.ids[tplId()]){++renderGen;SCMotion.stop();score=null;prev=null;}
   if(s.loaded!==false){score=s;await render();if(id===settings.matchId&&score===s&&!blockedReason)detect(s)}
- }catch(e){window.SCCardBots?.feedFailed();/* FAILOVER: dono raste band — aakhri score patti par tika rahega, reset nahi hoga */}
+ }catch(e){window.SCCardBots?.feedFailed();/* FAILOVER: dono raste band - aakhri score patti par tika rahega, reset nahi hoga */}
 }
 async function loadSettings(){
  const local=JSON.parse(localStorage.getItem("obsSettings")||"{}");
@@ -550,11 +550,11 @@ async function loadSettings(){
 async function applySettings(d){
  if(!d||!Object.keys(d).length)return;settingsKnown=true;let changed=false;
  try{localStorage.setItem("obsSettings",JSON.stringify({matchId:d.matchId||settings.matchId,template:d.template||settings.template,animation:d.animation||settings.animation,animOn:d.animOn}));}catch(e){}
- /* selgoyt ONLY — NO restrictions anywhere: his links never show Link
+ /* selgoyt ONLY - NO restrictions anywhere: his links never show Link
     Changed / Locked / Limit / Expired, whatever old flags say. The only
     stop is his own Disable/Delete switch (linkDisabled), which he asked
     for to end a demo. Customers keep every block below unchanged. */
- /* FREE (21 Dec 2026): sabke liye public/free — disabled/expired/lock
+ /* FREE (21 Dec 2026): sabke liye public/free - disabled/expired/lock
     flag ignore, har link khulega, disabled message kabhi nahi. */
  noLock=true;registeredChannel="";
  if(blockedReason)setBlocked("");
@@ -627,7 +627,7 @@ setInterval(fetchScore,POLL_MS);
 setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";render();}},1000);
 
 /* Auto-update (20 Dec 2026): OBS/vMix browser source page ek baar load
-   hokar purana code cache kar leta hai — naya fix bina source refresh
+   hokar purana code cache kar leta hai - naya fix bina source refresh
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */

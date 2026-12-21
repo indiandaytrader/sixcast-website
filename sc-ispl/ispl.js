@@ -1,4 +1,4 @@
-/* SixCast ISPL • OBS adapter. Same score snapshots and command channel as Motion25. */
+/* SixCast ISPL \u2022 OBS adapter. Same score snapshots and command channel as Motion25. */
 'use strict';
 window.SCISPL=(()=>{
 const themes=[
@@ -110,8 +110,8 @@ function label(s,x,y,z,col,w,f='B',align='center'){
    z*=.87;c.font=z+'px ISPL'+f;
    if(c.measureText(s).width>w*1.4){
     const words=Array.from(s);let a=0,b=words.length;
-    while(a<b){let m=(a+b+1)>>1;if(c.measureText(words.slice(0,m).join('')+'…').width>w*1.35)b=m-1;else a=m}
-    s=words.slice(0,a).join('')+'…'
+    while(a<b){let m=(a+b+1)>>1;if(c.measureText(words.slice(0,m).join('')+'\u2026').width>w*1.35)b=m-1;else a=m}
+    s=words.slice(0,a).join('')+'\u2026'
    }
   }
   const b=c.measureText('H');c.translate(x,y);c.scale(min(1,(w-2)/max(1,c.measureText(s).width)),1);
@@ -176,12 +176,12 @@ function nextLine(p,prof,career){
  const hand=upper(p.battingHand||p.battingStyle||p.batStyle||p.handedness);
  const style=/^(RHB|RIGHT[ -]HAND)/.test(hand)?'RIGHT-HAND BATTER':/^(LHB|LEFT[ -]HAND)/.test(hand)?'LEFT-HAND BATTER':'';
  if(prof?.title==='New Batter'&&prof.tag==='Career')
-  return [style,'CAREER',prof.value,...prof.rows.map(([l,v])=>join(l,v))].filter(ok).join('    •    ');
+  return [style,'CAREER',prof.value,...prof.rows.map(([l,v])=>join(l,v))].filter(ok).join('    \u2022    ');
  const c=career&&typeof career==='object'?career:null;
  const stat=(label,...keys)=>{for(const key of keys)if(ok(c?.[key]))return join(label,c[key])};
  const rows=c?[stat('Matches','matches'),stat('Runs','runs'),stat('HS','highest','highestScore','hs'),
   stat('Avg','average','battingAverage','avg'),stat('SR','strikeRate','strike_rate','sr')].filter(ok):[];
- if(rows.length)return [style,'CAREER',...rows].filter(ok).join('    •    ');
+ if(rows.length)return [style,'CAREER',...rows].filter(ok).join('    \u2022    ');
  return style||'NEW BATTER'
 }
 function learn(d,scope,raw){
@@ -190,7 +190,7 @@ function learn(d,scope,raw){
  const players=['striker','partner'].filter(n=>norm(d[n]));
  if(live?.next&&(!players.some(n=>norm(d[n])===norm(live.next))||ok(d.result))){live.next=null;live.dirty=true}
 }
-/* New batsman (auto queue ya manual button): extra card nahi — neeche wali
+/* New batsman (auto queue ya manual button): extra card nahi - neeche wali
    patti side me compact scoreboard banegi aur paas me newcomer patti
    aayegi (draw() ka compact+newcomer layout). Career line profile se;
    data na ho to sirf NEW BATTER / batting style, kuch invent nahi. */
@@ -275,7 +275,7 @@ function table(a,d,type){
    const data=side?[r.name,r.overs,r.maidens,r.runs,r.wickets,r.economy??(r.balls>0?(6*r.runs/r.balls).toFixed(2):null)]:[r.name,r.runs,r.balls,r.fours,r.sixes,r.sr??(r.balls>0?(100*r.runs/r.balls).toFixed(1):null)]
    data.forEach((v,i)=>label(v,cols[i],y,min(32,pitch*.83),i===(side?4:1)?a.p[5]:W,!i?305:i===5?99:62,'B',i?'center':'left'))
   })
-  label(xi?d.tournament:side?join(data.title,ok(data.extras)?' •  Extras '+data.extras:null):join(data.score,' • ',data.overs,'Overs'),417,530,31,W,660)
+  label(xi?d.tournament:side?join(data.title,ok(data.extras)?' \u2022  Extras '+data.extras:null):join(data.score,' \u2022 ',data.overs,'Overs'),417,530,31,W,660)
  })
 }
 async function render(cv,id,kd,d,page=0){

@@ -16,7 +16,7 @@ function ready(){
  return assets
 }
 let now={},prior={},age=1
- const ok=v=>Number.isFinite(v)||typeof v==='string'&&v.trim()&&!/^(undefined|null|NaN|N\/A|not available|data not available|[-—])$/i.test(v.trim())
+ const ok=v=>Number.isFinite(v)||typeof v==='string'&&v.trim()&&!/^(undefined|null|NaN|N\/A|not available|data not available|[--])$/i.test(v.trim())
  const num=v=>ok(v)&&Number.isFinite(+v)&&+v>=0?+v:null
  const fmt=(...a)=>{
   if(!a.every(ok))return ''
@@ -46,8 +46,8 @@ let now={},prior={},age=1
  function content(k,d,page){
   if(SCPlus.special(k)){let row=SCPlus.data(k,d);if(k==='overnow')row[1]=d.opponent;return row}
   let a=d.stand||{},b=d.bowler||{},p=d.potm||{},r=d[k]||{}
-  const figures=v=>joinStat(v.wickets,v.runs,'–'),vs=[d.teamA,d.teamB].filter(ok).join('   v   ')
-  const info=(...a)=>a.filter(ok).join('   •   ')
+  const figures=v=>joinStat(v.wickets,v.runs,'-'),vs=[d.teamA,d.teamB].filter(ok).join('   v   ')
+  const info=(...a)=>a.filter(ok).join('   \u2022   ')
   if(k==='preview')return page?['Match Details',d.tournament,d.ground,null,[info(d.date,d.time)]]:['Match Preview',d.tournament||d.stage,d.teamA,d.teamB,[info(d.ground,d.date,d.time)||d.stage||d.tournament],'VS']
   if(k==='striker'||k==='partner'||k==='newbat')return [k==='newbat'?'New Batsman':k==='striker'?'Striker':'Non-Striker',r.team||d.battingTeam,r.name,fmt(r.runs,'Runs'),(k==='newbat'&&r.career)?[fmt(r.career.matches,'Matches'),fmt(r.career.runs,'Career Runs'),fmt(r.career.wickets,'Wickets')]:[fmt(r.balls,'Balls'),fmt(r.fours,'Fours'),fmt(r.sixes,'Sixes'),fmt('SR',rate(r.runs,r.balls,100))]]
   if(k==='retbowl')return ['Returning Bowler',r.team||d.opponent,r.name,figures(r),[fmt(asOvers(r.balls),'Overs'),fmt(r.maidens,'Maidens'),fmt('Econ',r.economy??rate(r.runs,r.balls)),fmt(r.dots,'Dots'),r.prevOver?'Last Over '+r.prevOver:''].filter(Boolean).slice(0,4)]
@@ -59,7 +59,7 @@ let now={},prior={},age=1
   if(k==='summary'){
    let rows=Object.values(d.innings||{}),v=rows[page-1]
    if(v)return ['Match Summary',v.title,v.team,v.score,[fmt(v.overs,'Overs'),fmt('Extras',v.extras),fmt('CRR',v.crr)]]
-   return ['Match Summary',d.tournament,d.result,null,[rows.slice(0,2).map(v=>fmt(v.team,v.score)).filter(Boolean).join('   •   ')||vs]]
+   return ['Match Summary',d.tournament,d.result,null,[rows.slice(0,2).map(v=>fmt(v.team,v.score)).filter(Boolean).join('   \u2022   ')||vs]]
   }
   if(k==='potm')return ['Player Of The Match',p.team,p.name,p.stat,[p.detail||d.tournament||vs]]
   if(k==='ticker')return [['Toss',d.toss],['Tournament',info(d.tournament,d.ground)],['Partnership',info(fmt(a.a,a.aRuns),fmt(a.b,a.bRuns),fmt(a.runs,'Runs'))],['Boundaries',info(d.battingTeam,fmt(d.fours+d.sixes,'Boundaries'))],['Fours & Sixes',info(d.battingTeam,fmt(d.fours,'Fours'),fmt(d.sixes,'Sixes'))],['Bowler Analysis',info(b.name,figures(b),fmt(asOvers(b.balls),'Overs'))]][page]
@@ -79,7 +79,7 @@ function clip(p,f){save(()=>{C.clip(p);f()})}
 function line(x,y,u,v,c,w=1){let p=new Path2D();p.moveTo(x,y);p.lineTo(u,v);fill(p,null,c,w)}
 function slash(x,col='#ffffff55',ang=0){line(x+ang,46,x-ang,133,g(0,46,0,133,'#ffffff00',col,col,'#ffffff00'),1.8)}
 function tx(s,x,y,z,col=W,m=500,al='center',font='B',it=0){
- save(()=>{if(!ok(s)||m<=0)return;s=String(s).trim().slice(0,160);C.font=z+'px '+(font==='B'?'ApexBarlow':'ApexInter');if(s.length>9&&C.measureText(s).width>m*1.5){let v=Array.from(s);while(v.length>3&&C.measureText(v.join('')+'…').width>m*1.29)v.pop();s=v.join('')+'…'}C.textAlign=al;C.textBaseline='alphabetic';let metrics=C.measureText(s);let a=Math.min(1,m/metrics.width);C.translate(x,y);C.transform(a,0,-it,1,0,0);C.fillStyle=col;C.fillText(s,0,Math.round(z*(font=='B'?.342:.352)))})
+ save(()=>{if(!ok(s)||m<=0)return;s=String(s).trim().slice(0,160);C.font=z+'px '+(font==='B'?'ApexBarlow':'ApexInter');if(s.length>9&&C.measureText(s).width>m*1.5){let v=Array.from(s);while(v.length>3&&C.measureText(v.join('')+'\u2026').width>m*1.29)v.pop();s=v.join('')+'\u2026'}C.textAlign=al;C.textBaseline='alphabetic';let metrics=C.measureText(s);let a=Math.min(1,m/metrics.width);C.translate(x,y);C.transform(a,0,-it,1,0,0);C.fillStyle=col;C.fillText(s,0,Math.round(z*(font=='B'?.342:.352)))})
 }
 function light(x,y,r,col='#ffe795',strength=1){
  save(()=>{C.globalAlpha*=clamp(strength);C.translate(x,y);C.scale(1,.38);let p=C.createRadialGradient(0,0,0,0,0,r);[W,col+'88',col+'22',col+'00'].forEach((a,i)=>p.addColorStop([0,.11,.35,1][i],a));ov(0,0,r,r,p);ov(0,0,r*1.25,1.9,H(-r,r*2,col+'00',W,col+'00'));C.rotate(1.57);ov(0,0,r*.8,1.35,H(-r,r*2,col+'00',W,col+'00'))})
@@ -170,7 +170,7 @@ function model(s){
  let chips=d.overnow?.balls||[]
  if(!chips.length&&Array.isArray(s.thisOver))chips=s.thisOver.map(t=>up(t?.label??t?.value??t?.runs??t)).filter(Boolean)
  const view={l,r,m,n,cr,team:up(s.battingTeam),opp:ok(s.bowlingTeam)?'v  '+up(s.bowlingTeam):'',score:s.score+'/'+s.wickets,ov:ok(s.overs)?s.overs:asOvers(used),chips,aux:stats.filter(ok).join(' '),
-  target:d.inn>=2&&target>0?target:d.inn,extra:d.inn>=2&&target>0?'TARGET':'INNINGS',bowler:compactName(b.name),fig:joinStat(b.wickets,b.runs,'–'),bo:asOvers(b.balls),strike:!!d.striker}
+  target:d.inn>=2&&target>0?target:d.inn,extra:d.inn>=2&&target>0?'TARGET':'INNINGS',bowler:compactName(b.name),fig:joinStat(b.wickets,b.runs,'-'),bo:asOvers(b.balls),strike:!!d.striker}
  for(let j=0;j<2;j++){
   const p=a[j]||{};view['b'+j]=compactName(p.name);view['r'+j]=num(p.runs);view['c'+j]=num(p.balls)
  }
@@ -682,7 +682,7 @@ function player(k,w,h,d){
  if(k==='newbowl')title=d.apexBowler||(r.balls>=6?'Returning Bowler':'New Bowler')
  if(k==='bowler'&&d.apexBowler)title=d.apexBowler
  if((k==='striker'||k==='partner')&&d.apexNew?.includes(pkey(r)))title='New Batter'
- let val=bowling?joinStat(r.wickets,r.runs,'–'):out?ok(r.balls)?r.runs+' ('+r.balls+')':String(r.runs):r.runs+'*'
+ let val=bowling?joinStat(r.wickets,r.runs,'-'):out?ok(r.balls)?r.runs+' ('+r.balls+')':String(r.runs):r.runs+'*'
  let rows=bowling?[['Overs',asOvers(r.balls)],['Dots',r.dots],['Econ',r.economy??rate(r.runs,r.balls)],['Runs',r.runs]]:
  [['Balls',r.balls],['Fours',r.fours],['Sixes',r.sixes],['SR',rate(r.runs,r.balls,100)]]
  if((k==='newbat'||k==='newbowl')&&r.career&&(r.career.matches!=null||r.career.runs!=null||r.career.wickets!=null)){
@@ -759,7 +759,7 @@ function game(k,w,h,d,page){
  for(let j=0;j<2;j++)staged(j+1,()=>tx(up(j?b:a),j?w*.75+9:w*.25-9,122,42,W,w/2-164,'center','I',K===5?.08:0))
  staged(3,()=>{ov(w/2,122,43,43,acc);tx(symbol,w/2,122,35,ink,59,'center','I')})
  }else staged(1,()=>tx(up(a),w*.5,112,40,W,w-183,'center','I'))
- if(showFoot)staged(4,()=>tx(up(foot.filter(ok).join('    •    ')),w/2,h-36,31,acc,w-173))
+ if(showFoot)staged(4,()=>tx(up(foot.filter(ok).join('    \u2022    ')),w/2,h-36,31,acc,w-173))
  })
  return
  }
@@ -805,7 +805,7 @@ function overCard(w,h,d){
 }
 function lineups(w,h,k,d){
  let xi=k==='xi',rec=xi?null:d.innings[k[1]]
- drape(w,h,xi?'Playing XI':rec.title,xi?d.tournament||d.stage:rec.team+'   •   '+rec.score+'   /   '+rec.overs+' OV',()=>{
+ drape(w,h,xi?'Playing XI':rec.title,xi?d.tournament||d.stage:rec.team+'   \u2022   '+rec.score+'   /   '+rec.overs+' OV',()=>{
  const {ink,paper,pop,acc,base}=sty
  let mid=w/2,sz=mid-82,y=136
  for(let j=0;j<2;j++){
@@ -834,7 +834,7 @@ function lineups(w,h,k,d){
  })
  }
  }
- staged(7,()=>{tx(xi?'11 PLAYERS PER SIDE':[up(rec.team),rec.score,fmt(rec.overs,'OVERS'),fmt(rec.extras,'EXTRAS')].filter(ok).join('   •   '),w/2,h-32,26,acc,w-170,'center','B')})
+ staged(7,()=>{tx(xi?'11 PLAYERS PER SIDE':[up(rec.team),rec.score,fmt(rec.overs,'OVERS'),fmt(rec.extras,'EXTRAS')].filter(ok).join('   \u2022   '),w/2,h-32,26,acc,w-170,'center','B')})
  })
 }
 

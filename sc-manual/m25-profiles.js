@@ -42,7 +42,7 @@ window.SCMotionProfiles = (() => {
       const old=rows.filter(r=>key(r)===h.current);
       const end=old.length===1?old[0]:undefined, a=h.start;
       if(end && end.balls===a.balls+6 && end.runs>=a.runs && end.wickets>=a.wickets){
-         h.lastOver.set(h.current,(end.wickets-a.wickets)+'–'+(end.runs-a.runs));
+         h.lastOver.set(h.current,(end.wickets-a.wickets)+'-'+(end.runs-a.runs));
       }else if((end && end.balls!==a.balls)||(!end && h.lastCount!==a.balls))h.lastOver.delete(h.current);
     }
     d.m25={};
@@ -68,7 +68,7 @@ window.SCMotionProfiles = (() => {
         const a=h.start;
         h.lastCount=b.balls;
         if(a && b.balls===a.balls+6 && b.runs>=a.runs && b.wickets>=a.wickets){
-          h.lastOver.set(bk,(b.wickets-a.wickets)+'–'+(b.runs-a.runs));
+          h.lastOver.set(bk,(b.wickets-a.wickets)+'-'+(b.runs-a.runs));
           h.start=null;
         }
         if(a && b.balls>a.balls+6)h.lastOver.delete(bk);
@@ -77,7 +77,7 @@ window.SCMotionProfiles = (() => {
       if(h.role){
         const last=b.lastOverFigures;
         d.m25.bowler={title:h.role,career:h.role==='New Bowler'?career(s,b,true):null,
-          last:h.role==='Returning Bowler'?(numeric(last?.wickets)&&numeric(last?.runs)?last.wickets+'–'+last.runs:h.lastOver.get(bk)):null};
+          last:h.role==='Returning Bowler'?(numeric(last?.wickets)&&numeric(last?.runs)?last.wickets+'-'+last.runs:h.lastOver.get(bk)):null};
       }
       h.seen.add(bk);
     }
@@ -91,7 +91,7 @@ window.SCMotionProfiles = (() => {
     const rows=b?[['Overs',Math.floor(r.balls/6)+'.'+r.balls%6],['Econ',r.balls>0?(r.runs*6/r.balls).toFixed(2):null],
           ...(ret&&v.last?[['Last Ov',v.last]]:[['Dots',r.dots]])]:
         [['Balls',r.balls],['Fours',r.fours],['Sixes',r.sixes],['SR',r.balls>0?(r.runs*100/r.balls).toFixed(2):null]];
-    return {title:v.title,tag:'This Match',name:r.name,value:b?r.wickets+'–'+r.runs:r.runs+'*',rows:rows.filter(x=>x[1]!=null)};
+    return {title:v.title,tag:'This Match',name:r.name,value:b?r.wickets+'-'+r.runs:r.runs+'*',rows:rows.filter(x=>x[1]!=null)};
   }
   return {update,profile,reset:()=>{state=null}};
 })();
