@@ -1,0 +1,22 @@
+#061d5a	#0758e4	#6cfcff	#e0f6ff	#ffffff	#6cfcff	#ffffff
+teamTop	148	31	25.55	#6cfcff	185	center	I	0
+teamBase	148	71	35	#ffffff	218	center	I	0
+score	372	36	43	#061d5a	163	center	I	0
+over	372	78	25	#061d5a	148	center	I	0
+b1	606	31	28	#061d5a	184	center	I	0
+r1	572	74	32	#061d5a	60	center	I	0
+c1	639	75	24	#0758e4	60	center	I	0
+bat	756	31	14	#061d5a	23	center	B	0
+b0	856	31	28	#061d5a	172	center	I	0
+r0	812	74	32	#061d5a	60	center	I	0
+c0	879	75	24	#0758e4	60	center	I	0
+infoA	1097	31	29	#ffffff	199	center	I	0
+infoB	1097	73	29	#6cfcff	150	center	I	0
+bowler	1354	31	28	#ffffff	112	center	I	0
+fig	1486.5	31	31	#ffffff	76	center	I	0
+bo	1580	31	25	#6cfcff	59	center	I	0
+chips	1279	74	17	#6cfcff	319	#e0f6ff	#061d5a	17
+sm_teamTop	111	31	24	#ffffff	155	center	I	0
+sm_teamBase	112	70	33	#ffffff	164	center	I	0
+sm_score	304	35	45	#061d5a	125	center	I	0
+sm_over	304	79	25	#061d5a	116	center	I	0
