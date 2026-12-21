@@ -45,6 +45,12 @@
    real animation packs (animated WebP), card system. Settings from Firestore
    obsLive/{token}, URL params m/tpl/anim/card/event, localStorage fallback. */
 const SCORE_PROXY_URL="https://sixcast-obs-score.sixcast.workers.dev/api/obs-score";
+/* FAILOVER (21 Dec 2026): primary score bot band ho to backup bot apne aap
+   chalega; dono band hon to aakhri score patti par tika rahega, gayab nahi. */
+const SCORE_BACKUP_URL="https://sixcast-obs-score-backup.sixcast.workers.dev/api/obs-score";
+async function fetchScoreVia(url,id,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
+ try{const r=await fetch(url+"?matchId="+encodeURIComponent(id),{cache:"no-store",signal:c.signal});
+  return r.ok?await r.json():null;}finally{clearTimeout(t);}}
 const sevenStarted=Date.now();
 let lastSevenCommand=0;
 const POLL_MS=1000, ASSETS="https://sixcast-obs-assets.sixcast.workers.dev/";
@@ -507,18 +513,20 @@ async function fetchScore(){
  if(blockedReason||!settings.matchId)return
  const id=settings.matchId,seq=++scoreRequest
  try{
-  const r=await fetch(SCORE_PROXY_URL+"?matchId="+encodeURIComponent(id),{cache:"no-store"})
-  const s=r.ok?await r.json():null
+  let s=null;try{s=await fetchScoreVia(SCORE_PROXY_URL,id,2500);}catch(e){}
+  if(!s||s.error){try{const b=await fetchScoreVia(SCORE_BACKUP_URL,id,2500);if(b&&!b.error)s=b;}catch(e){}}
+  if(s&&!s.error)try{localStorage.setItem("obsLastScore",JSON.stringify({id,s,at:Date.now()}));}catch(e){}
   if(blockedReason||id!==settings.matchId||seq<=scoreApplied)return
   scoreApplied=seq
-  if(!s||(s.error&&!s.upcoming)||(s.matchId&&String(s.matchId)!==String(id))){if(SCSeven.isSeven(tplId()))SCSeven.missed();else{if(window.SCMotion?.ids[tplId()]){++renderGen;SCMotion.stop();score=null;prev=null;}SCManual.reset();}return}
+  if(!s)return;/* FAILOVER: dono bot band — purana score tika rahega */
+  if((s.error&&!s.upcoming)||(s.matchId&&String(s.matchId)!==String(id))){if(SCSeven.isSeven(tplId()))SCSeven.missed();else{if(window.SCMotion?.ids[tplId()]){++renderGen;SCMotion.stop();score=null;prev=null;}SCManual.reset();}return}
   if(SCSeven.isSeven(tplId())){
    score=s;window.SCCardBots?.update(s);SCSeven.update(s,id);if(s.loaded!==false&&id===settings.matchId&&!blockedReason)detect(s);return
   }
   window.SCCardBots?.update(s);SCManual.update(window.SCMotion?.ids[tplId()]?SCMotion.matchRows(s):window.SCDiamond?.ids[tplId()]?SCDiamond.matchRows(s):s,id)
   if(s.loaded===false&&window.SCMotion?.ids[tplId()]){++renderGen;SCMotion.stop();score=null;prev=null;}
   if(s.loaded!==false){score=s;await render();if(id===settings.matchId&&score===s&&!blockedReason)detect(s)}
- }catch(e){window.SCCardBots?.feedFailed();if(seq>=scoreApplied&&id===settings.matchId&&window.SCMotion?.ids[tplId()]){scoreApplied=seq;++renderGen;SCMotion.stop();score=null;prev=null;SCManual.reset()}else if(id===settings.matchId&&SCSeven.isSeven(tplId())){SCSeven.missed();console.error("SixCast 7 score",e)}else if(seq>scoreApplied&&id===settings.matchId)SCManual.reset()}
+ }catch(e){window.SCCardBots?.feedFailed();/* FAILOVER: dono raste band — aakhri score patti par tika rahega, reset nahi hoga */}
 }
 async function loadSettings(){
  const local=JSON.parse(localStorage.getItem("obsSettings")||"{}");
@@ -541,6 +549,7 @@ async function loadSettings(){
    tplId()) with no OBS refresh. URL params are only the initial fallback. */
 async function applySettings(d){
  if(!d||!Object.keys(d).length)return;settingsKnown=true;let changed=false;
+ try{localStorage.setItem("obsSettings",JSON.stringify({matchId:d.matchId||settings.matchId,template:d.template||settings.template,animation:d.animation||settings.animation,animOn:d.animOn}));}catch(e){}
  /* selgoyt ONLY — NO restrictions anywhere: his links never show Link
     Changed / Locked / Limit / Expired, whatever old flags say. The only
     stop is his own Disable/Delete switch (linkDisabled), which he asked
