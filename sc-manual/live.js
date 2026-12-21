@@ -30,6 +30,7 @@ window.SCManual=(()=>{
   }catch{if(seq===drawId&&my===revision)clear()}finally{buf.width=1}
  }
  function clear(){
+  window.SCISPL?.manual(false)
   window.SCApex?.stopCard()
   duration=0;signature='';fade=null
   ++revision;clearTimeout(hideTimer);active=''
@@ -42,7 +43,8 @@ window.SCManual=(()=>{
   if(match!==id||state&&state.inn!==Number(s.innings))reset()
   match=id;state=SCData.build(s,state);updated=Date.now()
   window.SCApex?.learn(SCData.ids[tplId()],s,state,id)
-  if(active&&!SCData.valid(active,state,page))clear();else if(active&&SCPlus.special(active))refresh()
+  if(window.SCISPL?.ids[tplId()])SCISPL.learn(state,id)
+  if(active&&(!SCData.valid(active,state,page)||(active==="need"&&window.SCISPL?.ids[tplId()]&&!SCISPL.chase(state))))clear();else if(active&&SCPlus.special(active))refresh()
  }
  function receive(d){
   const cmd=SCPlus.read(d,settings.matchId),at=cmd.when,now=Date.now()
@@ -64,6 +66,7 @@ window.SCManual=(()=>{
   if(match!==settings.matchId||now-updated>6000||!SCData.ready(k,state))return
   const id=SCData.ids[tplId()]
   if(!id||!Object.hasOwn(SCCards.labels,k))return
+  if(k==="need"&&window.SCISPL?.has(id)&&!SCISPL.chase(state))return
   const pages=Array.from({length:SCCards.pages(id,k,state)},(_,i)=>i).filter(i=>SCData.valid(k,state,i))
   if(!pages.length)return
   if(previous!==k||now-press>30000)index=0
@@ -77,6 +80,7 @@ window.SCManual=(()=>{
  }
  async function show(k,ctx,secs){
   clear();const my=revision,id=SCData.ids[tplId()];active=k;if(SCPlus.special(k))signature=JSON.stringify(ctx.data[k])
+  if(window.SCISPL?.has(id))SCISPL.manual(true)
   const off=document.createElement('canvas')
   try{
    if(window.SCApex?.has(id)){
@@ -117,7 +121,8 @@ window.SCManual=(()=>{
   }
   if(blockedReason||match!==settings.matchId||Date.now()-updated>10000||!SCData.ready(k,state))return false
   const id=SCData.ids[tplId()]
-  if(!id||!Object.hasOwn(SCCards.labels,k))return false
+  if(!id||!Object.hasOwn(SCCards.labels,k))return
+  if(k==="need"&&window.SCISPL?.has(id)&&!SCISPL.chase(state))return false
   previous=k;press=Date.now();page=0
   show(k,{page:0,data:state},['newbat','out','newbowl','retbowl'].includes(k)?7:4.5)
   return true
