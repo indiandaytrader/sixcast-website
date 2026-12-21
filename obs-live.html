@@ -32,8 +32,10 @@
 <script src="sc-slim/controls.js?v=playercards1"></script>
 <script src="sc-slim/card-bots.js?v=playercards1"></script>
 <script src="sc-slim/slim.js?v=freeoverlays1"></script>
-<script src="sc-apex/apex.js?v=freeoverlays1"></script>
-<script src="sc-manual/live.js?v=playercards1"></script>
+<script src="sc-apex/apex.js?v=freeoverlays1-ispl1"></script>
+<script src="sc-manual/m25-profiles.js?v=ispl1"></script>
+<script src="sc-ispl/ispl.js?v=1"></script>
+<script src="sc-manual/live.js?v=playercards1-ispl1"></script>
 <script src="sc-seven/normalize.js?v=playercards1"></script>
 <script src="sc-seven/art.js?v=playercards1"></script>
 <script src="sc-seven/live.js?v=playercards1"></script>
@@ -58,7 +60,7 @@ const LEGACY={"premium-classic":"imperial","solar-alloy":"solar","crimson-carbon
 const PACKS={D02:"orbit",D03:"impact",D05:"seam",SPLIT:"split",MATCHPLAY:"matchplay",
  orbit:"orbit",impact:"impact",seam:"seam",split:"split",matchplay:"matchplay"};
 const EVENTS=["fifty","four","freehit","hattrick","hundred","noball","replay","runout","six","wicket"];
-let settings={matchId:q.get("m")||q.get("matchId")||"",template:q.get("tpl")||q.get("template")||"imperial",
+let settings={matchId:q.get("m")||q.get("matchId")||"",template:q.get("tpl")||q.get("template")||"obs-ispl-01-gold",
  animation:q.get("anim")||q.get("animation")||"D02",animOn:q.get("animOn")!=="0"};
 let blockedReason="",registeredChannel="",noLock=false,settingsKnown=false; /* selgoyt ONLY: links he sends never lock, no channel needed */
 const overlaySessionId=(()=>{const a=new Uint8Array(12);crypto.getRandomValues(a);
@@ -92,7 +94,7 @@ let score=null,prev=null,layout=null,layoutTpl="",cardMode="",
  cardUntil=0,cardCtx={},animTimer=null,animDur={},lastCardAt=0,lastEventAt=0,fontsReady=false;
 const imgCache={};
 function tplId(){let t=String(settings.template||"imperial").toLowerCase();t=LEGACY[t]||t;
- return (PREMIUM.includes(t)||ULTRA.includes(t))?t:"imperial";}
+ return (PREMIUM.includes(t)||ULTRA.includes(t))?t:"obs-ispl-01-gold";}
 function isUltra(){return ULTRA.includes(tplId());}
 function pack(){return PACKS[String(settings.animation||"D02").toUpperCase()]||PACKS[String(settings.animation||"").toLowerCase()]||"orbit";}
 function loadImg(src){if(imgCache[src])return imgCache[src];
@@ -347,6 +349,7 @@ function showEvent(kind){
     replay animation. Score strip and cards are untouched. */
  if(settings.animOn===false)return;
  const ev=kind.toLowerCase();if(!EVENTS.includes(ev))return;
+ if(ev==="wicket"&&window.SCISPL?.event(tplId())){clearTimeout(animTimer);$("anim").classList.remove("show");return;}
  const img=$("anim");const src=ASSETS+"anim/"+pack()+"/"+ev+".webp";
  img.src=src+"?r="+Date.now();img.classList.add("show");
  clearTimeout(animTimer);
