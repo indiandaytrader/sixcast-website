@@ -306,6 +306,11 @@ const PLANS=[
  {id:"customise",name:"Customise",price:1499,days:30,note:"5 Templates + 1 Animation · 3 Streams"}
 ];
 const TEMPLATES=[
+ {"id": "obs-ispl-01-gold", "name": "ISPL 01 Gold", "ispl": "gold"},
+ {"id": "obs-ispl-02-blue", "name": "ISPL 02 Blue", "ispl": "blue"},
+ {"id": "obs-ispl-03-red", "name": "ISPL 03 Red", "ispl": "red"},
+ {"id": "obs-ispl-04-green", "name": "ISPL 04 Green", "ispl": "green"},
+ {"id": "obs-ispl-05-purple", "name": "ISPL 05 Purple", "ispl": "purple"},
  {"id":"obs-apex-regent","name":"Regent","apex":"apex-regent"},
  {"id":"obs-apex-icebreaker","name":"Icebreaker","apex":"apex-icebreaker"},
  {"id":"obs-apex-pixel-rush","name":"Pixel Rush","apex":"apex-pixel-rush"},
@@ -691,7 +696,7 @@ function renderSelects(){
   $("templateSel").innerHTML=TEMPLATES.map(t=>'<option value="'+t.id+'">'+t.name+"</option>").join("");
   $("animSel").innerHTML=ANIMATIONS.map(a=>'<option value="'+a.id+'">'+a.name+"</option>").join("");
   const saved=JSON.parse(localStorage.getItem("obsSettings")||"{}");
-  if(saved.template)$("templateSel").value=saved.template;
+  if(saved.template)$("templateSel").value=saved.template;else $("templateSel").value="obs-ispl-01-gold";
   if(saved.animation)$("animSel").value=saved.animation;
   if(saved.matchLink)$("matchLink").value=saved.matchLink;
   if(saved.matchId)matchId=saved.matchId;
@@ -727,7 +732,7 @@ if(window.ResizeObserver)new ResizeObserver(()=>{
   const c=pickerCols("templateGrid");
   if(c!==lastPickerCols){lastPickerCols=c;if(!showAllTpl||!showAllAnim)renderPickers();}
 }).observe($("templateGrid"));
-function scFourThumb(t){return t.apex?"sc-apex/"+t.apex+"/strip.webp":t.slim?"sc-slim/"+t.slim+"/strip.webp":t.motion?"sc-motion/"+t.motion+"/strip.webp":t.diamond?"sc-diamond/"+t.diamond+"/strip.webp":t.pack4?"sc-four/"+t.pack4+"/strip.webp":ASSETS+"previews/"+t.id+".webp"}
+function scFourThumb(t){return t.ispl?"sc-ispl/"+t.ispl+"/thumb.webp":t.apex?"sc-apex/"+t.apex+"/strip.webp":t.slim?"sc-slim/"+t.slim+"/strip.webp":t.motion?"sc-motion/"+t.motion+"/strip.webp":t.diamond?"sc-diamond/"+t.diamond+"/strip.webp":t.pack4?"sc-four/"+t.pack4+"/strip.webp":ASSETS+"previews/"+t.id+".webp"}
 function renderPickers(){
   lastPickerCols=pickerCols("templateGrid");
   const tplList=showAllTpl?TEMPLATES:collapsed(TEMPLATES,$("templateSel").value,"templateGrid");
@@ -807,6 +812,12 @@ function renderLivePreview(){
   $("prevCards").classList.toggle("animCards",animatedTpl);
   $("prevStrip").classList.toggle("animStrip",animatedTpl);
   const sample=k=>"scsample:"+t.id+"/"+k;
+  if(t.ispl){
+    $("prevCardsNote").textContent=t.name+" · Recorded Match Preview";
+    $("prevCards").innerHTML=[["wicket","Wicket"],["batter","New Batter"]].map(([file,label])=>
+      '<figure><img loading="lazy" src="sc-ispl/'+t.ispl+'/'+file+'.webp" alt="'+label+'"><figcaption>'+label+'</figcaption></figure>').join("");
+    return;
+  }
   if(t.apex||t.slim||t.pack4||t.diamond||t.motion){
     const path=t.apex?"sc-apex/"+t.apex:t.slim?"sc-slim/"+t.slim:t.motion?"sc-motion/"+t.motion:t.diamond?"sc-diamond/"+t.diamond:"sc-four/"+t.pack4;
    $("prevCardsNote").textContent=t.name+" · Sample Cards";
