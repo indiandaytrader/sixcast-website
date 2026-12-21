@@ -81,7 +81,7 @@ const root=new URL('.',document.currentScript.src),old=window.SCMotion;
 const colors=['gold','blue','red','green','purple'], names=colors.map((n,i)=>'ispl-0'+(i+1)+'-'+n);
 const ids=Object.fromEntries(names.map(n=>['obs-'+n,n])),has=n=>names.includes(n);
 const files={I:'Inter_700Bold',B:'BarlowCondensed_700Bold',M:'Montserrat_700Bold',O:'Oswald-Bold',R:'BarlowCondensed_700Bold_Italic'};
-let loading,fonts,live,installed=false,serial=0,manualOn=false,seen=null;
+let loading,fonts,live,installed=false,serial=0,manualOn=false;
 const ok=x=>typeof x==='number'?Number.isFinite(x):typeof x==='string'&&x.trim()!==''&&!/^(null|undefined|NaN|Data Not Available)$/i.test(x);
 const join=(...x)=>x.filter(ok).join(' '),upper=x=>ok(x)?String(x).trim().toUpperCase():'';
 function art(id){
@@ -171,27 +171,35 @@ function newcomer(a,p){
  label(upper(p.name),62,47,k===2?55:49,k===1||k===3?D:W,650,['M','I','R','M','O'][k],'left')
  label(p.line,63,116,32,k===2?I:A,1060,'B','left')
 }
-const norm=p=>upper(p?.name).replace(/\s*\((C|WK)\)/g,'').trim();
-function learn(d,scope){
+const norm=p=>upper(p?.name??p).replace(/\s*\((C|WK)\)/g,'').trim();
+function nextLine(p,prof,career){
+ const hand=upper(p.battingHand||p.battingStyle||p.batStyle||p.handedness);
+ const style=/^(RHB|RIGHT[ -]HAND)/.test(hand)?'RIGHT-HAND BATTER':/^(LHB|LEFT[ -]HAND)/.test(hand)?'LEFT-HAND BATTER':'';
+ if(prof?.title==='New Batter'&&prof.tag==='Career')
+  return [style,'CAREER',prof.value,...prof.rows.map(([l,v])=>join(l,v))].filter(ok).join('    •    ');
+ const c=career&&typeof career==='object'?career:null;
+ const stat=(label,...keys)=>{for(const key of keys)if(ok(c?.[key]))return join(label,c[key])};
+ const rows=c?[stat('Matches','matches'),stat('Runs','runs'),stat('HS','highest','highestScore','hs'),
+  stat('Avg','average','battingAverage','avg'),stat('SR','strikeRate','strike_rate','sr')].filter(ok):[];
+ if(rows.length)return [style,'CAREER',...rows].filter(ok).join('    •    ');
+ return style||'NEW BATTER'
+}
+function learn(d,scope,raw){
  if(!d||!ok(d.battingTeam))return;
- let key=scope+'|'+d.inn+'|'+d.battingTeam;
- if(seen?.key!==key)seen={key,known:new Set(),init:false}
+ if(raw)window.SCMotionProfiles?.update(raw,d,scope);
  const players=['striker','partner'].filter(n=>norm(d[n]));
- if(live?.next&&(!players.some(n=>norm(d[n])===norm(live.next))||ok(d.result)))live.next=null;
- for(const n of players){
-  const p=d[n],id=norm(p);
-  if(seen.init&&!seen.known.has(id)&&live?.scope===key&&!manualOn&&!ok(d.result)){
-   const prof=SCMotionProfiles.profile(n,d);
-   if(prof?.title==='New Batter'){
-    const hand=upper(p.battingHand||p.battingStyle||p.batStyle||p.handedness);
-    const style=/^(RHB|RIGHT[ -]HAND)/.test(hand)?'RIGHT-HAND BATTER':/^(LHB|LEFT[ -]HAND)/.test(hand)?'LEFT-HAND BATTER':'';
-    const line=prof.tag==='Career'?[style,'CAREER',prof.value,...prof.rows.map(([l,v])=>join(l,v))].filter(ok).join('    •    '):style||'NEW BATTER';
-    live.next={name:p.name,line,at:max(performance.now()+120,live.w+2590)}
-   }
-  }
-  seen.known.add(id)
- }
- if(players.length===2||players.length===1&&live?.scope===key)seen.init=true
+ if(live?.next&&(!players.some(n=>norm(d[n])===norm(live.next))||ok(d.result))){live.next=null;live.dirty=true}
+}
+/* New batsman (auto queue ya manual button): extra card nahi — neeche wali
+   patti side me compact scoreboard banegi aur paas me newcomer patti
+   aayegi (draw() ka compact+newcomer layout). Career line profile se;
+   data na ho to sirf NEW BATTER / batting style, kuch invent nahi. */
+function newbat(row,career,d){
+ if(!live||!ok(row?.name))return false;
+ const slot=['striker','partner'].find(n=>d&&norm(d[n])===norm(row));
+ const prof=slot?window.SCMotionProfiles?.profile(slot,d):null;
+ live.next={name:row.name,line:nextLine(row,prof,career||row.career),at:performance.now()+120};
+ live.dirty=true;return true
 }
 function draw(r,ms){
  const {cv,a,v}=r;choose(cv,a,(ms-r.start)/1000);
@@ -223,7 +231,7 @@ function loop(r,ms){
  draw(r,ms);r.last=ms;r.dirty=false
 }
 function stop(){
- serial++;seen=null;if(!live)return;
+ serial++;if(!live)return;
  cancelAnimationFrame(live.frame);live.cv.getContext('2d').clearRect(0,0,1920,1080);live=null
 }
 async function update(cv,id,s,allowed){
@@ -314,5 +322,5 @@ window.SCMotion={...old,ids:{...ids,...old.ids},
  render(cv,key,...a){return has(key)?render(cv,key,...a):old.render(cv,key,...a)},
  pages(key,...a){return has(key)?pages(key,...a):old.pages(key,...a)}
 }
-return {ids,has,manual,learn,event,chase}
+return {ids,has,manual,learn,event,chase,newbat}
 })();

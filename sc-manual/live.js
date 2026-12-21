@@ -39,11 +39,19 @@ window.SCManual=(()=>{
   cv.getContext('2d').clearRect(0,0,1920,1080)
  }
  function reset(){clear();state=null;previous='';updated=0}
+ const normName=n=>String(n||'').replace(/\s*\(c\)\s*/gi,' ').replace(/\s+/g,' ').trim().toLowerCase()
+ /* ISPL new batsman: extra card canvas par nahi — strip khud compact
+    scoreboard + newcomer patti layout me jayegi. Pehle clear() taaki
+    koi purana card upar na rahe aur manual mode band ho. */
+ function newcomer(row,career,data){
+  clear()
+  return !!window.SCISPL?.newbat(row,career,data||state)
+ }
  function update(s,id){
   if(match!==id||state&&state.inn!==Number(s.innings))reset()
   match=id;state=SCData.build(s,state);updated=Date.now()
   window.SCApex?.learn(SCData.ids[tplId()],s,state,id)
-  if(window.SCISPL?.ids[tplId()])SCISPL.learn(state,id)
+  if(window.SCISPL?.ids[tplId()])SCISPL.learn(state,id,s)
   if(active&&(!SCData.valid(active,state,page)||(active==="need"&&window.SCISPL?.ids[tplId()]&&!SCISPL.chase(state))))clear();else if(active&&SCPlus.special(active))refresh()
  }
  function receive(d){
@@ -71,6 +79,17 @@ window.SCManual=(()=>{
   if(!pages.length)return
   if(previous!==k||now-press>30000)index=0
   previous=k;press=now;page=pages[index++%pages.length]
+  if(k==='newbat'&&window.SCISPL?.has(id)&&state){
+   const row=state.striker?.balls===0?state.striker:state.partner?.balls===0?state.partner:state.striker
+   if(row){state[k]={...row,career:row.career||null}
+    const done=c=>{
+     if(lastAt!==at||previous!==k||!window.SCISPL?.has(SCData.ids[tplId()]))return
+     const fresh=[state.striker,state.partner].find(r=>r&&normName(r.name)===normName(row.name))||row
+     state[k]={...fresh,career:c||row.career||null}
+     newcomer(state[k],state[k].career)}
+    if(window.__scCareerFor)Promise.race([window.__scCareerFor(row.name,false),new Promise(r=>setTimeout(()=>r(null),1200))]).then(done)
+    else done(null)
+    return}}
   if((k==='newbat'||k==='newbowl')&&window.__scCareerFor&&state){
    const row=k==='newbat'?(state.striker?.balls===0?state.striker:state.partner?.balls===0?state.partner:state.striker):state.bowler
    if(row){state[k]={...row,career:row.career||null}
@@ -79,6 +98,11 @@ window.SCManual=(()=>{
   show(k,{page,data:state},k==='duck'?2.7:['newbat','out','newbowl','retbowl'].includes(k)||k==='xi'||/^i/.test(k)?7:4.5)
  }
  async function show(k,ctx,secs){
+  /* ISPL newbat kabhi extra card par nahi, chahe koi bhi rasta ho. */
+  if(k==='newbat'&&window.SCISPL?.has(SCData.ids[tplId()])){
+   const row=ctx.data?.newbat||state?.newbat
+   if(row)newcomer(row,row.career,ctx.data||state)
+   return}
   clear();const my=revision,id=SCData.ids[tplId()];active=k;if(SCPlus.special(k))signature=JSON.stringify(ctx.data[k])
   if(window.SCISPL?.has(id))SCISPL.manual(true)
   const off=document.createElement('canvas')
@@ -124,6 +148,8 @@ window.SCManual=(()=>{
   if(!id||!Object.hasOwn(SCCards.labels,k))return
   if(k==="need"&&window.SCISPL?.has(id)&&!SCISPL.chase(state))return false
   previous=k;press=Date.now();page=0
+  if(k==='newbat'&&window.SCISPL?.has(id))
+   return state.newbat?newcomer(state.newbat,career||state.newbat.career):false
   show(k,{page:0,data:state},['newbat','out','newbowl','retbowl'].includes(k)?7:4.5)
   return true
  }
