@@ -31,11 +31,8 @@
  }
  function valid(d,a){
   if(!d)return false
-  if(selgoytUser()||selgoytData(d))
-   return d.linkDisabled!==true&&/^\d{5,15}$/.test(String(d.matchId||a.mid||linkMatch||''))
-  return (!d.uid||!ownerUid()||d.uid===ownerUid())&&!d.revoked&&/^\d{5,15}$/.test(String(d.matchId||''))&&
-   (d.slotIndex==null||Number(d.slotIndex)===a.i)&&
-   a.i<(Number(d.streamLimit)||Math.max(1,a.i+1))&&(!d.obsUntilMs||d.obsPlan==='unlimited'||Date.now()<Number(d.obsUntilMs))
+  /* FREE: disabled/expired/lock ignore, sirf match chahiye */
+  return /^\d{5,15}$/.test(String(d.matchId||a.mid||linkMatch||''))
  }
  function paint(){
   for(const b of buttons)b.hidden=!SCData.ready(b.dataset.k,state)

@@ -631,7 +631,7 @@ async function deleteStream(i){
   /* Remaining streams renumber — re-push slot index + disabled state so
      no other link is affected. */
   streams.forEach((s,j)=>postSettings({slotIndex:j,streamLimit:streamLimit(),
-    revoked:false,linkDisabled:!!(s.settings&&s.settings.disabled)},s.token));
+    revoked:false,linkDisabled:false},s.token));
   loadSlotIntoEditor();
   showMsg("studioMsg",slotName(i)+" Deleted. Its Link Will Not Work Now. Your Other Links Are Safe.","ok");
 }
@@ -984,10 +984,10 @@ function route(){
      extra streams immediately after a plan downgrade. */
   streams.forEach((slot,i)=>{postSettings({obsPlan:profile.obsPlan||profile.plan||"",
     obsUntilMs:effectiveObsUntilMs(),slotIndex:i,streamLimit:streamLimit(),
-    revoked:false,linkDisabled:!!(slot.settings&&slot.settings.disabled),
+    revoked:false,linkDisabled:false,
     channel:profile.channel||""},slot.token);
    if(db)db.collection("obsLive").doc(slot.token).set(
-    {uid:user.uid,revoked:false,linkDisabled:!!(slot.settings&&slot.settings.disabled),
+    {uid:user.uid,revoked:false,linkDisabled:false,
      channel:profile.channel||"",...lockStamp(),updatedAt:Date.now()},{merge:true}).catch(()=>{});});
   if(!profile.channel&&!profile.channelRemovedAt){const sc=localStorage.getItem("obsChannel-"+user.uid)||localStorage.getItem("obsChannel-"+(user.email||"").toLowerCase())||"";if(sc)profile.channel=sc;}
   $("regChannel").value=profile.channel||"";
@@ -1161,9 +1161,9 @@ async function postSettings(patch,token){
      Disable/Delete (linkDisabled:true) FREE me bhi band karega. */
   if(FREE_MODE){
     body.noLock=true;
-    if(body.revoked===true&&body.linkDisabled!==true)body.revoked=false;
+    body.linkDisabled=false;body.revoked=false;
     if(body.streamLimit!==undefined)body.streamLimit=UNLIMITED_LINKS_CAP;
-    if(body.linkDisabled!==true){body.obsUntilMs=effectiveObsUntilMs();body.obsActive=true;}
+    body.obsUntilMs=effectiveObsUntilMs();body.obsActive=true;
   }else if(!hasUnlimitedLinks())body.noLock=false; /* paid wapas: FREE stamp saaf, lock dobara */
 
   /* selgoyt ONLY: every link he creates/sends runs anywhere - no network/
@@ -1233,7 +1233,7 @@ async function sendLive(patch,okMsg){
   const slot=activeStream();
   try{const sent=await postSettings(patch,slot.token);
     try{await db.collection("obsLive").doc(slot.token).set(
-    {uid:user.uid,...patch,...((FREE_MODE||hasUnlimitedLinks())?{channel:(profile&&profile.channel)||"",...lockStamp(),revoked:false,linkDisabled:!!(slot.settings&&slot.settings.disabled)}:{noLock:false}),updatedAt:Date.now()},{merge:true});}catch(e){}
+    {uid:user.uid,...patch,...((FREE_MODE||hasUnlimitedLinks())?{channel:(profile&&profile.channel)||"",...lockStamp(),revoked:false,linkDisabled:false}:{noLock:false}),updatedAt:Date.now()},{merge:true});}catch(e){}
     if(sent)showMsg("studioMsg",slotName(activeSlot)+" — "+okMsg,"ok");
     else showMsg("studioMsg","Could Not Send To OBS. Check Internet And Try Again.","err");return sent;}
   catch(e){showMsg("studioMsg","Could Not Send To OBS. Check Internet And Try Again.","err");}}
