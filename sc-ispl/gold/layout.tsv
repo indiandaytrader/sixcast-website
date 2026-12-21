@@ -1,0 +1,22 @@
+#030f29	#12396d	#ffce5d	#fff2c1	#ffffff	#ffcf44	#ffffff
+teamTop	214	31	29.2	#ffcf44	185	center	M	0
+teamBase	214	71	40	#ffffff	218	center	M	0
+b1	427	30	34	#ffffff	163	left	B	0
+r1	624	30	36	#ffffff	40	center	B	0
+c1	674	30	29	#cae4fc	54	center	B	0
+bat	404	74	14	#ffce5d	23	center	B	0
+b0	427	74	34	#ffffff	163	left	B	0
+r0	624	74	36	#ffffff	40	center	B	0
+c0	674	74	29	#cae4fc	54	center	B	0
+score	900	34	53	#030f29	182	center	M	0
+over	900	81	24	#030f29	156	center	I	0
+infoA	1208	31	35	#ffcf44	150	center	B	0
+infoB	1208	73	34	#ffffff	150	center	B	0
+bowler	1415	31	32	#ffffff	112	center	M	0
+fig	1532.5	31	35	#ffffff	76	center	M	0
+bo	1611	31	28	#ffcf44	59	center	M	0
+chips	1340	74	17	#ffcf44	289	#fff2c1	#030f29	3
+sm_teamTop	111	31	24	#ffffff	155	center	M	0
+sm_teamBase	112	70	33	#ffffff	164	center	M	0
+sm_score	304	35	45	#030f29	125	center	M	0
+sm_over	304	79	25	#030f29	116	center	M	0
