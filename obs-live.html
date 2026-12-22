@@ -146,6 +146,28 @@ function bowlCard(s){let c=s.bowlingCard||s.bowling||s.bowlers||[];
  return c.map(b=>({name:b.name||b.player||"",overs:b.overs??"",maidens:num(b.maidens)??"",
   runs:num(b.runs)??0,wickets:num(b.wickets)??0,dots:num(b.dots)??"",
   econ:b.econ||b.economy||econ(num(b.runs)??0,b.overs),playerId:b.playerId||b.id||""}));}
+/* Returning/New bowler aate hi THIS OVER box khali (22 Dec 2026):
+   feed over poora hone ke baad bhi purane over ke chips bhejta rehta hai
+   aur pehli ball par hi naye chips deta hai - isliye returning bowler
+   card ke saath strip par purana over dikhta tha. Over poora (balls%6==0)
+   aur chips me 6 legal ball hon to woh poora hua over hai: strip ke
+   liye turant khali karo, chips lastOverChips me rakho taaki Returning
+   Bowler card ka pichla over record ho sake. Naye over ki pehli
+   wide/no-ball (legal 0) kabhi saaf nahi hogi. Result/final over par
+   chips waise hi rahenge. */
+function normalizeThisOver(s){
+ if(!s||s.error)return s;
+ const om=String(s.overs??"").match(/^(\d+)(?:\.([0-5]))?$/);
+ const balls=num(s.balls)??(om?+om[1]*6+Number(om[2]||0):null);
+ const chips=Array.isArray(s.thisOver)?s.thisOver:[];
+ const legal=chips.filter(c=>!/^(WD|NB)$/i.test(String(c?.label??c).trim())).length;
+ const max=num(s.maxOvers)||num(s.totalOvers)||0;
+ if(balls>0&&balls%6===0&&legal>=6&&!s.resultText&&!(max&&balls>=max*6)){
+  s.lastOverChips=chips.map(c=>String(c?.label??c));
+  s.thisOver=[];
+ }
+ return s;
+}
 function values(s){
  const bat=s.batsmen||[],striker=bat.find(b=>b.striker)||bat[0]||{},partner=bat.find(b=>b!==striker)||bat[1]||{};
  const balls=num(s.balls)??0,totalOvers=num(s.maxOvers)||num(s.totalOvers)||num(s.matchOvers)||0;
@@ -427,9 +449,10 @@ let seenCrease=new Set(),detectInnings=null,lastBowlerName="",lastBowlerCardAt=0
 let bowlerOvers={},seenBowlers=new Set(),recordedOver=-1;
 function recordOver(s){
  const balls=s.balls??0;
- if(balls>0&&balls%6===0&&recordedOver!==balls&&s.bowler?.name&&(s.thisOver||[]).length){
+ const src=(s.thisOver||[]).length?s.thisOver:(s.lastOverChips||[]);
+ if(balls>0&&balls%6===0&&recordedOver!==balls&&s.bowler?.name&&src.length){
   recordedOver=balls;
-  const chips=(s.thisOver||[]).map(String);
+  const chips=src.map(String);
   const runs=chips.reduce((a,c)=>a+(parseInt(c)||(/WD|NB/.test(c)?1:0)),0);
   const wkts=chips.filter(c=>/W$/.test(c)).length;
   (bowlerOvers[normP(s.bowler.name)]??=[]).push({over:balls/6,chips,runs,wkts});}}
@@ -515,6 +538,7 @@ async function fetchScore(){
  try{
   let s=null;try{s=await fetchScoreVia(SCORE_PROXY_URL,id,2500);}catch(e){}
   if(!s||s.error){try{const b=await fetchScoreVia(SCORE_BACKUP_URL,id,2500);if(b&&!b.error)s=b;}catch(e){}}
+  normalizeThisOver(s);
   if(s&&!s.error)try{localStorage.setItem("obsLastScore",JSON.stringify({id,s,at:Date.now()}));}catch(e){}
   if(blockedReason||id!==settings.matchId||seq<=scoreApplied)return
   scoreApplied=seq
