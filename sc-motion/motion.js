@@ -296,7 +296,7 @@ function draw(k,t,ctx,stable=false){
  C=ctx;T=t;id=k;D=age;F=prior.score===now.score?0:clamp(1-Math.abs(D-.24)*1.95)
  inout=1
  let appear=stable?1:fast(t/.87)
- C.setTransform(1,0,0,1,0,0);C.clearRect(0,0,1620,212);C.scale(.9,.9);save(()=>{C.translate(0, -139 + [1,11,1,7,0][id]);caption()});
+ C.setTransform(1,0,0,1,0,0);C.clearRect(0,0,1620,212);C.scale(.9,.9);// upar promo caption/tab hata diya, logo patti ke centre me hai
  save(()=>{
  C.globalAlpha=appear*inout
  C.translate(0,56+(1-appear)*52+(1-inout)*60)

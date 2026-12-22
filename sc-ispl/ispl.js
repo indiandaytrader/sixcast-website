@@ -213,10 +213,7 @@ function draw(r,ms){
   if(compact<1)save(()=>{c.beginPath();c.rect(0,0,w,104);c.clip();fields(a,v,false,r,ms);if(compact>0)gl(w-10,50,42,94,A+'ab')})
   if(compact>0)save(()=>{c.beginPath();c.rect(0,0,394*smooth((compact-.44)/.4),104);c.clip();fields(a,v,true,r,ms)})
   if(ms-r.w<2410){t=3.81+(ms-r.w)/1000;wicket()}
-  let brandAge=ms-r.start+420,phase=Math.floor(brandAge/3900)%3,u=smooth(brandAge%3900/365)
-  if(compact<1)save(()=>{c.translate(602,-46*(1-compact));c.beginPath();c.rect(0,0,596,46*(1-compact));c.clip();
-   if(u<1)c.drawImage(a['brand'+((phase+2)%3)],0,-46*u);
-   c.drawImage(a['brand'+phase],0,46*(1-u));shimmer(-190+(ms-r.start)%3900*.71,0,46,.32)})
+  // upar brand tab hata diya (Bhanu bhai, 22 Dec), logo bar ke right side me hai
   if(show>0)save(()=>{c.translate(490,-36);cut(595*(1-show),0,1190*show,140,undefined,0,show);newcomer(a,r.next);shimmer(-190+(age-.57)*1180,0,140,.42)})
  })
 }

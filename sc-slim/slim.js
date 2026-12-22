@@ -549,7 +549,7 @@ function draw(i,t,ctx){
  save(()=>{
  C.globalAlpha=U;C.translate(0,22*(1-U))
  C.clip(box((i%3===0?900:i%3===1?0:1800)*(1-U),0,1800*U,154,0))
- tag();[sovereign,tidal,rosso,jade,violet,sun,pearl,silk,titanium,sapphire][i]()
+ ;[sovereign,tidal,rosso,jade,violet,sun,pearl,silk,titanium,sapphire][i]() // upar promo tab hata, logo patti ke andar hai
  })
  
 }

@@ -543,9 +543,11 @@ function drawBar(i,t,demo=false,out=null){
  C.translate(0,(1-u)*22)
  let c=[960,0,770,0,960,1920,960,960,0,1920][i]
  C.clip(box(c*(1-u),0,1920*u,154,0))
- brandSlot()
  const f=[regent,glacier,pixel,marina,willow,redline,malachite,eclipse,club,solar]
  f[i]()
+ // Upar wala promo tab hata diya (Bhanu bhai, 22 Dec). Logo ek jagah
+ // patti ke andar left kinare rehta hai, corner/data nahi dabta.
+ box(6,62,92,56,10,'#0c1631e6',sty.acc,1.5);mark(52,80,90)
  })
  return el
 }
