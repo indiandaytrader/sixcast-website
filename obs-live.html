@@ -5,8 +5,12 @@
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:1920px;height:1080px;background:transparent;overflow:hidden;font-family:Inter,Arial,sans-serif}
 #cv{position:absolute;inset:0;width:1920px;height:1080px}
-#anim{position:absolute;inset:0;width:1920px;height:1080px;object-fit:contain;display:none;pointer-events:none}
-#anim.show{display:block}
+#anim{position:absolute;inset:0;width:1920px;height:1080px;object-fit:contain;visibility:hidden;pointer-events:none}
+#anim.show{visibility:visible}
+/* Event animation chalte waqt score strip/card layers poori tarah chhupi
+   rahen - transparent animation ke peeche purani patti nahi dikhni chahiye.
+   Animation hat-te hi strip apne aap wapas aa jati hai. */
+body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #scSeven,body:has(>#anim.show) #waiting{visibility:hidden!important}
 #waiting{position:absolute;left:48px;bottom:42px;display:none;background:#070e1acc;border-left:8px solid #ffc632;color:#fff;padding:18px 26px;border-radius:12px;font:700 36px Arial,sans-serif}
 #waiting.show{display:block}
 #blocked{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#070e1af2;color:#fff;text-align:center;padding:80px}
@@ -75,7 +79,7 @@ function setBlocked(reason,title,text){
  if(blockedReason===reason)return;blockedReason=reason;
  if(reason){window.SCMotion?.stop();SCManual.reset();SCSeven.reset();$("blockedTitle").textContent=title;$("blockedText").textContent=text;
   $("blocked").classList.add("show");$("cv").style.display="none";
-  $("anim").classList.remove("show");$("waiting").classList.remove("show");}
+  hideAnim();$("waiting").classList.remove("show");}
  else{$("blocked").classList.remove("show");$("cv").style.display="";render();}
 }
 async function claimSession(){
@@ -97,7 +101,7 @@ async function claimSession(){
  }catch(e){/* network hiccup: keep running, retry on heartbeat */}
 }
 let score=null,prev=null,layout=null,layoutTpl="",cardMode="",
- cardUntil=0,cardCtx={},animTimer=null,animDur={},lastCardAt=0,lastEventAt=0,fontsReady=false;
+ cardUntil=0,cardCtx={},animTimer=null,animGen=0,animDur={},lastCardAt=0,lastEventAt=0,fontsReady=false;
 const imgCache={};
 function tplId(){let t=String(settings.template||"imperial").toLowerCase();t=LEGACY[t]||t;
  return (PREMIUM.includes(t)||ULTRA.includes(t))?t:"obs-ispl-01-gold";}
@@ -371,18 +375,28 @@ async function render(){
  const V=values(score);const view=currentView();
  if(isUltra())await drawUltra(view,V);else await drawPremium(view,V);}
 /* ---------- events / cards ---------- */
+function hideAnim(){animGen++;clearTimeout(animTimer);const img=$("anim");
+ img.onload=null;img.onerror=null;img.classList.remove("show");img.removeAttribute("src");}
 function showEvent(kind){
  if(blockedReason)return;
  /* Streamer turned Event Animation OFF in OBS Studio: no auto/manual/
     replay animation. Score strip and cards are untouched. */
  if(settings.animOn===false)return;
  const ev=kind.toLowerCase();if(!EVENTS.includes(ev))return;
- if(ev==="wicket"&&window.SCISPL?.event(tplId())){clearTimeout(animTimer);$("anim").classList.remove("show");return;}
+ if(ev==="wicket"&&window.SCISPL?.event(tplId())){hideAnim();return;}
  const img=$("anim");const src=ASSETS+"anim/"+pack()+"/"+ev+".webp";
- img.src=src+"?r="+Date.now();img.classList.add("show");
- clearTimeout(animTimer);
- const dur=animDur[pack()+"/"+ev]||2600;
- animTimer=setTimeout(()=>{img.classList.remove("show");img.removeAttribute("src");},dur);}
+ const tplAt=tplId(),matchAt=settings.matchId,gen=++animGen;
+ clearTimeout(animTimer);img.classList.remove("show");
+ /* Animation file load hone ke baad hi dikhao: pehle strip normal dikhti
+    rahegi (blank nahi), load hote hi CSS strip chhupa degi, isliye
+    transparent animation ke peeche purani patti kabhi nahi dikhegi.
+    Duration bhi load se ginna hai, download time animation nahi khayega. */
+ img.onload=()=>{if(gen!==animGen||blockedReason||tplId()!==tplAt||settings.matchId!==matchAt)return;
+  img.classList.add("show");
+  const dur=animDur[pack()+"/"+ev]||2600;
+  animTimer=setTimeout(hideAnim,dur);};
+ img.onerror=()=>{if(gen===animGen)img.classList.remove("show");};
+ img.src=src+"?r="+Date.now();}
 /* Default cards: out batsman (runs/balls), new batsman, new bowler -
    every template pack, queued after the event animation. Manual Mini
    Panel press cancels the queue. */
@@ -613,7 +627,7 @@ async function applySettings(d){
  if(d.animOn!==undefined){
   const v=d.animOn!==false;
   if(v!==settings.animOn){settings.animOn=v;
-   if(!v){clearTimeout(animTimer);$("anim").classList.remove("show");$("anim").removeAttribute("src");}}}
+   if(!v)hideAnim();}}
  if(d.cardAt&&+d.cardAt>lastSevenCommand){
    const freshPress=+d.cardAt>=sevenStarted-2000;
    if(freshPress)cancelAuto();
