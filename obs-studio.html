@@ -106,8 +106,8 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
           <div><label for="fName">Full Name</label><input id="fName" autocomplete="name" placeholder="Your Name"></div>
           <div><label for="fMobile">Mobile Number (WhatsApp)</label><input id="fMobile" inputmode="tel" autocomplete="tel" placeholder="10-Digit Mobile Number"></div>
         </div>
-        <label for="fChannel">YouTube Channel Name</label>
-        <input id="fChannel" placeholder="Your Channel Name">
+        <label for="fChannel">YouTube Channel Link (Mandatory)</label>
+        <input id="fChannel" placeholder="https://www.youtube.com/@YourChannel" required>
       </div>
       <div class="grid2">
         <div><label for="fEmail">Email</label><input id="fEmail" type="email" autocomplete="email" required placeholder="you@example.com"></div>
@@ -138,8 +138,8 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
     <h3 style="margin:18px 0 4px">My Streams</h3>
     <p class="note" style="display:block;margin:0">Running More Than One Live At The Same Time? Add A Stream For Each Live. Every Stream Has Its Own Permanent Link, Match, Template And Animation - FREE For All Your Streams.</p>
     <div id="channelFieldWrap">
-    <label for="regChannel">Registered YouTube Channel</label>
-    <div class="linkbox"><input id="regChannel" placeholder="Your YouTube Channel Name Or Link"><button class="btn ghost" id="saveChannelBtn" type="button" style="margin-top:0">Save Channel</button><button class="btn ghost hidden" id="removeChannelBtn" type="button" style="margin-top:0">Remove Channel</button></div>
+    <label for="regChannel">Your YouTube Channel Link (Mandatory)</label>
+    <div class="linkbox"><input id="regChannel" placeholder="https://www.youtube.com/@YourChannel"><button class="btn ghost" id="saveChannelBtn" type="button" style="margin-top:0">Save Channel</button><button class="btn ghost hidden" id="removeChannelBtn" type="button" style="margin-top:0">Remove Channel</button></div>
     <small class="note" id="channelNote">Enter Your YouTube Channel Once - After Saving It Is Permanent And Cannot Be Changed. Your OBS Links Are Locked To This Channel.</small>
     </div>
     <div class="streamTabs" id="streamTabs"></div>
@@ -878,8 +878,11 @@ $("authForm").onsubmit=async e=>{
   $("authBtn").disabled=true;
   try{
     if(mode==="register"){
-      const name=$("fName").value.trim(),mobile=$("fMobile").value.replace(/\D/g,"").slice(-10),channel=$("fChannel").value.trim();
+      const name=$("fName").value.trim(),mobile=$("fMobile").value.replace(/\D/g,"").slice(-10);
+      const channel=normalizeChannelLink($("fChannel").value);
       if(!name||mobile.length!==10)throw new Error("Enter Your Name And 10-Digit Mobile Number.");
+      if(!channel)throw new Error("YouTube Channel Link Is Mandatory - Paste Your Full Channel Link (youtube.com/@YourChannel).");
+      const botCh=await botCheckChannel(channel);
       const cred=await auth.createUserWithEmailAndPassword(email,pass);
       /* 1-day free trial for every new OBS user (18 Dec 2026): claimed
        once per account from the server (verified login token, paid/
@@ -900,7 +903,7 @@ $("authForm").onsubmit=async e=>{
       }catch(e){/* trial claim retry next login; studio still opens */}
     }
     await db.collection("obsUsers").doc(cred.user.uid).set({
-        name,mobile,channel,email,plan:selectedPlan,obsActive:false,obsUntilMs:0,
+        name,mobile,channel:botCh.url,channelName:botCh.name,channelId:botCh.channelId,channelHandle:botCh.handle,email,plan:selectedPlan,obsActive:false,obsUntilMs:0,
         token:randomToken(),createdAt:Date.now(),updatedAt:Date.now()
       },{merge:true});
       showMsg("authMsg","Registration Saved. Opening Studio…","ok");
@@ -1250,13 +1253,38 @@ function renderTournament(force){const v=tournamentUrl(),i=$("tournamentLink");i
 $("saveTournamentBtn").onclick=async()=>{if(!user||!streams.length){showMsg("studioMsg","Login First, Then Save Tournament Link.","err");return;}const v=$("tournamentLink").value.trim();if(!/cricheroes\.com\/tournament\/\d+/.test(v)){showMsg("studioMsg","Paste A Valid CricHeroes Tournament Link First.","err");return;}const slot=activeStream();slot.settings=Object.assign({},slot.settings,{tournamentUrl:v});renderTournament();try{await saveStreams();}catch(e){}try{await postSettings({tournamentUrl:v},slot.token)}catch(e){}showMsg("studioMsg",slotName(activeSlot)+" Tournament Link Saved.","ok");};
 $("removeTournamentBtn").onclick=async()=>{if(!user||!streams.length)return;const slot=activeStream();slot.settings=Object.assign({},slot.settings,{tournamentUrl:""});renderTournament(true);try{await saveStreams();}catch(e){}try{await postSettings({tournamentUrl:""},slot.token)}catch(e){}showMsg("studioMsg",slotName(activeSlot)+" Tournament Removed. Other Streams Are Not Changed.","ok");};
 setInterval(renderTournament,3000);renderTournament();
+
+/* ---------- YouTube channel link + bot name check (22 Dec 2026) ----------
+   Bot: score Worker /api/yt-channel khulta hai, channel page padhkar
+   asli channel naam + canonical link deta hai. Bot fail ho to naam
+   khali rehta hai, link phir bhi save hota hai (jhootha naam nahi). */
+function normalizeChannelLink(raw){
+  let s=String(raw||"").trim();
+  if(!s)return "";
+  if(s.startsWith("@"))s="https://www.youtube.com/"+s;
+  if(!/^https?:\/\//i.test(s))s="https://"+s;
+  let u;try{u=new URL(s);}catch(e){return "";}
+  const host=u.hostname.toLowerCase().replace(/^m\./,"www.");
+  if(host!=="www.youtube.com"&&host!=="youtube.com")return "";
+  const m=u.pathname.match(/^\/(?:@[\w.\-]{3,30}|channel\/UC[\w\-]{20,}|c\/[\w.\-]{2,}|user\/[\w.\-]{2,})/);
+  if(!m)return "";
+  return "https://www.youtube.com"+m[0];
+}
+async function botCheckChannel(link){
+  try{
+    const r=await fetch("https://sixcast-obs-score.sixcast.workers.dev/api/yt-channel?url="+encodeURIComponent(link));
+    const d=await r.json();
+    if(d&&d.ok)return{name:d.channelName||"",url:d.channelUrl||link,channelId:d.channelId||"",handle:d.handle||""};
+  }catch(e){}
+  return{name:"",url:link,channelId:"",handle:""};
+}
 function channelGate(){
   /* Channel register naam ke liye hai (FREE me bhi save karwana hai),
      lekin FREE_MODE me us par lock enforce nahi hota - link kahin bhi
      chalega. Paid wapas aane par yahi gate + lock dobara lagega. */
   if(hasUnlimitedLinks())return true; /* selgoyt: no channel needed */
-  if(profile&&profile.channel)return true;
-  showMsg("studioMsg","Save Your YouTube Channel First","err");
+  if(profile&&normalizeChannelLink(profile.channel))return true;
+  showMsg("studioMsg","Paste Your YouTube Channel Link Above And Press Save Channel - It Is Mandatory","err");
   $("regChannel").focus();$("regChannel").scrollIntoView({behavior:"smooth",block:"center"});
   return false;
 }
@@ -1292,7 +1320,7 @@ function lockChannelField(){
    $("saveChannelBtn").disabled=false;
    $("saveChannelBtn").textContent=saved?"Update Channel":"Save Channel";
    $("removeChannelBtn").classList.add("hidden");
-   if(saved)$("channelNote").textContent="✅ Registered Channel: "+profile.channel+" - Registered For Your Account Only. In The FREE Period There Is No Channel Lock And No Network Lock: Your Links Run Anywhere, On Any Channel. You Can Update This Channel Anytime.";
+   if(saved)$("channelNote").textContent="✅ Registered Channel: "+(profile.channelName?profile.channelName+" - ":"")+profile.channel+" - Registered For Your Account Only. In The FREE Period There Is No Channel Lock And No Network Lock: Your Links Run Anywhere, On Any Channel. You Can Update This Channel Anytime.";
    return;}
   $("channelFieldWrap").classList.remove("hidden");
   const w=$("channelWarning");if(w)w.classList.remove("hidden");
@@ -1317,16 +1345,19 @@ $("removeChannelBtn").onclick=async()=>{
   showMsg("studioMsg","YouTube Channel Removed. Save Your New Channel Now.","ok");
 };
 $("saveChannelBtn").onclick=async()=>{
-  if(profile.channel&&!FREE_MODE){showMsg("studioMsg","Channel Is Locked And Cannot Be Changed.","err");return;}
+  if(profile.channel&&normalizeChannelLink(profile.channel)&&!FREE_MODE){showMsg("studioMsg","Channel Is Locked And Cannot Be Changed.","err");return;}
+  const channel=normalizeChannelLink($("regChannel").value);
+  if(!channel){showMsg("studioMsg","YouTube Channel Link Is Mandatory - Paste Your Full Channel Link (youtube.com/@YourChannel).","err");$("regChannel").focus();return;}
   if(!confirm(FREE_MODE?"Save This YouTube Channel? It Is Registered For Your Account Only - In The FREE Period Your Links Have No Channel Lock And Run Anywhere. You Can Update It Anytime.":"Save This YouTube Channel Permanently? It Cannot Be Changed Later."))return;
-  const channel=$("regChannel").value.trim();
-  if(!channel){showMsg("studioMsg","Enter Your YouTube Channel Name Or Link First.","err");return;}
-  profile.channel=channel;profile.channelRemovedAt=0;
-  localStorage.setItem("obsChannel-"+user.uid,channel);localStorage.setItem("obsChannel-"+(user.email||"").toLowerCase(),channel);
-  try{await db.collection("obsUsers").doc(user.uid).set({channel,channelRemovedAt:0,updatedAt:Date.now()},{merge:true});}catch(e){}
-  for(let i=0;i<streams.length;i++)await postSettings({channel,slotIndex:i,streamLimit:streamLimit()},streams[i].token);
+  showMsg("studioMsg","Checking Your Channel...","info");
+  const botCh=await botCheckChannel(channel);
+  profile.channel=botCh.url;profile.channelName=botCh.name;profile.channelId=botCh.channelId;profile.channelHandle=botCh.handle;profile.channelRemovedAt=0;
+  $("regChannel").value=botCh.url;
+  localStorage.setItem("obsChannel-"+user.uid,botCh.url);localStorage.setItem("obsChannel-"+(user.email||"").toLowerCase(),botCh.url);
+  try{await db.collection("obsUsers").doc(user.uid).set({channel:botCh.url,channelName:botCh.name,channelId:botCh.channelId,channelHandle:botCh.handle,channelRemovedAt:0,updatedAt:Date.now()},{merge:true});}catch(e){}
+  for(let i=0;i<streams.length;i++)await postSettings({channel:botCh.url,slotIndex:i,streamLimit:streamLimit()},streams[i].token);
   lockChannelField();
-  showMsg("studioMsg",FREE_MODE?"✅ Channel Saved. No Lock In The FREE Period - Your Links Run Anywhere, On Any Channel.":"🔒 Channel Locked. Your Links Are Locked To This Channel.","ok");
+  showMsg("studioMsg",(botCh.name?"✅ Channel Saved: "+botCh.name+" - ":"✅ Channel Saved. ")+(FREE_MODE?"No Lock In The FREE Period - Your Links Run Anywhere, On Any Channel.":"🔒 Channel Locked. Your Links Are Locked To This Channel."),"ok");
 };
 $("resetLockBtn").onclick=async()=>{
   if(FREE_MODE||hasUnlimitedLinks()){showMsg("studioMsg","Your Links Have No Lock - They Run Anywhere. Nothing To Reset.","ok");return;}

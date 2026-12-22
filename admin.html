@@ -111,14 +111,14 @@ try{
       <button id="tabMobile" class="active" type="button">Mobile Users</button>
       <button id="tabObs" type="button">OBS Customers</button>
     </div>
-    <p class="muted" style="margin:-6px 0 14px"><span class="buildtag">Admin Build 21 Dec — 100% FREE</span></p>
+    <p class="muted" style="margin:-6px 0 14px"><span class="buildtag">Admin Build 22 Dec — YouTube Channel Search</span></p>
     <div id="mobileSection">
     <div class="stats">
       <div class="stat"><b id="stUsers">–</b><span>Total Users</span></div>
       <div class="stat"><b id="stBanned">–</b><span>Banned Users</span></div>
     </div>
     <div class="tools">
-      <input id="searchIn" type="search" placeholder="Search email, channel, device…">
+      <input id="searchIn" type="search" placeholder="Search name, email, YouTube channel, device…">
       <select id="filterSel">
         <option value="all">All users</option>
         <option value="banned">Banned users</option>
@@ -137,7 +137,7 @@ try{
       <div class="stat"><b id="stObsUsers">–</b><span>OBS Customers</span></div>
       <div class="stat"><b id="stObsBanned">–</b><span>Banned Customers</span></div>
     </div>
-    <div class="tools"><button id="obsRefreshBtn" class="btn-gold btn-sm">Refresh OBS List</button></div>
+    <div class="tools"><input id="obsSearchIn" type="search" placeholder="Search OBS customer name, email, mobile, YouTube channel…"><button id="obsRefreshBtn" class="btn-gold btn-sm">Refresh OBS List</button></div>
     <div id="obsListMsg" class="msg"></div>
     <div id="obsUserList"></div>
     </div>
@@ -174,6 +174,48 @@ function fmtDate(ms){ if(!ms) return "—"; const d=new Date(ms);
          " " + d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}); }
 function isBanned(u){ return u.banned===true; }
 function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+/* ---------- YouTube channel link + bot name check (22 Dec 2026) ----------
+   Bot: score Worker /api/yt-channel khulta hai, channel page padhkar
+   asli channel naam + canonical link deta hai. Bot fail ho to naam
+   khali rehta hai, link phir bhi save hota hai (jhootha naam nahi). */
+function normalizeChannelLink(raw){
+  let s=String(raw||"").trim();
+  if(!s)return "";
+  if(s.startsWith("@"))s="https://www.youtube.com/"+s;
+  if(!/^https?:\/\//i.test(s))s="https://"+s;
+  let u;try{u=new URL(s);}catch(e){return "";}
+  const host=u.hostname.toLowerCase().replace(/^m\./,"www.");
+  if(host!=="www.youtube.com"&&host!=="youtube.com")return "";
+  const m=u.pathname.match(/^\/(?:@[\w.\-]{3,30}|channel\/UC[\w\-]{20,}|c\/[\w.\-]{2,}|user\/[\w.\-]{2,})/);
+  if(!m)return "";
+  return "https://www.youtube.com"+m[0];
+}
+async function botCheckChannel(link){
+  try{
+    const r=await fetch("https://sixcast-obs-score.sixcast.workers.dev/api/yt-channel?url="+encodeURIComponent(link));
+    const d=await r.json();
+    if(d&&d.ok)return{name:d.channelName||"",url:d.channelUrl||link,channelId:d.channelId||"",handle:d.handle||""};
+  }catch(e){}
+  return{name:"",url:link,channelId:"",handle:""};
+}
+
+function channelLinkOf(u){
+  /* Mobile: app YouTube connect par channelId/title khud bhejta hai -
+     link yahin auto ban jata hai, admin ko kuch dalna nahi. */
+  if(u.adminChannel&&normalizeChannelLink(u.adminChannel))return normalizeChannelLink(u.adminChannel);
+  if(u.channel&&normalizeChannelLink(u.channel))return normalizeChannelLink(u.channel);
+  if(u.channelId)return "https://www.youtube.com/channel/"+u.channelId;
+  return "";
+}
+function channelCell(u){
+  const link=channelLinkOf(u);
+  const name=u.channelName||u.channelTitle||"";
+  if(!link&&!name)return "—";
+  const label=name||link;
+  return (link?`<a href="${esc(link)}" target="_blank" rel="noopener" style="color:var(--gold2)"><b>${esc(label)}</b></a>`:`<b>${esc(label)}</b>`)
+    +(link&&name?`<br><a href="${esc(link)}" target="_blank" rel="noopener" style="color:var(--mut)">${esc(link)}</a>`:"");
+}
+
 
 /* ---------- login ---------- */
 $("googleBtn").onclick = async () => {
@@ -233,7 +275,7 @@ function render(){
     if (f==="banned" && !isBanned(u)) return false;
     if (f==="active" && isBanned(u)) return false;
     if (!q) return true;
-    return [u.email,u.name,u.channelTitle,u.channelId,u.adminChannel,u.deviceId].join(" ").toLowerCase().includes(q);
+    return [u.email,u.name,u.channelTitle,u.channelId,u.adminChannel,channelLinkOf(u),u.deviceId].join(" ").toLowerCase().includes(q);
   });
 
   $("userList").innerHTML = shown.map(u=>{
@@ -245,7 +287,7 @@ function render(){
       </div>
       <div class="meta">
         ${u.name?`Name: <b>${esc(u.name)}</b> · `:""}
-        Channel: <b>${esc(u.adminChannel||u.channelTitle||"—")}</b>${!u.adminChannel&&u.channelId?` (${esc(u.channelId)})`:""}${u.adminChannel?" (Set by Admin)":""}<br>
+        YouTube Channel: ${channelCell(u)}${u.adminChannel?" (Set by Admin)":(u.channelId?" (Auto From App)":"")}<br>
         Device: ${esc(u.deviceId||"—")} · First seen: ${fmtDate(u.firstSeenMs)} · Last seen: ${fmtDate(u.lastSeenMs)}
         ${banned&&u.bannedAt?`<br>Banned: <b>${fmtDate(u.bannedAt)}</b>`:""}
       </div>
@@ -328,7 +370,7 @@ async function setMobileChannel(id){
     await db.collection("users").doc(id).set(update,{merge:true});
     Object.assign(u,update);render();
     const m2=$("mobmsg-"+id);
-    if(m2){m2.textContent="YouTube Channel Saved ✓ "+channel;m2.className="msg ok";}
+    if(m2){m2.textContent="YouTube Channel Saved ✓ "+(botCh.name?botCh.name+" - ":"")+botCh.url;m2.className="msg ok";}
   }catch(e){if(msg){msg.textContent="Failed: "+e.message;msg.className="msg bad";}}
 }
 async function removeMobileChannel(id){
@@ -360,14 +402,17 @@ async function loadObsUsers(){
   }catch(e){$("obsListMsg").textContent="Could not load OBS customers: "+e.message;$("obsListMsg").className="msg bad";}
 }
 $("obsRefreshBtn").onclick=loadObsUsers;
+$("obsSearchIn").oninput=renderObs;
 function renderObs(){
   $("stObsUsers").textContent=obsUsers.length;
   $("stObsBanned").textContent=obsUsers.filter(isBanned).length;
-  $("obsUserList").innerHTML=obsUsers.map(u=>{
+  const oq=($("obsSearchIn").value||"").trim().toLowerCase();
+  const obsShown=obsUsers.filter(u=>!oq||[u.name,u.email,u.mobile,u.channel,u.channelName,u.channelId,u.channelHandle,channelLinkOf(u)].join(" ").toLowerCase().includes(oq));
+  $("obsUserList").innerHTML=obsShown.map(u=>{
     const banned=isBanned(u);
     return `<div class="user">
       <div class="uhead"><b>${esc(u.name||"OBS Customer")}</b> ${banned?'<span class="badge b-off">BANNED</span>':'<span class="badge b-on">FREE CUSTOMER</span>'}</div>
-      <div class="muted">${esc(u.email||"")}${u.mobile?" · "+esc(u.mobile):""}${u.channel?" · "+esc(u.channel):""}
+      <div class="muted">${esc(u.email||"")}${u.mobile?" · "+esc(u.mobile):""}<br>YouTube Channel: ${channelCell(u)}
       ${banned&&u.bannedAt?`<br>Banned: <b>${fmtDate(u.bannedAt)}</b>`:""}</div>
       <div class="chanrow">
         <button class="btn-gold" onclick="setObsChannel('${esc(u.id)}')">${u.channel?"Change":"Set"} YouTube Channel</button>
@@ -381,14 +426,14 @@ function renderObs(){
       </div>
       <div class="msg" id="obsmsg-${esc(u.id)}"></div>
     </div>`;
-  }).join("")||'<p class="muted">No OBS customers yet.</p>';
+  }).join("")||'<p class="muted">No OBS customers match.</p>';
 }
 async function removeObsChannel(id){
   const u=obsUsers.find(x=>x.id===id);
   if(!u||!u.channel)return;
   if(!confirm("Unlink YouTube channel for "+(u.name||"OBS Customer")+" ("+(u.email||id)+")?\n\n"+u.channel+"\n\nThe customer can save a new channel in OBS Studio after this."))return;
   const msg=$("obsmsg-"+id);
-  const update={channel:"",channelRemovedAt:Date.now(),updatedAt:Date.now()};
+  const update={channel:"",channelName:"",channelId:"",channelHandle:"",channelRemovedAt:Date.now(),updatedAt:Date.now()};
   try{
     await db.collection("obsUsers").doc(id).set(update,{merge:true});
     /* Clear the channel from every stream link too (Worker KV settings +
@@ -416,14 +461,16 @@ async function setObsChannel(id){
   const preset=u.channel||((u.email||"").toLowerCase()==="ikonlivestudio@gmail.com"||(u.email||"").toLowerCase()==="panchaltushar389@gmail.com"?"https://www.youtube.com/@ikonliveevent":"");
   const input=prompt("YouTube channel for "+(u.name||"OBS Customer")+" ("+(u.email||id)+"):\n\nPaste the full channel link. The same channel can be saved on more than one account.",preset);
   if(input===null)return;
-  const channel=input.trim();
+  const channel=normalizeChannelLink(input);
   const msg=$("obsmsg-"+id);
-  if(!channel||!(/youtube\.com\//i.test(channel)||channel.startsWith("@"))){
+  if(!channel){
     if(msg){msg.textContent="Enter a valid YouTube channel link first (youtube.com/@…).";msg.className="msg bad";}
     return;
   }
-  if(!confirm("Set this YouTube channel for "+(u.name||"OBS Customer")+" ("+(u.email||id)+")?\n\n"+channel+"\n\nIt will show locked in the customer's OBS Studio."))return;
-  const update={channel,channelRemovedAt:0,updatedAt:Date.now()};
+  if(msg){msg.textContent="Bot checking channel…";msg.className="msg";}
+  const botCh=await botCheckChannel(channel);
+  if(!confirm("Set this YouTube channel for "+(u.name||"OBS Customer")+" ("+(u.email||id)+")?\n\n"+(botCh.name?botCh.name+"\n":"")+botCh.url+"\n\nIt will show in the customer's OBS Studio."))return;
+  const update={channel:botCh.url,channelName:botCh.name,channelId:botCh.channelId,channelHandle:botCh.handle,channelRemovedAt:0,updatedAt:Date.now()};
   try{
     await db.collection("obsUsers").doc(id).set(update,{merge:true});
     /* Stamp the channel on every stream link too (Worker KV settings +
@@ -434,12 +481,12 @@ async function setObsChannel(id){
     if(Array.isArray(u.streams))u.streams.forEach(s=>{if(s&&s.token)tokens.add(s.token);});
     for(const t of tokens){
       try{await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+encodeURIComponent(t),
-        {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({channel})});}catch(e){}
-      try{await db.collection("obsLive").doc(t).set({channel,updatedAt:Date.now()},{merge:true});}catch(e){}
+        {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({channel:botCh.url})});}catch(e){}
+      try{await db.collection("obsLive").doc(t).set({channel:botCh.url,updatedAt:Date.now()},{merge:true});}catch(e){}
     }
     Object.assign(u,update);renderObs();
     const m2=$("obsmsg-"+id);
-    if(m2){m2.textContent="YouTube Channel Saved ✓ "+channel;m2.className="msg ok";}
+    if(m2){m2.textContent="YouTube Channel Saved ✓ "+(botCh.name?botCh.name+" - ":"")+botCh.url;m2.className="msg ok";}
   }catch(e){if(msg){msg.textContent="Failed: "+e.message;msg.className="msg bad";}}
 }
 </script>
