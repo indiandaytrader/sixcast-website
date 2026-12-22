@@ -39,7 +39,7 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <script src="sc-apex/apex.js?v=dashfix1"></script>
 <script src="sc-manual/m25-profiles.js?v=dashfix1"></script>
 <script src="sc-ispl/ispl.js?v=dashfix1"></script>
-<script src="sc-manual/live.js?v=dashfix1"></script>
+<script src="sc-manual/live.js?v=flickerfix1"></script>
 <script src="sc-seven/normalize.js?v=playercards1"></script>
 <script src="sc-seven/art.js?v=playercards1"></script>
 <script src="sc-seven/live.js?v=playercards1"></script>
@@ -275,9 +275,15 @@ function values(s){
 function fitText(ctx,text,px,maxW){let p=px;ctx.font=ctx.font.replace(/[\d.]+px/,p+"px");
  while(p>10&&ctx.measureText(text).width>maxW){p-=0.5;ctx.font=ctx.font.replace(/[\d.]+px/,p+"px");}
  return p;}
+let scBuf=null;
+function scBuffer(){if(!scBuf){scBuf=document.createElement("canvas");scBuf.width=1920;scBuf.height=1080;}return scBuf;}
+function scSwap(buf){const c=$("cv").getContext("2d");c.save();c.resetTransform();c.clearRect(0,0,1920,1080);c.drawImage(buf,0,0);c.restore();}
 async function drawPremium(viewName,V){
  const t=tplId();const view=layout.views[viewName];if(!view)return;
- const ctx=$("cv").getContext("2d");ctx.clearRect(0,0,1920,1080);
+ /* FLICKER FIX (22 Dec 2026): pehle canvas clear karke image load ka
+    wait hota tha - har 1s poll par ek blank frame, patti aati-jaati thi.
+    Ab offscreen buffer me poora draw, phir ek saath swap. */
+ const buf=scBuffer();const ctx=buf.getContext("2d");ctx.clearRect(0,0,1920,1080);
  const plate=await loadImg(ASSETS+t+"/"+view.plate.split("/").pop());
  if(plate)ctx.drawImage(plate,0,0,1920,1080);
  const ballsG=(view.graphics||[]).find(g=>g.type==="balls");
@@ -310,10 +316,10 @@ async function drawPremium(viewName,V){
   ctx.fillStyle=f.colour||"#fff";ctx.textAlign=f.align||"left";ctx.textBaseline="alphabetic";
   const cap=fontDef.capRatio||0.7;const px=parseFloat(ctx.font.match(/([\d.]+)px/)[1]);
   ctx.fillText(text,f.anchor[0],f.anchor[1]+px*cap/2);}
- try{ctx.letterSpacing="0px";}catch(e){}}
+ try{ctx.letterSpacing="0px";}catch(e){}scSwap(buf);}
 async function drawUltra(viewName,V){
  const t=tplId();const fields=layout.fields[viewName];if(!fields)return;
- const ctx=$("cv").getContext("2d");ctx.clearRect(0,0,1920,1080);
+ const buf=scBuffer();const ctx=buf.getContext("2d");ctx.clearRect(0,0,1920,1080);
  const plate=await loadImg(ASSETS+t+"/"+viewName+".webp");
  if(plate)ctx.drawImage(plate,0,0,1920,1080);
  for(const f of fields){
@@ -332,7 +338,7 @@ async function drawUltra(viewName,V){
   fitText(ctx,text,px,(f.maxWidth||600)/(f.scaleX||1));
   ctx.fillStyle=(/^over\.ball\d$/.test(f.id)&&(f.color||"").toLowerCase()==="#ffffff")?"#0a204e":(f.color||"#fff");ctx.textAlign=f.align||"left";ctx.textBaseline="middle";
   ctx.fillText(text,0,1);ctx.restore();}
- try{ctx.letterSpacing="0px";}catch(e){}}
+ try{ctx.letterSpacing="0px";}catch(e){}scSwap(buf);}
 function currentView(){
  const card=cardMode&&(cardUntil===0||Date.now()<cardUntil)?cardMode:"";
  if(isUltra()){
@@ -346,12 +352,15 @@ function currentView(){
  if(card==="bowler")return"bowler-return";
  const chase=score&&(score.innings||1)>=2&&score.target;
  return chase?"strip-need":"strip-projected";}
-let renderGen=0,scFourBuffer=null;
-async function render(){
+let renderGen=0,scFourBuffer=null,lastRenderSig="";
+function renderSig(){const s=score||{};return JSON.stringify([tplId(),cardMode,cardCtx?.batsman?.name,cardCtx?.bowler?.name,s.innings,s.score,s.wickets,s.balls,s.overs,s.target,s.resultText,s.needLine,s.batsmen,s.bowler,s.thisOver,s.battingTeam,s.bowlingTeam]);}
+async function render(force){
  if(blockedReason)return;
  if(SCSeven.isSeven(tplId())){SCSeven.paint();return}
  if(!score||score.loaded===false){$("waiting").classList.add("show");return;}
  $("waiting").classList.remove("show");
+ /* FLICKER FIX: score badla hi nahi to patti dobara mat banao. */
+ const sig=renderSig();if(!force&&sig===lastRenderSig)return;lastRenderSig=sig;
  const gen=++renderGen,tplAtStart=tplId();
  const motionKey=window.SCMotion?.ids[tplAtStart];
  if(motionKey){
@@ -557,12 +566,13 @@ async function fetchScore(){
   if(blockedReason||id!==settings.matchId||seq<=scoreApplied)return
   scoreApplied=seq
   if(!s)return;/* FAILOVER: dono bot band - purana score tika rahega */
-  if((s.error&&!s.upcoming)||(s.matchId&&String(s.matchId)!==String(id))){if(SCSeven.isSeven(tplId()))SCSeven.missed();else{if(window.SCMotion?.ids[tplId()]){++renderGen;SCMotion.stop();score=null;prev=null;}SCManual.reset();}return}
+  if(s.matchId&&String(s.matchId)!==String(id))return;
+  if(s.error&&!s.upcoming)return;/* FLICKER FIX: ek poll fail = patti wahi tiki rahe, reset nahi */
   if(SCSeven.isSeven(tplId())){
    score=s;window.SCCardBots?.update(s);SCSeven.update(s,id);if(s.loaded!==false&&id===settings.matchId&&!blockedReason)detect(s);return
   }
   window.SCCardBots?.update(s);SCManual.update(window.SCMotion?.ids[tplId()]?SCMotion.matchRows(s):window.SCDiamond?.ids[tplId()]?SCDiamond.matchRows(s):s,id)
-  if(s.loaded===false&&window.SCMotion?.ids[tplId()]){++renderGen;SCMotion.stop();score=null;prev=null;}
+  if(s.loaded===false&&score&&score.loaded!==false){/* purana score tika rahe */}
   if(s.loaded!==false){score=s;await render();if(id===settings.matchId&&score===s&&!blockedReason)detect(s)}
  }catch(e){window.SCCardBots?.feedFailed();/* FAILOVER: dono raste band - aakhri score patti par tika rahega, reset nahi hoga */}
 }
@@ -638,7 +648,7 @@ async function applySettings(d){
   }
  if(d.eventAt&&d.eventAt!==lastEventAt){lastEventAt=d.eventAt;
   if(d.event&&d.eventAt>=sevenStarted&&Date.now()-d.eventAt<15000)showEvent(String(d.event));}
- if(changed){await loadLayout();fetchScore();render();}}
+ if(changed){lastRenderSig="";await loadLayout();fetchScore();render(true);}}
 let lastSettingsAt=0;
 async function pollSettings(){
  const token=q.get("t");if(!token)return;
@@ -662,7 +672,7 @@ loadSettings().then(()=>{pollSettings().then(()=>claimSession());if(q.get("event
 setInterval(pollSettings,2000);
 setInterval(claimSession,5000);
 setInterval(fetchScore,POLL_MS);
-setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";render();}},1000);
+setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";render(true);}},1000);
 
 /* Auto-update (20 Dec 2026): OBS/vMix browser source page ek baar load
    hokar purana code cache kar leta hai - naya fix bina source refresh
