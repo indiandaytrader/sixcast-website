@@ -1,0 +1,371 @@
+{
+  "matchId": "sixcast-demo-001",
+  "matchTitle": "SixCast Demo League • 20 Overs",
+  "innings": 2,
+  "battingTeam": {
+    "name": "Jaipur Jets",
+    "short": "JPR",
+    "players": [
+      {
+        "name": "A. Sharma",
+        "captain": true,
+        "wicketkeeper": false
+      },
+      {
+        "name": "R. Patel",
+        "captain": false,
+        "wicketkeeper": true
+      },
+      {
+        "name": "D. Rathore",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "V. Saini",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "U. Choudhary",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "P. Yadav",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "N. Sharma",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "H. Jain",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "S. Rana",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "R. Verma",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "A. Bhati",
+        "captain": false,
+        "wicketkeeper": false
+      }
+    ]
+  },
+  "bowlingTeam": {
+    "name": "Royal Strikers",
+    "short": "RSK",
+    "players": [
+      {
+        "name": "K. Singh",
+        "captain": true,
+        "wicketkeeper": false
+      },
+      {
+        "name": "M. Khan",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "A. Meena",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "P. Joshi",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "T. Kumar",
+        "captain": false,
+        "wicketkeeper": true
+      },
+      {
+        "name": "Y. Sharma",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "B. Rathore",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "D. Gupta",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "S. Rawat",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "A. Yadav",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "R. Joshi",
+        "captain": false,
+        "wicketkeeper": false
+      }
+    ]
+  },
+  "teamA": {
+    "name": "Jaipur Jets",
+    "short": "JPR",
+    "players": [
+      {
+        "name": "A. Sharma",
+        "captain": true,
+        "wicketkeeper": false
+      },
+      {
+        "name": "R. Patel",
+        "captain": false,
+        "wicketkeeper": true
+      },
+      {
+        "name": "D. Rathore",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "V. Saini",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "U. Choudhary",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "P. Yadav",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "N. Sharma",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "H. Jain",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "S. Rana",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "R. Verma",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "A. Bhati",
+        "captain": false,
+        "wicketkeeper": false
+      }
+    ]
+  },
+  "teamB": {
+    "name": "Royal Strikers",
+    "short": "RSK",
+    "players": [
+      {
+        "name": "K. Singh",
+        "captain": true,
+        "wicketkeeper": false
+      },
+      {
+        "name": "M. Khan",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "A. Meena",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "P. Joshi",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "T. Kumar",
+        "captain": false,
+        "wicketkeeper": true
+      },
+      {
+        "name": "Y. Sharma",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "B. Rathore",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "D. Gupta",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "S. Rawat",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "A. Yadav",
+        "captain": false,
+        "wicketkeeper": false
+      },
+      {
+        "name": "R. Joshi",
+        "captain": false,
+        "wicketkeeper": false
+      }
+    ]
+  },
+  "runs": 87,
+  "wickets": 2,
+  "overs": "9.4",
+  "totalOvers": 20,
+  "target": 158,
+  "need": 71,
+  "ballsRemaining": 62,
+  "crr": 9.0,
+  "extras": 7,
+  "activeBatters": [
+    {
+      "name": "A. Sharma",
+      "runs": 35,
+      "balls": 26,
+      "fours": 4,
+      "sixes": 1,
+      "status": "Not out",
+      "striker": false
+    },
+    {
+      "name": "R. Patel",
+      "runs": 18,
+      "balls": 13,
+      "fours": 2,
+      "sixes": 0,
+      "status": "Not out",
+      "striker": true
+    }
+  ],
+  "bowler": {
+    "name": "K. Singh",
+    "overs": "2.4",
+    "maidens": 0,
+    "runs": 19,
+    "wickets": 1
+  },
+  "thisOver": [
+    "1",
+    "0",
+    "1",
+    "1"
+  ],
+  "battingScorecard": [
+    {
+      "name": "A. Sharma",
+      "runs": 35,
+      "balls": 26,
+      "fours": 4,
+      "sixes": 1,
+      "status": "Not out",
+      "striker": false
+    },
+    {
+      "name": "R. Patel",
+      "runs": 18,
+      "balls": 13,
+      "fours": 2,
+      "sixes": 0,
+      "status": "Not out",
+      "striker": true
+    },
+    {
+      "name": "D. Rathore",
+      "runs": 16,
+      "balls": 11,
+      "fours": 2,
+      "sixes": 1,
+      "status": "Out",
+      "striker": false
+    },
+    {
+      "name": "V. Saini",
+      "runs": 11,
+      "balls": 8,
+      "fours": 1,
+      "sixes": 0,
+      "status": "Out",
+      "striker": false
+    }
+  ],
+  "bowlingScorecard": [
+    {
+      "name": "K. Singh",
+      "overs": "2.4",
+      "maidens": 0,
+      "runs": 19,
+      "wickets": 1
+    },
+    {
+      "name": "M. Khan",
+      "overs": "3.0",
+      "maidens": 0,
+      "runs": 23,
+      "wickets": 1
+    },
+    {
+      "name": "A. Meena",
+      "overs": "2.0",
+      "maidens": 0,
+      "runs": 18,
+      "wickets": 0
+    },
+    {
+      "name": "P. Joshi",
+      "overs": "2.0",
+      "maidens": 0,
+      "runs": 27,
+      "wickets": 0
+    }
+  ],
+  "fallOfWickets": [
+    {
+      "score": "41/1",
+      "name": "D. Rathore",
+      "overs": "4.4"
+    },
+    {
+      "score": "66/2",
+      "name": "V. Saini",
+      "overs": "7.1"
+    }
+  ]
+}
