@@ -18,7 +18,29 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 #blocked.show{display:flex}
 #blocked h1{font:700 64px Arial,sans-serif;margin:0 0 18px;color:#ffc632}
 #blocked p{font:400 36px/1.5 Arial,sans-serif;margin:0;color:#dbe4f0}
-</style></head><body>
+</style>
+<script>
+/* PRISM MODE (23 Dec 2026, invite-only personal links): Prism Live Studio
+   ka Web widget chhota hota hai aur fixed 1920x1080 page ko scale nahi
+   karta, isliye sirf logo dikhkar patti screen se bahar reh jati thi.
+   &prism=1 par poora 1920x1080 stage widget ke size me fit-scale hota
+   hai. Normal OBS/vMix link (bina prism param) bilkul pehle jaisa. */
+(function(){try{
+ if(new URLSearchParams(location.search).get("prism")!=="1")return;
+ var m=document.querySelector('meta[name="viewport"]');
+ if(m)m.setAttribute("content","width=device-width,height=device-height,initial-scale=1");
+ document.documentElement.classList.add("prism");
+ var st=document.createElement("style");
+ st.textContent="html.prism,html.prism body{width:1920px;height:1080px}html.prism body{transform-origin:0 0}";
+ document.head.appendChild(st);
+ function fit(){var vw=window.innerWidth||1920,vh=window.innerHeight||1080;
+  var sc=Math.min(vw/1920,vh/1080);
+  document.body.style.transform="translate("+Math.max(0,(vw-1920*sc)/2)+"px,"+Math.max(0,(vh-1080*sc)/2)+"px) scale("+sc+")";}
+ document.addEventListener("DOMContentLoaded",fit);
+ window.addEventListener("resize",fit);
+ window.addEventListener("orientationchange",function(){setTimeout(fit,250);});
+}catch(e){}})();
+</script></head><body>
 <canvas id="cv" width="1920" height="1080"></canvas>
 <canvas id="scExtra" width="1920" height="1080" style="position:absolute;inset:0;opacity:0;pointer-events:none"></canvas>
 <div id="scSeven" style="position:absolute;inset:0;pointer-events:none"></div>
