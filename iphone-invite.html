@@ -54,13 +54,14 @@ body{background:#070e1a;color:#eef3fb;font-family:Inter,Arial,sans-serif;margin:
 <h2>How It Works</h2>
 <ol class="ipSteps">
 <li>Register below with your YouTube channel link and WhatsApp number, and sign in with Google.</li>
-<li>After registration, paste your match link and choose your score strip and animation to create your private SixCast link.</li>
+<li>Our team checks your YouTube channel. After Accept, the link creator opens on this same account — paste your match link and choose your score strip and animation.</li>
 <li>Open Prism Live Studio, go to My Studio, then Widget, then Web, paste your link and stretch the box to full screen.</li>
-<li>Go live on the same YouTube channel — your SixCast score strip is on air.</li>
+<li>Go live only on the YouTube channel you registered. This link works only for that registered channel — it will not work for any other YouTube channel.</li>
 </ol>
 <form class="ipForm" id="request" novalidate>
 <h2>Register</h2>
-<p class="sub">Enter your YouTube channel link and WhatsApp number. After registration, you can create your private link right away.</p>
+<p class="sub">Enter your YouTube channel link and WhatsApp number, and sign in with Google. One login works across the website. After our team accepts your request, the link creator opens on this same account.</p>
+<p class="ipFine" style="text-align:left"><b>Important:</b> Only the YouTube channel you register here will work with your link. No other YouTube channel will work with this link.</p>
 <label for="fName">Your Name</label>
 <input id="fName" autocomplete="name" placeholder="Full Name" maxlength="80" required>
 <label for="fWhats">WhatsApp Number</label>
@@ -76,7 +77,7 @@ body{background:#070e1a;color:#eef3fb;font-family:Inter,Arial,sans-serif;margin:
 </form>
 <div class="ipForm" id="create">
 <h2>Create Your Link</h2>
-<p class="sub">This opens after registration. Sign in with the same Google account you used in the registration form above.</p>
+<p class="sub">This opens after Accept. Sign in with the same Google account you used in the registration form above. Only your registered YouTube channel will work with this link — no other YouTube channel will work with it.</p>
 <button type="button" id="cSignBtn">Sign In With Google</button>
 <div class="ipMsg" id="cMsg" role="status"></div>
 <div id="cForm" class="hidden">
@@ -95,7 +96,7 @@ body{background:#070e1a;color:#eef3fb;font-family:Inter,Arial,sans-serif;margin:
 <label for="cOut">Your Permanent Mobile Link — Save It In Prism Once</label>
 <textarea id="cOut" rows="4" readonly></textarea>
 <button type="button" id="cCopyBtn" class="ghost">Copy Link</button>
-<p class="ipFine" style="text-align:left">Add This Link In Prism Once: My Studio → Widget → Web → Paste Link → Title: SixCast Score → Save → Stretch The Box To Full Screen. This Link Never Changes. For Every New Match, Only Paste The New Match Link Above And Press Save — The Score Comes On This Same Link. Go Live On Your Same YouTube Channel.</p>
+<p class="ipFine" style="text-align:left">Add This Link In Prism Once: My Studio → Widget → Web → Paste Link → Title: SixCast Score → Save → Stretch The Box To Full Screen. This Link Never Changes. For Every New Match, Only Paste The New Match Link Above And Press Save — The Score Comes On This Same Link. Go Live Only On Your Registered YouTube Channel. This Link Will Not Work For Any Other YouTube Channel.</p>
 </div>
 </div>
 </div>
@@ -325,7 +326,7 @@ $("cBtn").onclick=async()=>{
     const settings={matchLink:cleanMatchLink($("cMatch").value),matchId,template:tpl,
       animation:anim,animOn:true,prismInvite:true,startedAt:Date.now(),updatedAt:Date.now()};
     const body={uid:user.uid,ownerEmail:user.email||"",noLock:true,
-      channel:profile.channel||"",linkDisabled:false,revoked:false,
+      channel:profile.channel||"",channelId:profile.channelId||"",channelHandle:profile.channelHandle||"",linkDisabled:false,revoked:false,
       obsActive:true,obsUntilMs:4102444800000,...settings};
     let sent=false;
     for(let i=0;i<2&&!sent;i++){

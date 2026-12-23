@@ -558,7 +558,7 @@ function ipPermanentLink(r){
 function ipRandomToken(){const a=new Uint8Array(24);crypto.getRandomValues(a);
   return Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");}
 async function ipPostSettings(r,token,disabled){
-  const body={uid:r.id,ownerEmail:r.email||"",noLock:true,channel:r.channel||"",
+  const body={uid:r.id,ownerEmail:r.email||"",noLock:true,channel:r.channel||"",channelId:r.channelId||"",channelHandle:r.channelHandle||"",
     linkDisabled:disabled,revoked:false,obsActive:true,obsUntilMs:4102444800000,
     matchLink:r.iphoneMatchLink||"",matchId:r.iphoneMatchId||"",
     template:r.iphoneTemplate||"obs-ispl-01-gold",
