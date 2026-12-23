@@ -10,7 +10,8 @@
 /* Event animation chalte waqt score strip/card layers poori tarah chhupi
    rahen - transparent animation ke peeche purani patti nahi dikhni chahiye.
    Animation hat-te hi strip apne aap wapas aa jati hai. */
-body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #scSeven,body:has(>#anim.show) #waiting{visibility:hidden!important}
+body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #scSeven,body:has(>#anim.show) #scPremiumPro,body:has(>#anim.show) #waiting{visibility:hidden!important}
+#scPremiumPro{position:absolute;inset:0;width:1920px;height:1080px;border:0;background:transparent;pointer-events:none;display:none}
 #waiting{position:absolute;left:48px;bottom:42px;display:none;background:#070e1acc;border-left:8px solid #ffc632;color:#fff;padding:18px 26px;border-radius:12px;font:700 36px Arial,sans-serif}
 #waiting.show{display:block}
 #blocked{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#070e1af2;color:#fff;text-align:center;padding:80px}
@@ -21,6 +22,7 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <canvas id="cv" width="1920" height="1080"></canvas>
 <canvas id="scExtra" width="1920" height="1080" style="position:absolute;inset:0;opacity:0;pointer-events:none"></canvas>
 <div id="scSeven" style="position:absolute;inset:0;pointer-events:none"></div>
+<iframe id="scPremiumPro" title="SixCast Premium Pro" scrolling="no"></iframe>
 <img id="anim" alt="">
 <div id="waiting">SixCast OBS - Waiting For Match…</div>
 <div id="blocked"><div><h1 id="blockedTitle">SixCast Link Locked</h1><p id="blockedText"></p></div></div>
@@ -39,7 +41,11 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <script src="sc-apex/apex.js?v=dashfix1"></script>
 <script src="sc-manual/m25-profiles.js?v=dashfix1"></script>
 <script src="sc-ispl/ispl.js?v=dashfix1"></script>
-<script src="sc-manual/live.js?v=flickerfix1"></script>
+<script src="sc-league/assets.js?v=1"></script>
+<script src="sc-league/league.js?v=inline5"></script>
+<script src="sc-league/adapter.js?v=1"></script>
+<script src="sc-premium-pro/adapter.js?v=pro1"></script>
+<script src="sc-manual/live.js?v=pro1"></script>
 <script src="sc-seven/normalize.js?v=playercards1"></script>
 <script src="sc-seven/art.js?v=playercards1"></script>
 <script src="sc-seven/live.js?v=playercards1"></script>
@@ -63,7 +69,7 @@ const q=new URLSearchParams(location.search);
 if(window.SCFour)SCFour.install();
 if(window.SCDiamond)SCDiamond.install();
 if(window.SCMotion)SCMotion.install();
-const PREMIUM=[...Object.keys(window.SCMotion?.ids||{}),...Object.keys(window.SCDiamond?.ids||{}),...SC7Data.ids,...Object.keys(window.SCFour?.ids||{}),"aurora","crimson","imperial","jade","platinum","plum","sapphire","solar","stealth","titanium","volt"];
+const PREMIUM=["obs-league",...window.SCPremiumPro.ids,...Object.keys(window.SCMotion?.ids||{}),...Object.keys(window.SCDiamond?.ids||{}),...SC7Data.ids,...Object.keys(window.SCFour?.ids||{}),"aurora","crimson","imperial","jade","platinum","plum","sapphire","solar","stealth","titanium","volt"];
 const ULTRA=["ultra-cobalt","ultra-emerald","ultra-glacier","ultra-indigo","ultra-nova","ultra-ruby","ultra-volt"];
 const LEGACY={"premium-classic":"imperial","solar-alloy":"solar","crimson-carbon":"crimson",
  "ultra":"ultra-cobalt","premium":"imperial"};
@@ -77,7 +83,7 @@ const overlaySessionId=(()=>{const a=new Uint8Array(12);crypto.getRandomValues(a
  return Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");})();
 function setBlocked(reason,title,text){
  if(blockedReason===reason)return;blockedReason=reason;
- if(reason){window.SCMotion?.stop();SCManual.reset();SCSeven.reset();$("blockedTitle").textContent=title;$("blockedText").textContent=text;
+ if(reason){window.SCMotion?.stop();window.SCPremiumPro?.stop();SCManual.reset();SCSeven.reset();$("blockedTitle").textContent=title;$("blockedText").textContent=text;
   $("blocked").classList.add("show");$("cv").style.display="none";
   hideAnim();$("waiting").classList.remove("show");}
  else{$("blocked").classList.remove("show");$("cv").style.display="";render();}
@@ -119,10 +125,10 @@ async function loadFonts(){
   await ff.load();document.fonts.add(ff);}catch(e){}}));
  fontsReady=true;}
 async function loadLayout(){
- const t=tplId();if(window.SCMotion?.ids[t]||SCSeven.isSeven(t)||window.SCFour?.ids[t]||window.SCDiamond?.ids[t])return null;scFourBuffer=null;if(layout&&layoutTpl===t)return layout;
+ const t=tplId();if(t==="obs-league"||window.SCPremiumPro.isPro(t))return null;if(window.SCMotion?.ids[t]||SCSeven.isSeven(t)||window.SCFour?.ids[t]||window.SCDiamond?.ids[t])return null;scFourBuffer=null;if(layout&&layoutTpl===t)return layout;
  try{layout=await (await fetch(ASSETS+t+"/layout.json",{cache:"no-cache"})).json();layoutTpl=t;}
  catch(e){layout=null;} return layout;}
-function preloadAnim(){EVENTS.forEach(e=>{const i=new Image();i.src=ASSETS+"anim/"+pack()+"/"+e+".webp";});
+function preloadAnim(){if(tplId()==="obs-league")return;EVENTS.forEach(e=>{const i=new Image();i.src=ASSETS+"anim/"+pack()+"/"+e+".webp";});
  fetch(ASSETS+"anim/manifest.json").then(r=>r.json()).then(m=>{
   const walk=o=>{if(!o||typeof o!=="object")return;
    for(const k in o){const v=o[k];
@@ -359,9 +365,20 @@ async function render(force){
  if(SCSeven.isSeven(tplId())){SCSeven.paint();return}
  if(!score||score.loaded===false){$("waiting").classList.add("show");return;}
  $("waiting").classList.remove("show");
- /* FLICKER FIX: score badla hi nahi to patti dobara mat banao. */
- const sig=renderSig();if(!force&&sig===lastRenderSig)return;lastRenderSig=sig;
  const gen=++renderGen,tplAtStart=tplId();
+ if(tplAtStart==="obs-league"){
+   if(!SCLeague.active()){window.SCMotion?.stop();SCManual.update(score,settings.matchId)}
+   return
+ }
+ if(window.SCPremiumPro.isPro(tplAtStart)){
+   window.SCMotion?.stop();
+   if(!SCPremiumPro.active())SCManual.update(score,settings.matchId);
+   const c=$("cv").getContext("2d");c.clearRect(0,0,1920,1080);
+   return
+ }
+ /* FLICKER FIX: score badla hi nahi to patti dobara mat banao.
+    League/Premium upar return ho jate hain - unpar ye guard nahi lagta. */
+ const sig=renderSig();if(!force&&sig===lastRenderSig)return;lastRenderSig=sig;
  const motionKey=window.SCMotion?.ids[tplAtStart];
  if(motionKey){
    const activeId=settings.matchId;
@@ -390,7 +407,10 @@ function showEvent(kind){
  if(blockedReason)return;
  /* Streamer turned Event Animation OFF in OBS Studio: no auto/manual/
     replay animation. Score strip and cards are untouched. */
- if(settings.animOn===false)return;
+ if(tplId()==="obs-league"&&/^(four|six|wicket|runout|noball)$/i.test(kind)){
+   hideAnim();SCLeagueCanvas.event(kind);return
+ }
+ if(tplId()==="obs-league"||settings.animOn===false)return;
  const ev=kind.toLowerCase();if(!EVENTS.includes(ev))return;
  if(ev==="wicket"&&window.SCISPL?.event(tplId())){hideAnim();return;}
  const img=$("anim");const src=ASSETS+"anim/"+pack()+"/"+ev+".webp";
@@ -445,6 +465,7 @@ function pumpAuto(){
  const wait=Math.max(0,autoQueue[0].at-Date.now(),autoBusyUntil-Date.now());
  autoTimer=setTimeout(()=>{
   autoTimer=null;const item=autoQueue[0];if(!item)return;
+  if(tplId()==="obs-league"&&SCLeagueCanvas.busy()){item.at=Date.now()+180;pumpAuto();return}
   let k=item.k;
   /* Show the SAME player the card was queued for: if strike rotated while
      the out card was up, resolve striker/partner from the live pair. */
@@ -455,7 +476,7 @@ function pumpAuto(){
   if(item.name&&(k==="newbowl"||k==="retbowl")&&score&&normP(score.bowler?.name)!==item.name){
    autoQueue.shift();pumpAuto();return;}
   const ok=SCSeven.isSeven(tplId())?SCSeven.auto(k,item.rawName,item.career,item.extra):SCManual.auto(k,item.rawName,item.career,item.extra);
-  if(ok){autoQueue.shift();autoBusyUntil=Date.now()+(["newbat","out","newbowl","retbowl"].includes(k)?7200:4700);}
+  if(ok){autoQueue.shift();autoBusyUntil=Date.now()+(["newbat","out","newbowl","retbowl"].includes(k)?(tplId()==="obs-league"?8120:7200):4700);}
   else if(++item.tries>14)autoQueue.shift();
   else item.at=Date.now()+1500;
   pumpAuto();
@@ -524,7 +545,8 @@ function detect(s){
  let kind="";
  if(wicket)kind="wicket";
  const chips=s.thisOver||[],old=prev.thisOver||[];
- if(!kind&&chips.length>old.length){const c=chips[chips.length-1];
+ if(!kind&&(chips.length>old.length||(tplId()==="obs-league"&&chips.length&&s.balls>prev.balls&&Math.ceil(s.balls/6)>Math.ceil(prev.balls/6)))){
+  const chip=chips[chips.length-1],c=tplId()==="obs-league"?String(chip?.label??chip).toUpperCase():chip;
   if(c==="4")kind="four";else if(c==="6")kind="six";
   else if(c==="NB")kind="noball";else if(c==="WD")kind="";
   else if(/W$/.test(c))kind="wicket";}
@@ -532,15 +554,21 @@ function detect(s){
     FOUR/SIX animation aa jata tha. */
  const mile=(s.batsmen||[]).find(b=>b.runs>=100)&&!(prev.batsmen||[]).some(b=>b.runs>=100)?"hundred":
   (s.batsmen||[]).find(b=>b.runs>=50)&&!(prev.batsmen||[]).some(b=>b.runs>=50)?"fifty":"";
- if(mile&&kind!=="wicket")kind=mile;
+ if(tplId()==="obs-league"){
+   const z=chips.at(-1),label=String(z?.label??z??"").toUpperCase().replace(/[ _-]/g,"")
+   const isNew=chips.length>old.length||s.balls>prev.balls||s.score>prev.score
+   if(wicket||kind==="wicket"||(isNew&&/^(RO|RUNOUT)$/.test(label)))kind=SCLeague.runOut()||/^(RO|RUNOUT)$/.test(label)?"runout":"wicket"
+   else if(isNew&&/^(?:\d*NB\d*|NOBALL)$/.test(label))kind="noball"
+ }
+ if(mile&&kind!=="wicket"&&!(tplId()==="obs-league"&&kind))kind=mile;
  if(kind)showEvent(kind);
  if(wicket){
   const gone=(prev.batsmen||[]).find(b=>normP(b.name)&&!pair.some(n=>normP(n.name)===normP(b.name)));
-  queueAuto("out",settings.animOn===false?600:2800,gone?gone.name:"w"+s.wickets,{tag:"w"+s.wickets});}
+  queueAuto("out",tplId()==="obs-league"?3080:settings.animOn===false?600:2800,gone?gone.name:"w"+s.wickets,{tag:"w"+s.wickets});}
  pair.forEach((b,i)=>{
   const n=normP(b.name);
   if(n&&!seenCrease.has(n)){seenCrease.add(n);
-   queueAuto("newbat",wicket?(settings.animOn===false?600:2800):600,b.name,{tag:"w"+(s.wickets??0)});}});
+   queueAuto("newbat",wicket?(tplId()==="obs-league"?3080:settings.animOn===false?600:2800):600,b.name,{tag:"w"+(s.wickets??0)});}});
  if(bowlerName&&lastBowlerName&&bowlerName!==lastBowlerName){
   const tag=bowlerName+"|"+Math.floor((s.balls??0)/6);
   if(tag!==bowlerCardFor){
@@ -572,7 +600,9 @@ async function fetchScore(){
    score=s;window.SCCardBots?.update(s);SCSeven.update(s,id);if(s.loaded!==false&&id===settings.matchId&&!blockedReason)detect(s);return
   }
   window.SCCardBots?.update(s);SCManual.update(window.SCMotion?.ids[tplId()]?SCMotion.matchRows(s):window.SCDiamond?.ids[tplId()]?SCDiamond.matchRows(s):s,id)
-  if(s.loaded===false&&score&&score.loaded!==false){/* purana score tika rahe */}
+  if(s.loaded===false&&tplId()==="obs-league"){++renderGen;score=null;prev=null;cancelAuto();SCLeague.stop()}
+  if(s.loaded===false&&window.SCPremiumPro.isPro(tplId())){++renderGen;score=null;prev=null;cancelAuto();SCPremiumPro.stop()}
+  if(s.loaded===false&&score&&score.loaded!==false&&tplId()!=="obs-league"&&!window.SCPremiumPro.isPro(tplId())){/* purana score tika rahe */}
   if(s.loaded!==false){score=s;await render();if(id===settings.matchId&&score===s&&!blockedReason)detect(s)}
  }catch(e){window.SCCardBots?.feedFailed();/* FAILOVER: dono raste band - aakhri score patti par tika rahega, reset nahi hoga */}
 }
@@ -627,7 +657,8 @@ async function applySettings(d){
   if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();settings.matchId=String(d.matchId);score=null;prev=null;cancelAuto();changed=true;}
  if(d.template&&d.template!==settings.template){
   const prevSeven=SCSeven.isSeven(tplId());
-  window.SCMotion?.stop();SCManual.clear();settings.template=d.template;
+  window.SCMotion?.stop();SCManual.clear();window.SCLeague?.stop();window.SCPremiumPro?.stop();settings.template=d.template;
+  if(tplId()==="obs-league")hideAnim();
   if(prevSeven||SCSeven.isSeven(tplId())){
    ++renderGen;SCSeven.switchPack();prev=null;
    if(score&&SCSeven.isSeven(tplId()))SCSeven.update(score,settings.matchId)
