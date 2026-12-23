@@ -24,13 +24,24 @@ body{background:#070e1a;color:#eef3fb;font-family:Inter,Arial,sans-serif;margin:
 .ipCard p{margin:0;line-height:1.65;opacity:.92}
 .ipSteps{max-width:760px;margin:10px auto 40px;text-align:left;line-height:1.9;font-size:1.05rem}
 .ipNote{max-width:760px;margin:0 auto 54px;text-align:center;opacity:.85;line-height:1.7}
+.ipForm{max-width:620px;margin:34px auto 10px;background:#0d1830;border:1px solid #1d2f52;border-radius:18px;padding:28px;text-align:left}
+.ipForm h2{margin:0 0 8px;text-align:center}
+.ipForm .sub{text-align:center;opacity:.88;line-height:1.6;margin:0 0 8px}
+.ipForm label{display:block;font-weight:700;margin:16px 0 6px}
+.ipForm input{width:100%;box-sizing:border-box;padding:13px;border-radius:10px;border:1px solid #2a4170;background:#081222;color:#fff;font-size:16px}
+.ipForm button{width:100%;padding:15px;border:0;border-radius:12px;background:#ffc632;color:#0a111d;font-weight:800;font-size:16px;cursor:pointer;margin-top:20px}
+.ipForm button:disabled{opacity:.5}
+.ipMsg{margin-top:14px;line-height:1.6;text-align:center}
+.ipMsg.err{color:#ff9c9c}.ipMsg.ok{color:#9fe8b4}
+.ipFine{font-size:14px;opacity:.78;text-align:center;line-height:1.6;margin:12px 0 0}
+.hp{position:absolute;left:-9999px;opacity:0;height:0;overflow:hidden}
 </style></head><body>
 <main><section class="ipHero"><div class="wrap">
 <span class="ipBadge">INVITE ONLY</span>
 <h1>SixCast For <em>iPhone</em></h1>
 <p>SixCast on iPhone is currently available by invitation only. Invited users receive a private SixCast link that runs inside Prism Live Studio, bringing TV-style cricket score strips, player cards and animations to their live stream.</p>
 <div class="actions" style="justify-content:center">
-<a class="btn gold" href="https://wa.me/918003146070?text=Hello%20SixCast%2C%20I%20Want%20An%20iPhone%20Invite" target="_blank" rel="noopener">Request An Invite On WhatsApp</a>
+<a class="btn gold" href="#request">Request An Invite</a>
 <a class="btn ghost" href="obs.html">Explore OBS Catalogue</a>
 </div>
 <div class="ipGrid">
@@ -40,13 +51,29 @@ body{background:#070e1a;color:#eef3fb;font-family:Inter,Arial,sans-serif;margin:
 </div>
 <h2>How It Works</h2>
 <ol class="ipSteps">
-<li>Request an invite on WhatsApp and share your match details.</li>
-<li>Receive your private SixCast invite link.</li>
+<li>Fill the invite request form below with your YouTube channel link.</li>
+<li>Our team checks your channel. If approved, your invite is sent to your WhatsApp number.</li>
 <li>Open Prism Live Studio and go to My Studio, then Widget, then Web.</li>
 <li>Paste your invite link, save it, and stretch the box to full screen.</li>
 <li>Go live — your SixCast score strip is on air.</li>
 </ol>
-<p class="ipNote">Invites are issued personally by the SixCast team. Please do not share your invite link with anyone else. For help, message us on WhatsApp at 8003146070 or write to email@sixcast.in.</p>
+<form class="ipForm" id="request" novalidate>
+<h2>Request An Invite</h2>
+<p class="sub">Share your details and YouTube channel link. We will check your channel and send your invite on WhatsApp.</p>
+<label for="fName">Your Name</label>
+<input id="fName" autocomplete="name" placeholder="Full Name" maxlength="80">
+<label for="fWhats">WhatsApp Number</label>
+<input id="fWhats" autocomplete="tel" inputmode="tel" placeholder="10-Digit WhatsApp Number" maxlength="15">
+<label for="fYt">YouTube Channel Link</label>
+<input id="fYt" inputmode="url" placeholder="https://www.youtube.com/@YourChannel" maxlength="200">
+<label for="fCity">City / State (Optional)</label>
+<input id="fCity" autocomplete="address-level2" placeholder="City, State" maxlength="80">
+<div class="hp" aria-hidden="true"><label>Leave This Empty<input id="fHp" tabindex="-1" autocomplete="off"></label></div>
+<button type="submit" id="fBtn">Request Invite</button>
+<div class="ipMsg" id="fMsg" role="status"></div>
+<p class="ipFine">You will be asked to sign in with Google so your request stays linked to your SixCast account and spam stays out. Your details are used only to check your channel and send your invite.</p>
+</form>
+<p class="ipNote">Invites are issued personally by the SixCast team after checking the YouTube channel. Please do not share your invite link with anyone else. For help, message us on WhatsApp at 8003146070 or write to email@sixcast.in.</p>
 </div></section></main>
 <footer><div class="wrap"><div class="footrow">
 <div><a class="brand" href="index.html"><img src="brand/Logo_on_dark.svg" width="160" height="60" alt="SixCast home"></a><p>Every match, live like TV.</p></div>
@@ -54,4 +81,80 @@ body{background:#070e1a;color:#eef3fb;font-family:Inter,Arial,sans-serif;margin:
 <div><strong>SixCast</strong><a href="about.html">About us</a><a href="contact.html">Contact</a><a href="obs.html#obs-setup">OBS Setup</a></div>
 <div><strong>Policies</strong><a href="privacy.html">Privacy</a><a href="terms.html">Terms of use</a><a href="refund.html">Refunds</a></div>
 </div><div class="copy"><span>© 2026 SixCast</span><a href="https://wa.me/918003146070">WhatsApp support</a></div></div></footer>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+"use strict";
+/* iPhone invite request (23 Dec 2026): details + YouTube channel link
+   maangte hain, team channel check karke WhatsApp par invite bhejti hai.
+   Firestore rules bina login save nahi karte (test karke confirm), isliye
+   Google sign-in ke baad request obsUsers/<uid> me save hoti hai — wahi
+   collection jo OBS Studio registration use karta hai aur admin padhta hai.
+   iPhone app aane par ye page band/badla jayega. */
+const $=id=>document.getElementById(id);
+let auth=null,db=null;
+function fmsg(t,k){const m=$("fMsg");m.textContent=t;m.className="ipMsg "+(k||"");}
+async function loadFirebase(){
+  if(auth)return;
+  const html=await (await fetch("admin.html",{cache:"no-store"})).text();
+  const pick=k=>{const m=html.match(new RegExp(k+'\\s*:\\s*"([^"]+)"'));return m?m[1]:"";};
+  const cfg={apiKey:pick("apiKey"),authDomain:pick("authDomain"),projectId:pick("projectId"),appId:pick("appId")};
+  if(!cfg.apiKey||!cfg.projectId)throw new Error("Service Could Not Load. Please Try Again.");
+  if(!firebase.apps.length)firebase.initializeApp(cfg);
+  auth=firebase.auth();db=firebase.firestore();
+}
+function cleanYt(raw){
+  let s=String(raw||"").trim();
+  if(s.startsWith("@"))s="https://www.youtube.com/"+s;
+  if(s&&!/^https?:\/\//i.test(s))s="https://"+s;
+  let u;try{u=new URL(s);}catch(e){return "";}
+  const host=u.hostname.toLowerCase().replace(/^m\./,"www.");
+  if(host!=="www.youtube.com"&&host!=="youtube.com")return "";
+  const m=u.pathname.match(/^\/(?:@[\w.\-]{3,30}|channel\/UC[\w\-]{20,}|c\/[\w.\-]{2,}|user\/[\w.\-]{2,})/);
+  return m?"https://www.youtube.com"+m[0]:"";
+}
+$("request").addEventListener("submit",async ev=>{
+  ev.preventDefault();
+  if($("fHp").value)return;
+  const name=$("fName").value.trim();
+  const whats=$("fWhats").value.replace(/\D/g,"").replace(/^91(?=\d{10}$)/,"");
+  const yt=cleanYt($("fYt").value);
+  const city=$("fCity").value.trim();
+  if(name.length<2)return fmsg("Please Enter Your Name.","err");
+  if(!/^[6-9]\d{9}$/.test(whats))return fmsg("Please Enter A Correct 10-Digit WhatsApp Number.","err");
+  if(!yt)return fmsg("Please Enter A Correct YouTube Channel Link, Like https://www.youtube.com/@YourChannel","err");
+  $("fBtn").disabled=true;fmsg("Checking Your Channel…","");
+  try{
+    let channelName="",channelId="",channelHandle="",channelUrl=yt;
+    try{
+      const r=await fetch("https://sixcast-obs-score.sixcast.workers.dev/api/yt-channel?url="+encodeURIComponent(yt),{cache:"no-store"});
+      const j=await r.json().catch(()=>null);
+      if(j&&j.ok){channelName=j.channelName||"";channelId=j.channelId||"";channelHandle=j.handle||"";channelUrl=j.channelUrl||yt;}
+      else if(j&&j.ok===false)throw new Error("This YouTube Channel Could Not Be Found. Please Check The Link And Try Again.");
+    }catch(e){if(e.message.indexOf("Could Not Be Found")>-1)throw e;}
+    await loadFirebase();
+    let user=auth.currentUser;
+    if(!user){
+      fmsg("Sign In With Google To Send Your Request…","");
+      const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
+      user=(await auth.signInWithPopup(p)).user;
+    }
+    const now=Date.now();
+    await db.collection("obsUsers").doc(user.uid).set({
+      name,email:user.email||"",mobile:whats,channel:channelUrl,
+      channelName,channelId,channelHandle,
+      iphoneInviteStatus:"Pending",iphoneInviteRequestedAt:now,
+      iphoneInviteCity:city,iphoneInviteWhatsapp:whats,updatedAt:now
+    },{merge:true});
+    $("request").reset();
+    fmsg("Request Received. Our Team Will Check Your YouTube Channel And Send Your Invite On WhatsApp.","ok");
+  }catch(e){
+    fmsg(e&&e.code&&String(e.code).indexOf("popup")>-1
+      ?"Google Sign-In Was Closed. Please Try Again."
+      :(e.message||"Request Could Not Be Sent. Please Try Again."),"err");
+  }
+  $("fBtn").disabled=false;
+});
+</script>
 </body></html>

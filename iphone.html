@@ -21,6 +21,11 @@ button:disabled{opacity:.5}
 .row{display:flex;gap:10px}.row>*{flex:1}
 li{margin:10px 0;line-height:1.5;word-break:break-all}
 .small{font-size:13px;color:#9fb2cc}
+.req{border:1px solid #2a4170;border-radius:12px;padding:14px;margin:12px 0;line-height:1.6;word-break:break-word}
+.req .st{font-weight:800;color:#ffc632}
+.req .acts{display:flex;gap:8px;flex-wrap:wrap}
+.req .acts button{width:auto;flex:1;padding:10px 8px;font-size:14px;margin-top:10px}
+.req .acts button.off{background:transparent;color:#9fb2cc;border:1px solid #2a4170}
 </style></head><body><div class="wrap">
 <h1>SixCast <em>iPhone</em></h1>
 <p class="sub">Private Invite Link Creator. Admin Login Required.</p>
@@ -33,6 +38,14 @@ li{margin:10px 0;line-height:1.5;word-break:break-all}
   <button id="loginBtn">Login</button>
   <button id="googleBtn" class="ghost">Login With Google</button>
   <div class="msg" id="loginMsg"></div>
+</div>
+
+<div class="card hidden" id="reqCard">
+  <h3 style="margin-top:0">iPhone Invite Requests</h3>
+  <p class="note">Landing page se aayi requests. YouTube channel check karo, phir invite bhej kar status badal do.</p>
+  <button id="reqRefresh" class="ghost">Refresh Requests</button>
+  <div class="msg" id="reqMsg"></div>
+  <div id="reqList"></div>
 </div>
 
 <div class="card hidden" id="toolCard">
@@ -96,9 +109,10 @@ async function loadFirebase(){
   auth.onAuthStateChanged(async u=>{
     if(u&&(u.email||"").toLowerCase()===ADMIN_EMAIL){
       user=u;$("loginCard").classList.add("hidden");$("toolCard").classList.remove("hidden");
-      $("who").textContent="Admin Login: "+u.email;renderList();
+      $("reqCard").classList.remove("hidden");
+      $("who").textContent="Admin Login: "+u.email;renderList();loadRequests();
     }else{
-      user=null;$("toolCard").classList.add("hidden");$("loginCard").classList.remove("hidden");
+      user=null;$("toolCard").classList.add("hidden");$("reqCard").classList.add("hidden");$("loginCard").classList.remove("hidden");
       if(u){msg("loginMsg","This Login Is Not Allowed Here.","err");await auth.signOut();}
     }
   });
@@ -161,6 +175,43 @@ function renderList(){
     msg("toolMsg",ok?"Link Disabled.":"Could Not Disable. Check Internet.","ok");
   });
 }
+/* Invite requests: landing form obsUsers/<uid> me iphoneInvite* fields
+   save karta hai. Yahan sirf 23 Dec 2026 ke baad ki requests dikhti hain
+   (us se pehle ki test entry list me nahi aayegi). */
+function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function loadRequests(){
+  if(!user)return;
+  msg("reqMsg","Loading Requests…","");
+  try{
+    const snap=await db.collection("obsUsers").get();
+    const rows=snap.docs.map(d=>({id:d.id,...d.data()}))
+      .filter(r=>(r.iphoneInviteRequestedAt||0)>1766428200000)
+      .sort((a,b)=>(b.iphoneInviteRequestedAt||0)-(a.iphoneInviteRequestedAt||0));
+    msg("reqMsg",rows.length?"":"No Invite Requests Yet.","ok");
+    $("reqList").innerHTML=rows.map(r=>{
+      const st=r.iphoneInviteStatus||"Pending";
+      const wa=String(r.iphoneInviteWhatsapp||r.mobile||"").replace(/\D/g,"");
+      const date=new Date(r.iphoneInviteRequestedAt).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"});
+      const btn=(s,label)=>'<button data-req="'+esc(r.id)+'" data-st="'+s+'" class="'+(st===s?"":"off")+'">'+label+"</button>";
+      return '<div class="req"><b>'+esc(r.name||"No Name")+'</b> — <span class="st">'+esc(st)+"</span><br>"+
+        (wa?'WhatsApp: <a href="https://wa.me/91'+esc(wa)+'" target="_blank" rel="noopener">'+esc(wa)+"</a><br>":"")+
+        (r.channel?'YouTube: <a href="'+esc(r.channel)+'" target="_blank" rel="noopener">'+esc(r.channelName||r.channel)+"</a><br>":"")+
+        (r.iphoneInviteCity?"City / State: "+esc(r.iphoneInviteCity)+"<br>":"")+
+        (r.email?"Email: "+esc(r.email)+"<br>":"")+
+        '<span class="small">'+esc(date)+" IST</span>"+
+        '<div class="acts">'+btn("Pending","Pending")+btn("Invite Sent","Invite Sent")+btn("Rejected","Rejected")+"</div></div>";
+    }).join("");
+    document.querySelectorAll("[data-req]").forEach(b=>b.onclick=async()=>{
+      b.disabled=true;
+      try{
+        await db.collection("obsUsers").doc(b.dataset.req).set(
+          {iphoneInviteStatus:b.dataset.st,iphoneInviteStatusAt:Date.now(),updatedAt:Date.now()},{merge:true});
+        msg("reqMsg","Status Updated: "+b.dataset.st,"ok");loadRequests();
+      }catch(e){msg("reqMsg","Status Could Not Update. Check Internet.","err");b.disabled=false;}
+    });
+  }catch(e){msg("reqMsg","Requests Could Not Load: "+e.message,"err");}
+}
+$("reqRefresh").onclick=loadRequests;
 $("createBtn").onclick=async()=>{
   if(!user)return;
   $("createBtn").disabled=true;msg("toolMsg","Creating Link…","");
