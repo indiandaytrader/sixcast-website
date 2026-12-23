@@ -1168,7 +1168,7 @@ function obsUrl(){
     "&tpl="+encodeURIComponent(s.template||$("templateSel").value)+
     "&anim="+encodeURIComponent(s.animation||$("animSel").value)+
     "&animOn="+(s.animOn===false?"0":"1")+
-    "&sv=2"; /* fresh overlay code in vMix/OBS cache; old links keep working */
+    "&sv=2&prism=1"; /* prism=1 permanent: link OBS/vMix aur Prism dono me seedha chale, haath se kuch jodna nahi */
 }
 function miniUrl(){const slot=activeStream(),s=slot.settings||{};return location.origin+location.pathname.replace(/[^/]*$/,"")+"obs-mini-v5.html?u="+encodeURIComponent(user.uid)+"&t="+encodeURIComponent(slot.token)+(s.matchId?"&m="+encodeURIComponent(s.matchId):"");}
 function showLink(){$("obsLink").value=obsUrl();const ml=$("miniLink");if(ml)ml.value=miniUrl();$("linkArea").classList.remove("hidden");setStep(4);SCPanel.start();}
