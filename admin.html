@@ -110,8 +110,9 @@ try{
     <div class="sectabs">
       <button id="tabMobile" class="active" type="button">Mobile Users</button>
       <button id="tabObs" type="button">OBS Customers</button>
+      <button id="tabIphone" type="button">iPhone</button>
     </div>
-    <p class="muted" style="margin:-6px 0 14px"><span class="buildtag">Admin Build 22 Dec — YouTube Channel Search</span></p>
+    <p class="muted" style="margin:-6px 0 14px"><span class="buildtag">Admin Build 23 Dec — iPhone Requests</span></p>
     <div id="mobileSection">
     <div class="stats">
       <div class="stat"><b id="stUsers">–</b><span>Total Users</span></div>
@@ -141,6 +142,41 @@ try{
     <div id="obsListMsg" class="msg"></div>
     <div id="obsUserList"></div>
     </div>
+    <div id="iphoneSection" class="hidden">
+    <h2 style="margin:6px 0 6px">iPhone Invite Requests <span class="buildtag">Invite Only</span></h2>
+    <p class="muted">Check the YouTube channel, then press Accept. On Accept, the person's permanent mobile link becomes active on their account page automatically. WhatsApp does not send by itself — after Accept, use the green WhatsApp button to send the ready link in one tap.</p>
+    <div class="stats">
+      <div class="stat"><b id="stIpTotal">–</b><span>iPhone Requests</span></div>
+      <div class="stat"><b id="stIpPending">–</b><span>Pending</span></div>
+      <div class="stat"><b id="stIpAccepted">–</b><span>Accepted</span></div>
+    </div>
+    <div class="tools"><input id="ipSearchIn" type="search" placeholder="Search name, email, WhatsApp, YouTube channel…"><button id="ipRefreshBtn" class="btn-gold btn-sm">Refresh iPhone List</button></div>
+    <div id="ipListMsg" class="msg"></div>
+    <div id="ipReqList"></div>
+    <div class="card" style="margin-top:20px">
+      <h3 style="margin-bottom:6px">Create Personal Prism Invite Link</h3>
+      <p class="muted">For a special person without registration. Send the link privately only.</p>
+      <input id="ipPerson" placeholder="Person Name (For Your Record)" style="margin-top:12px">
+      <input id="ipMatch" placeholder="Paste CricHeroes Match Link Or Match ID">
+      <div class="row">
+        <select id="ipTpl" style="flex:1;min-width:160px"></select>
+        <select id="ipAnim" style="flex:1;min-width:140px">
+          <option value="SPLIT">Split</option><option value="D02">Orbit</option>
+          <option value="D03">Impact</option><option value="D05">Seam</option>
+          <option value="MATCHPLAY">Matchplay</option>
+        </select>
+      </div>
+      <button id="ipCreateBtn" class="btn-gold" style="margin-top:12px">Create Prism Invite Link</button>
+      <div id="ipCreateMsg" class="msg"></div>
+      <div id="ipOutBox" class="hidden" style="margin-top:12px">
+        <input id="ipOut" readonly>
+        <button id="ipCopyBtn" class="btn-ghost btn-sm">Copy Link</button>
+        <p class="muted" style="margin-top:8px">Prism Steps: My Studio → Widget → Web → Paste Link → Title: SixCast Score → Save → Stretch The Box To Full Screen.</p>
+      </div>
+      <h4 style="margin:16px 0 6px">Created Links On This Device</h4>
+      <div id="ipCreatedList" class="muted"></div>
+    </div>
+    </div>
   </section>
 </main>
 
@@ -159,14 +195,18 @@ const OWNERS = ["pubgbhabhutsingh@gmail.com", "selgoyt@gmail.com"];
 const $ = id => document.getElementById(id);
 /* ---------- Mobile / OBS sections (19 Dec 2026) ---------- */
 function showSection(which){
-  const obs = which === "obs";
-  $("mobileSection").classList.toggle("hidden", obs);
-  $("obsSection").classList.toggle("hidden", !obs);
-  $("tabMobile").classList.toggle("active", !obs);
-  $("tabObs").classList.toggle("active", obs);
+  $("mobileSection").classList.toggle("hidden", which!=="mobile");
+  $("obsSection").classList.toggle("hidden", which!=="obs");
+  $("iphoneSection").classList.toggle("hidden", which!=="iphone");
+  $("tabMobile").classList.toggle("active", which==="mobile");
+  $("tabObs").classList.toggle("active", which==="obs");
+  $("tabIphone").classList.toggle("active", which==="iphone");
+  try{history.replaceState(null,"",which==="iphone"?"#iphone":location.pathname+location.search);}catch(e){}
 }
 $("tabMobile").onclick = () => showSection("mobile");
 $("tabObs").onclick = () => showSection("obs");
+$("tabIphone").onclick = () => showSection("iphone");
+if(location.hash==="#iphone")showSection("iphone");
 let users = [];
 
 function fmtDate(ms){ if(!ms) return "—"; const d=new Date(ms);
@@ -237,7 +277,7 @@ auth.onAuthStateChanged(async user => {
     $("dashView").classList.remove("hidden");
     $("logoutBtn").classList.remove("hidden");
     $("who").textContent = email;
-    loadUsers(); loadObsUsers();
+    loadUsers(); loadObsUsers(); loadIphoneRequests(); renderIpCreated();
   } else {
     if (user) { $("loginErr").textContent = "This account is not the SixCast owner. Access denied."; await auth.signOut(); }
     $("loginView").classList.remove("hidden");
@@ -489,6 +529,210 @@ async function setObsChannel(id){
     if(m2){m2.textContent="YouTube Channel Saved ✓ "+(botCh.name?botCh.name+" - ":"")+botCh.url;m2.className="msg ok";}
   }catch(e){if(msg){msg.textContent="Failed: "+e.message;msg.className="msg bad";}}
 }
+
+/* ---------- iPhone invite requests (23 Dec 2026) ----------
+   Registration iphone-invite.html se obsUsers/<uid> me iphoneInvite*
+   fields me aati hai. Accept dabane par permanent mobile link account
+   par active ho jati hai (status Accepted + settings linkDisabled
+   false). WhatsApp/email automatic NAHI jata — Accept ke baad ready
+   WhatsApp button se ek tap me link bhejna hai. */
+let iphoneReqs=[];
+const IP_TEMPLATES=[
+ ["obs-ispl-01-gold","ISPL 01 Gold"],["obs-ispl-02-blue","ISPL 02 Blue"],
+ ["obs-ispl-03-red","ISPL 03 Red"],["obs-ispl-04-green","ISPL 04 Green"],
+ ["obs-ispl-05-purple","ISPL 05 Purple"],["obs-league","SixCast League"],
+ ["platinum-aurora-pro","Platinum Aurora Pro"],["obsidian-ember-pro","Obsidian Ember Pro"],
+ ["amethyst-frost-pro","Amethyst Frost Pro"],["obs-apex-regent","Regent"],
+ ["obs-slim-sovereign-gold","Sovereign Gold"],["imperial","Premium Imperial Gold"],
+ ["aurora","Premium Aurora Pearl"],["crimson","Premium Crimson Carbon"],
+ ["ultra-cobalt","Ultra Cobalt Rush"],["ultra-emerald","Ultra Emerald Gold"]];
+$("ipTpl").innerHTML=IP_TEMPLATES.map(t=>'<option value="'+t[0]+'">'+t[1]+"</option>").join("");
+function ipStatus(r){
+  const st=r.iphoneInviteStatus||"Pending";
+  return st==="Invite Sent"?"Accepted":st;
+}
+function ipPermanentLink(r){
+  return location.origin+"/obs-live.html?u="+encodeURIComponent(r.id)+
+    "&t="+r.iphoneToken+"&sv=2&prism=1";
+}
+function ipRandomToken(){const a=new Uint8Array(24);crypto.getRandomValues(a);
+  return Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");}
+async function ipPostSettings(r,token,disabled){
+  const body={uid:r.id,ownerEmail:r.email||"",noLock:true,channel:r.channel||"",
+    linkDisabled:disabled,revoked:false,obsActive:true,obsUntilMs:4102444800000,
+    matchLink:r.iphoneMatchLink||"",matchId:r.iphoneMatchId||"",
+    template:r.iphoneTemplate||"obs-ispl-01-gold",
+    animation:r.iphoneAnimation||"SPLIT",animOn:true,prismInvite:true,
+    updatedAt:Date.now()};
+  let ok=false;
+  try{
+    const resp=await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+encodeURIComponent(token),
+      {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    ok=resp.ok;
+  }catch(e){}
+  try{await db.collection("obsLive").doc(token).set(body,{merge:true});}catch(e){}
+  return ok;
+}
+async function loadIphoneRequests(){
+  $("ipListMsg").textContent="Loading iPhone requests…";$("ipListMsg").className="msg";
+  try{
+    const snap=await db.collection("obsUsers").get();
+    iphoneReqs=snap.docs.map(d=>({id:d.id,...d.data()}))
+      .filter(r=>(r.iphoneInviteRequestedAt||0)>1766428200000)
+      .sort((a,b)=>(b.iphoneInviteRequestedAt||0)-(a.iphoneInviteRequestedAt||0));
+    $("ipListMsg").textContent=iphoneReqs.length?"":"No iPhone invite requests yet.";
+    renderIphone();
+  }catch(e){$("ipListMsg").textContent="Could not load iPhone requests: "+e.message;$("ipListMsg").className="msg bad";}
+}
+$("ipRefreshBtn").onclick=loadIphoneRequests;
+$("ipSearchIn").oninput=renderIphone;
+function renderIphone(){
+  $("stIpTotal").textContent=iphoneReqs.length;
+  $("stIpPending").textContent=iphoneReqs.filter(r=>ipStatus(r)==="Pending").length;
+  $("stIpAccepted").textContent=iphoneReqs.filter(r=>ipStatus(r)==="Accepted").length;
+  const q=($("ipSearchIn").value||"").trim().toLowerCase();
+  const shown=iphoneReqs.filter(r=>!q||[r.name,r.email,r.iphoneInviteWhatsapp,r.mobile,r.channel,r.channelName,r.iphoneInviteCity].join(" ").toLowerCase().includes(q));
+  $("ipReqList").innerHTML=shown.map(r=>{
+    const st=ipStatus(r);
+    const wa=String(r.iphoneInviteWhatsapp||r.mobile||"").replace(/\D/g,"").replace(/^91(?=\d{10}$)/,"");
+    const badge=st==="Accepted"?'<span class="badge b-on">ACCEPTED</span>'
+      :st==="Rejected"?'<span class="badge b-off">REJECTED</span>'
+      :'<span class="badge b-off">PENDING</span>';
+    let sendBtns="";
+    if(st==="Accepted"&&/^[a-f0-9]{32,}$/.test(r.iphoneToken||"")){
+      const link=ipPermanentLink(r);
+      const text="Namaste "+(r.name||"")+", your SixCast iPhone invite is accepted.\n\nYour permanent mobile link:\n"+link+"\n\nPrism steps: My Studio > Widget > Web > Paste Link > Title: SixCast Score > Save > Stretch The Box To Full Screen.\n\nFor every new match, open sixcast.in/iphone-invite.html, paste the match link and press Save. The score will come on this same link.";
+      sendBtns='<div class="actions">'
+        +(wa?'<a href="https://wa.me/91'+esc(wa)+'?text='+encodeURIComponent(text)+'" target="_blank" rel="noopener"><button class="btn-gold btn-sm" type="button">Send Link On WhatsApp</button></a>':"")
+        +'<button class="btn-ghost btn-sm" onclick="copyIpLink(\''+esc(r.id)+'\')">Copy Link</button></div>';
+    }
+    return `<div class="user">
+      <div class="top"><span class="email">${esc(r.name||"No Name")}</span>${badge}</div>
+      <div class="meta">
+        ${wa?'WhatsApp: <a href="https://wa.me/91'+esc(wa)+'" target="_blank" rel="noopener" style="color:var(--gold2)"><b>'+esc(wa)+'</b></a> · ':""}
+        ${r.email?"Email: <b>"+esc(r.email)+"</b><br>":""}
+        YouTube Channel: ${channelCell(r)}<br>
+        ${r.iphoneInviteCity?"City / State: <b>"+esc(r.iphoneInviteCity)+"</b> · ":""}
+        Requested: ${fmtDate(r.iphoneInviteRequestedAt)}
+        ${r.iphoneMatchLink?'<br>Match Link Saved: <b>'+esc(r.iphoneMatchLink)+"</b>":""}
+      </div>
+      <div class="actions">
+        ${st!=="Accepted"?`<button class="btn-gold btn-sm" onclick="acceptIphone('${esc(r.id)}')">Accept</button>`:""}
+        ${st!=="Pending"?`<button class="btn-ghost btn-sm" onclick="setIphoneStatus('${esc(r.id)}','Pending')">Pending</button>`:""}
+        ${st!=="Rejected"?`<button class="btn-danger btn-sm" onclick="setIphoneStatus('${esc(r.id)}','Rejected')">Reject</button>`:""}
+      </div>
+      ${sendBtns}
+      <div class="msg" id="ipmsg-${esc(r.id)}"></div>
+    </div>`;
+  }).join("")||'<p class="muted">No iPhone requests match.</p>';
+}
+async function copyIpLink(id){
+  const r=iphoneReqs.find(x=>x.id===id);if(!r)return;
+  const m=$("ipmsg-"+id);
+  try{await navigator.clipboard.writeText(ipPermanentLink(r));}
+  catch(e){/* clipboard blocked */}
+  if(m){m.textContent="Permanent Link Copied ✓";m.className="msg ok";}
+}
+async function acceptIphone(id){
+  const r=iphoneReqs.find(x=>x.id===id);if(!r)return;
+  if(!confirm("Accept "+(r.name||"this request")+"?\n\nTheir permanent mobile link will become active on their account page immediately."))return;
+  const m=$("ipmsg-"+id);
+  if(m){m.textContent="Accepting…";m.className="msg";}
+  try{
+    let token=r.iphoneToken||"";
+    if(!/^[a-f0-9]{32,}$/.test(token))token=ipRandomToken();
+    const update={iphoneInviteStatus:"Accepted",iphoneInviteStatusAt:Date.now(),
+      iphoneToken:token,iphoneTokenAt:r.iphoneTokenAt||Date.now(),updatedAt:Date.now()};
+    await db.collection("obsUsers").doc(id).set(update,{merge:true});
+    Object.assign(r,update);
+    const ok=await ipPostSettings(r,token,false);
+    renderIphone();
+    const m2=$("ipmsg-"+id);
+    if(m2){m2.textContent=ok
+      ?"Accepted ✓ Link is now active on their account page. Send it on WhatsApp with the green button above."
+      :"Accepted ✓ Link is active on their account page. Server settings could not confirm — ask them to press Save Match once after login.";
+      m2.className="msg ok";}
+  }catch(e){if(m){m.textContent="Accept failed: "+e.message;m.className="msg bad";}}
+}
+async function setIphoneStatus(id,st){
+  const r=iphoneReqs.find(x=>x.id===id);if(!r)return;
+  if(!confirm("Mark "+(r.name||"this request")+" as "+st+"?"+(st==="Rejected"?"\n\nTheir permanent link will stop working.":"")))return;
+  const m=$("ipmsg-"+id);
+  try{
+    const update={iphoneInviteStatus:st,iphoneInviteStatusAt:Date.now(),updatedAt:Date.now()};
+    await db.collection("obsUsers").doc(id).set(update,{merge:true});
+    Object.assign(r,update);
+    if(/^[a-f0-9]{32,}$/.test(r.iphoneToken||""))await ipPostSettings(r,r.iphoneToken,true);
+    renderIphone();
+    const m2=$("ipmsg-"+id);
+    if(m2){m2.textContent="Status Updated: "+st+" ✓";m2.className="msg ok";}
+  }catch(e){if(m){m.textContent="Failed: "+e.message;m.className="msg bad";}}
+}
+/* Personal Prism invite link (purane hidden iphone.html wala tool,
+   ab admin ke iPhone section me hi hai). */
+function ipSavedLinks(){try{return JSON.parse(localStorage.getItem("prismInviteLinks")||"[]");}catch(e){return[];}}
+function renderIpCreated(){
+  const rows=ipSavedLinks();
+  $("ipCreatedList").innerHTML=rows.length?rows.map((r,i)=>
+    "<div style='margin:6px 0'><b>"+esc(r.person)+"</b> — Match "+esc(r.matchId)+" — "+esc(r.tpl)+
+    ' <button class="btn-danger btn-sm" onclick="disableIpLink('+i+')">Disable</button></div>').join("")
+    :"No links created on this device yet.";
+}
+async function disableIpLink(i){
+  const r=ipSavedLinks()[i];if(!r)return;
+  if(!confirm("Disable this invite link? It will stop working immediately."))return;
+  const fake={id:"",email:"",channel:""};
+  await ipPostSettings(fake,r.token,true);
+  $("ipCreateMsg").textContent="Link Disabled.";$("ipCreateMsg").className="msg ok";
+}
+function ipCleanMatchLink(raw){let s=String(raw||"").trim();
+  const i=s.search(/https?:\/\//i);if(i>0)s=s.slice(i);
+  const end=s.search(/[\s"'<>]/);if(end>0)s=s.slice(0,end);
+  s=s.replace(/^[\s:;,()\[\]]+|[\s:;,()\[\]]+$/g,"");
+  if(s&&!/^https?:\/\//i.test(s)&&/(chshare\.link|cricheroes\.(com|in)|cricace)/i.test(s))s="https://"+s;
+  return s;}
+async function ipResolveMatchId(link){
+  const s=ipCleanMatchLink(link);
+  if(/^\d{5,}$/.test(s))return s;
+  let m=s.match(/scorecard\/(\d{5,})/);if(m)return m[1];
+  m=s.match(/[?&](?:match_id|matchId)=(\d{5,})/);if(m)return m[1];
+  if(!/^https?:\/\//i.test(s))return "";
+  try{const r=await fetch("https://sixcast-obs-score.sixcast.workers.dev/api/resolve-match?url="+encodeURIComponent(s),{cache:"no-store"});
+    const j=await r.json().catch(()=>null);
+    return (j&&/^\d{5,}$/.test(String(j.matchId||"")))?String(j.matchId):"";
+  }catch(e){return "";}
+}
+$("ipCreateBtn").onclick=async()=>{
+  $("ipCreateBtn").disabled=true;
+  const m=$("ipCreateMsg");m.textContent="Creating Link…";m.className="msg";
+  try{
+    const matchId=await ipResolveMatchId($("ipMatch").value);
+    if(!matchId)throw new Error("Match Link Not Recognised. Paste The CricHeroes Share Link Or Match ID.");
+    const token=ipRandomToken(),tpl=$("ipTpl").value,anim=$("ipAnim").value;
+    const user=auth.currentUser;
+    const fake={id:user?user.uid:"",email:user?user.email:"",channel:"",
+      iphoneMatchLink:ipCleanMatchLink($("ipMatch").value),iphoneMatchId:matchId,
+      iphoneTemplate:tpl,iphoneAnimation:anim};
+    let ok=await ipPostSettings(fake,token,false);
+    if(!ok)ok=await ipPostSettings(fake,token,false);
+    if(!ok)throw new Error("Link Could Not Save To Server. Check Internet And Try Again.");
+    const link=location.origin+"/obs-live.html?u="+encodeURIComponent(fake.id)+
+      "&t="+token+"&m="+matchId+"&tpl="+encodeURIComponent(tpl)+
+      "&anim="+encodeURIComponent(anim)+"&animOn=1&sv=2&prism=1";
+    $("ipOut").value=link;$("ipOutBox").classList.remove("hidden");
+    const rows=ipSavedLinks();
+    rows.unshift({person:$("ipPerson").value.trim()||"Personal Invite",matchId,tpl,token,at:Date.now()});
+    localStorage.setItem("prismInviteLinks",JSON.stringify(rows.slice(0,50)));
+    renderIpCreated();
+    m.textContent="Invite Link Ready. Send It Privately Only.";m.className="msg ok";
+  }catch(e){m.textContent=e.message;m.className="msg bad";}
+  $("ipCreateBtn").disabled=false;
+};
+$("ipCopyBtn").onclick=async()=>{
+  try{await navigator.clipboard.writeText($("ipOut").value);}
+  catch(e){$("ipOut").select();document.execCommand("copy");}
+  $("ipCreateMsg").textContent="Link Copied.";$("ipCreateMsg").className="msg ok";
+};
 </script>
 </body>
 </html>

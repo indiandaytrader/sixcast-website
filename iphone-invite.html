@@ -169,7 +169,7 @@ $("request").addEventListener("submit",async ev=>{
     const now=Date.now();
     let keepStatus="Pending";
     try{const prev=await db.collection("obsUsers").doc(user.uid).get();
-      if(prev.exists&&prev.data().iphoneInviteStatus==="Invite Sent")keepStatus="Invite Sent";}catch(e){}
+      if(prev.exists&&isAcceptedStatus(prev.data().iphoneInviteStatus))keepStatus="Accepted";}catch(e){}
     await db.collection("obsUsers").doc(user.uid).set({
       name,email:user.email||"",mobile:whats,channel:channelUrl,
       channelName,channelId,channelHandle,
@@ -177,7 +177,7 @@ $("request").addEventListener("submit",async ev=>{
       iphoneInviteCity:city,iphoneInviteWhatsapp:whats,updatedAt:now
     },{merge:true});
     $("request").reset();
-    fmsg("Registration Complete. Now Create Your Link Below.","ok");
+    fmsg(keepStatus==="Accepted"?"Registration Complete. Your Link Is Active Below.":"Registration Complete. Our Team Will Check Your YouTube Channel. Your Permanent Link Will Appear Below After Accept.","ok");
     await refreshCreate(user);
     document.getElementById("create").scrollIntoView({behavior:"smooth"});
   }catch(e){
@@ -188,11 +188,12 @@ $("request").addEventListener("submit",async ev=>{
   $("fBtn").disabled=false;
 });
 
-/* Self-service link create (23 Dec 2026, Bhanu bhai ka correction):
-   pehle registration (YouTube channel link + WhatsApp number + Google
-   login), uske BAAD hi match link + animation choose karke Prism link
-   banta hai. Admin approval ka intezaar nahi hai. Create dabane par
-   registration database se dobara fresh check hota hai. */
+/* Self-service link create (23 Dec 2026): pehle registration (YouTube
+   channel link + WhatsApp number + Google login), uske baad match link
+   + animation choose wala page dikhta hai, lekin permanent link tabhi
+   milti/active hoti hai jab admin panel ke iPhone section se Accept ho
+   jaye (Bhanu bhai ka order 23 Dec 17:45). Accept hote hi link yahin
+   apne aap dikh jati hai (live listener). */
 const C_TEMPLATES=[
  ["obs-ispl-01-gold","ISPL 01 Gold"],["obs-ispl-02-blue","ISPL 02 Blue"],
  ["obs-ispl-03-red","ISPL 03 Red"],["obs-ispl-04-green","ISPL 04 Green"],
@@ -204,13 +205,16 @@ const C_TEMPLATES=[
  ["ultra-cobalt","Ultra Cobalt Rush"],["ultra-emerald","Ultra Emerald Gold"]];
 $("cTpl").innerHTML=C_TEMPLATES.map(t=>'<option value="'+t[0]+'">'+t[1]+"</option>").join("");
 function cmsg(t,k){const m=$("cMsg");m.textContent=t;m.className="ipMsg "+(k||"");}
+function isAcceptedStatus(st){return st==="Accepted"||st==="Invite Sent";}
 async function inviteState(user){
   let profile=null,registered=false;
   try{const d=await db.collection("obsUsers").doc(user.uid).get();
     if(d.exists){profile=d.data();
       registered=!!(profile.iphoneInviteRequestedAt&&profile.channel&&
         (profile.iphoneInviteWhatsapp||profile.mobile));}}catch(e){}
-  return {profile,registered};
+  return {profile,registered,
+    accepted:!!(profile&&isAcceptedStatus(profile.iphoneInviteStatus)),
+    status:(profile&&profile.iphoneInviteStatus)||"Pending"};
 }
 function permanentLink(user,token){
   return location.origin+"/obs-live.html?u="+encodeURIComponent(user.uid)+
@@ -239,10 +243,21 @@ async function refreshCreate(user){
   $("cSignBtn").classList.add("hidden");
   cmsg("Checking Your Registration…","");
   const st=await inviteState(user);
-  if(st.registered){
+  if(st.registered&&st.accepted){
     $("cForm").classList.remove("hidden");
+    $("cBtn").disabled=false;
     await ensurePermanentLink(user,st.profile);
-    cmsg("Registration Found. Your Permanent Link Is Below. Paste Your Match Link, Choose Your Score Strip And Animation, And Press Save.","ok");
+    cmsg("Invite Accepted. Your Permanent Link Is Below. Paste Your Match Link, Choose Your Score Strip And Animation, And Press Save.","ok");
+  }else if(st.registered){
+    /* Accept se pehle link-create ka option band rehta hai. Admin panel
+       ke iPhone section se Accept hote hi wahi option isi login account
+       par apne aap khul jata hai (live listener). */
+    $("cForm").classList.add("hidden");
+    $("cOutBox").classList.add("hidden");
+    cmsg(st.status==="Rejected"
+      ?"Your Request Could Not Be Accepted. Please Message Us On WhatsApp At 8003146070."
+      :"Registration Received. Our Team Is Checking Your YouTube Channel. After Accept, The Link Creator Will Open Here Automatically On This Same Account — Keep This Page Open Or Come Back Later.","err");
+    watchAccept(user);
   }else{
     $("cForm").classList.add("hidden");
     cmsg("Registration Not Found For This Google Account. Please Register Above First With Your YouTube Channel Link And WhatsApp Number.","err");
@@ -258,6 +273,18 @@ $("cSignBtn").onclick=async()=>{
     await refreshCreate(auth.currentUser);
   }catch(e){cmsg("Google Sign-In Failed. Please Try Again.","err");}
 };
+let acceptWatcher=null;
+function watchAccept(user){
+  if(acceptWatcher||!db)return;
+  try{
+    acceptWatcher=db.collection("obsUsers").doc(user.uid).onSnapshot(d=>{
+      if(d.exists&&isAcceptedStatus(d.data().iphoneInviteStatus)){
+        if(acceptWatcher){acceptWatcher();acceptWatcher=null;}
+        refreshCreate(user);
+      }
+    },()=>{});
+  }catch(e){}
+}
 loadFirebase().then(()=>auth.onAuthStateChanged(u=>{if(u)refreshCreate(u);})).catch(()=>{});
 function cRandomToken(){const a=new Uint8Array(24);crypto.getRandomValues(a);
   return Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");}
@@ -290,6 +317,7 @@ $("cBtn").onclick=async()=>{
     if(!user)throw new Error("Please Sign In With Google First.");
     const st=await inviteState(user);
     if(!st.registered)throw new Error("Please Register Above First. The Link Creator Opens After Registration.");
+    if(!st.accepted)throw new Error("Your Invite Is Not Accepted Yet. Your Permanent Link Will Appear Here After Our Team Accepts Your Request.");
     const matchId=await resolveMatchId($("cMatch").value);
     if(!matchId)throw new Error("Match Link Not Recognised. Paste The CricHeroes Or CricAce Match Link.");
     const token=await ensurePermanentLink(user,st.profile),tpl=$("cTpl").value,anim=$("cAnim").value;
