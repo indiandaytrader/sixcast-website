@@ -90,12 +90,12 @@ body{background:#070e1a;color:#eef3fb;font-family:Inter,Arial,sans-serif;margin:
 <option value="D03">Impact</option><option value="D05">Seam</option>
 <option value="MATCHPLAY">Matchplay</option>
 </select>
-<button type="button" id="cBtn">Create Link</button>
+<button type="button" id="cBtn">Save Match To My Link</button>
 <div id="cOutBox" class="hidden">
-<label for="cOut">Your Private Link</label>
+<label for="cOut">Your Permanent Mobile Link — Save It In Prism Once</label>
 <textarea id="cOut" rows="4" readonly></textarea>
 <button type="button" id="cCopyBtn" class="ghost">Copy Link</button>
-<p class="ipFine" style="text-align:left">Next Steps: Open Prism Live Studio → My Studio → Widget → Web → Paste This Link → Title: SixCast Score → Save → Stretch The Box To Full Screen → Go Live On Your Same YouTube Channel.</p>
+<p class="ipFine" style="text-align:left">Add This Link In Prism Once: My Studio → Widget → Web → Paste Link → Title: SixCast Score → Save → Stretch The Box To Full Screen. This Link Never Changes. For Every New Match, Only Paste The New Match Link Above And Press Save — The Score Comes On This Same Link. Go Live On Your Same YouTube Channel.</p>
 </div>
 </div>
 </div>
@@ -212,6 +212,28 @@ async function inviteState(user){
         (profile.iphoneInviteWhatsapp||profile.mobile));}}catch(e){}
   return {profile,registered};
 }
+function permanentLink(user,token){
+  return location.origin+"/obs-live.html?u="+encodeURIComponent(user.uid)+
+    "&t="+token+"&sv=2&prism=1";
+}
+async function ensurePermanentLink(user,profile){
+  /* Ek hi permanent link per account: token account me save rehta hai,
+     match badalne par sirf settings badalti hain, link nahi. */
+  let token=(profile&&profile.iphoneToken)||"";
+  if(!/^[a-f0-9]{32,}$/.test(token)){
+    token=cRandomToken();
+    try{await db.collection("obsUsers").doc(user.uid).set(
+      {iphoneToken:token,iphoneTokenAt:Date.now(),updatedAt:Date.now()},{merge:true});}catch(e){}
+  }
+  $("cOut").value=permanentLink(user,token);
+  $("cOutBox").classList.remove("hidden");
+  if(profile){
+    if(profile.iphoneMatchLink)$("cMatch").value=profile.iphoneMatchLink;
+    if(profile.iphoneTemplate)$("cTpl").value=profile.iphoneTemplate;
+    if(profile.iphoneAnimation)$("cAnim").value=profile.iphoneAnimation;
+  }
+  return token;
+}
 async function refreshCreate(user){
   if(!user){$("cForm").classList.add("hidden");$("cSignBtn").classList.remove("hidden");return;}
   $("cSignBtn").classList.add("hidden");
@@ -219,7 +241,8 @@ async function refreshCreate(user){
   const st=await inviteState(user);
   if(st.registered){
     $("cForm").classList.remove("hidden");
-    cmsg("Registration Found. Paste Your Match Link, Choose Your Score Strip And Animation, And Create Your Private Link.","ok");
+    await ensurePermanentLink(user,st.profile);
+    cmsg("Registration Found. Your Permanent Link Is Below. Paste Your Match Link, Choose Your Score Strip And Animation, And Press Save.","ok");
   }else{
     $("cForm").classList.add("hidden");
     cmsg("Registration Not Found For This Google Account. Please Register Above First With Your YouTube Channel Link And WhatsApp Number.","err");
@@ -260,7 +283,7 @@ async function resolveMatchId(link){
   }catch(e){return "";}
 }
 $("cBtn").onclick=async()=>{
-  $("cBtn").disabled=true;cmsg("Creating Your Link…","");
+  $("cBtn").disabled=true;cmsg("Saving Your Match…","");
   try{
     await loadFirebase();
     const user=auth.currentUser;
@@ -269,7 +292,7 @@ $("cBtn").onclick=async()=>{
     if(!st.registered)throw new Error("Please Register Above First. The Link Creator Opens After Registration.");
     const matchId=await resolveMatchId($("cMatch").value);
     if(!matchId)throw new Error("Match Link Not Recognised. Paste The CricHeroes Or CricAce Match Link.");
-    const token=cRandomToken(),tpl=$("cTpl").value,anim=$("cAnim").value;
+    const token=await ensurePermanentLink(user,st.profile),tpl=$("cTpl").value,anim=$("cAnim").value;
     const profile=st.profile||{};
     const settings={matchLink:cleanMatchLink($("cMatch").value),matchId,template:tpl,
       animation:anim,animOn:true,prismInvite:true,startedAt:Date.now(),updatedAt:Date.now()};
@@ -285,12 +308,12 @@ $("cBtn").onclick=async()=>{
     if(!sent)throw new Error("Link Could Not Save. Check Your Internet And Try Again.");
     try{await db.collection("obsLive").doc(token).set({...body,updatedAt:Date.now()});}catch(e){}
     try{await db.collection("obsUsers").doc(user.uid).set(
-      {iphoneLastLinkAt:Date.now(),iphoneLastMatchId:matchId,updatedAt:Date.now()},{merge:true});}catch(e){}
-    $("cOut").value=location.origin+"/obs-live.html?u="+encodeURIComponent(user.uid)+
-      "&t="+token+"&m="+matchId+"&tpl="+encodeURIComponent(tpl)+
-      "&anim="+encodeURIComponent(anim)+"&animOn=1&sv=2&prism=1";
+      {iphoneToken:token,iphoneMatchLink:cleanMatchLink($("cMatch").value),
+       iphoneMatchId:matchId,iphoneTemplate:tpl,iphoneAnimation:anim,
+       iphoneLastLinkAt:Date.now(),updatedAt:Date.now()},{merge:true});}catch(e){}
+    $("cOut").value=permanentLink(user,token);
     $("cOutBox").classList.remove("hidden");
-    cmsg("Your Private Link Is Ready. Add It In Prism And Go Live On Your Same YouTube Channel.","ok");
+    cmsg("Match Saved. Your Permanent Link Now Shows This Match. Add It In Prism Once And Go Live On Your Same YouTube Channel.","ok");
   }catch(e){cmsg(e.message||"Link Could Not Be Created. Please Try Again.","err");}
   $("cBtn").disabled=false;
 };
