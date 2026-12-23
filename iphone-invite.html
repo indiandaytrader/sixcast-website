@@ -28,7 +28,9 @@ body{background:#070e1a;color:#eef3fb;font-family:Inter,Arial,sans-serif;margin:
 .ipForm h2{margin:0 0 8px;text-align:center}
 .ipForm .sub{text-align:center;opacity:.88;line-height:1.6;margin:0 0 8px}
 .ipForm label{display:block;font-weight:700;margin:16px 0 6px}
-.ipForm input{width:100%;box-sizing:border-box;padding:13px;border-radius:10px;border:1px solid #2a4170;background:#081222;color:#fff;font-size:16px}
+.ipForm input,.ipForm select,.ipForm textarea{width:100%;box-sizing:border-box;padding:13px;border-radius:10px;border:1px solid #2a4170;background:#081222;color:#fff;font-size:16px}
+.ipForm button.ghost{background:transparent;color:#ffc632;border:1px solid #ffc632}
+.hidden{display:none!important}
 .ipForm button{width:100%;padding:15px;border:0;border-radius:12px;background:#ffc632;color:#0a111d;font-weight:800;font-size:16px;cursor:pointer;margin-top:20px}
 .ipForm button:disabled{opacity:.5}
 .ipMsg{margin-top:14px;line-height:1.6;text-align:center}
@@ -41,7 +43,7 @@ body{background:#070e1a;color:#eef3fb;font-family:Inter,Arial,sans-serif;margin:
 <h1>SixCast For <em>iPhone</em></h1>
 <p>SixCast on iPhone is currently available by invitation only. Invited users receive a private SixCast link that runs inside Prism Live Studio, bringing TV-style cricket score strips, player cards and animations to their live stream.</p>
 <div class="actions" style="justify-content:center">
-<a class="btn gold" href="#request">Request An Invite</a>
+<a class="btn gold" href="#request">Register For Invite</a>
 <a class="btn ghost" href="obs.html">Explore OBS Catalogue</a>
 </div>
 <div class="ipGrid">
@@ -51,28 +53,52 @@ body{background:#070e1a;color:#eef3fb;font-family:Inter,Arial,sans-serif;margin:
 </div>
 <h2>How It Works</h2>
 <ol class="ipSteps">
-<li>Fill the invite request form below with your YouTube channel link.</li>
-<li>Our team checks your channel. If approved, your invite is sent to your WhatsApp number.</li>
-<li>Open Prism Live Studio and go to My Studio, then Widget, then Web.</li>
-<li>Paste your invite link, save it, and stretch the box to full screen.</li>
-<li>Go live — your SixCast score strip is on air.</li>
+<li>Register below with your YouTube channel link and WhatsApp number, and sign in with Google.</li>
+<li>After registration, paste your match link and choose your score strip and animation to create your private SixCast link.</li>
+<li>Open Prism Live Studio, go to My Studio, then Widget, then Web, paste your link and stretch the box to full screen.</li>
+<li>Go live on the same YouTube channel — your SixCast score strip is on air.</li>
 </ol>
 <form class="ipForm" id="request" novalidate>
-<h2>Request An Invite</h2>
-<p class="sub">Share your details and YouTube channel link. We will check your channel and send your invite on WhatsApp.</p>
+<h2>Register</h2>
+<p class="sub">Enter your YouTube channel link and WhatsApp number. After registration, you can create your private link right away.</p>
 <label for="fName">Your Name</label>
-<input id="fName" autocomplete="name" placeholder="Full Name" maxlength="80">
+<input id="fName" autocomplete="name" placeholder="Full Name" maxlength="80" required>
 <label for="fWhats">WhatsApp Number</label>
-<input id="fWhats" autocomplete="tel" inputmode="tel" placeholder="10-Digit WhatsApp Number" maxlength="15">
+<input id="fWhats" autocomplete="tel" inputmode="tel" placeholder="10-Digit WhatsApp Number" maxlength="15" required>
 <label for="fYt">YouTube Channel Link</label>
-<input id="fYt" inputmode="url" placeholder="https://www.youtube.com/@YourChannel" maxlength="200">
+<input id="fYt" inputmode="url" placeholder="https://www.youtube.com/@YourChannel" maxlength="200" required>
 <label for="fCity">City / State (Optional)</label>
 <input id="fCity" autocomplete="address-level2" placeholder="City, State" maxlength="80">
 <div class="hp" aria-hidden="true"><label>Leave This Empty<input id="fHp" tabindex="-1" autocomplete="off"></label></div>
-<button type="submit" id="fBtn">Request Invite</button>
+<button type="submit" id="fBtn">Register</button>
 <div class="ipMsg" id="fMsg" role="status"></div>
 <p class="ipFine">You will be asked to sign in with Google so your request stays linked to your SixCast account and spam stays out. Your details are used only to check your channel and send your invite.</p>
 </form>
+<div class="ipForm" id="create">
+<h2>Create Your Link</h2>
+<p class="sub">This opens after registration. Sign in with the same Google account you used in the registration form above.</p>
+<button type="button" id="cSignBtn">Sign In With Google</button>
+<div class="ipMsg" id="cMsg" role="status"></div>
+<div id="cForm" class="hidden">
+<label for="cMatch">Match Link</label>
+<input id="cMatch" inputmode="url" placeholder="Paste Your CricHeroes Or CricAce Match Link" maxlength="300">
+<label for="cTpl">Score Strip</label>
+<select id="cTpl"></select>
+<label for="cAnim">Animation</label>
+<select id="cAnim">
+<option value="SPLIT">Split</option><option value="D02">Orbit</option>
+<option value="D03">Impact</option><option value="D05">Seam</option>
+<option value="MATCHPLAY">Matchplay</option>
+</select>
+<button type="button" id="cBtn">Create Link</button>
+<div id="cOutBox" class="hidden">
+<label for="cOut">Your Private Link</label>
+<textarea id="cOut" rows="4" readonly></textarea>
+<button type="button" id="cCopyBtn" class="ghost">Copy Link</button>
+<p class="ipFine" style="text-align:left">Next Steps: Open Prism Live Studio → My Studio → Widget → Web → Paste This Link → Title: SixCast Score → Save → Stretch The Box To Full Screen → Go Live On Your Same YouTube Channel.</p>
+</div>
+</div>
+</div>
 <p class="ipNote">Invites are issued personally by the SixCast team after checking the YouTube channel. Please do not share your invite link with anyone else. For help, message us on WhatsApp at 8003146070 or write to email@sixcast.in.</p>
 </div></section></main>
 <footer><div class="wrap"><div class="footrow">
@@ -141,14 +167,19 @@ $("request").addEventListener("submit",async ev=>{
       user=(await auth.signInWithPopup(p)).user;
     }
     const now=Date.now();
+    let keepStatus="Pending";
+    try{const prev=await db.collection("obsUsers").doc(user.uid).get();
+      if(prev.exists&&prev.data().iphoneInviteStatus==="Invite Sent")keepStatus="Invite Sent";}catch(e){}
     await db.collection("obsUsers").doc(user.uid).set({
       name,email:user.email||"",mobile:whats,channel:channelUrl,
       channelName,channelId,channelHandle,
-      iphoneInviteStatus:"Pending",iphoneInviteRequestedAt:now,
+      iphoneInviteStatus:keepStatus,iphoneInviteRequestedAt:now,
       iphoneInviteCity:city,iphoneInviteWhatsapp:whats,updatedAt:now
     },{merge:true});
     $("request").reset();
-    fmsg("Request Received. Our Team Will Check Your YouTube Channel And Send Your Invite On WhatsApp.","ok");
+    fmsg("Registration Complete. Now Create Your Link Below.","ok");
+    await refreshCreate(user);
+    document.getElementById("create").scrollIntoView({behavior:"smooth"});
   }catch(e){
     fmsg(e&&e.code&&String(e.code).indexOf("popup")>-1
       ?"Google Sign-In Was Closed. Please Try Again."
@@ -156,5 +187,117 @@ $("request").addEventListener("submit",async ev=>{
   }
   $("fBtn").disabled=false;
 });
+
+/* Self-service link create (23 Dec 2026, Bhanu bhai ka correction):
+   pehle registration (YouTube channel link + WhatsApp number + Google
+   login), uske BAAD hi match link + animation choose karke Prism link
+   banta hai. Admin approval ka intezaar nahi hai. Create dabane par
+   registration database se dobara fresh check hota hai. */
+const C_TEMPLATES=[
+ ["obs-ispl-01-gold","ISPL 01 Gold"],["obs-ispl-02-blue","ISPL 02 Blue"],
+ ["obs-ispl-03-red","ISPL 03 Red"],["obs-ispl-04-green","ISPL 04 Green"],
+ ["obs-ispl-05-purple","ISPL 05 Purple"],["obs-league","SixCast League"],
+ ["platinum-aurora-pro","Platinum Aurora Pro"],["obsidian-ember-pro","Obsidian Ember Pro"],
+ ["amethyst-frost-pro","Amethyst Frost Pro"],["obs-apex-regent","Regent"],
+ ["obs-slim-sovereign-gold","Sovereign Gold"],["imperial","Premium Imperial Gold"],
+ ["aurora","Premium Aurora Pearl"],["crimson","Premium Crimson Carbon"],
+ ["ultra-cobalt","Ultra Cobalt Rush"],["ultra-emerald","Ultra Emerald Gold"]];
+$("cTpl").innerHTML=C_TEMPLATES.map(t=>'<option value="'+t[0]+'">'+t[1]+"</option>").join("");
+function cmsg(t,k){const m=$("cMsg");m.textContent=t;m.className="ipMsg "+(k||"");}
+async function inviteState(user){
+  let profile=null,registered=false;
+  try{const d=await db.collection("obsUsers").doc(user.uid).get();
+    if(d.exists){profile=d.data();
+      registered=!!(profile.iphoneInviteRequestedAt&&profile.channel&&
+        (profile.iphoneInviteWhatsapp||profile.mobile));}}catch(e){}
+  return {profile,registered};
+}
+async function refreshCreate(user){
+  if(!user){$("cForm").classList.add("hidden");$("cSignBtn").classList.remove("hidden");return;}
+  $("cSignBtn").classList.add("hidden");
+  cmsg("Checking Your Registration…","");
+  const st=await inviteState(user);
+  if(st.registered){
+    $("cForm").classList.remove("hidden");
+    cmsg("Registration Found. Paste Your Match Link, Choose Your Score Strip And Animation, And Create Your Private Link.","ok");
+  }else{
+    $("cForm").classList.add("hidden");
+    cmsg("Registration Not Found For This Google Account. Please Register Above First With Your YouTube Channel Link And WhatsApp Number.","err");
+  }
+}
+$("cSignBtn").onclick=async()=>{
+  try{
+    await loadFirebase();
+    if(!auth.currentUser){
+      const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
+      await auth.signInWithPopup(p);
+    }
+    await refreshCreate(auth.currentUser);
+  }catch(e){cmsg("Google Sign-In Failed. Please Try Again.","err");}
+};
+loadFirebase().then(()=>auth.onAuthStateChanged(u=>{if(u)refreshCreate(u);})).catch(()=>{});
+function cRandomToken(){const a=new Uint8Array(24);crypto.getRandomValues(a);
+  return Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");}
+function cleanMatchLink(raw){let s=String(raw||"").trim();
+  const i=s.search(/https?:\/\//i);if(i>0)s=s.slice(i);
+  const end=s.search(/[\s"'<>]/);if(end>0)s=s.slice(0,end);
+  s=s.replace(/^[\s:;,()\[\]]+|[\s:;,()\[\]]+$/g,"");
+  if(s&&!/^https?:\/\//i.test(s)&&/(chshare\.link|cricheroes\.(com|in)|cricace)/i.test(s))s="https://"+s;
+  return s;}
+function extractMatchId(link){const s=cleanMatchLink(link);
+  if(/^\d{5,}$/.test(s))return s;
+  if(/chshare\.link/i.test(s))return "";
+  let m=s.match(/scorecard\/(\d{5,})/);if(m)return m[1];
+  m=s.match(/[?&](?:match_id|matchId)=(\d{5,})/);if(m)return m[1];
+  return "";}
+async function resolveMatchId(link){
+  const direct=extractMatchId(link);if(direct)return direct;
+  const clean=cleanMatchLink(link);
+  if(!/^https?:\/\//i.test(clean))return "";
+  try{const r=await fetch("https://sixcast-obs-score.sixcast.workers.dev/api/resolve-match?url="+encodeURIComponent(clean),{cache:"no-store"});
+    const j=await r.json().catch(()=>null);
+    return (j&&/^\d{5,}$/.test(String(j.matchId||"")))?String(j.matchId):"";
+  }catch(e){return "";}
+}
+$("cBtn").onclick=async()=>{
+  $("cBtn").disabled=true;cmsg("Creating Your Link…","");
+  try{
+    await loadFirebase();
+    const user=auth.currentUser;
+    if(!user)throw new Error("Please Sign In With Google First.");
+    const st=await inviteState(user);
+    if(!st.registered)throw new Error("Please Register Above First. The Link Creator Opens After Registration.");
+    const matchId=await resolveMatchId($("cMatch").value);
+    if(!matchId)throw new Error("Match Link Not Recognised. Paste The CricHeroes Or CricAce Match Link.");
+    const token=cRandomToken(),tpl=$("cTpl").value,anim=$("cAnim").value;
+    const profile=st.profile||{};
+    const settings={matchLink:cleanMatchLink($("cMatch").value),matchId,template:tpl,
+      animation:anim,animOn:true,prismInvite:true,startedAt:Date.now(),updatedAt:Date.now()};
+    const body={uid:user.uid,ownerEmail:user.email||"",noLock:true,
+      channel:profile.channel||"",linkDisabled:false,revoked:false,
+      obsActive:true,obsUntilMs:4102444800000,...settings};
+    let sent=false;
+    for(let i=0;i<2&&!sent;i++){
+      const r=await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+encodeURIComponent(token),
+        {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      sent=r.ok;
+    }
+    if(!sent)throw new Error("Link Could Not Save. Check Your Internet And Try Again.");
+    try{await db.collection("obsLive").doc(token).set({...body,updatedAt:Date.now()});}catch(e){}
+    try{await db.collection("obsUsers").doc(user.uid).set(
+      {iphoneLastLinkAt:Date.now(),iphoneLastMatchId:matchId,updatedAt:Date.now()},{merge:true});}catch(e){}
+    $("cOut").value=location.origin+"/obs-live.html?u="+encodeURIComponent(user.uid)+
+      "&t="+token+"&m="+matchId+"&tpl="+encodeURIComponent(tpl)+
+      "&anim="+encodeURIComponent(anim)+"&animOn=1&sv=2&prism=1";
+    $("cOutBox").classList.remove("hidden");
+    cmsg("Your Private Link Is Ready. Add It In Prism And Go Live On Your Same YouTube Channel.","ok");
+  }catch(e){cmsg(e.message||"Link Could Not Be Created. Please Try Again.","err");}
+  $("cBtn").disabled=false;
+};
+$("cCopyBtn").onclick=async()=>{
+  try{await navigator.clipboard.writeText($("cOut").value);}
+  catch(e){$("cOut").select();document.execCommand("copy");}
+  cmsg("Link Copied.","ok");
+};
 </script>
 </body></html>
