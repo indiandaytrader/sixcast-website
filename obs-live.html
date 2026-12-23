@@ -24,21 +24,55 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
    ka Web widget chhota hota hai aur fixed 1920x1080 page ko scale nahi
    karta, isliye sirf logo dikhkar patti screen se bahar reh jati thi.
    &prism=1 par poora 1920x1080 stage widget ke size me fit-scale hota
-   hai. Normal OBS/vMix link (bina prism param) bilkul pehle jaisa. */
+   hai. Normal OBS/vMix link (bina prism param) bilkul pehle jaisa.
+   23 Dec phone test me patti pehle sahi aayi, phir chhoti hokar
+   baayein-upar chali gayi. Wajah: html/body ka layout size 1920x1080
+   rehne se Prism/iOS webview baad me page ko zoom/resize karke dobara
+   fit karta tha, aur fit sirf resize event par chalta tha. Ab layout
+   size widget jitna (100%) hai, stage transform se scale hota hai,
+   patti neeche anchor hai, aur size badalte hi (poll + visualViewport)
+   fit khud dobara ho jata hai — card/animation/score update par bhi
+   patti jagah nahi badalti. */
 (function(){try{
  if(new URLSearchParams(location.search).get("prism")!=="1")return;
  var m=document.querySelector('meta[name="viewport"]');
- if(m)m.setAttribute("content","width=device-width,height=device-height,initial-scale=1");
+ if(m)m.setAttribute("content","width=device-width,height=device-height,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover");
  document.documentElement.classList.add("prism");
  var st=document.createElement("style");
- st.textContent="html.prism,html.prism body{width:1920px;height:1080px}html.prism body{transform-origin:0 0}";
+ st.textContent="html.prism{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;-webkit-text-size-adjust:100%}"+
+  "html.prism body{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;overflow:visible;transform-origin:0 0}"+
+  "html.prism #cv,html.prism #scExtra,html.prism #scSeven,html.prism #scPremiumPro,html.prism #anim,html.prism #blocked{width:1920px;height:1080px}";
  document.head.appendChild(st);
- function fit(){var vw=window.innerWidth||1920,vh=window.innerHeight||1080;
+ var lastW=0,lastH=0,lastT="";
+ function viewSize(){
+  var vw=window.innerWidth||0,vh=window.innerHeight||0;
+  var vv=window.visualViewport;
+  if(vv&&vv.width&&vv.height){vw=Math.min(vw||vv.width,vv.width);vh=Math.min(vh||vv.height,vv.height);}
+  var de=document.documentElement;
+  if(de&&de.clientWidth&&de.clientHeight){vw=Math.min(vw||de.clientWidth,de.clientWidth);vh=Math.min(vh||de.clientHeight,de.clientHeight);}
+  return [vw||1920,vh||1080];
+ }
+ function fit(force){
+  if(!document.body)return;
+  var s=viewSize(),vw=s[0],vh=s[1];
+  if(!force&&vw===lastW&&vh===lastH&&document.body.style.transform===lastT)return;
+  lastW=vw;lastH=vh;
   var sc=Math.min(vw/1920,vh/1080);
-  document.body.style.transform="translate("+Math.max(0,(vw-1920*sc)/2)+"px,"+Math.max(0,(vh-1080*sc)/2)+"px) scale("+sc+")";}
- document.addEventListener("DOMContentLoaded",fit);
- window.addEventListener("resize",fit);
- window.addEventListener("orientationchange",function(){setTimeout(fit,250);});
+  /* Neeche anchor: patti hamesha widget ke bottom par, chaudi poori.
+     Upar khaali jagah bache to wahi rahe, patti upar nahi sarakti. */
+  lastT="translate("+Math.max(0,(vw-1920*sc)/2)+"px,"+Math.max(0,vh-1080*sc)+"px) scale("+sc+")";
+  document.body.style.transform=lastT;
+ }
+ document.addEventListener("DOMContentLoaded",function(){fit(true);});
+ window.addEventListener("resize",function(){fit(true);});
+ window.addEventListener("orientationchange",function(){setTimeout(function(){fit(true);},250);});
+ window.addEventListener("pageshow",function(){fit(true);});
+ if(window.visualViewport)window.visualViewport.addEventListener("resize",function(){fit(true);});
+ /* Prism widget box resize par hamesha resize event nahi aata, aur
+    webview zoom badalne par transform purana reh sakta hai — halka
+    poll khud theek kar deta hai, size na badle to kuch nahi karta. */
+ setInterval(function(){fit(false);},300);
+ fit(true);
 }catch(e){}})();
 </script></head><body>
 <canvas id="cv" width="1920" height="1080"></canvas>
