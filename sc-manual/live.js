@@ -30,6 +30,8 @@ window.SCManual=(()=>{
   }catch{if(seq===drawId&&my===revision)clear()}finally{buf.width=1}
  }
  function clear(){
+  window.SCLeague?.strip()
+  window.SCPremiumPro?.strip()
   window.SCISPL?.manual(false)
   window.SCApex?.stopCard()
   duration=0;signature='';fade=null
@@ -38,7 +40,7 @@ window.SCManual=(()=>{
   cv.style.opacity='0';base.style.visibility='';cv.style.top='0px'
   cv.getContext('2d').clearRect(0,0,1920,1080)
  }
- function reset(){clear();state=null;previous='';updated=0}
+ function reset(){window.SCLeague?.stop();window.SCPremiumPro?.stop();clear();state=null;previous='';updated=0}
  const normName=n=>String(n||'').replace(/\s*\(c\)\s*/gi,' ').replace(/\s+/g,' ').trim().toLowerCase()
  /* ISPL new batsman: extra card canvas par nahi - strip khud compact
     scoreboard + newcomer patti layout me jayegi. Pehle clear() taaki
@@ -48,8 +50,10 @@ window.SCManual=(()=>{
   return !!window.SCISPL?.newbat(row,career,data||state)
  }
  function update(s,id){
-  if(match!==id||state&&state.inn!==Number(s.innings))reset()
+  if(match!==id||state&&state.inn!==(tplId()==="obs-league" ? (Number(s.innings)||undefined) : Number(s.innings)))reset()
   match=id;state=SCData.build(s,state);updated=Date.now()
+  if(tplId()==="obs-league"){SCLeague.update(s,id,state);return}
+  if(window.SCPremiumPro?.isPro(tplId())){SCPremiumPro.update(s,id,state,tplId());return}
   window.SCApex?.learn(SCData.ids[tplId()],s,state,id)
   if(window.SCISPL?.ids[tplId()])SCISPL.learn(state,id,s)
   if(active&&(!SCData.valid(active,state,page)||(active==="need"&&window.SCISPL?.ids[tplId()]&&!SCISPL.chase(state))))clear();else if(active&&SCPlus.special(active))refresh()
@@ -61,7 +65,7 @@ window.SCManual=(()=>{
   modeAt=cmd.at;window.__scAutoCards=!(cmd.bits&4)
   base.style.opacity=cmd.bits&2?'0':''
   const next=!!(cmd.bits&1)
-  if(held!==next){held=next;arm()}
+  if(held!==next){held=next;arm();window.SCLeague?.hold(next)}
   if(cmd.key==='idle')return
   d={card:cmd.key==='hide'?'hide':'manual1:'+cmd.key+':'+settings.matchId}
   if(!Number.isFinite(at)||at<=lastAt||at<opened||at>now+5000||now-at>15000)return
@@ -71,6 +75,14 @@ window.SCManual=(()=>{
   const [prefix,k,mid]=String(d.card).split(':')
   if(prefix!=='manual1'||mid!==String(settings.matchId)||blockedReason)return
   clear()
+  if(tplId()==="obs-league"){
+    if(match===settings.matchId&&now-updated<=6000)SCLeague.command(k,held)
+    return
+  }
+  if(window.SCPremiumPro?.isPro(tplId())){
+    if(match===settings.matchId&&now-updated<=6000)SCPremiumPro.command(k,held)
+    return
+  }
   if(match!==settings.matchId||now-updated>6000||!SCData.ready(k,state))return
   const id=SCData.ids[tplId()]
   if(!id||!Object.hasOwn(SCCards.labels,k))return
@@ -134,6 +146,8 @@ window.SCManual=(()=>{
   }catch(e){if(my===revision)clear();console.error('SixCast card unavailable',k,e)}
  }
  function auto(k,name,career,extra){
+  if(tplId()==="obs-league")return !blockedReason&&match===settings.matchId&&Date.now()-updated<=10000&&SCLeague.card(k,name,career,extra)
+  if(window.SCPremiumPro?.isPro(tplId()))return !blockedReason&&match===settings.matchId&&Date.now()-updated<=10000&&SCPremiumPro.card(k,name,career,extra)
   if(!['newbat','newbowl','retbowl','out','need'].includes(k))return false // manual cards sirf button par
   if((k==='newbat'||k==='newbowl'||k==='retbowl')&&state){
    // Resolve the exact player the card was queued for (strike may have
