@@ -118,6 +118,7 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <div id="blocked"><div><h1 id="blockedTitle">SixCast Link Locked</h1><p id="blockedText"></p></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="sc-cricace.js?v=1"></script>
 <script src="sc-manual/data.js?v=outslot1"></script>
 <script src="sc-manual/packs.js?v=191"></script>
 <script src="sc-manual/assets-data.js?v=191"></script>
@@ -535,6 +536,7 @@ const normP=n=>String(n||"").replace(/\s*\(c\)\s*/gi," ").replace(/\s+/g," ").tr
    when its turn comes; failure just shows this-match figures. */
 const careerCache=new Map();
 function careerFor(name,bowl){
+ if(score&&score.source==="cricace")return Promise.resolve(null);
  const rows=bowl?(score?.bowlingCard||[]):(score?.battingCard||[]);
  const pair=bowl?[score?.bowler]:(score?.batsmen||[]);
  const row=[...pair,...rows].find(r=>r&&normP(r.name)===normP(name)&&r.playerId);
@@ -684,8 +686,10 @@ async function fetchScore(){
  if(blockedReason||!settings.matchId)return
  const id=settings.matchId,seq=++scoreRequest
  try{
-  let s=null;try{s=await fetchScoreVia(SCORE_PROXY_URL,id,2500);}catch(e){}
-  if(!s||s.error){try{const b=await fetchScoreVia(SCORE_BACKUP_URL,id,2500);if(b&&!b.error)s=b;}catch(e){}}
+  let s=null;
+  if(window.SCCricAce&&SCCricAce.isCricAceId(id)){try{s=await SCCricAce.fetchScore(id);}catch(e){}}
+  else{try{s=await fetchScoreVia(SCORE_PROXY_URL,id,2500);}catch(e){}
+  if(!s||s.error){try{const b=await fetchScoreVia(SCORE_BACKUP_URL,id,2500);if(b&&!b.error)s=b;}catch(e){}}}
   normalizeThisOver(s);
   if(s&&!s.error)try{localStorage.setItem("obsLastScore",JSON.stringify({id,s,at:Date.now()}));}catch(e){}
   if(blockedReason||id!==settings.matchId||seq<=scoreApplied)return

@@ -149,8 +149,8 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
       <button class="btn ghost small" id="deleteStreamBtn" type="button" style="margin-top:0;color:#ffb3b3;border-color:#7a2d2d">🗑 Delete This Stream</button>
     </div>
     <small class="note hidden" id="linkControlNote">Demo Finished? Select That Stream Above, Then Press Disable This Link - That Link Stops Working In OBS Immediately. Press Enable Link To Start It Again, Or Delete This Stream To Remove It Forever. Your Other Links Keep Working.</small>
-    <label for="matchLink" id="matchLabel">CricHeroes Match Link</label>
-    <div class="linkbox"><input id="matchLink" placeholder="Paste CricHeroes Match Link Here"><button class="btn ghost hidden" id="removeMatchBtn" type="button" style="margin-top:0">Remove</button></div>
+    <label for="matchLink" id="matchLabel">Paste Your Match Link</label>
+    <div class="linkbox"><input id="matchLink" placeholder="Paste Your Match Link Here - CricHeroes / CricAce"><button class="btn ghost hidden" id="removeMatchBtn" type="button" style="margin-top:0">Remove</button></div>
     <small class="note" id="matchNote"></small>
     <label for="tournamentLink">CricHeroes Tournament Link</label>
     <div class="linkbox"><input id="tournamentLink" placeholder="Paste CricHeroes Tournament Link Here"><button class="btn ghost" id="saveTournamentBtn" type="button" style="margin-top:0">Save Tournament</button><button class="btn ghost hidden" id="removeTournamentBtn" type="button" style="margin-top:0">Remove</button></div>
@@ -182,7 +182,7 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
       <button class="btn ghost small" id="logoutBtn2" type="button" style="margin-top:0">Logout</button>
     </div></div>
     <div id="linkArea" class="hidden">
-      <p class="note" style="display:block;margin:0 0 10px">This Link Belongs To The Selected Stream Only And Works Forever. Keep It Saved In That Stream's OBS Permanently. For Every Match, Select The Same Stream Here, Paste The New CricHeroes Link, Change Template Or Animation If You Want, And Press Start Now. Your Other Streams Will Not Change.</p>
+      <p class="note" style="display:block;margin:0 0 10px">This Link Belongs To The Selected Stream Only And Works Forever. Keep It Saved In That Stream's OBS Permanently. For Every Match, Select The Same Stream Here, Paste The New Match Link, Change Template Or Animation If You Want, And Press Start Now. Your Other Streams Will Not Change.</p>
       <p class="note" id="permanentLinkNote" style="display:block;margin:0 0 10px;font-weight:700;color:var(--gold)">🔒 This Link Is Permanent And FREE. A New Link Cannot Be Created And This Link Will Not Change - Save It In OBS Once And Use The Same Link For Every Match.</p>
       <label for="obsLink" id="obsLinkLabel">Your Secure OBS Browser Source Link</label>
       <div class="linkbox"><input id="obsLink" readonly><button class="btn gold" id="copyBtn" type="button" style="margin-top:0">Copy Link</button></div>
@@ -261,6 +261,7 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 </main>
 <footer><div class="wrap">SixCast Studio · Need Help? WhatsApp 8003146070</div></footer>
 
+<script src="sc-cricace.js?v=1"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -532,7 +533,7 @@ function renderStreamTabs(){
   $("streamNote").textContent="You Are Editing "+slotName(activeSlot)+" Of "+streams.length+
     ". Same Gmail Login Works On Every Laptop - Each Laptop Selects Its Own Stream Number Here, Then Uses That Stream's Link In OBS. Never Edit The Same Stream Number From Two Laptops At Once."+
     " "+limitMessage()+(streams.length>lim?(FREE_MODE?" Extra Streams Are Locked.":" Extra Streams Are Locked On This Plan."):"");
-  $("matchLabel").textContent=slotName(activeSlot)+" - CricHeroes Match Link";
+  $("matchLabel").textContent=slotName(activeSlot)+" - Paste Your Match Link (CricHeroes / CricAce)";
   $("obsLinkLabel").textContent=slotName(activeSlot)+" - Secure OBS Browser Source Link";
 }
 function loadSlotIntoEditor(){
@@ -1013,7 +1014,7 @@ function route(){
   $("waitCard").classList.add("hidden");$("studioCard").classList.remove("hidden");setStep(3);
   const planName=isUnlimited()?"Unlimited":profile.obsPlan==="trial"?"FREE":((PLANS.find(x=>x.id===(profile.obsPlan||profile.plan))||{}).name||"Get");
   const active=isUnlimited()||effectiveObsActive();
-  $("planLine").textContent=(user.email||"")+" · "+(FREE_MODE?"100% FREE - No Payment Needed, No Expiry":isUnlimited()?"Unlimited Plan Active - Never Expires":active?planName+" Plan Active Till "+new Date(profile.obsUntilMs).toLocaleDateString("en-IN"):"FREE Access Active")+". Paste CricHeroes Link, Choose Template And Animation, Press Start Now.";
+  $("planLine").textContent=(user.email||"")+" · "+(FREE_MODE?"100% FREE - No Payment Needed, No Expiry":isUnlimited()?"Unlimited Plan Active - Never Expires":active?planName+" Plan Active Till "+new Date(profile.obsUntilMs).toLocaleDateString("en-IN"):"FREE Access Active")+". Paste Your Match Link (CricHeroes / CricAce), Choose Template And Animation, Press Start Now.";
   initStreams();
   /* Push current plan + stream limit to every slot so the overlay blocks
      extra streams immediately after a plan downgrade. */
@@ -1044,11 +1045,13 @@ function cleanMatchLink(raw){
   const end=s.search(/[\s"'<>]/);
   if(end>0)s=s.slice(0,end);
   s=s.replace(/^[\s:;,()\[\]]+|[\s:;,()\[\]]+$/g,"");
-  if(s&&!/^https?:\/\//i.test(s)&&/(chshare\.link|cricheroes\.(com|in))/i.test(s))s="https://"+s;
+  if(s&&!/^https?:\/\//i.test(s)&&/(chshare\.link|cricheroes\.(com|in)|cricace\.live)/i.test(s))s="https://"+s;
   return s;
 }
 function extractMatchId(link){
   const s=cleanMatchLink(link);
+  const ca=window.SCCricAce?SCCricAce.extractId(s):"";
+  if(ca)return ca;
   if(/^\d{5,}$/.test(s))return s;
   if(/chshare\.link/i.test(s))return ""; /* share code hai, id nahi */
   let m=s.match(/scorecard\/(\d{5,})/);if(m)return m[1];
@@ -1069,6 +1072,7 @@ async function resolveMatchId(link){
   }catch(e){return "";}
 }
 async function fetchScore(id){
+  if(window.SCCricAce&&SCCricAce.isCricAceId(id))return SCCricAce.fetchScore(id);
   if(SCORE_PROXY_URL){
     const r=await fetch(SCORE_PROXY_URL+"?matchId="+encodeURIComponent(id),{cache:"no-store"});
     if(!r.ok)throw new Error("proxy "+r.status);
@@ -1086,7 +1090,7 @@ $("connectBtn").onclick=async()=>{
   }
   if(!matchId){
     $("preview").innerHTML="<p>Match Preview Will Appear Here After Connect.</p>";
-    showMsg("studioMsg","Match Link Not Recognised. Copy The Share Link From The CricHeroes App And Paste It Here.","err");
+    showMsg("studioMsg","Match Link Not Recognised. Copy The Share Link From The CricHeroes Or CricAce App And Paste It Here.","err");
     return;
   }
   saveDraft();
@@ -1215,7 +1219,7 @@ $("startBtn").onclick=async()=>{
     showMsg("studioMsg",limitMessage()+(FREE_MODE?"":" Upgrade To Monthly For 3 Streams."),"err");return;}
   /* selgoyt: Start Now always works - a disabled stream auto-enables. */
   if(!matchId)matchId=await resolveMatchId($("matchLink").value);
-  if(!matchId){showMsg("studioMsg","Paste CricHeroes Match Link And Press Connect Match First.","err");return;}
+  if(!matchId){showMsg("studioMsg","Paste Your Match Link (CricHeroes / CricAce) And Press Connect Match First.","err");return;}
   saveDraft();
   const slot=activeStream();
   const settings={matchLink:$("matchLink").value.trim(),matchId,
