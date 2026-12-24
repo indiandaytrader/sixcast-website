@@ -247,8 +247,9 @@ function isBanned(u){ return u.banned===true; }
    Ban is not a flag only: every known stream token for the account and
    for any other account using the same email/YouTube channel is disabled
    in Worker KV + obsLive. Unban restores those same links. */
-const HARD_BANNED_EMAILS=new Set(["sunil.singh.rawana@gmail.com"]);
-const HARD_BANNED_CHANNEL_IDS=new Set(["UCnqe33qNa45khXUX6AkG6lw"]);
+/* 24 Dec 2026: pehle wala specific hard-coded ban identity owner order par hata diya gaya (user ne galti maan li, unban). Generic permanent ban system - admin Ban/Unban, bannedIdentities blacklist, profile/settings banned flag - poora preserve hai. */
+const HARD_BANNED_EMAILS=new Set([]);
+const HARD_BANNED_CHANNEL_IDS=new Set([]);
 function channelIdOf(u){
   if(!u)return "";
   if(u.channelId)return String(u.channelId).trim();

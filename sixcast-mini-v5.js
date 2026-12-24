@@ -16,7 +16,8 @@
  /* selgoyt ONLY — no restrictions anywhere in the panel either */
  const selgoytUser=()=>(user?.email||'').toLowerCase()==='selgoyt@gmail.com'
  const selgoytData=d=>!!d&&String(d.ownerEmail||'').toLowerCase()==='selgoyt@gmail.com'
- const hardBanned=(email,channelId,channel)=>String(email||'').toLowerCase()==='sunil.singh.rawana@gmail.com'||String(channelId||'')==='UCnqe33qNa45khXUX6AkG6lw'||String(channel||'').includes('UCnqe33qNa45khXUX6AkG6lw')
+ /* Specific hard-coded ban identity 24 Dec 2026 owner order par hata diya gaya (unban); generic banned flag preserve hai. */
+ const hardBanned=()=>false
  const bannedData=d=>!!d&&(d.banned===true||hardBanned(d.ownerEmail,d.channelId,d.channel))
  const bannedProfile=p=>!!p&&(p.banned===true||hardBanned(p.email,p.channelId,p.channel))
  const showBanned=()=>{state=null;$('panel').hidden=true;$('match').textContent='';note('This SixCast account is banned. Links and controls are stopped.','bad')}

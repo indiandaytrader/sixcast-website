@@ -815,8 +815,10 @@ async function applySettings(d){
     banned:false (Unban) aaye tabhi latch off. */
  if(d.banned===true)bannedLatch=true;
  else if(d.banned===false)bannedLatch=false;
- const hardBannedEmail=String(d.ownerEmail||presenceMeta.ownerEmail||"").toLowerCase()==="sunil.singh.rawana@gmail.com";
- const hardBannedChannel=String(d.channelId||presenceMeta.channelId||"")==="UCnqe33qNa45khXUX6AkG6lw"||String(d.channel||presenceMeta.channel||"").includes("UCnqe33qNa45khXUX6AkG6lw");
+ /* Specific hard-coded ban identity 24 Dec 2026 owner order par hata
+    diya gaya (unban). Generic banned flag/latch hi ab block karega. */
+ const hardBannedEmail=false;
+ const hardBannedChannel=false;
  if(d.banned===true||bannedLatch||hardBannedEmail||hardBannedChannel){
    registeredChannel=d.channel||presenceMeta.channel||"";
    setBlocked("banned","","");

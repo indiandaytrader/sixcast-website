@@ -401,8 +401,9 @@ function hasUnlimitedLinks(){
    Disable/Delete (linkDisabled, selgoyt control) FREE me bhi chalega. */
 
 /* ---------- Permanent ban enforcement (24 Dec 2026) ---------- */
-const HARD_BANNED_EMAILS=new Set(["sunil.singh.rawana@gmail.com"]);
-const HARD_BANNED_CHANNEL_IDS=new Set(["UCnqe33qNa45khXUX6AkG6lw"]);
+/* 24 Dec 2026: pehle wala specific hard-coded ban identity owner order par hata diya gaya (user ne galti maan li, unban). Generic permanent ban system - admin Ban/Unban, bannedIdentities blacklist, profile/settings banned flag - poora preserve hai. */
+const HARD_BANNED_EMAILS=new Set([]);
+const HARD_BANNED_CHANNEL_IDS=new Set([]);
 let banBlocked=false;
 function channelIdFromValue(v){
   const m=String(v||"").match(/\/channel\/(UC[\w-]{20,})/);
