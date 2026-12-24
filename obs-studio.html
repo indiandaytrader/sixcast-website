@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<!-- studio-register-v2-20261224 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SixCast Studio</title>
@@ -89,7 +92,7 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
     <!-- FREE MODE: Paid Plan Cards Parked (Code Neeche renderPlans/PLANS Me Rakha Hai, FREE_MODE=false Karne Par Wapas Chalu). --><div class="plans hidden" id="plans"></div>
     <div class="row">
       <a class="btn gold hidden" id="buyBtn" href="#" target="_blank" rel="noopener">Plan Enquiry On WhatsApp</a>
-      <button class="btn gold" id="havePlanBtn" type="button">Register FREE - Start Now</button>
+      <button class="btn gold" id="havePlanBtn" type="button" onclick="var p=document.getElementById('planCard'),a=document.getElementById('authCard');if(p)p.classList.add('hidden');if(a){a.classList.remove('hidden');a.scrollIntoView({behavior:'smooth',block:'start'});}if(window.openAuth)try{openAuth()}catch(e){}">Register FREE - Start Now</button>
     </div>
     <small class="note">No Payment Needed. Register Once, Studio Opens Immediately - FREE Forever.</small>
     <div class="msg" id="planMsg"></div>
