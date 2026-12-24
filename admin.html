@@ -434,7 +434,7 @@ function render(){
       </div>
       <div class="actions">
         ${banned
-          ? `<button class="btn-gold btn-sm" onclick="setBan('users','${esc(u.id)}',false)">Unban User</button>`
+          ? `<button class="btn-danger btn-sm" onclick="setBan('users','${esc(u.id)}',true)">Stop Links Again</button><button class="btn-gold btn-sm" onclick="setBan('users','${esc(u.id)}',false)">Unban User</button>`
           : `<button class="btn-danger btn-sm" onclick="setBan('users','${esc(u.id)}',true)">Ban User</button>`}
         ${u.email?`<button class="btn-ghost btn-sm" onclick="sendPasswordReset('${esc(u.email)}','mobmsg-${esc(u.id)}')">Send Password Reset Email</button>`:""}
       </div>
@@ -590,7 +590,7 @@ function renderObs(){
       </div>
       <div class="actions">
         ${banned
-          ? `<button class="btn-gold btn-sm" onclick="setBan('obsUsers','${esc(u.id)}',false)">Unban Customer</button>`
+          ? `<button class="btn-danger btn-sm" onclick="setBan('obsUsers','${esc(u.id)}',true)">Stop Links Again</button><button class="btn-gold btn-sm" onclick="setBan('obsUsers','${esc(u.id)}',false)">Unban Customer</button>`
           : `<button class="btn-danger btn-sm" onclick="setBan('obsUsers','${esc(u.id)}',true)">Ban Customer</button>`}
         ${u.email?`<button class="btn-ghost btn-sm" onclick="sendPasswordReset('${esc(u.email)}','obsmsg-${esc(u.id)}')">Send Password Reset Email</button>`:""}
       </div>
