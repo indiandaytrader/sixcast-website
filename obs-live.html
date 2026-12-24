@@ -239,6 +239,7 @@ async function claimSession(){/* lock hata diya: session/device claim band hai, 
    apni status ke saath dikhta hai. Heartbeat fail ho to patti par
    koi asar nahi padta. */
 const presenceStartedAt=Date.now();
+let presenceScoreAt=0,presenceWorker="";
 let presenceMeta={},presenceTokenPromise=null,bannedLatch=false;
 function presenceTokenFor(token){
  if(!presenceTokenPromise){
@@ -270,15 +271,18 @@ async function sendPresence(){
  try{
   const pt=await presenceTokenFor(token);
   if(!pt)return;
-  const status=blockedReason==="banned"?"banned":(blockedReason?"blocked:"+blockedReason:"live");
+  const mid=String(settings.matchId||"");
+  const hasMatch=!!mid&&mid!=="0";
+  const status=blockedReason==="banned"?"banned":(blockedReason?"blocked:"+blockedReason:(hasMatch?"live":"waiting"));
   const type=q.get("prism")==="1"?"Prism":"OBS / vMix";
+  const source=mid.startsWith("cricace:")?"CricAce":"CricHeroes";
   const body={
    uid:presenceMeta.uid||"",ownerEmail:presenceMeta.ownerEmail||"",
-   matchId:String(settings.matchId||""),matchLink:presenceMeta.matchLink||"",
+   matchId:mid,matchLink:settings.matchLink||presenceMeta.matchLink||"",
    template:tplId(),animation:String(settings.animation||""),
    channel:registeredChannel||presenceMeta.channel||"",
    tournamentUrl:presenceMeta.channelId||"",
-   card:type+"|"+status,cardAt:presenceStartedAt,
+   card:type+"|"+status+"|"+source+"|"+(presenceWorker||""),cardAt:presenceStartedAt,eventAt:presenceScoreAt,
    event:status==="live"?presenceScoreText():"",
    slotIndex:Number(presenceMeta.slotIndex||0)
   };
@@ -787,9 +791,9 @@ async function fetchScore(){
  const id=settings.matchId,seq=++scoreRequest
  try{
   let s=null;
-  if(window.SCCricAce&&SCCricAce.isCricAceId(id)){try{s=await SCCricAce.fetchScore(id);}catch(e){}}
-  else{try{s=await fetchScoreVia(SCORE_PROXY_URL,id,2500);}catch(e){}
-  if(!s||s.error){try{const b=await fetchScoreVia(SCORE_BACKUP_URL,id,2500);if(b&&!b.error)s=b;}catch(e){}}}
+  if(window.SCCricAce&&SCCricAce.isCricAceId(id)){try{s=await SCCricAce.fetchScore(id);if(s&&!s.error){presenceWorker="CricAce Direct";presenceScoreAt=Date.now();}}catch(e){}}
+  else{try{s=await fetchScoreVia(SCORE_PROXY_URL,id,2500);if(s&&!s.error){presenceWorker="Primary";presenceScoreAt=Date.now();}}catch(e){}
+  if(!s||s.error){try{const b=await fetchScoreVia(SCORE_BACKUP_URL,id,2500);if(b&&!b.error){s=b;presenceWorker="Backup";presenceScoreAt=Date.now();}}catch(e){}}}
   normalizeThisOver(s);
   /* First-innings NEED fix (24 Dec 2026): feed/demo kabhi pehli innings me
      target/needLine bhej deta tha, patti par galat NEED aa jata tha.
@@ -854,7 +858,7 @@ async function applySettings(d){
  /* Live Links presence ke liye owner/channel meta yaad rakho (jo field
     aaya sirf wahi update; Worker poll channelId nahi bhejta, Firestore
     snapshot bhejta hai - dono milkar meta poora rehta hai). */
- for(const k of ["uid","ownerEmail","channel","channelId","matchLink","slotIndex"])
+ for(const k of ["uid","ownerEmail","ownerName","channel","channelId","channelName","matchLink","slotIndex"])
   if(d[k]!==undefined&&d[k]!=="")presenceMeta[k]=d[k];
  /* Banned latch: Worker settings route banned/channelId fields drop
     kar deta hai, isliye sirf Worker poll dekhkar generic ban khul
@@ -959,6 +963,7 @@ loadSettings().then(()=>{pollSettings().then(()=>{claimSession();sendPresence();
 setInterval(pollSettings,2000);
 setInterval(claimSession,5000);
 setInterval(sendPresence,12000);
+window.addEventListener("pagehide",()=>{try{const t=q.get("t");if(!t||q.get("demo")==="1")return;presenceTokenFor(t).then(pt=>{if(pt)fetch(ASSETS+"settings/"+pt,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({card:(q.get("prism")==="1"?"Prism":"OBS / vMix")+"|stopped",updatedAt:Date.now()}),keepalive:true});});}catch(e){}});
 setInterval(fetchScore,POLL_MS);
 setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";render(true);}},1000);
 
