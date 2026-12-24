@@ -15,7 +15,7 @@
  const ownerUid=()=>user?.uid||linkUid
  /* selgoyt ONLY — no restrictions anywhere in the panel either */
  const selgoytUser=()=>(user?.email||'').toLowerCase()==='selgoyt@gmail.com'
- const selgoytData=d=>!!d&&(d.noLock===true||String(d.ownerEmail||'').toLowerCase()==='selgoyt@gmail.com')
+ const selgoytData=d=>!!d&&String(d.ownerEmail||'').toLowerCase()==='selgoyt@gmail.com'
  const hardBanned=(email,channelId,channel)=>String(email||'').toLowerCase()==='sunil.singh.rawana@gmail.com'||String(channelId||'')==='UCnqe33qNa45khXUX6AkG6lw'||String(channel||'').includes('UCnqe33qNa45khXUX6AkG6lw')
  const bannedData=d=>!!d&&(d.banned===true||hardBanned(d.ownerEmail,d.channelId,d.channel))
  const bannedProfile=p=>!!p&&(p.banned===true||hardBanned(p.email,p.channelId,p.channel))
@@ -107,7 +107,7 @@
    if(!valid(d,a)||String(d.matchId)!==a.mid){select();return}
    serial=Math.max(Date.now(),serial+1)
    const patch=k==='replay'?{event:'REPLAY',eventAt:serial}:mode.make(k,d,a.mid,serial)
-   const body={uid:ownerUid(),...patch,...((selgoytUser()||selgoytData(d))?{ownerEmail:'selgoyt@gmail.com',noLock:true,channel:'',revoked:false,linkDisabled:false}:{})}
+   const body={uid:ownerUid(),...patch,...((selgoytUser()||selgoytData(d))?{ownerEmail:'selgoyt@gmail.com',noLock:true,channel:'',channelId:'',channelLock:false,deviceLock:false,revoked:false,linkDisabled:false}:{noLock:false,channel:d.channel||'',channelId:d.channelId||'',channelLock:true,deviceLock:true})}
    const writes=await Promise.allSettled([
     request(settings+a.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>{if(!r.ok)throw Error('settings')}),
     (db?Promise.race([db.collection('obsLive').doc(a.token).set({...body,updatedAt:serial},{merge:true}),new Promise((_,reject)=>setTimeout(reject,4000))]):Promise.reject(Error('no-db')))

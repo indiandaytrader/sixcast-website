@@ -493,6 +493,30 @@ async function setBan(collection,id,ban){
     }
   }catch(e){alert("Failed: "+e.message);}
 }
+
+async function resetDeviceLock(id){
+  await refreshBanLists();
+  const u=obsUsers.find(x=>x.id===id);if(!u)return;
+  const tokens=[...accountTokens(u)];
+  const ok=await banConfirm("Reset Device Lock?",
+    "This will allow "+(u.name||u.email||id)+" to bind SixCast Studio and "+tokens.length+" link(s) to a new first device/network.\n\nUse this only for an approved device change.",
+    "Reset Device Lock");
+  if(!ok)return;
+  try{
+    await db.collection("obsUsers").doc(id).set({studioDeviceId:"",studioDeviceAt:0,deviceResetAt:Date.now(),updatedAt:Date.now()},{merge:true});
+    u.studioDeviceId="";
+    for(const t of tokens){
+      try{await fetch("https://sixcast-obs-assets.sixcast.workers.dev/session/"+encodeURIComponent(t)+"/reset",{method:"POST"});}catch(e){}
+      const body={noLock:false,channel:u.channel||"",channelId:channelIdOf(u),channelLock:true,deviceLock:true,deviceResetAt:Date.now(),updatedAt:Date.now()};
+      try{await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+encodeURIComponent(t),
+        {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});}catch(e){}
+      try{await db.collection("obsLive").doc(t).set(body,{merge:true});}catch(e){}
+    }
+    renderObs();
+    const m=$("obsmsg-"+id);
+    if(m){m.textContent="Device Lock Reset ✓ Next login/device will bind.";m.className="msg ok";}
+  }catch(e){alert("Failed: "+e.message);}
+}
 async function sendPasswordReset(email,msgId){
   const msg=$(msgId);
   if(!confirm("Send password reset email to "+email+"?\n\nNote: Google-login users have no password — they sign in with Google."))return;
@@ -592,6 +616,7 @@ function renderObs(){
         ${banned
           ? `<button class="btn-danger btn-sm" onclick="setBan('obsUsers','${esc(u.id)}',true)">Stop Links Again</button><button class="btn-gold btn-sm" onclick="setBan('obsUsers','${esc(u.id)}',false)">Unban Customer</button>`
           : `<button class="btn-danger btn-sm" onclick="setBan('obsUsers','${esc(u.id)}',true)">Ban Customer</button>`}
+        <button class="btn-ghost btn-sm" onclick="resetDeviceLock('${esc(u.id)}')">Reset Device Lock</button>
         ${u.email?`<button class="btn-ghost btn-sm" onclick="sendPasswordReset('${esc(u.email)}','obsmsg-${esc(u.id)}')">Send Password Reset Email</button>`:""}
       </div>
       <div class="msg" id="obsmsg-${esc(u.id)}"></div>
@@ -613,8 +638,8 @@ async function removeObsChannel(id){
     if(Array.isArray(u.streams))u.streams.forEach(s=>{if(s&&s.token)tokens.add(s.token);});
     for(const t of tokens){
       try{await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+encodeURIComponent(t),
-        {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({channel:""})});}catch(e){}
-      try{await db.collection("obsLive").doc(t).set({channel:"",updatedAt:Date.now()},{merge:true});}catch(e){}
+        {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({channel:"",channelId:"",noLock:false,channelLock:true,deviceLock:true})});}catch(e){}
+      try{await db.collection("obsLive").doc(t).set({channel:"",channelId:"",noLock:false,channelLock:true,deviceLock:true,updatedAt:Date.now()},{merge:true});}catch(e){}
     }
     Object.assign(u,update);renderObs();
     const m2=$("obsmsg-"+id);
@@ -651,8 +676,8 @@ async function setObsChannel(id){
     if(Array.isArray(u.streams))u.streams.forEach(s=>{if(s&&s.token)tokens.add(s.token);});
     for(const t of tokens){
       try{await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+encodeURIComponent(t),
-        {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({channel:botCh.url})});}catch(e){}
-      try{await db.collection("obsLive").doc(t).set({channel:botCh.url,updatedAt:Date.now()},{merge:true});}catch(e){}
+        {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({channel:botCh.url,channelId:botCh.channelId,noLock:false,channelLock:true,deviceLock:true})});}catch(e){}
+      try{await db.collection("obsLive").doc(t).set({channel:botCh.url,channelId:botCh.channelId,noLock:false,channelLock:true,deviceLock:true,updatedAt:Date.now()},{merge:true});}catch(e){}
     }
     Object.assign(u,update);renderObs();
     const m2=$("obsmsg-"+id);
