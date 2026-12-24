@@ -199,10 +199,12 @@ const PREMIUM=["obs-league",...window.SCPremiumPro.ids,...Object.keys(window.SCM
 const ULTRA=["ultra-cobalt","ultra-emerald","ultra-glacier","ultra-indigo","ultra-nova","ultra-ruby","ultra-volt"];
 const LEGACY={"premium-classic":"imperial","solar-alloy":"solar","crimson-carbon":"crimson",
  "ultra":"ultra-cobalt","premium":"imperial"};
+const REMOVED_TPL=new Set(["obs-apex-regent", "obs-apex-icebreaker", "obs-apex-pixel-rush", "obs-apex-marina", "obs-apex-blue-willow", "obs-apex-redline", "obs-apex-malachite", "obs-apex-eclipse", "obs-apex-copper-club", "obs-apex-solar-flare", "imperial", "aurora", "crimson", "jade", "platinum", "plum", "sapphire", "solar", "stealth", "titanium", "volt", "ultra-cobalt", "ultra-emerald", "ultra-glacier", "ultra-indigo", "ultra-nova", "ultra-ruby", "ultra-volt"]);
+function normTpl(t){t=String(t||"").toLowerCase();t=LEGACY[t]||t;return REMOVED_TPL.has(t)?"obs-ispl-01-gold":t;}
 const PACKS={D02:"orbit",D03:"impact",D05:"seam",SPLIT:"split",MATCHPLAY:"matchplay",
  orbit:"orbit",impact:"impact",seam:"seam",split:"split",matchplay:"matchplay"};
 const EVENTS=["fifty","four","freehit","hattrick","hundred","noball","replay","runout","six","wicket"];
-let settings={matchId:q.get("m")||q.get("matchId")||"",template:q.get("tpl")||q.get("template")||"obs-ispl-01-gold",
+let settings={matchId:q.get("m")||q.get("matchId")||"",template:normTpl(q.get("tpl")||q.get("template")||"obs-ispl-01-gold"),
  animation:q.get("anim")||q.get("animation")||"D02",animOn:q.get("animOn")!=="0"};
 let blockedReason="",registeredChannel="",noLock=true,settingsKnown=false; /* 24 Dec 2026 owner order: channel/device lock sabke liye hata diya. Sirf permanent ban (logo hide) block karega. */
 const overlaySessionId=(()=>{try{
@@ -843,7 +845,7 @@ async function fetchScore(){
 }
 async function loadSettings(){
  const local=JSON.parse(localStorage.getItem("obsSettings")||"{}");
- if(!q.get("tpl")&&local.template)settings.template=local.template;
+ if(!q.get("tpl")&&local.template)settings.template=normTpl(local.template);
  if(!q.get("anim")&&local.animation)settings.animation=local.animation;
  if(q.get("animOn")===null&&local.animOn===false)settings.animOn=false;
  if(!settings.matchId&&local.matchId)settings.matchId=local.matchId;
@@ -885,7 +887,7 @@ async function applySettings(d){
  }
  const wasBanned=blockedReason==="banned";
  if(wasBanned)setBlocked("");
- try{localStorage.setItem("obsSettings",JSON.stringify({matchId:d.matchId||settings.matchId,template:d.template||settings.template,animation:d.animation||settings.animation,animOn:d.animOn}));}catch(e){}
+ try{localStorage.setItem("obsSettings",JSON.stringify({matchId:d.matchId||settings.matchId,template:normTpl(d.template)||settings.template,animation:d.animation||settings.animation,animOn:d.animOn}));}catch(e){}
  /* selgoyt ONLY - NO restrictions anywhere: his links never show Link
     Changed / Locked / Limit / Expired, whatever old flags say. The only
     stop is his own Disable/Delete switch (linkDisabled), which he asked
@@ -908,9 +910,9 @@ async function applySettings(d){
  if((blockedReason==="revoked"&&d.revoked===false)||blockedReason==="expired"||blockedReason==="limit")setBlocked("");
  if(d.matchId&&String(d.matchId)!==String(settings.matchId)){
   if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();settings.matchId=String(d.matchId);score=null;prev=null;cancelAuto();changed=true;}
- if(d.template&&d.template!==settings.template){
+ if(d.template&&normTpl(d.template)!==settings.template){
   const prevSeven=SCSeven.isSeven(tplId());
-  window.SCMotion?.stop();SCManual.clear();window.SCLeague?.stop();window.SCPremiumPro?.stop();settings.template=d.template;
+  window.SCMotion?.stop();SCManual.clear();window.SCLeague?.stop();window.SCPremiumPro?.stop();settings.template=normTpl(d.template);
   if(tplId()==="obs-league")hideAnim();
   if(prevSeven||SCSeven.isSeven(tplId())){
    ++renderGen;SCSeven.switchPack();prev=null;
@@ -970,7 +972,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="needfix-20261224";
+const SC_BUILD="remove28-20261224";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).join('|');
  async function check(){try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;const html=await r.text();

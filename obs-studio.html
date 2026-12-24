@@ -36,7 +36,7 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 .pickGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:10px}
 .pick{border:2px solid #334358;border-radius:12px;background:#0d1828;color:var(--fg);font:inherit;cursor:pointer;padding:8px;text-align:left;width:100%}
 .pick img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block;background:#0a1220}
-#templateGrid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}@media(max-width:760px){#templateGrid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}}#templateGrid .pick{overflow:hidden}#templateGrid .pick{display:flex;flex-direction:column}#templateGrid .pick span{margin-top:auto;padding-top:8px}#templateGrid .pick img{aspect-ratio:8/1;object-fit:contain;object-position:50% 50%}#templateGrid .pick.tpl-tab img{aspect-ratio:12/1;object-fit:cover;object-position:50% 85%}#templateGrid .pick.tpl-slim img{aspect-ratio:16/1;object-fit:cover;object-position:50% 65%}#prevStrip.tabCrop{clip-path:inset(52% 0 24% 0);margin-top:-11%!important;margin-bottom:-5%}#prevStrip.tabCropSlim{clip-path:inset(50% 0 29% 0);margin-top:-12.5%!important;margin-bottom:-7%}
+#templateGrid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}@media(max-width:760px){#templateGrid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}}#templateGrid .pick{overflow:hidden}#templateGrid .pick{display:flex;flex-direction:column}#templateGrid .pick span{margin-top:auto;padding-top:8px}#templateGrid .pick img{aspect-ratio:8/1;object-fit:contain;object-position:50% 50%}#templateGrid .pick.tpl-tab img{aspect-ratio:12/1;object-fit:cover;object-position:50% 64%}#templateGrid .pick.tpl-slim img{aspect-ratio:12/1;object-fit:cover;object-position:50% 68%}#templateGrid .pick.tpl-dia img{aspect-ratio:12/1;object-fit:cover;object-position:50% 52%}#prevStrip.tabCrop{aspect-ratio:12/1;object-fit:cover;object-position:50% 64%}#prevStrip.tabCropSlim{aspect-ratio:12/1;object-fit:cover;object-position:50% 68%}#prevStrip.tabCropDia{aspect-ratio:12/1;object-fit:cover;object-position:50% 52%}
 .pick span{display:block;font-weight:700;margin-top:8px;font-size:.95rem}
 .pick:hover{border-color:#e6b441}.pick.sel{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
 .pick.sel span{color:var(--gold)}
@@ -318,16 +318,6 @@ const TEMPLATES=[
  {"id":"platinum-aurora-pro","name":"Platinum Aurora Pro","pro":true},
  {"id":"obsidian-ember-pro","name":"Obsidian Ember Pro","pro":true},
  {"id":"amethyst-frost-pro","name":"Amethyst Frost Pro","pro":true},
- {"id":"obs-apex-regent","name":"Regent","apex":"apex-regent"},
- {"id":"obs-apex-icebreaker","name":"Icebreaker","apex":"apex-icebreaker"},
- {"id":"obs-apex-pixel-rush","name":"Pixel Rush","apex":"apex-pixel-rush"},
- {"id":"obs-apex-marina","name":"Marina","apex":"apex-marina"},
- {"id":"obs-apex-blue-willow","name":"Blue Willow","apex":"apex-blue-willow"},
- {"id":"obs-apex-redline","name":"Redline","apex":"apex-redline"},
- {"id":"obs-apex-malachite","name":"Malachite","apex":"apex-malachite"},
- {"id":"obs-apex-eclipse","name":"Eclipse","apex":"apex-eclipse"},
- {"id":"obs-apex-copper-club","name":"Copper Club","apex":"apex-copper-club"},
- {"id":"obs-apex-solar-flare","name":"Solar Flare","apex":"apex-solar-flare"},
  {"id":"obs-slim-sovereign-gold","name":"Sovereign Gold","slim":"slim-sovereign-gold"},
  {"id":"obs-slim-tidal-blue","name":"Tidal Blue","slim":"slim-tidal-blue"},
  {"id":"obs-slim-rosso-gt","name":"Rosso GT","slim":"slim-rosso-gt"},
@@ -350,16 +340,16 @@ const TEMPLATES=[
  {"id":"obs-emerald-cut","name":"Emerald Cut","diamond":"emerald-cut"},
  {"id":"obs-fire-opal","name":"Fire Opal","diamond":"fire-opal"},
  {"id":"obs-royal-amethyst","name":"Royal Amethyst","diamond":"royal-amethyst"},
-{id:"imperial",name:"Premium Imperial Gold"},{id:"aurora",name:"Premium Aurora Pearl"},
- {id:"crimson",name:"Premium Crimson Carbon"},{id:"jade",name:"Premium Jade Chrome"},
- {id:"platinum",name:"Premium Platinum Blaze"},{id:"plum",name:"Premium Plum Copper"},
- {id:"sapphire",name:"Premium Sapphire Ice"},{id:"solar",name:"Premium Solar Alloy"},
- {id:"stealth",name:"Premium Stealth Volt"},{id:"titanium",name:"Premium Titanium Cyan"},
- {id:"volt",name:"Premium Volt Graphite"},
- {id:"ultra-cobalt",name:"Ultra Cobalt Rush"},{id:"ultra-emerald",name:"Ultra Emerald Gold"},
- {id:"ultra-glacier",name:"Ultra Glacier"},{id:"ultra-indigo",name:"Ultra Indigo Mint"},
- {id:"ultra-nova",name:"Ultra Nova"},{id:"ultra-ruby",name:"Ultra Ruby Crest"},
- {id:"ultra-volt",name:"Ultra Volt"},
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
  {id:"obs-falcon",name:"Royal Falcon",pack4:"falcon"},{id:"obs-emerald",name:"Emerald Crown",pack4:"emerald"},{id:"obs-crimson",name:"Crimson Elite",pack4:"crimson"},{id:"obs-turbo",name:"Yellow Turbo",pack4:"turbo"},
  ...SC7Data.ids.map((id,i)=>({id,name:SC7Data.names[i],pack4:id}))
 ];
@@ -612,7 +602,7 @@ function loadSlotIntoEditor(){
   const s=activeStream().settings||{};
   $("matchLink").value=s.matchLink||"";
   matchId=s.matchId||"";
-  if(s.template)$("templateSel").value=s.template;
+  if(s.template&&TEMPLATES.some(t=>t.id===s.template))$("templateSel").value=s.template;else $("templateSel").value="obs-ispl-01-gold";
   if(s.animation)$("animSel").value=s.animation;
   animOn=s.animOn!==false;showAllTpl=false;showAllAnim=false;renderAnimToggle();
   $("preview").innerHTML=s.matchId
@@ -787,7 +777,7 @@ function renderSelects(){
   $("templateSel").innerHTML=TEMPLATES.map(t=>'<option value="'+t.id+'">'+t.name+"</option>").join("");
   $("animSel").innerHTML=ANIMATIONS.map(a=>'<option value="'+a.id+'">'+a.name+"</option>").join("");
   const saved=JSON.parse(localStorage.getItem("obsSettings")||"{}");
-  if(saved.template)$("templateSel").value=saved.template;else $("templateSel").value="obs-ispl-01-gold";
+  if(saved.template&&TEMPLATES.some(t=>t.id===saved.template))$("templateSel").value=saved.template;else $("templateSel").value="obs-ispl-01-gold";
   if(saved.animation)$("animSel").value=saved.animation;
   if(saved.matchLink)$("matchLink").value=saved.matchLink;
   if(saved.matchId)matchId=saved.matchId;
@@ -832,7 +822,7 @@ function renderPickers(){
   $("moreTplBtn").textContent=showAllTpl?"Show Less Templates ▴":"Show All "+TEMPLATES.length+" Templates ▾";
   $("moreAnimBtn").textContent=showAllAnim?"Show Less Animations ▴":"Show All "+ANIMATIONS.length+" Animations ▾";
   $("templateGrid").innerHTML=tplList.map(t=>
-    '<button type="button" class="pick'+(t.slim?" tpl-slim":(t.apex||t.motion)?" tpl-tab":"")+(t.id===$("templateSel").value?" sel":"")+'" data-tpl="'+t.id+'">'+
+    '<button type="button" class="pick'+(t.slim?" tpl-slim":t.motion?" tpl-tab":t.diamond?" tpl-dia":"")+(t.id===$("templateSel").value?" sel":"")+'" data-tpl="'+t.id+'">'+
     '<img loading="lazy" decoding="async" src="'+scFourThumb(t)+'" alt="'+t.name+' Score Strip">'+
     "<span>"+t.name+"</span></button>").join("");
   $("animGrid").innerHTML=animList.map(a=>
@@ -896,7 +886,7 @@ async function startAnimLoop(pack){
 function renderLivePreview(){
   const t=TEMPLATES.find(x=>x.id===$("templateSel").value)||TEMPLATES[0];
   const a=ANIMATIONS.find(x=>x.id===$("animSel").value)||ANIMATIONS[0];
-  $("prevStrip").src=scFourThumb(t);$("prevStrip").classList.toggle("tabCrop",!!(t.apex||t.motion));$("prevStrip").classList.toggle("tabCropSlim",!!t.slim);
+  $("prevStrip").src=scFourThumb(t);$("prevStrip").classList.toggle("tabCrop",!!t.motion);$("prevStrip").classList.toggle("tabCropSlim",!!t.slim);$("prevStrip").classList.toggle("tabCropDia",!!t.diamond);
   const animPack=ANIM_PACK[a.id],prevAnim=$("prevAnim");
   $("prevAnimStill").dataset.anim=animPack;$("prevAnimStill").removeAttribute("src");
   if(prevAnim){prevAnim.hidden=!!t.league;prevAnim.parentElement.style.display=t.league?"none":"";}
