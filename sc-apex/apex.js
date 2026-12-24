@@ -446,7 +446,14 @@ function eclipse(){
  overs(1395,193,aqua,'#a2ebfc','#140d36',14.5,16)
  chase(1660,127,vio,navy)
 }
+function copperLogoWindow(){
+ const p=T%120
+ const gap=smooth((p-1.0)/.56)*(1-smooth((p-7.0)/.56))
+ const alpha=smooth((p-1.06)/.56)*(1-smooth((p-6.94)/.56))
+ return {gap,alpha}
+}
 function club(){
+ const bw=copperLogoWindow()
  const gold=H(0,1920,'#934220','#ffe9d4','#e6a271','#ffeddf','#e3985e','#fff5d7','#9c4826')
  let p=box(-2,44,1924,92,0,gradient('#302c30','#15161d','#20212b'))
  rails(p,gold,gold)
@@ -457,21 +464,51 @@ function club(){
   }
  })
  let b=box(322,44,237,92,0,gradient('#fff3dc','#ecac7b','#cb7048','#ffdbb0'),gold,2)
- for(let x of [311,570,952,1232,1548]){line(x,46,x,134,copper,2);line(x+5,46,x+5,134,'#f2a77d88',1)}
+ for(let x of [311,570,1232,1548]){line(x,46,x,134,copper,2);line(x+5,46,x+5,134,'#f2a77d88',1)}
  let a=box(335,48,211,84,6,null,'#421f1f88',1.2)
  for(let j=0;j<2;j++){
   let x=j?950:1235
-  diamond(x+2,90,12,20,gold,copper)
-  light(x+2,90,32,copper,.42+.35*sin(T*3+j))
+  if(j===1)save(()=>{
+   C.globalAlpha*=1-bw.gap
+   line(952,46,952,134,copper,2);line(957,46,957,134,'#f2a77d88',1)
+   diamond(952,90,12,20,gold,copper)
+   light(952,90,32,copper,.42+.35*sin(T*3+j))
+  })
+  else {diamond(x+2,90,12,20,gold,copper);light(x+2,90,32,copper,.42+.35*sin(T*3+j))}
+
  }
  for(let i of [0,1,2,3,4]){let p=796+i*77+18*sin(T*.8+i*.2);line(p,46,p-50,134,'#fff4d011',3)}
  gleam(b,.2,.32);gleam(p,.1,.12)
  team(191,190,W,copper)
  score(440,166,navy,navy,0,52)
- batting(609,305,W,copper,copper)
- bowling(1000,183,W,copper)
+ // Open a gap at the existing batsman/bowler divider. Only these two
+ // sections compress horizontally; all live values remain visible.
+ save(()=>{C.translate(609,0);C.scale(1-.17*bw.gap,1);C.translate(-609,0)
+  batting(609,305,W,copper,copper)
+ })
+ save(()=>{C.translate(1183,0);C.scale(1-.20*bw.gap,1);C.translate(-1183,0)
+  bowling(1000,183,W,copper)
+ })
+ if(bw.gap>0){
+  const x=952,half=74*bw.gap
+  save(()=>{
+   C.globalAlpha*=bw.gap
+   const slot=P([x-half,48,x+half,48,x+half,132,x-half,132],
+    gradient('#342a2b','#111319','#24242a'),gold,1.55)
+   clip(slot,()=>{
+    line(x-half+4,51,x-half+4,129,'#f2a77d88',1)
+    line(x+half-4,51,x+half-4,129,'#f2a77d88',1)
+    save(()=>{C.globalAlpha*=bw.alpha;C.translate(x,90);C.scale(Math.max(.001,bw.gap),1);mark(0,132,0)})
+   })
+  })
+ }
  overs(1282,216,copper,copper,navy,16,1)
  chase(1600,146,copper,W)
+ // Native end cap: same copper rails, dark body and angular details.
+ const badge=P([1778,49,1920,49,1920,131,1778,131,1760,90],
+  gradient('#31282a','#15161d','#232129'),gold,1.6)
+ clip(badge,()=>{line(1778,53,1918,53,'#ffe9d448',1);line(1778,127,1918,127,'#e6a27155',1)})
+ mark(1845,137,90)
 }
 function solar(){
  let purple='#331165',yellow='#ffdf45',deep='#1b0c4a'
@@ -496,11 +533,22 @@ function solar(){
  clip(star,()=>{pair(()=>{P([810,89,899,41,853,41],'#fff8cdad');P([810,90,852,136,901,136],'#c140074f');P([810,90,883,90,844,114],'#fff0c473')})})
  light(961+103*sin(T*1.9),40,52,'#ffe679',.9)
  gleam(p,.2,.2);gleam(star,.32,.18)
- team(260,266,purple,deep,.06)
+ team(272,238,purple,deep,.06)
   batting(533,218,W,yellow,W,.07)
  score(960,168,purple,deep,.1,54)
  bowling(1177,164,W,yellow,.08)
  overs(1519,240,purple,purple,W,17,7,true)
+ // Front end cap matches the existing Solar Flare gold/purple angles.
+ const badge=P([0,49,133,49,151,90,133,131,0,131],
+  gradient('#6323ac','#390d75','#280848'),edge,2)
+ clip(badge,()=>{
+  P([133,49,123,49,141,90,123,131,133,131,151,90],'#ffc42170')
+  const q=fast((T-.25)/.65)
+  save(()=>{C.globalAlpha*=q;C.translate(-15*(1-q),0);mark(68,122,90)})
+  const sweep=(T+.2)%12
+  if(sweep<.85)sheen(badge,-35+240*sweep/.85,30,.12)
+ })
+
 }
 
 function drawBar(i,t,demo=false,out=null){
@@ -519,7 +567,7 @@ function drawBar(i,t,demo=false,out=null){
  f[i]()
  // Upar wala promo tab hata diya (Bhanu bhai, 22 Dec). Logo ek jagah
  // patti ke andar left kinare rehta hai, corner/data nahi dabta.
- box(6,62,92,56,10,'#0c1631e6',sty.acc,1.5);mark(52,80,90)
+ if(i!==8&&i!==9){box(6,62,92,56,10,'#0c1631e6',sty.acc,1.5);mark(52,80,90)}
  })
  return el
 }

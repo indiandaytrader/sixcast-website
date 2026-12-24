@@ -164,7 +164,7 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <script src="sc-slim/controls.js?v=playercards1"></script>
 <script src="sc-slim/card-bots.js?v=playercards1"></script>
 <script src="sc-slim/slim.js?v=notab1"></script>
-<script src="sc-apex/apex.js?v=notab1"></script>
+<script src="sc-apex/apex.js?v=copper1"></script>
 <script src="sc-manual/m25-profiles.js?v=dashfix1"></script>
 <script src="sc-ispl/ispl.js?v=notab1"></script>
 <script src="sc-league/assets.js?v=1"></script>
@@ -199,7 +199,7 @@ const PREMIUM=["obs-league",...window.SCPremiumPro.ids,...Object.keys(window.SCM
 const ULTRA=["ultra-cobalt","ultra-emerald","ultra-glacier","ultra-indigo","ultra-nova","ultra-ruby","ultra-volt"];
 const LEGACY={"premium-classic":"imperial","solar-alloy":"solar","crimson-carbon":"crimson",
  "ultra":"ultra-cobalt","premium":"imperial"};
-const REMOVED_TPL=new Set(["obs-apex-regent", "obs-apex-icebreaker", "obs-apex-pixel-rush", "obs-apex-marina", "obs-apex-blue-willow", "obs-apex-redline", "obs-apex-malachite", "obs-apex-eclipse", "obs-apex-copper-club", "obs-apex-solar-flare", "imperial", "aurora", "crimson", "jade", "platinum", "plum", "sapphire", "solar", "stealth", "titanium", "volt", "ultra-cobalt", "ultra-emerald", "ultra-glacier", "ultra-indigo", "ultra-nova", "ultra-ruby", "ultra-volt"]);
+const REMOVED_TPL=new Set(["obs-apex-regent", "obs-apex-icebreaker", "obs-apex-pixel-rush", "obs-apex-marina", "obs-apex-blue-willow", "obs-apex-redline", "obs-apex-malachite", "obs-apex-eclipse", "imperial", "aurora", "crimson", "jade", "platinum", "plum", "sapphire", "solar", "stealth", "titanium", "volt", "ultra-cobalt", "ultra-emerald", "ultra-glacier", "ultra-indigo", "ultra-nova", "ultra-ruby", "ultra-volt"]);
 function normTpl(t){t=String(t||"").toLowerCase();t=LEGACY[t]||t;return REMOVED_TPL.has(t)?"obs-ispl-01-gold":t;}
 const PACKS={D02:"orbit",D03:"impact",D05:"seam",SPLIT:"split",MATCHPLAY:"matchplay",
  orbit:"orbit",impact:"impact",seam:"seam",split:"split",matchplay:"matchplay"};
@@ -972,7 +972,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="remove28-20261224";
+const SC_BUILD="copper-solar-20261224";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).join('|');
  async function check(){try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;const html=await r.text();
