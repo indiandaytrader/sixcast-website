@@ -435,14 +435,19 @@ async function checkBanBlacklist(email,channelId){
   }
   return false;
 }
+const BANNED_HEADING="You Are Already Banned";
+const BANNED_TEXT="This YouTube channel is permanently banned. You cannot create a SixCast link or use SixCast free or paid services.";
 function showBannedScreen(){
   banBlocked=true;
   $("planCard").classList.add("hidden");
   $("authCard").classList.add("hidden");
   $("studioCard").classList.add("hidden");
   $("waitCard").classList.remove("hidden");
-  const h=$("waitCard").querySelector("h2");if(h)h.textContent="Account Banned";
-  $("waitText").textContent="This SixCast account or YouTube channel is banned. Studio, score links and Mini Panel controls are stopped.";
+  const h=$("waitCard").querySelector("h2");
+  if(h){h.textContent=BANNED_HEADING;
+    h.style.cssText="color:#ff6b6b;font-size:clamp(28px,6vw,42px);line-height:1.1;margin:0 0 14px";}
+  const wt=$("waitText");wt.textContent=BANNED_TEXT;
+  wt.style.cssText="font-weight:700;color:#ffb3b3;border:1px solid #7a2d2d;background:#2b0d0d;border-radius:10px;padding:14px 16px;line-height:1.5;font-size:17px";
   $("recheckBtn").textContent="Check Again";
   showMsg("waitMsg","Contact SixCast support if you believe this is a mistake.","err");
   setStep(2);
@@ -450,7 +455,7 @@ function showBannedScreen(){
 function banGate(msgId){
   if(!isBannedProfile())return true;
   showBannedScreen();
-  if(msgId)showMsg(msgId,"This SixCast account or YouTube channel is banned.","err");
+  if(msgId)showMsg(msgId,BANNED_HEADING+". "+BANNED_TEXT,"err");
   return false;
 }
 function studioDeviceId(){
@@ -981,7 +986,7 @@ $("authForm").onsubmit=async e=>{
       if(!channel)throw new Error("YouTube Channel Link Is Mandatory - Paste Your Full Channel Link (youtube.com/@YourChannel).");
       const botCh=await botCheckChannel(channel);
       if(isHardBannedIdentity(email,botCh.channelId,channel)||await checkBanBlacklist(email,botCh.channelId))
-        throw new Error("This account or YouTube channel is banned. Registration is not allowed.");
+        throw new Error(BANNED_HEADING+". "+BANNED_TEXT);
       const cred=await auth.createUserWithEmailAndPassword(email,pass);
       /* 1-day free trial for every new OBS user (18 Dec 2026): claimed
        once per account from the server (verified login token, paid/
@@ -1093,8 +1098,9 @@ function route(){
   if(profile&&profile.deviceBlocked){
     $("planCard").classList.add("hidden");$("authCard").classList.add("hidden");
     $("studioCard").classList.add("hidden");$("waitCard").classList.remove("hidden");
-    const h=$("waitCard").querySelector("h2");if(h)h.textContent="Device Locked";
-    $("waitText").textContent="This SixCast account is locked to the first device where it was used. Studio and your score link will not work on this device. Contact SixCast support for a device reset.";
+    const h=$("waitCard").querySelector("h2");if(h){h.textContent="Device Locked";h.style.cssText="";}
+    const wt=$("waitText");wt.style.cssText="";
+    wt.textContent="This SixCast account is locked to the first device where it was used. Studio and your score link will not work on this device. Contact SixCast support for a device reset.";
     showMsg("waitMsg","Device change requires SixCast support approval.","err");
     setStep(2);return;
   }
