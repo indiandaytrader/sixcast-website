@@ -31,7 +31,7 @@ window.SCFour=(()=>{
   if(!fonts.length)for(const [i,file] of ['BarlowCondensed-Bold.ttf','BarlowCondensed-BoldItalic.ttf'].entries())
    fonts.push(new FontFace('SCFour'+i,'url("'+window.SCAssets['fonts/'+file]+'")').load().then(f=>document.fonts.add(f)))
   const green=p==='emerald',red=p==='crimson',yellow=p==='turbo',dark='#07152a',white='#ffffff',fg=green?'#0b3024':yellow?'#101319':white,em=green?'#006640':yellow?dark:red?'#ffcb7f':'#ffcd53',head=green||red?white:dark
-  const strip=k==='strip',chase=d.innings>=2&&d.target>0,table=/^i[1-4]$/.test(k),player=['striker','partner','bowler','last','newbat','newbowl','retbowl'].includes(k),bowl=k==='bowler'||k==='last'||k==='newbowl'||k==='retbowl'
+  const strip=k==='strip',chase=d.innings>=2&&d.target>0&&d.score!=null&&d.target>d.score&&(d.ballsLeft==null||d.ballsLeft>0),table=/^i[1-4]$/.test(k),player=['striker','partner','bowler','last','newbat','newbowl','retbowl'].includes(k),bowl=k==='bowler'||k==='last'||k==='newbowl'||k==='retbowl'
   const kind=strip?chase?'need':'projected':k==='stand'?'partnership':k==='summary'?'result':'batting'
   const [img,second]=await Promise.all([image(p,kind),table?image(p,'bowling'):player?image(p,bowl?'return-bowler':'this-match'):null,...fonts])
   if(canvas.width!==1920||canvas.height!==1080){canvas.width=1920;canvas.height=1080}
@@ -95,9 +95,9 @@ window.SCFour=(()=>{
      c.beginPath();c.arc(x,93,r,0,Math.PI*2);c.lineWidth=1.5;c.strokeStyle=fg;c.fillStyle=v==null?(fg===white?dark:white):hit?v==='W'?'#d31b32':'#008849':white;c.fill();c.stroke()
      if(v!=null)text(x,93,r*2,r*1.45,v,hit?white:dark)
     }
-    const color=red||green?white:dark,need=d.target>0&&d.score!=null&&maxOv>0&&balls!=null
-    text(1229,42,129,35,need?'Need '+Math.max(0,d.target-d.score):'CRR',color,'center',true)
-    text(1214,81,128,35,need?'Off '+(d.ballsLeft??Math.max(0,maxOv*6-balls)):crr,color,'center',true)
+    const color=red||green?white:dark,needRuns=d.target>0&&d.score!=null?d.target-d.score:0,needBalls=d.ballsLeft??(maxOv>0&&balls!=null?Math.max(0,maxOv*6-balls):0),need=d.innings>=2&&needRuns>0&&needBalls>0
+    text(1229,42,129,35,need?'Need '+needRuns:'CRR',color,'center',true)
+    text(1214,81,128,35,need?'Off '+needBalls:crr,color,'center',true)
    }
   }else if(table||k==='xi'){
    const xi=k==='xi',a=xi?null:d.innings[k[1]]
