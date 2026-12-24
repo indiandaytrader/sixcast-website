@@ -108,11 +108,26 @@ try{
   <!-- DASHBOARD -->
   <section id="dashView" class="hidden">
     <div class="sectabs">
+      <button id="tabLive" type="button">🔴 Live Links <span id="liveTabCount"></span></button>
       <button id="tabMobile" class="active" type="button">Mobile Users</button>
       <button id="tabObs" type="button">OBS Customers</button>
       <button id="tabIphone" type="button">iPhone</button>
     </div>
-    <p class="muted" style="margin:-6px 0 14px"><span class="buildtag">Admin Build 23 Dec — iPhone Requests</span></p>
+    <p class="muted" style="margin:-6px 0 14px"><span class="buildtag">Admin Build 24 Dec — Live Links</span></p>
+    <div id="liveSection" class="hidden">
+    <h2 style="margin:6px 0 6px">Live Links <span class="buildtag">Auto Refresh</span></h2>
+    <p class="muted">Links running right now in OBS / vMix / Prism. A link shows here while its overlay heartbeat is fresh and disappears within about 45 seconds after the link stops. The registered YouTube channel is shown — the overlay cannot detect which YouTube channel OBS is actually streaming to.</p>
+    <div class="stats">
+      <div class="stat"><b id="stLiveNow">–</b><span>Links Live Now</span></div>
+      <div class="stat"><b id="stLiveBlocked">–</b><span>Banned / Blocked Attempts</span></div>
+      <div class="stat"><b id="stLiveChecked">–</b><span>Last Checked</span></div>
+    </div>
+    <div class="tools"><input id="liveSearchIn" type="search" placeholder="Search customer, email, YouTube channel, match…"><button id="liveRefreshBtn" class="btn-gold btn-sm">Refresh Live Links</button></div>
+    <div id="liveListMsg" class="msg"></div>
+    <div id="liveList"></div>
+    <div id="liveBlockedBox"></div>
+    <div id="liveMobileBox"></div>
+    </div>
     <div id="mobileSection">
     <div class="stats">
       <div class="stat"><b id="stUsers">–</b><span>Total Users</span></div>
@@ -205,18 +220,23 @@ const OWNERS = ["pubgbhabhutsingh@gmail.com", "selgoyt@gmail.com"];
 const $ = id => document.getElementById(id);
 /* ---------- Mobile / OBS sections (19 Dec 2026) ---------- */
 function showSection(which){
+  $("liveSection").classList.toggle("hidden", which!=="live");
   $("mobileSection").classList.toggle("hidden", which!=="mobile");
   $("obsSection").classList.toggle("hidden", which!=="obs");
   $("iphoneSection").classList.toggle("hidden", which!=="iphone");
+  $("tabLive").classList.toggle("active", which==="live");
   $("tabMobile").classList.toggle("active", which==="mobile");
   $("tabObs").classList.toggle("active", which==="obs");
   $("tabIphone").classList.toggle("active", which==="iphone");
-  try{history.replaceState(null,"",which==="iphone"?"#iphone":location.pathname+location.search);}catch(e){}
+  try{history.replaceState(null,"",which==="iphone"?"#iphone":which==="live"?"#live":location.pathname+location.search);}catch(e){}
+  if(which==="live")refreshLiveLinks();
 }
+$("tabLive").onclick = () => showSection("live");
 $("tabMobile").onclick = () => showSection("mobile");
 $("tabObs").onclick = () => showSection("obs");
 $("tabIphone").onclick = () => showSection("iphone");
 if(location.hash==="#iphone")showSection("iphone");
+if(location.hash==="#live")showSection("live");
 let users = [];
 
 function fmtDate(ms){ if(!ms) return "—"; const d=new Date(ms);
@@ -375,6 +395,7 @@ auth.onAuthStateChanged(async user => {
     $("logoutBtn").classList.remove("hidden");
     $("who").textContent = email;
     loadUsers(); loadObsUsers(); loadIphoneRequests(); renderIpCreated();
+    startLiveLinksPolling();
   } else {
     if (user) { $("loginErr").textContent = "This account is not the SixCast owner. Access denied."; await auth.signOut(); }
     $("loginView").classList.remove("hidden");
@@ -889,6 +910,158 @@ $("ipCopyBtn").onclick=async()=>{
   catch(e){$("ipOut").select();document.execCommand("copy");}
   $("ipCreateMsg").textContent="Link Copied.";$("ipCreateMsg").className="msg ok";
 };
+
+/* ---------- Live Links (24 Dec 2026) ----------
+   Overlay har ~12 sec heartbeat bhejta hai Worker settings route par
+   ek derived presence token par: sha256(linkToken+":sixcast-presence-v1").
+   Admin known customer tokens se presence token banakar heartbeat
+   padhta hai. 45 sec se purana heartbeat = link band, list se bahar.
+   Encoding overlay side par hai: card="LinkType|status",
+   cardAt=overlay start time, event=score summary,
+   tournamentUrl=registered channel ID. Full token kabhi nahi dikhta. */
+const LIVE_FRESH_MS=45000;
+let liveRows=[],liveBlockedRows=[],livePollTimer=null,liveRefreshing=false;
+async function presenceTokenFor(token){
+  try{
+    const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token+":sixcast-presence-v1"));
+    return Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,"0")).join("");
+  }catch(e){return "";}
+}
+function liveTokenMap(){
+  const map=new Map();
+  const add=(token,acct,kind)=>{
+    if(!token||typeof token!=="string"||token.length<16)return;
+    if(!map.has(token))map.set(token,{token,acct,kind});
+  };
+  (obsUsers||[]).forEach(u=>{
+    add(u.token,u,"OBS / vMix");
+    if(Array.isArray(u.streams))u.streams.forEach(x=>add(x&&x.token,u,"OBS / vMix"));
+    add(u.iphoneToken,u,"Mobile Invite");
+  });
+  (users||[]).forEach(u=>{
+    add(u.iphoneToken,u,"Mobile Invite");
+    add(u.token,u,"Mobile Invite");
+  });
+  return [...map.values()];
+}
+function liveAgo(ms){
+  if(!ms)return "—";
+  const sec=Math.max(0,Math.round((Date.now()-ms)/1000));
+  if(sec<5)return "Just Now";
+  if(sec<60)return sec+" sec ago";
+  const min=Math.round(sec/60);
+  return min+" min ago";
+}
+function liveDuration(startMs){
+  if(!startMs)return "—";
+  const min=Math.max(0,Math.floor((Date.now()-startMs)/60000));
+  if(min<1)return "Under 1 min";
+  if(min<60)return min+" min";
+  return Math.floor(min/60)+" hr "+(min%60)+" min";
+}
+async function refreshLiveLinks(){
+  if(liveRefreshing)return;
+  if($("dashView").classList.contains("hidden"))return;
+  liveRefreshing=true;
+  try{
+    const entries=liveTokenMap();
+    const rows=[];
+    for(let i=0;i<entries.length;i+=25){
+      const chunk=entries.slice(i,i+25);
+      const got=await Promise.all(chunk.map(async e=>{
+        try{
+          const pt=await presenceTokenFor(e.token);
+          if(!pt)return null;
+          const r=await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+pt,{cache:"no-store"});
+          if(!r.ok)return null;
+          const d=await r.json().catch(()=>null);
+          if(!d||!d.updatedAt)return null;
+          return {...e,presence:d};
+        }catch(err){return null;}
+      }));
+      got.forEach(x=>{if(x)rows.push(x);});
+    }
+    const now=Date.now();
+    const fresh=rows.filter(x=>now-Number(x.presence.updatedAt)<=LIVE_FRESH_MS);
+    liveRows=fresh.filter(x=>String(x.presence.card||"").split("|")[1]==="live")
+      .sort((a,b)=>Number(b.presence.updatedAt)-Number(a.presence.updatedAt));
+    liveBlockedRows=fresh.filter(x=>String(x.presence.card||"").split("|")[1]!=="live")
+      .sort((a,b)=>Number(b.presence.updatedAt)-Number(a.presence.updatedAt));
+    renderLiveLinks();
+  }catch(e){
+    const m=$("liveListMsg");
+    if(m){m.textContent="Could not check live links: "+e.message;m.className="msg bad";}
+  }finally{liveRefreshing=false;}
+}
+function liveRowCard(x,blocked){
+  const u=x.acct||{},d=x.presence||{};
+  const parts=String(d.card||"").split("|");
+  const type=parts[0]||x.kind||"OBS / vMix";
+  const status=parts[1]||"live";
+  const channelId=d.tournamentUrl||channelIdOf(u)||"";
+  const channelLink=channelLinkOf(u)||d.channel||(channelId?"https://www.youtube.com/channel/"+channelId:"");
+  const channelName=u.channelName||u.channelTitle||"";
+  const email=(u.email||d.ownerEmail||"").toLowerCase();
+  const owner=email==="selgoyt@gmail.com";
+  const banned=isBanned(u)||status==="banned"||HARD_BANNED_EMAILS.has(email)||HARD_BANNED_CHANNEL_IDS.has(channelId);
+  const device=owner?"Owner — No Lock":(u.studioDeviceId?"Device Locked":"Device Not Bound Yet");
+  const masked=x.token.slice(0,4)+"…"+x.token.slice(-4);
+  const badge=blocked
+    ?(status==="banned"?'<span class="badge b-off">BANNED</span>':'<span class="badge b-off">BLOCKED</span>')
+    :'<span class="badge b-on">● LIVE</span>';
+  return `<div class="user">
+    <div class="top"><span class="email">${esc(u.name||"SixCast Customer")}</span>${badge}
+    <span class="badge b-free">${esc(type)}</span>
+    ${banned&&!blocked?'<span class="badge b-off">BANNED ACCOUNT</span>':'<span class="badge b-free">100% FREE</span>'}</div>
+    <div class="meta">
+      Email: <b>${esc(email||"—")}</b><br>
+      Registered YouTube Channel: ${channelLink?`<a href="${esc(channelLink)}" target="_blank" rel="noopener" style="color:var(--gold2)"><b>${esc(channelName||channelLink)}</b></a>`:"<b>—</b>"}${channelId?`<br>Channel ID: <b>${esc(channelId)}</b>`:""}<br>
+      Match: <b>${esc(d.matchId||"—")}</b>${d.matchLink?` · <a href="${esc(d.matchLink)}" target="_blank" rel="noopener" style="color:var(--gold2)">Match Link</a>`:""}<br>
+      Score Strip: <b>${esc(d.template||"—")}</b>${d.event?`<br>Score: <b>${esc(d.event)}</b>`:""}<br>
+      Started: <b>${fmtDate(Number(d.cardAt)||0)}</b> (${liveDuration(Number(d.cardAt)||0)}) · Last Active: <b>${liveAgo(Number(d.updatedAt)||0)}</b><br>
+      ${esc(device)} · Link ID: <b>${esc(masked)}</b>${blocked?`<br>Status: <b>${esc(status)}</b>`:""}
+    </div>
+  </div>`;
+}
+function renderLiveLinks(){
+  const q=($("liveSearchIn").value||"").trim().toLowerCase();
+  const matchQ=x=>{
+    if(!q)return true;
+    const u=x.acct||{},d=x.presence||{};
+    return [u.name,u.email,u.channel,u.channelName,u.channelTitle,u.channelId,
+      d.ownerEmail,d.channel,d.tournamentUrl,d.matchId,d.template,d.event]
+      .join(" ").toLowerCase().includes(q);
+  };
+  const shown=liveRows.filter(matchQ);
+  const shownBlocked=liveBlockedRows.filter(matchQ);
+  $("stLiveNow").textContent=liveRows.length;
+  $("stLiveBlocked").textContent=liveBlockedRows.length;
+  $("stLiveChecked").textContent=new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",second:"2-digit"});
+  $("liveTabCount").textContent=liveRows.length?"("+liveRows.length+")":"";
+  $("liveListMsg").textContent="";
+  $("liveList").innerHTML=shown.length
+    ?shown.map(x=>liveRowCard(x,false)).join("")
+    :'<div class="card" style="text-align:center"><h3>No Live Links Right Now</h3><p class="muted" style="margin-top:6px">When a customer link runs in OBS / vMix / Prism, it will appear here automatically.</p></div>';
+  $("liveBlockedBox").innerHTML=shownBlocked.length
+    ?'<h3 style="margin:18px 0 10px">Banned / Blocked Attempts</h3>'+shownBlocked.map(x=>liveRowCard(x,true)).join("")
+    :"";
+  const recentMobile=(users||[])
+    .filter(u=>u.lastSeenMs&&Date.now()-Number(u.lastSeenMs)<=30*60000&&!isBanned(u))
+    .sort((a,b)=>Number(b.lastSeenMs)-Number(a.lastSeenMs)).slice(0,20);
+  $("liveMobileBox").innerHTML=recentMobile.length
+    ?'<h3 style="margin:18px 0 6px">Mobile App — Recently Seen</h3>'
+     +'<p class="muted" style="margin-bottom:10px">Last app activity only. This does not confirm a live stream.</p>'
+     +recentMobile.map(u=>`<div class="user"><div class="top"><span class="email">${esc(u.name||"Mobile User")}</span><span class="badge b-free">LAST SEEN ${esc(liveAgo(Number(u.lastSeenMs)))}</span></div><div class="meta">Email: <b>${esc(u.email||"—")}</b><br>YouTube Channel: ${channelCell(u)}</div></div>`).join("")
+    :"";
+}
+function startLiveLinksPolling(){
+  if(livePollTimer)return;
+  const tick=()=>{refreshLiveLinks();};
+  setTimeout(tick,1500);
+  livePollTimer=setInterval(tick,15000);
+}
+$("liveRefreshBtn").onclick=refreshLiveLinks;
+$("liveSearchIn").oninput=renderLiveLinks;
 </script>
 </body>
 </html>

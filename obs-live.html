@@ -207,6 +207,67 @@ async function claimSession(){
   else if(blockedReason==="network")setBlocked("");
  }catch(e){/* network hiccup: keep running, retry on heartbeat */}
 }
+/* ---------- Live Links presence (24 Dec 2026) ----------
+   Admin "Live Links" tab ke liye heartbeat. Firestore rules unauth
+   overlay write band karte hain aur Worker par alag presence route
+   nahi hai, isliye heartbeat Worker settings route par ek DERIVED
+   presence token par jata hai: sha256(linkToken+":sixcast-presence-v1").
+   Ye asli link settings se bilkul alag document hai - settings
+   overwrite/race ka koi risk nahi, aur presence token se asli link
+   token nahi nikala ja sakta. Worker sirf whitelisted fields rakhta
+   hai, isliye encoding: card="LinkType|status", cardAt=overlay start
+   time, event=score summary, tournamentUrl=registered channel ID.
+   Demo link heartbeat nahi bhejta. Banned/blocked link "live" nahi,
+   apni status ke saath dikhta hai. Heartbeat fail ho to patti par
+   koi asar nahi padta. */
+const presenceStartedAt=Date.now();
+let presenceMeta={},presenceTokenPromise=null,bannedLatch=false;
+function presenceTokenFor(token){
+ if(!presenceTokenPromise){
+  presenceTokenPromise=(async()=>{
+   try{
+    const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token+":sixcast-presence-v1"));
+    return Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,"0")).join("");
+   }catch(e){return "";}
+  })();
+ }
+ return presenceTokenPromise;
+}
+function presenceScoreText(){
+ try{
+  if(!score||score.loaded===false)return "";
+  const team=String(score.battingTeam||"").trim();
+  const runs=score.score,runsOk=runs!==undefined&&runs!==null&&runs!=="";
+  if(!team&&!runsOk)return "";
+  let t=(team?team+" ":"")+(runsOk?String(runs):"");
+  if(score.wickets!==undefined&&score.wickets!==null&&score.wickets!=="")t+="/"+score.wickets;
+  if(score.overs!==undefined&&score.overs!==null&&score.overs!=="")t+=" ("+score.overs+" ov)";
+  if(score.resultText)t=String(score.resultText);
+  return t.trim().slice(0,120);
+ }catch(e){return "";}
+}
+async function sendPresence(){
+ const token=q.get("t");
+ if(!token||q.get("demo")==="1"||!settingsKnown)return;
+ try{
+  const pt=await presenceTokenFor(token);
+  if(!pt)return;
+  const status=blockedReason==="banned"?"banned":(blockedReason?"blocked:"+blockedReason:"live");
+  const type=q.get("prism")==="1"?"Prism":"OBS / vMix";
+  const body={
+   uid:presenceMeta.uid||"",ownerEmail:presenceMeta.ownerEmail||"",
+   matchId:String(settings.matchId||""),matchLink:presenceMeta.matchLink||"",
+   template:tplId(),animation:String(settings.animation||""),
+   channel:registeredChannel||presenceMeta.channel||"",
+   tournamentUrl:presenceMeta.channelId||"",
+   card:type+"|"+status,cardAt:presenceStartedAt,
+   event:status==="live"?presenceScoreText():"",
+   slotIndex:Number(presenceMeta.slotIndex||0)
+  };
+  await fetch(ASSETS+"settings/"+pt,{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(body),keepalive:true});
+ }catch(e){/* presence fail = patti par koi asar nahi */}
+}
 let score=null,prev=null,layout=null,layoutTpl="",cardMode="",
  cardUntil=0,cardCtx={},animTimer=null,animGen=0,animDur={},lastCardAt=0,lastEventAt=0,fontsReady=false;
 const imgCache={};
@@ -743,10 +804,21 @@ async function loadSettings(){
 let settingsAppliedOnce=false;
 async function applySettings(d){
  if(!d||!Object.keys(d).length)return;settingsKnown=true;let changed=false;
- const hardBannedEmail=String(d.ownerEmail||"").toLowerCase()==="sunil.singh.rawana@gmail.com";
- const hardBannedChannel=String(d.channelId||"")==="UCnqe33qNa45khXUX6AkG6lw"||String(d.channel||"").includes("UCnqe33qNa45khXUX6AkG6lw");
- if(d.banned===true||hardBannedEmail||hardBannedChannel){
-   registeredChannel=d.channel||"";
+ /* Live Links presence ke liye owner/channel meta yaad rakho (jo field
+    aaya sirf wahi update; Worker poll channelId nahi bhejta, Firestore
+    snapshot bhejta hai - dono milkar meta poora rehta hai). */
+ for(const k of ["uid","ownerEmail","channel","channelId","matchLink","slotIndex"])
+  if(d[k]!==undefined&&d[k]!=="")presenceMeta[k]=d[k];
+ /* Banned latch: Worker settings route banned/channelId fields drop
+    kar deta hai, isliye sirf Worker poll dekhkar generic ban khul
+    sakta tha. Firestore snapshot banned:true bole to latch on;
+    banned:false (Unban) aaye tabhi latch off. */
+ if(d.banned===true)bannedLatch=true;
+ else if(d.banned===false)bannedLatch=false;
+ const hardBannedEmail=String(d.ownerEmail||presenceMeta.ownerEmail||"").toLowerCase()==="sunil.singh.rawana@gmail.com";
+ const hardBannedChannel=String(d.channelId||presenceMeta.channelId||"")==="UCnqe33qNa45khXUX6AkG6lw"||String(d.channel||presenceMeta.channel||"").includes("UCnqe33qNa45khXUX6AkG6lw");
+ if(d.banned===true||bannedLatch||hardBannedEmail||hardBannedChannel){
+   registeredChannel=d.channel||presenceMeta.channel||"";
    setBlocked("banned","","");
    return;
  }
@@ -842,9 +914,10 @@ async function pollSettings(){
   window.addEventListener("obsSourceVisibleChanged",e=>onVis(!!(e.detail&&e.detail.visible)));
   window.addEventListener("obsSourceActiveChanged",e=>onVis(!!(e.detail&&e.detail.active)));}
  document.addEventListener("visibilitychange",()=>onVis(!document.hidden));})();
-loadSettings().then(()=>{pollSettings().then(()=>claimSession());if(q.get("event"))setTimeout(()=>showEvent(q.get("event")),700);});
+loadSettings().then(()=>{pollSettings().then(()=>{claimSession();sendPresence();});if(q.get("event"))setTimeout(()=>showEvent(q.get("event")),700);});
 setInterval(pollSettings,2000);
 setInterval(claimSession,5000);
+setInterval(sendPresence,12000);
 setInterval(fetchScore,POLL_MS);
 setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";render(true);}},1000);
 

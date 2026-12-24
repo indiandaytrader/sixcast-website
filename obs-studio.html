@@ -470,8 +470,9 @@ function studioDeviceId(){
   }catch(e){return "";}
 }
 function lockStamp(){
-  if(hasUnlimitedLinks())return{ownerEmail:UNLIMITED_LINKS_EMAIL,noLock:true,channel:"",channelId:"",channelLock:false,deviceLock:false};
+  if(hasUnlimitedLinks())return{ownerEmail:UNLIMITED_LINKS_EMAIL,noLock:true,channel:"",channelId:"",channelName:"",channelLock:false,deviceLock:false};
   return{noLock:false,channel:(profile&&profile.channel)||"",channelId:profileChannelId(),
+    channelName:(profile&&profile.channelName)||"",
     channelLock:true,deviceLock:true,studioDeviceId:studioDeviceId()};
 }
 function applyFreeLockTexts(){
@@ -1309,6 +1310,9 @@ async function postSettings(patch,token){
   if(hasUnlimitedLinks()){body.ownerEmail=UNLIMITED_LINKS_EMAIL;body.noLock=true;body.channel="";}
   body.ownerEmail=body.ownerEmail||(user&&user.email||"").toLowerCase();
   body.channelId=profileChannelId();
+  /* Live Links admin mapping ke liye owner/channel naam stamp. */
+  body.channelName=(profile&&profile.channelName)||"";
+  body.ownerName=(profile&&profile.name)||"";
   if(isBannedProfile()){
     body.banned=true;body.banEnforced=true;body.linkDisabled=true;body.revoked=true;
     body.matchId="0";body.matchLink="";body.card="hide";body.cardAt=Date.now();body.event="";
