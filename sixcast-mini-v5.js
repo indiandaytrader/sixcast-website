@@ -16,6 +16,10 @@
  /* selgoyt ONLY — no restrictions anywhere in the panel either */
  const selgoytUser=()=>(user?.email||'').toLowerCase()==='selgoyt@gmail.com'
  const selgoytData=d=>!!d&&(d.noLock===true||String(d.ownerEmail||'').toLowerCase()==='selgoyt@gmail.com')
+ const hardBanned=(email,channelId,channel)=>String(email||'').toLowerCase()==='sunil.singh.rawana@gmail.com'||String(channelId||'')==='UCnqe33qNa45khXUX6AkG6lw'||String(channel||'').includes('UCnqe33qNa45khXUX6AkG6lw')
+ const bannedData=d=>!!d&&(d.banned===true||hardBanned(d.ownerEmail,d.channelId,d.channel))
+ const bannedProfile=p=>!!p&&(p.banned===true||hardBanned(p.email,p.channelId,p.channel))
+ const showBanned=()=>{state=null;$('panel').hidden=true;$('match').textContent='';note('This SixCast account is banned. Links and controls are stopped.','bad')}
  const note=(s,c='')=>{$('status').textContent=s;$('status').className=c}
  const guide=()=>{const el=$('status');el.className='bad';el.innerHTML='Open <a href="https://sixcast.in/obs-studio.html" target="_blank" rel="noopener" style="color:#ffca27;font-weight:700">Studio</a> &gt; Copy Mini Link &gt; Paste Full Personal Link Here. Plain Link Will Not Work Inside OBS.'}
  function clear(){
@@ -30,8 +34,8 @@
   }finally{clearTimeout(timer)}
  }
  function valid(d,a){
-  if(!d)return false
-  /* FREE: disabled/expired/lock ignore, sirf match chahiye */
+  if(!d||bannedData(d))return false
+  /* FREE: disabled/expired/lock ignore, sirf match chahiye. Ban hamesha lagega. */
   return /^\d{5,15}$/.test(String(d.matchId||a.mid||linkMatch||''))
  }
  function paint(){
@@ -44,6 +48,7 @@
   try{
    const d=await request(settings+a.token)
    if(id!==epoch)return
+   if(bannedData(d)){showBanned();return}
    if(!valid(d,a)){state=null;$('panel').hidden=true;note('Connect your match and press Start Now in Studio.','bad');return}
    if(a.mid&&d.matchId&&a.mid!==String(d.matchId)){state=null;stamp=0;mode.reset();paint()}
    a.mid=String(d.matchId||a.mid||linkMatch);mode.sync(d,a.mid);if(d.channel)a.channel=d.channel
@@ -68,6 +73,7 @@
   if(!/^\d{5,15}$/.test(a.mid)||(!a.channel&&!selgoytUser())){
    note('Checking Stream '+(a.i+1)+'…')
    try{const d=await request(settings+a.token);if(id!==epoch)return
+    if(bannedData(d)){showBanned();return}
     if(d.matchId)a.mid=String(d.matchId);if(d.channel)a.channel=d.channel
     if(d.uid&&!linkUid&&user&&d.uid!==user.uid){note('This stream belongs to another account.','bad');return}
    }catch(e){if(id!==epoch)return}
@@ -97,6 +103,7 @@
   try{
    const d=await request(settings+a.token)
    if(id!==epoch)return
+   if(bannedData(d)){showBanned();return}
    if(!valid(d,a)||String(d.matchId)!==a.mid){select();return}
    serial=Math.max(Date.now(),serial+1)
    const patch=k==='replay'?{event:'REPLAY',eventAt:serial}:mode.make(k,d,a.mid,serial)
@@ -174,6 +181,7 @@
   // Works inside the OBS dock, which cannot share Chrome's login.
   try{
    const d=await request(settings+linkToken)
+   if(bannedData(d)){clear();showBanned();return}
    if(d.uid&&d.uid!==linkUid)throw Error('uid')
    const i=Number(d.slotIndex)||0
    account({token:linkToken,channel:d.channel||'',obsPlan:d.obsPlan||'unlimited',email:d.ownerEmail||'',
@@ -189,6 +197,7 @@
    try{p=await readProfile(u)}catch(e){p=localProfile(u);if(!p)throw e}
    if(!p||!p.token)p=localProfile(u)||p
    if(user!==u)return
+   if(bannedProfile(p)||hardBanned(u.email,'','')){clear();slots=[];$('streams').hidden=true;showBanned();return}
    if(!p||!p.token){clear();slots=[];$('streams').hidden=true
     guide();return}
    account(p)

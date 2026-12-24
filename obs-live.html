@@ -174,8 +174,10 @@ const overlaySessionId=(()=>{const a=new Uint8Array(12);crypto.getRandomValues(a
  return Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");})();
 function setBlocked(reason,title,text){
  if(blockedReason===reason)return;blockedReason=reason;
- if(reason){window.SCMotion?.stop();window.SCPremiumPro?.stop();SCManual.reset();SCSeven.reset();$("blockedTitle").textContent=title;$("blockedText").textContent=text;
-  $("blocked").classList.add("show");$("cv").style.display="none";
+ if(reason){window.SCMotion?.stop();window.SCPremiumPro?.stop();window.SCLeague?.stop();SCManual.reset();SCSeven.reset();cancelAuto();score=null;prev=null;
+  if(reason==="banned"){$("blocked").classList.remove("show");}
+  else{$("blockedTitle").textContent=title;$("blockedText").textContent=text;$("blocked").classList.add("show");}
+  $("cv").style.display="none";
   hideAnim();$("waiting").classList.remove("show");}
  else{$("blocked").classList.remove("show");$("cv").style.display="";render();}
 }
@@ -717,8 +719,8 @@ async function loadSettings(){
  if(!q.get("anim")&&local.animation)settings.animation=local.animation;
  if(q.get("animOn")===null&&local.animOn===false)settings.animOn=false;
  if(!settings.matchId&&local.matchId)settings.matchId=local.matchId;
- await loadFonts();await loadLayout();preloadAnim();await fetchScore();
- const token=q.get("t");if(!token)return;
+ await loadFonts();await loadLayout();preloadAnim();
+ const token=q.get("t");if(!token){await fetchScore();return;}
  try{const html=await (await fetch("admin.html",{cache:"no-store"})).text();
   const pick=k=>{const m=html.match(new RegExp(k+'\\s*:\\s*"([^"]+)"'));return m?m[1]:"";};
   const cfg={apiKey:pick("apiKey"),authDomain:pick("authDomain"),projectId:pick("projectId"),appId:pick("appId")};
@@ -730,8 +732,18 @@ async function loadSettings(){
    match/template/animation to Worker KV; overlay polls and swaps the WHOLE
    pack (strip + batsman/team/bowler/this-over/innings plates all load from
    tplId()) with no OBS refresh. URL params are only the initial fallback. */
+let settingsAppliedOnce=false;
 async function applySettings(d){
  if(!d||!Object.keys(d).length)return;settingsKnown=true;let changed=false;
+ const hardBannedEmail=String(d.ownerEmail||"").toLowerCase()==="sunil.singh.rawana@gmail.com";
+ const hardBannedChannel=String(d.channelId||"")==="UCnqe33qNa45khXUX6AkG6lw"||String(d.channel||"").includes("UCnqe33qNa45khXUX6AkG6lw");
+ if(d.banned===true||hardBannedEmail||hardBannedChannel){
+   registeredChannel=d.channel||"";
+   setBlocked("banned","","");
+   return;
+ }
+ const wasBanned=blockedReason==="banned";
+ if(wasBanned)setBlocked("");
  try{localStorage.setItem("obsSettings",JSON.stringify({matchId:d.matchId||settings.matchId,template:d.template||settings.template,animation:d.animation||settings.animation,animOn:d.animOn}));}catch(e){}
  /* selgoyt ONLY - NO restrictions anywhere: his links never show Link
     Changed / Locked / Limit / Expired, whatever old flags say. The only
@@ -795,7 +807,7 @@ async function applySettings(d){
   }
  if(d.eventAt&&d.eventAt!==lastEventAt){lastEventAt=d.eventAt;
   if(d.event&&d.eventAt>=sevenStarted&&Date.now()-d.eventAt<15000)showEvent(String(d.event));}
- if(changed){lastRenderSig="";await loadLayout();fetchScore();render(true);}}
+ if(changed||wasBanned||!settingsAppliedOnce){settingsAppliedOnce=true;lastRenderSig="";await loadLayout();fetchScore();render(true);}}
 let lastSettingsAt=0;
 async function pollSettings(){
  const token=q.get("t");if(!token)return;

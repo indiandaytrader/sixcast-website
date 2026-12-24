@@ -397,6 +397,60 @@ function hasUnlimitedLinks(){
    park hai, delete nahi: FREE_MODE=false karte hi purana lock wapas
    (postSettings tab noLock:false stamp bhejta hai). Sirf owner ka
    Disable/Delete (linkDisabled, selgoyt control) FREE me bhi chalega. */
+
+/* ---------- Permanent ban enforcement (24 Dec 2026) ---------- */
+const HARD_BANNED_EMAILS=new Set(["sunil.singh.rawana@gmail.com"]);
+const HARD_BANNED_CHANNEL_IDS=new Set(["UCnqe33qNa45khXUX6AkG6lw"]);
+let banBlocked=false;
+function channelIdFromValue(v){
+  const m=String(v||"").match(/\/channel\/(UC[\w-]{20,})/);
+  return m?m[1]:(/^UC[\w-]{20,}$/.test(String(v||"").trim())?String(v).trim():"");
+}
+function profileChannelId(){
+  return (profile&&profile.channelId)||channelIdFromValue(profile&&profile.channel)||"";
+}
+function isHardBannedIdentity(email,channelId,channel){
+  return HARD_BANNED_EMAILS.has(String(email||"").trim().toLowerCase())||
+    HARD_BANNED_CHANNEL_IDS.has(String(channelId||"").trim())||
+    HARD_BANNED_CHANNEL_IDS.has(channelIdFromValue(channel));
+}
+function isBannedProfile(){
+  return banBlocked||!!(profile&&profile.banned===true)||
+    isHardBannedIdentity((user&&user.email)||(profile&&profile.email),profileChannelId(),profile&&profile.channel);
+}
+async function checkBanBlacklist(email,channelId){
+  if(isHardBannedIdentity(email,channelId,""))return true;
+  if(!db)return false;
+  const keys=[];
+  const em=String(email||"").trim().toLowerCase();
+  if(em)keys.push("email:"+em);
+  if(channelId)keys.push("channel:"+channelId);
+  for(const key of keys){
+    try{
+      const snap=await db.collection("bannedIdentities").doc(key).get();
+      if(snap.exists&&snap.data().banned===true)return true;
+    }catch(e){/* rules may deny pre-login reads; profile + hard identity still apply */}
+  }
+  return false;
+}
+function showBannedScreen(){
+  banBlocked=true;
+  $("planCard").classList.add("hidden");
+  $("authCard").classList.add("hidden");
+  $("studioCard").classList.add("hidden");
+  $("waitCard").classList.remove("hidden");
+  const h=$("waitCard").querySelector("h2");if(h)h.textContent="Account Banned";
+  $("waitText").textContent="This SixCast account or YouTube channel is banned. Studio, score links and Mini Panel controls are stopped.";
+  $("recheckBtn").textContent="Check Again";
+  showMsg("waitMsg","Contact SixCast support if you believe this is a mistake.","err");
+  setStep(2);
+}
+function banGate(msgId){
+  if(!isBannedProfile())return true;
+  showBannedScreen();
+  if(msgId)showMsg(msgId,"This SixCast account or YouTube channel is banned.","err");
+  return false;
+}
 function lockStamp(){
   if(hasUnlimitedLinks())return{ownerEmail:UNLIMITED_LINKS_EMAIL,noLock:true,channel:""};
   return{noLock:FREE_MODE};
@@ -560,6 +614,7 @@ function switchSlot(i){
   showMsg("studioMsg","Now Editing "+slotName(i)+". Paste This Stream's Match Link, Then Press Start Now.","info");
 }
 async function addStream(){
+  if(!banGate("studioMsg"))return;
   if(streams.length>=streamLimit()){
     showMsg("studioMsg",limitMessage()+(FREE_MODE?"":" Upgrade To Monthly For 3 Streams."),"err");return;}
   saveDraft();
@@ -693,6 +748,7 @@ function renderAnimToggle(){
   const pa=$("prevAnim");if(pa&&pa.parentElement)pa.parentElement.style.opacity=animOn?"1":".35";
 }
 async function setAnimOn(v){
+  if(!banGate("studioMsg"))return;
   if(leagueSelected())return;
   animOn=v;renderAnimToggle();saveDraft();
   if(user&&profile&&streams.length&&activeStream().settings&&activeStream().settings.startedAt){
@@ -916,6 +972,8 @@ $("authForm").onsubmit=async e=>{
       if(!name||mobile.length!==10)throw new Error("Enter Your Name And 10-Digit Mobile Number.");
       if(!channel)throw new Error("YouTube Channel Link Is Mandatory - Paste Your Full Channel Link (youtube.com/@YourChannel).");
       const botCh=await botCheckChannel(channel);
+      if(isHardBannedIdentity(email,botCh.channelId,channel)||await checkBanBlacklist(email,botCh.channelId))
+        throw new Error("This account or YouTube channel is banned. Registration is not allowed.");
       const cred=await auth.createUserWithEmailAndPassword(email,pass);
       /* 1-day free trial for every new OBS user (18 Dec 2026): claimed
        once per account from the server (verified login token, paid/
@@ -983,6 +1041,10 @@ async function onUser(u){
     if(savedChannel)profile.channel=savedChannel;
     const snap=await db.collection("obsUsers").doc(u.uid).get();
     if(snap.exists)profile=Object.assign(profile,snap.data());
+    if(profile.banned===true||isHardBannedIdentity(u.email,profileChannelId(),profile.channel)||
+       await checkBanBlacklist(u.email,profileChannelId())){
+      profile.banned=true;banBlocked=true;
+    }
     /* Admin removed this customer's channel (admin panel "Remove YouTube
        Channel"): never restore the old channel from this browser's
        localStorage - clear it so a new channel can be saved. */
@@ -1002,7 +1064,7 @@ async function onUser(u){
       profile.obsActive=trialUntil>Date.now();profile.obsPlan="trial";profile.plan="trial";
       profile.obsUntilMs=trialUntil;}
     await db.collection("obsUsers").doc(u.uid).set(
-      {name:profile.name||u.displayName||"",email:u.email,token:profile.token,lastLoginMs:Date.now(),
+      {name:profile.name||u.displayName||"",email:u.email,token:profile.token,lastLoginMs:Date.now(),...(banBlocked?{banned:true}:{}),
        ...(profile.obsPlan==="unlimited"?{obsActive:true,obsPlan:"unlimited",plan:"unlimited",obsUntilMs:UNLIMITED_UNTIL_MS}
          :profile.obsPlan==="trial"&&profile.obsTrialUsed?{obsTrialUsed:true,obsTrialStartMs:profile.obsTrialStartMs||0,obsTrialUntilMs:profile.obsTrialUntilMs||profile.obsUntilMs}:{})},{merge:true});
   }catch(e){/* Firestore slow/blocked: studio still opens, settings save locally */}
@@ -1010,6 +1072,7 @@ async function onUser(u){
 }
 function isActive(){return FREE_MODE?!!profile:!!profile;} /* FREE: Registration Hi Gate Hai, Expiry Par Band Nahi. */
 function route(){
+  if(isBannedProfile()){showBannedScreen();return;}
   $("planCard").classList.add("hidden");$("authCard").classList.add("hidden");
   $("waitCard").classList.add("hidden");$("studioCard").classList.remove("hidden");setStep(3);
   const planName=isUnlimited()?"Unlimited":profile.obsPlan==="trial"?"FREE":((PLANS.find(x=>x.id===(profile.obsPlan||profile.plan))||{}).name||"Get");
@@ -1081,6 +1144,7 @@ async function fetchScore(id){
   throw new Error("proxy-not-configured");
 }
 $("connectBtn").onclick=async()=>{
+  if(!banGate("studioMsg"))return;
   if(!channelGate())return;
   const link=$("matchLink").value.trim();
   matchId=extractMatchId(link);
@@ -1121,6 +1185,7 @@ function renderMatch(){
     :"Paste The Match Link And Press Connect Match - It Will Stay Saved For This Stream, Even After Refresh.";
 }
 $("removeMatchBtn").onclick=async()=>{
+  if(!banGate("studioMsg"))return;
   if(!user||!streams.length)return;
   const slot=activeStream();
   if(!confirm("Remove "+slotName(activeSlot)+" Match Link? Other Streams Will Not Change. You Can Paste A New Match Link After This."))return;
@@ -1209,11 +1274,18 @@ async function postSettings(patch,token){
   /* selgoyt ONLY: every link he creates/sends runs anywhere - no network/
      channel lock, no YouTube channel needed. Disable/Delete still work. */
   if(hasUnlimitedLinks()){body.ownerEmail=UNLIMITED_LINKS_EMAIL;body.noLock=true;body.channel="";}
+  body.ownerEmail=body.ownerEmail||(user&&user.email||"").toLowerCase();
+  body.channelId=profileChannelId();
+  if(isBannedProfile()){
+    body.banned=true;body.banEnforced=true;body.linkDisabled=true;body.revoked=true;
+    body.matchId="0";body.matchLink="";body.card="hide";body.cardAt=Date.now();body.event="";
+  }
   const r=await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+encodeURIComponent(token||activeStream().token),
   {method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify(body)});return r.ok;}catch(e){return false;}}
 $("startBtn").onclick=async()=>{
   if(!user||!profile)return;
+  if(!banGate("studioMsg"))return;
   if(!channelGate())return;
   if(activeSlot>=streamLimit()){
     showMsg("studioMsg",limitMessage()+(FREE_MODE?"":" Upgrade To Monthly For 3 Streams."),"err");return;}
@@ -1269,6 +1341,7 @@ $("copyBtn").onclick=async()=>{
 
 const copyMiniBtnEl=$("copyMiniBtn");if(copyMiniBtnEl)copyMiniBtnEl.onclick=async()=>{try{await navigator.clipboard.writeText($("miniLink").value);}catch(e){$("miniLink").select();document.execCommand("copy");}showCopyToast("✓ Mini Panel Link Copied");showMsg("studioMsg","Mini Panel Link Copied. Paste It In OBS Docks > Custom Browser Docks.","ok");};
 async function sendLive(patch,okMsg){
+  if(!banGate("studioMsg"))return false;
   if(!user||!profile||!streams.length){showMsg("studioMsg","Login First, Then Press Start Now.", "err");return;}
   const slot=activeStream();
   try{const sent=await postSettings(patch,slot.token);
@@ -1287,8 +1360,8 @@ function tournamentUrl(){const s=streams.length?(activeStream().settings||{}):{}
   try{const v=localStorage.getItem("obsTournament-"+(user?user.uid:""));if(v)return v;}catch(e){}
   return (profile&&profile.tournamentUrl)||""}
 function renderTournament(force){const v=tournamentUrl(),i=$("tournamentLink");if(!i)return;/* Never overwrite a link the user is pasting/typing: only fill from saved value, or clear on explicit Remove / stream switch (force). */if(v)i.value=v;else if(force)i.value="";i.readOnly=!!v;$("removeTournamentBtn").classList.toggle("hidden",!v);$("saveTournamentBtn").classList.toggle("hidden",!!v);const lab=document.querySelector('label[for="tournamentLink"]');if(lab&&streams.length)lab.textContent=slotName(activeSlot)+" - CricHeroes Tournament Link";$("tournamentNote").textContent=v?"🔒 "+slotName(activeSlot)+" Tournament Link Saved: "+v+" - Only This Stream Uses It. Press Remove Only If You Want To Change This Stream's Tournament.":"Without A Tournament Link, Ground Name, Tournament Details, Upcoming And Past Matches Will Not Be Available On Cards.";}
-$("saveTournamentBtn").onclick=async()=>{if(!user||!streams.length){showMsg("studioMsg","Login First, Then Save Tournament Link.","err");return;}const v=$("tournamentLink").value.trim();if(!/cricheroes\.com\/tournament\/\d+/.test(v)){showMsg("studioMsg","Paste A Valid CricHeroes Tournament Link First.","err");return;}const slot=activeStream();slot.settings=Object.assign({},slot.settings,{tournamentUrl:v});renderTournament();try{await saveStreams();}catch(e){}try{await postSettings({tournamentUrl:v},slot.token)}catch(e){}showMsg("studioMsg",slotName(activeSlot)+" Tournament Link Saved.","ok");};
-$("removeTournamentBtn").onclick=async()=>{if(!user||!streams.length)return;const slot=activeStream();slot.settings=Object.assign({},slot.settings,{tournamentUrl:""});renderTournament(true);try{await saveStreams();}catch(e){}try{await postSettings({tournamentUrl:""},slot.token)}catch(e){}showMsg("studioMsg",slotName(activeSlot)+" Tournament Removed. Other Streams Are Not Changed.","ok");};
+$("saveTournamentBtn").onclick=async()=>{if(!banGate("studioMsg"))return;if(!user||!streams.length){showMsg("studioMsg","Login First, Then Save Tournament Link.","err");return;}const v=$("tournamentLink").value.trim();if(!/cricheroes\.com\/tournament\/\d+/.test(v)){showMsg("studioMsg","Paste A Valid CricHeroes Tournament Link First.","err");return;}const slot=activeStream();slot.settings=Object.assign({},slot.settings,{tournamentUrl:v});renderTournament();try{await saveStreams();}catch(e){}try{await postSettings({tournamentUrl:v},slot.token)}catch(e){}showMsg("studioMsg",slotName(activeSlot)+" Tournament Link Saved.","ok");};
+$("removeTournamentBtn").onclick=async()=>{if(!banGate("studioMsg"))return;if(!user||!streams.length)return;const slot=activeStream();slot.settings=Object.assign({},slot.settings,{tournamentUrl:""});renderTournament(true);try{await saveStreams();}catch(e){}try{await postSettings({tournamentUrl:""},slot.token)}catch(e){}showMsg("studioMsg",slotName(activeSlot)+" Tournament Removed. Other Streams Are Not Changed.","ok");};
 setInterval(renderTournament,3000);renderTournament();
 
 /* ---------- YouTube channel link + bot name check (22 Dec 2026) ----------
@@ -1316,6 +1389,7 @@ async function botCheckChannel(link){
   return{name:"",url:link,channelId:"",handle:""};
 }
 function channelGate(){
+  if(!banGate("studioMsg"))return false;
   /* Channel register naam ke liye hai (FREE me bhi save karwana hai),
      lekin FREE_MODE me us par lock enforce nahi hota - link kahin bhi
      chalega. Paid wapas aane par yahi gate + lock dobara lagega. */
@@ -1382,12 +1456,18 @@ $("removeChannelBtn").onclick=async()=>{
   showMsg("studioMsg","YouTube Channel Removed. Save Your New Channel Now.","ok");
 };
 $("saveChannelBtn").onclick=async()=>{
+  if(!banGate("studioMsg"))return;
   if(profile.channel&&normalizeChannelLink(profile.channel)&&!FREE_MODE){showMsg("studioMsg","Channel Is Locked And Cannot Be Changed.","err");return;}
   const channel=normalizeChannelLink($("regChannel").value);
   if(!channel){showMsg("studioMsg","YouTube Channel Link Is Mandatory - Paste Your Full Channel Link (youtube.com/@YourChannel).","err");$("regChannel").focus();return;}
   if(!confirm(FREE_MODE?"Save This YouTube Channel? It Is Registered For Your Account Only - In The FREE Period Your Links Have No Channel Lock And Run Anywhere. You Can Update It Anytime.":"Save This YouTube Channel Permanently? It Cannot Be Changed Later."))return;
   showMsg("studioMsg","Checking Your Channel...","info");
   const botCh=await botCheckChannel(channel);
+  if(isHardBannedIdentity(user&&user.email,botCh.channelId,channel)||await checkBanBlacklist(user&&user.email,botCh.channelId)){
+    if(profile)profile.banned=true;
+    showBannedScreen();
+    return;
+  }
   profile.channel=botCh.url;profile.channelName=botCh.name;profile.channelId=botCh.channelId;profile.channelHandle=botCh.handle;profile.channelRemovedAt=0;
   $("regChannel").value=botCh.url;
   localStorage.setItem("obsChannel-"+user.uid,botCh.url);localStorage.setItem("obsChannel-"+(user.email||"").toLowerCase(),botCh.url);
@@ -1406,6 +1486,7 @@ $("resetLockBtn").onclick=async()=>{
   }catch(e){showMsg("studioMsg","Could Not Reset Lock. Check Internet And Try Again.","err");}
 };
 if($("regenBtn"))$("regenBtn").onclick=async()=>{
+  if(!banGate("studioMsg"))return;
   if(hasUnlimitedLinks()){showMsg("studioMsg","Your Links Never Change And Never Stop. No Need To Regenerate.","ok");return;}
   if(!streams.length)return;
   if(!confirm(FREE_MODE?"Create A New Link For "+slotName(activeSlot)+"? In The FREE Period The Old Link Also Keeps Working - No Link Changed Lock.":"Regenerate "+slotName(activeSlot)+" Link? The Old Link Will Stop Working Immediately."))return;
