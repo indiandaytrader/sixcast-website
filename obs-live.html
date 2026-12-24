@@ -41,7 +41,11 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
  document.documentElement.classList.add("prism");
  var st=document.createElement("style");
  st.textContent="html.prism{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;-webkit-text-size-adjust:100%}"+
-  "html.prism body{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;overflow:visible;transform-origin:0 0;will-change:transform}"+
+  /* PRISM V2 (24 Dec 2026 Android test): stage CSS se bottom-left par
+     chipka hai (bottom:0, origin 0 100%). JS sirf scale badalta hai,
+     translate bilkul nahi — box move/height/offset badalne se patti
+     ki jagah CSS hi pakki rakhta hai, koodna band. */
+  "html.prism body{position:absolute;left:0;bottom:0;width:1920px;height:1080px;margin:0;overflow:visible;transform-origin:0 100%;will-change:transform}"+
   "html.prism #cv,html.prism #scExtra,html.prism #scSeven,html.prism #scPremiumPro,html.prism #anim,html.prism #blocked{width:1920px;height:1080px}"+
   /* FLICKER FIX (23 Dec 2026 phone test): Prism webview me event
      animation (animated WebP) load hone ke baad bhi 1-2s transparent/
@@ -51,67 +55,56 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
   "html.prism #waiting{top:920px;bottom:auto}"+
   "html.prism body:has(>#anim.show) #cv,html.prism body:has(>#anim.show) #waiting{visibility:visible!important}";
  document.head.appendChild(st);
- var lastW=0,lastH=0,lastX=0,lastY=0,lastT="";
- var candW=0,candH=0,candSince=0;
- /* PRISM FIX (24 Dec 2026 phone test): box bada karne par patti center
-    me ghus jati thi; box neeche lete hi box upar hote-hote patti
-    chhoti-chhoti hokar zero ho jati thi.
-    Wajah 1: scale=min(width,height) tha — chauda/chhota box me patti
-    sikud kar beech me aa jati thi.
-    Wajah 2: box move/resize par Prism webview visible size lagatar
-    chhota batata hai aur purana fit har poll par scale ghata deta tha
-    — shrink feedback loop, patti zero tak.
-    Ab: scale sirf WIDTH par (patti hamesha poori chaudi), stage ka
-    bottom visible box ke bottom par chipka, visualViewport offset
-    judta hai, aur SHRINK GUARD: size achanak/lagatar chhota ho to
-    turant scale nahi ghatta — wahi chhota size 900ms tak stable rahe
-    tabhi ek baar apply hota hai. Box move karne se patti ka size/
-    jagah nahi badalti, zero kabhi nahi hoti. Bada size turant lagta
-    hai. 200px se chhoti report galat maan kar ignore hoti hai. */
- function viewBox(){
-  var vv=window.visualViewport;
-  if(vv&&vv.width&&vv.height)
-   return {x:vv.offsetLeft||0,y:vv.offsetTop||0,w:vv.width,h:vv.height};
+ var lockedW=0,candW=0,candSince=0;
+ /* PRISM V2 (24 Dec 2026 Android phone test): pehla fix (width scale +
+    900ms shrink guard) Android par fail — patti koodti rahi.
+    Wajah: fit visualViewport ki width/height/offsetTop follow karta
+    tha. Android Prism me box move/resize par visualViewport lagatar
+    badalta hai (visible hissa/offset), isliye translate har poll par
+    idhar-udhar hota tha; shrink guard ka delayed apply aur grow ka
+    turant apply milkar upar-neeche koodna banata tha.
+    Ab niyam sakht hai:
+    - visualViewport/height/offset bilkul ignore. Sirf layout width
+      (innerWidth) dekho — box move karne se ye badalta hi nahi.
+    - Stage CSS bottom:0 se chipka hai, JS sirf scale() lagata hai,
+      translate kabhi nahi. Patti hamesha bottom par, poori chaudi.
+    - Width badalna tabhi apply hota hai jab wahi width stable rahe:
+      bada size 300ms stable, chhota size 2500ms stable. Drag/resize
+      ke dauran width badalti rehti hai, candidate reset hota rehta
+      hai — beech me transform ek baar bhi nahi badalta, patti
+      wahin rehti hai, size nahi ghatta, zero nahi hoti.
+    - Box bada karke chhodne par patti wahin bottom se badi hoti hai.
+    - 200px se chhoti galat report ignore. */
+ function widthNow(){
   var de=document.documentElement;
-  return {x:0,y:0,
-   w:window.innerWidth||(de&&de.clientWidth)||1920,
-   h:window.innerHeight||(de&&de.clientHeight)||1080};
+  return window.innerWidth||(de&&de.clientWidth)||0;
  }
- function applyFit(b){
-  lastW=b.w;lastH=b.h;lastX=b.x;lastY=b.y;candW=0;candH=0;candSince=0;
-  var sc=Math.max(0.08,Math.round((b.w/1920)*10000)/10000);
-  var tx=Math.round(b.x+(b.w-1920*sc)/2);
-  var ty=Math.round(b.y+b.h-1080*sc);
-  lastT="translate("+tx+"px,"+ty+"px) scale("+sc+")";
-  if(document.body.style.transform!==lastT)document.body.style.transform=lastT;
+ function applyScale(w){
+  lockedW=w;candW=0;candSince=0;
+  var sc=Math.max(0.08,Math.round((w/1920)*10000)/10000);
+  var t="scale("+sc+")";
+  if(document.body&&document.body.style.transform!==t)
+   document.body.style.transform=t;
  }
- function fit(now){
+ function fit(){
   if(!document.body)return;
-  var b=viewBox();
-  if(b.w<200||b.h<80)return; /* galat chhoti report: purana size rakho */
-  if(!lastW||now){applyFit(b);return;}
-  if(Math.abs(b.w-lastW)<=2&&Math.abs(b.h-lastH)<=2&&
-     Math.abs(b.x-lastX)<=2&&Math.abs(b.y-lastY)<=2)return;
-  var shrink=b.w<lastW*0.98||b.h<lastH*0.98; /* chhote steps me ghata size bhi ruke */
-  if(shrink){
-   var t=Date.now();
-   if(Math.abs(b.w-candW)>Math.max(6,candW*0.03)||
-      Math.abs(b.h-candH)>Math.max(6,candH*0.03)){
-    candW=b.w;candH=b.h;candSince=t;return; /* abhi badal raha hai: ruko */
-   }
-   if(t-candSince<900)return; /* stable hone do */
+  var w=widthNow();
+  if(w<200)return; /* galat chhoti report: purana size rakho */
+  if(!lockedW){applyScale(w);return;} /* pehla size turant */
+  if(Math.abs(w-lockedW)<=Math.max(2,lockedW*0.01)){candW=0;return;}
+  var t=Date.now();
+  if(!candW||Math.abs(w-candW)>Math.max(4,candW*0.02)){
+   candW=w;candSince=t;return; /* abhi badal raha hai: haath mat lagao */
   }
-  applyFit(b);
+  var need=w>lockedW?300:2500; /* bada jaldi, chhota bahut der se */
+  if(t-candSince>=need)applyScale(w);
  }
- document.addEventListener("DOMContentLoaded",function(){fit(true);});
- window.addEventListener("resize",function(){fit(false);});
- window.addEventListener("orientationchange",function(){setTimeout(function(){fit(true);},250);});
- window.addEventListener("pageshow",function(){fit(true);});
- if(window.visualViewport){window.visualViewport.addEventListener("resize",function(){fit(false);});window.visualViewport.addEventListener("scroll",function(){fit(false);});}
- /* Prism widget box resize par hamesha resize event nahi aata, aur
-    webview zoom badalne par transform purana reh sakta hai — halka
-    poll khud theek kar deta hai, size na badle to kuch nahi karta. */
- setInterval(function(){fit(false);},200);
+ document.addEventListener("DOMContentLoaded",function(){fit();});
+ window.addEventListener("resize",function(){fit();});
+ window.addEventListener("orientationchange",function(){candW=0;setTimeout(fit,300);});
+ /* Poll sirf stable-size apply ke liye hai; size badalte rehne par
+    transform kabhi nahi badalta. */
+ setInterval(fit,200);
  /* FLICKER WATCHDOG (Prism sirf): kisi bhi wajah se strip canvas blank
     ho jaye (draw beech me ruke, webview repaint, card transition) to
     400ms ke andar khud re-render karke patti wapas lao — 1-2s gayab
@@ -136,7 +129,7 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
    if(!seen&&window.render){wdLast=Date.now();window.render(true);}
   }catch(e){wdOff=true;}
  },400);
- fit(true);
+ fit();
 }catch(e){}})();
 </script></head><body>
 <canvas id="cv" width="1920" height="1080"></canvas>
