@@ -116,9 +116,10 @@ try{
     <p class="muted" style="margin:-6px 0 14px"><span class="buildtag">Admin Build 24 Dec — Live Links</span></p>
     <div id="liveSection" class="hidden">
     <h2 style="margin:6px 0 6px">Live Links <span class="buildtag">Auto Refresh</span></h2>
-    <p class="muted">Links running right now in OBS / vMix / Prism. A link shows here while its overlay heartbeat is fresh and disappears within about 45 seconds after the link stops. The registered YouTube channel is shown — the overlay cannot detect which YouTube channel OBS is actually streaming to.</p>
+    <p class="muted">Links running right now in OBS / vMix / Prism. A link shows here while its overlay heartbeat is fresh and disappears within about 30 seconds after the link stops. The registered YouTube channel is shown — the overlay cannot detect which YouTube channel OBS is actually streaming to.</p>
     <div class="stats">
-      <div class="stat"><b id="stLiveNow">–</b><span>Links Live Now</span></div>
+      <div class="stat"><b id="stLiveNow">–</b><span>OBS / Prism Live Now</span></div>
+      <div class="stat"><b id="stMobileLive">–</b><span>Mobile App Live Now</span></div>
       <div class="stat"><b id="stLiveBlocked">–</b><span>Banned / Blocked Attempts</span></div>
       <div class="stat"><b id="stLiveChecked">–</b><span>Last Checked</span></div>
     </div>
@@ -920,7 +921,8 @@ $("ipCopyBtn").onclick=async()=>{
    Encoding overlay side par hai: card="LinkType|status",
    cardAt=overlay start time, event=score summary,
    tournamentUrl=registered channel ID. Full token kabhi nahi dikhta. */
-const LIVE_FRESH_MS=45000;
+const LIVE_FRESH_MS=30000;
+let liveAccountsAt=0;
 let liveRows=[],liveBlockedRows=[],livePollTimer=null,liveRefreshing=false;
 async function presenceTokenFor(token){
   try{
@@ -940,9 +942,11 @@ function liveTokenMap(){
     add(u.iphoneToken,u,"Mobile Invite");
   });
   (users||[]).forEach(u=>{
+    add(u.overlayToken,u,"Prism");
     add(u.iphoneToken,u,"Mobile Invite");
     add(u.token,u,"Mobile Invite");
   });
+  (obsUsers||[]).forEach(u=>{if(u.settings)add(u.settings.token,u,"OBS / vMix");});
   return [...map.values()];
 }
 function liveAgo(ms){
@@ -965,6 +969,11 @@ async function refreshLiveLinks(){
   if($("dashView").classList.contains("hidden"))return;
   liveRefreshing=true;
   try{
+    if(Date.now()-liveAccountsAt>30000&&typeof db!=="undefined"&&db){
+      liveAccountsAt=Date.now();
+      try{const a=await db.collection("users").get();users=a.docs.map(d=>({id:d.id,...d.data()}));}catch(e){}
+      try{const b=await db.collection("obsUsers").get();obsUsers=b.docs.map(d=>({id:d.id,...d.data()}));}catch(e){}
+    }
     const entries=liveTokenMap();
     const rows=[];
     for(let i=0;i<entries.length;i+=25){
@@ -983,10 +992,15 @@ async function refreshLiveLinks(){
       got.forEach(x=>{if(x)rows.push(x);});
     }
     const now=Date.now();
-    const fresh=rows.filter(x=>now-Number(x.presence.updatedAt)<=LIVE_FRESH_MS);
-    liveRows=fresh.filter(x=>String(x.presence.card||"").split("|")[1]==="live")
+    const fresh=rows.filter(x=>now-Number(x.presence.updatedAt)<=LIVE_FRESH_MS)
+      .filter(x=>{const st=String(x.presence.card||"").split("|")[1];return st!=="stopped"&&st!=="waiting";});
+    const dedupe=list=>{const m=new Map();list.forEach(x=>{const u=x.acct||{},d=x.presence||{};
+      const key=[(u.email||d.ownerEmail||u.id||x.token).toLowerCase(),d.matchId||"",String(d.card||"").split("|")[0]].join("|");
+      const prev=m.get(key);if(!prev||Number(d.updatedAt)>Number(prev.presence.updatedAt))m.set(key,{...x,instances:(prev?prev.instances:0)+1});
+      else prev.instances=(prev.instances||1)+1;});return [...m.values()];};
+    liveRows=dedupe(fresh.filter(x=>String(x.presence.card||"").split("|")[1]==="live"))
       .sort((a,b)=>Number(b.presence.updatedAt)-Number(a.presence.updatedAt));
-    liveBlockedRows=fresh.filter(x=>String(x.presence.card||"").split("|")[1]!=="live")
+    liveBlockedRows=dedupe(fresh.filter(x=>String(x.presence.card||"").split("|")[1]!=="live"))
       .sort((a,b)=>Number(b.presence.updatedAt)-Number(a.presence.updatedAt));
     renderLiveLinks();
   }catch(e){
@@ -1019,6 +1033,7 @@ function liveRowCard(x,blocked){
       Registered YouTube Channel: ${channelLink?`<a href="${esc(channelLink)}" target="_blank" rel="noopener" style="color:var(--gold2)"><b>${esc(channelName||channelLink)}</b></a>`:"<b>—</b>"}${channelId?`<br>Channel ID: <b>${esc(channelId)}</b>`:""}<br>
       Match: <b>${esc(d.matchId||"—")}</b>${d.matchLink?` · <a href="${esc(d.matchLink)}" target="_blank" rel="noopener" style="color:var(--gold2)">Match Link</a>`:""}<br>
       Score Strip: <b>${esc(d.template||"—")}</b>${d.event?`<br>Score: <b>${esc(d.event)}</b>`:""}<br>
+      Score Bot: <b>${esc(parts[2]||(String(d.matchId||"").startsWith("cricace:")?"CricAce":"CricHeroes"))}</b>${parts[3]?` · Worker: <b>${esc(parts[3])}</b>`:""}${d.eventAt?` · Last Score Update: <b>${liveAgo(Number(d.eventAt))}</b>`:""}${x.instances>1?` · Open In <b>${x.instances} Places</b>`:""}<br>
       Started: <b>${fmtDate(Number(d.cardAt)||0)}</b> (${liveDuration(Number(d.cardAt)||0)}) · Last Active: <b>${liveAgo(Number(d.updatedAt)||0)}</b><br>
       ${esc(device)} · Link ID: <b>${esc(masked)}</b>${blocked?`<br>Status: <b>${esc(status)}</b>`:""}
     </div>
@@ -1046,20 +1061,27 @@ function renderLiveLinks(){
   $("liveBlockedBox").innerHTML=shownBlocked.length
     ?'<h3 style="margin:18px 0 10px">Banned / Blocked Attempts</h3>'+shownBlocked.map(x=>liveRowCard(x,true)).join("")
     :"";
+  const mobileLive=(users||[]).filter(u=>!isBanned(u)&&u.liveActive===true&&u.liveHeartbeatMs&&Date.now()-Number(u.liveHeartbeatMs)<=90000)
+    .sort((a,b)=>Number(b.liveHeartbeatMs)-Number(a.liveHeartbeatMs));
+  const mlEl=$("stMobileLive");if(mlEl)mlEl.textContent=mobileLive.length;
   const recentMobile=(users||[])
-    .filter(u=>u.lastSeenMs&&Date.now()-Number(u.lastSeenMs)<=30*60000&&!isBanned(u))
+    .filter(u=>u.lastSeenMs&&Date.now()-Number(u.lastSeenMs)<=30*60000&&!isBanned(u)&&!mobileLive.includes(u))
     .sort((a,b)=>Number(b.lastSeenMs)-Number(a.lastSeenMs)).slice(0,20);
-  $("liveMobileBox").innerHTML=recentMobile.length
-    ?'<h3 style="margin:18px 0 6px">Mobile App — Recently Seen</h3>'
-     +'<p class="muted" style="margin-bottom:10px">Last app activity only. This does not confirm a live stream.</p>'
-     +recentMobile.map(u=>`<div class="user"><div class="top"><span class="email">${esc(u.name||"Mobile User")}</span><span class="badge b-free">LAST SEEN ${esc(liveAgo(Number(u.lastSeenMs)))}</span></div><div class="meta">Email: <b>${esc(u.email||"—")}</b><br>YouTube Channel: ${channelCell(u)}</div></div>`).join("")
-    :"";
+  $("liveMobileBox").innerHTML=
+    '<h3 style="margin:18px 0 6px">Mobile App — Live Now</h3>'
+    +(mobileLive.length?mobileLive.map(u=>`<div class="user"><div class="top"><span class="email">${esc(u.name||"Mobile User")}</span><span class="badge b-on">● MOBILE LIVE</span></div><div class="meta">Email: <b>${esc(u.email||"—")}</b><br>YouTube Channel: ${channelCell(u)}<br>Match: <b>${esc(u.liveMatchId||"—")}</b>${u.liveMatchLink?` · <a href="${esc(u.liveMatchLink)}" target="_blank" rel="noopener" style="color:var(--gold2)">Match Link</a>`:""}<br>Score Strip: <b>${esc(u.liveTemplate||"—")}</b><br>Started: <b>${fmtDate(Number(u.liveStartedMs)||0)}</b> (${liveDuration(Number(u.liveStartedMs)||0)}) · Last Active: <b>${liveAgo(Number(u.liveHeartbeatMs))}</b></div></div>`).join("")
+      :'<div class="card" style="text-align:center"><h3>No Mobile Live Right Now</h3><p class="muted" style="margin-top:6px">Mobile live appears here only while the app is really streaming. App update with live heartbeat is required for this section.</p></div>')
+    +(recentMobile.length
+     ?'<h3 style="margin:18px 0 6px">Mobile App — Recently Seen</h3>'
+      +'<p class="muted" style="margin-bottom:10px">Last app activity only. This does not confirm a live stream.</p>'
+      +recentMobile.map(u=>`<div class="user"><div class="top"><span class="email">${esc(u.name||"Mobile User")}</span><span class="badge b-free">LAST SEEN ${esc(liveAgo(Number(u.lastSeenMs)))}</span></div><div class="meta">Email: <b>${esc(u.email||"—")}</b><br>YouTube Channel: ${channelCell(u)}</div></div>`).join("")
+     :"");
 }
 function startLiveLinksPolling(){
   if(livePollTimer)return;
   const tick=()=>{refreshLiveLinks();};
   setTimeout(tick,1500);
-  livePollTimer=setInterval(tick,15000);
+  livePollTimer=setInterval(tick,10000);
 }
 $("liveRefreshBtn").onclick=refreshLiveLinks;
 $("liveSearchIn").oninput=renderLiveLinks;
