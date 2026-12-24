@@ -48,40 +48,70 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
      decode-stall reh sakti hai, aur upar wala body:has rule usi dauraan
      patti chhupa deta tha — patti gayab dikhti thi. Prism me animation
      ke peeche patti hamesha dikhti rahegi, blank frame kabhi nahi. */
+  "html.prism #waiting{top:920px;bottom:auto}"+
   "html.prism body:has(>#anim.show) #cv,html.prism body:has(>#anim.show) #waiting{visibility:visible!important}";
  document.head.appendChild(st);
- var lastW=0,lastH=0,lastT="";
- function viewSize(){
-  var vw=window.innerWidth||0,vh=window.innerHeight||0;
+ var lastW=0,lastH=0,lastX=0,lastY=0,lastT="";
+ var candW=0,candH=0,candSince=0;
+ /* PRISM FIX (24 Dec 2026 phone test): box bada karne par patti center
+    me ghus jati thi; box neeche lete hi box upar hote-hote patti
+    chhoti-chhoti hokar zero ho jati thi.
+    Wajah 1: scale=min(width,height) tha — chauda/chhota box me patti
+    sikud kar beech me aa jati thi.
+    Wajah 2: box move/resize par Prism webview visible size lagatar
+    chhota batata hai aur purana fit har poll par scale ghata deta tha
+    — shrink feedback loop, patti zero tak.
+    Ab: scale sirf WIDTH par (patti hamesha poori chaudi), stage ka
+    bottom visible box ke bottom par chipka, visualViewport offset
+    judta hai, aur SHRINK GUARD: size achanak/lagatar chhota ho to
+    turant scale nahi ghatta — wahi chhota size 900ms tak stable rahe
+    tabhi ek baar apply hota hai. Box move karne se patti ka size/
+    jagah nahi badalti, zero kabhi nahi hoti. Bada size turant lagta
+    hai. 200px se chhoti report galat maan kar ignore hoti hai. */
+ function viewBox(){
   var vv=window.visualViewport;
-  if(vv&&vv.width&&vv.height){vw=Math.min(vw||vv.width,vv.width);vh=Math.min(vh||vv.height,vv.height);}
+  if(vv&&vv.width&&vv.height)
+   return {x:vv.offsetLeft||0,y:vv.offsetTop||0,w:vv.width,h:vv.height};
   var de=document.documentElement;
-  if(de&&de.clientWidth&&de.clientHeight){vw=Math.min(vw||de.clientWidth,de.clientWidth);vh=Math.min(vh||de.clientHeight,de.clientHeight);}
-  return [vw||1920,vh||1080];
+  return {x:0,y:0,
+   w:window.innerWidth||(de&&de.clientWidth)||1920,
+   h:window.innerHeight||(de&&de.clientHeight)||1080};
  }
- function fit(force){
-  if(!document.body)return;
-  var s=viewSize(),vw=s[0],vh=s[1];
-  /* FLICKER FIX: visualViewport ke 1-2px ke utaar-chadhaav par har
-     300ms transform badalne se webview layer baar-baar repaint hoti
-     thi. Chhota badlav ignore karo, transform round karke lagao. */
-  if(!force&&Math.abs(vw-lastW)<=2&&Math.abs(vh-lastH)<=2)return;
-  lastW=vw;lastH=vh;
-  var sc=Math.round(Math.min(vw/1920,vh/1080)*10000)/10000;
-  /* Neeche anchor: patti hamesha widget ke bottom par, chaudi poori.
-     Upar khaali jagah bache to wahi rahe, patti upar nahi sarakti. */
-  lastT="translate("+Math.round(Math.max(0,(vw-1920*sc)/2))+"px,"+Math.round(Math.max(0,vh-1080*sc))+"px) scale("+sc+")";
+ function applyFit(b){
+  lastW=b.w;lastH=b.h;lastX=b.x;lastY=b.y;candW=0;candH=0;candSince=0;
+  var sc=Math.max(0.08,Math.round((b.w/1920)*10000)/10000);
+  var tx=Math.round(b.x+(b.w-1920*sc)/2);
+  var ty=Math.round(b.y+b.h-1080*sc);
+  lastT="translate("+tx+"px,"+ty+"px) scale("+sc+")";
   if(document.body.style.transform!==lastT)document.body.style.transform=lastT;
  }
+ function fit(now){
+  if(!document.body)return;
+  var b=viewBox();
+  if(b.w<200||b.h<80)return; /* galat chhoti report: purana size rakho */
+  if(!lastW||now){applyFit(b);return;}
+  if(Math.abs(b.w-lastW)<=2&&Math.abs(b.h-lastH)<=2&&
+     Math.abs(b.x-lastX)<=2&&Math.abs(b.y-lastY)<=2)return;
+  var shrink=b.w<lastW*0.98||b.h<lastH*0.98; /* chhote steps me ghata size bhi ruke */
+  if(shrink){
+   var t=Date.now();
+   if(Math.abs(b.w-candW)>Math.max(6,candW*0.03)||
+      Math.abs(b.h-candH)>Math.max(6,candH*0.03)){
+    candW=b.w;candH=b.h;candSince=t;return; /* abhi badal raha hai: ruko */
+   }
+   if(t-candSince<900)return; /* stable hone do */
+  }
+  applyFit(b);
+ }
  document.addEventListener("DOMContentLoaded",function(){fit(true);});
- window.addEventListener("resize",function(){fit(true);});
+ window.addEventListener("resize",function(){fit(false);});
  window.addEventListener("orientationchange",function(){setTimeout(function(){fit(true);},250);});
  window.addEventListener("pageshow",function(){fit(true);});
- if(window.visualViewport)window.visualViewport.addEventListener("resize",function(){fit(true);});
+ if(window.visualViewport){window.visualViewport.addEventListener("resize",function(){fit(false);});window.visualViewport.addEventListener("scroll",function(){fit(false);});}
  /* Prism widget box resize par hamesha resize event nahi aata, aur
     webview zoom badalne par transform purana reh sakta hai — halka
     poll khud theek kar deta hai, size na badle to kuch nahi karta. */
- setInterval(function(){fit(false);},300);
+ setInterval(function(){fit(false);},200);
  /* FLICKER WATCHDOG (Prism sirf): kisi bhi wajah se strip canvas blank
     ho jaye (draw beech me ruke, webview repaint, card transition) to
     400ms ke andar khud re-render karke patti wapas lao — 1-2s gayab
