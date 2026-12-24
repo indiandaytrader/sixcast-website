@@ -267,31 +267,6 @@ function prism(){
  }})
  logo(900,224);light(780,24,46,sky,.9);light(1030,146,52,rose,.85)
 }
-function caption(){
- let a=accents[id],dark=['#100f1b','#10182b','#032737','#111619','#160c3d'][id]
- let u=fast((T-.56)/.62)*inout
- if(u<=.001)return
- save(()=>{
- C.globalAlpha=u;C.translate(900,150);C.scale(u,1);C.translate(-900,-150)
- let rim=H(620,556,a,W,a,W,a)
- let p= id===2?box(621,143,558,62,29,dark,rim,2):P([639,143,1161,143,1187,id===1?213:205,613,id===1?213:205],v(dark,dark),rim,2)
- clip(p,()=>{
- let enter=fast((T-.77)/.43);C.globalAlpha=enter;C.translate(0,30*(1-enter));tx('Free Overlays',745,177,26,id==1?'#ffbbc0':a,232,'center','I')
- line(870,160,870,194,'#fff7',1.4)
- let lift=smooth((T-1.14)/.43)
- let cycle=T%20,next=smooth((cycle-4.12)/.48)*(1-smooth((cycle-12)/.48))
- save(()=>{C.globalAlpha*=1-next;C.translate(0,(1-lift)*40-next*34)
- box(894,163,17,28,4,null,id===1?W:a,2.3);line(900,187,906,187,W,2)
- tx('Visit sixcast.in',1032,177,25,W,213,'center','B')
- })
- save(()=>{C.globalAlpha*=next;C.translate(0,(1-next)*34)
- for(let j=0;j<3;j++)box(894+7*j,186-j*6-7,4.6,7+j*6,1.8,id===1?'#ffadac':a)
- tx('Free Strip On Mobile',1032,176,24,W,220,'center','B')
- })
- })
- sheen(p,(T*480)%2700,48,.15)
- })
-}
 function draw(k,t,ctx,stable=false){
  C=ctx;T=t;id=k;D=age;F=prior.score===now.score?0:clamp(1-Math.abs(D-.24)*1.95)
  inout=1

@@ -97,7 +97,7 @@ function art(id){
   if(!r.ok)throw Error('Missing ISPL layout');
   const lines=(await r.text()).trim().split(/\r?\n/);
   data.p=lines.shift().split('\t');data.slots=lines.map(s=>s.split('\t'))
- }),...['bar','player','mini','card','table','brand0','brand1','brand2'].map(async n=>{
+ }),...['bar','player','mini','card','table'].map(async n=>{
   let im=new Image();im.src=new URL(n+'.png',base);await im.decode();data[n]=im
  })]).then(()=>data).catch(e=>{if(loading?.id===id)loading=null;throw e});
  loading={id,promise};return promise

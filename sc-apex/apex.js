@@ -114,34 +114,6 @@ function curved(x,w,l,m,f,r,yy=44,hh=92){
  return poly('M '+(x+l)+' '+yy+' H '+(b+m)+' C '+b+' '+yy+' '+b+' '+y+' '+(b-m)+' '+y+' H '+(x-l)+' C '+x+' '+y+' '+x+' '+yy+' '+(x+l)+' '+yy+' Z',f,r,2)
 }
 function gilt(x,w){return H(x,w,'#a65624','#ffdf85','#fffbdc','#d5883d','#ffe9a0','#ffffda','#cd762d')}
-const brandSlot=()=>{
- let open=fast((T-.34)/.56)
- if(!open)return
- save(()=>{
- C.translate(0,43*(1-open));C.clip(box(649,0,622,44,0))
- const {acc,ink,base,alt}=sty
- let path
- if([0,3,7].includes(K))path=box(663,3,594,69,32,gradient(base,ink),acc,2)
- else if([4,6,8].includes(K))path=P([660,51,660,19,677,3,1243,3,1260,19,1260,51],H(660,600,base,ink,ink,base),K===6?alt:acc,2)
- else path=P([660,46,680,3,1240,3,1260,46],H(660,600,base,ink,ink,base),acc,2)
- clip(path,()=>{
- const mid=box(895,-4,130,55,0,'#071226')
- for(let x of [895,1025])line(x,5,x,41,g(0,5,0,41,acc+'00',acc,acc+'00'),1.4)
- mark(960,88,22.2)
- const period=fastDemo?1.35:4.65
- const a=(T-(fastDemo?.32:.48))/period,i=Math.max(0,Math.floor(a)),u=i===0?1:smooth((a-i)*period/(fastDemo?.24:.38))
- const phrases=[['FREE Overlays','Visit sixcast.in'],['Score Strip?','FREE On Mobile'],['Get Free App','at sixcast.in'],['Live Scores','via CricHeroes']]
- const label=(j,p)=>{let [left,right]=phrases[j%4]
- save(()=>{C.globalAlpha*=1-Math.abs(p);C.translate(0,39*p)
- tx(left,784,24,25,W,185)
- tx(right,1136,24,j%4===1?24:26,acc,195,'center',j%2?'B':'I')})}
- if(u<1)label(i-1,u)
- label(i,u-1)
- const tt=(T+.15)%5
- if(tt<1)light(913+tt*95,40,30,acc,.65*sin(tt*Math.PI))
- })
- })
-}
 const b1=70,b2=110
 function animateData(offset,fx){
  let a=fast((T-.13-offset*.00016)/.44)

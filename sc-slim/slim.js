@@ -199,63 +199,6 @@ function metallic(x,w,a='#956322',b='#ffdf93',c='#fffbe1'){return H(x,w,a,b,c,a,
 function lined(p,x,w,col,space=13,sl=28){
  clip(p,()=>{for(let k=x;k<=x+w;k+=space)line(k-sl,142,k+sl,39,col,1.3)})
 }
-function tag(){
- const accent=accents[K],base=backs[K],rim=H(597,606,accent,W,accent,W,accent)
- let v=fast((T-.33)/.54)
- if(!v)return
- save(()=>{
- C.globalAlpha*=v;C.translate(0,(1-v)*37)
- C.clip(box(580,0,640,48,0))
- let shape
- if([1,3,6,7].includes(K))shape=box(603,3,594,64,28,bg(base,base),rim,2.3)
- else if([4,8].includes(K))shape=P([603,20,620,3,1180,3,1197,20,1197,52,603,52],base,rim,2.2)
- else shape=P([594,50,616,3,1184,3,1206,50],base,rim,2.3)
- save(()=>{
- let phase=T%18
- // 3.9 s alternate in an 18 s on-air cycle. Compact comparison reels use a shorter hold.
- const u=smooth((phase-(compact?2.13:6.28))/.36)*(1-smooth((phase-(compact?4.04:10.38))/.36))
- const txt=1-u, url=fast((phase-.72)/.65)*(1-smooth((phase-(compact?2.06:6.2))/.31))+fast((phase-(compact?4.46:10.78))/.6)
- line(953,12,953,36,'#ffffff73',1.6)
- save(()=>{
- C.clip(box(620,6,327,35,0))
- save(()=>{
- C.globalAlpha*=txt*smooth((T-.34)/.35)
- C.translate(0,-39*u)
- tx('Free Overlays, Visit',711,24,24,W,166)
- })
- if(url>0){
- save(()=>{
- C.clip(box(799,5,143,36,0))
- C.globalAlpha*=url
- C.translate(0,34*(1-url))
- tx('sixcast.in',870,23.5,26.5,accent,132,'center','I')
- })
- let k=(phase-(phase<2?1.04:compact?4.72:11.1))/.58
- if(k>0&&k<1)light(811+122*k,35,30,accent,sin(k*Math.PI)*.86)
- }
- save(()=>{
- C.globalAlpha*=u;C.translate(0,36*(1-u))
- // Keep the original logo intact.
- if(K===4)tx('Cricket Overlays',783,24,25,W,138);else mark(782,89,23.7)
- for(let j=0;j<2;j++){
- let x=j===0?631:K===4?868:846
- let dir=1-j*2
- for(let k=0;k<3;k++){
- const w=(K===4?59:82)-k*14,xx=x+(j?0:14*k)
- box(xx,18+k*5,w,k===0?2:1.5,.5,H(xx,w,j?accent:accent+'00',j?accent+'00':accent))
- }
- let xv=x+(K===4?31:40)+dir*sin(T*3.3)*21
- light(xv,19,22,accent,.9)
- }
- })
- })
- C.clip(box(960,6,226,35,0))
- save(()=>{C.globalAlpha*=txt*smooth((T-.54)/.33);C.translate(0,38*u);tx('Live Scores via CricHeroes',1070,24,24,W,210)})
- save(()=>{C.globalAlpha*=u;C.translate(0,-38*(1-u));box(975,12,14,24,3,null,accent,2);line(980,32,984,32,accent,1.5);tx('Free Score Strip On Mobile',1088,24,23.5,W,187)})
- })
- sheen(shape,((T+.25)%5)*354+307,62,.14)
- })
-}
 function sovereign(){
  const soft='#ffe7b6',rim=metallic(0,1800),mid='#121630'
  let a=P([4,45,1796,45,1756,135,44,135],bg('#39405f','#121a38','#050a1c','#121832'),rim,3)
