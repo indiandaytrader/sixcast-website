@@ -111,9 +111,9 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
     nahi rahegi. Card (scExtra) ya Waiting/Blocked dikh raha ho to
     haath mat lagao. Canvas tainted ho to watchdog band, baaki guard
     (animation ke peeche patti visible) phir bhi kaam karega. */
- var wdOff=false,wdLast=0;
+ var wdOff=false,wdLast=0,wdBlank=0;
  setInterval(function(){
-  if(wdOff||document.hidden||Date.now()-wdLast<900)return;
+  if(wdOff||document.hidden||Date.now()-wdLast<10000)return;
   var cv=document.getElementById("cv");if(!cv)return;
   if(cv.style.visibility==="hidden"||cv.style.opacity==="0")return;
   var ex=document.getElementById("scExtra");
@@ -124,9 +124,21 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
   var w=document.getElementById("waiting"),b=document.getElementById("blocked");
   if((w&&w.classList.contains("show"))||(b&&b.classList.contains("show")))return;
   try{
-   var d=cv.getContext("2d").getImageData(120,955,1680,50).data,seen=false;
-   for(var i=3;i<d.length;i+=64){if(d[i]>8){seen=true;break;}}
-   if(!seen&&window.render){wdLast=Date.now();window.render(true);}
+   /* PRISM V2 flicker guard: strip region do alag rows me dekho aur
+      blank do baar (800ms+ antar) confirm ho tabhi ek re-render,
+      woh bhi 10s me ek baar se zyada nahi. Pehle har ~1s render(true)
+      chal sakta tha — canvas clear/draw se patti kabhi aa kabhi ja
+      hoti thi. */
+   var ctx=cv.getContext("2d"),seen=false;
+   for(var ry=900;ry<=1030&&!seen;ry+=65){
+    var d=ctx.getImageData(120,ry,1680,40).data;
+    for(var i=3;i<d.length;i+=64){if(d[i]>8){seen=true;break;}}
+   }
+   if(seen){wdBlank=0;return;}
+   if(!wdBlank){wdBlank=Date.now();return;}
+   if(Date.now()-wdBlank<800)return;
+   wdBlank=0;
+   if(window.render){wdLast=Date.now();window.render(true);}
   }catch(e){wdOff=true;}
  },400);
  fit();
@@ -141,7 +153,7 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <div id="blocked"><div><h1 id="blockedTitle">SixCast Link Locked</h1><p id="blockedText"></p></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="sc-cricace.js?v=1"></script>
+<script src="sc-cricace.js?v=2"></script>
 <script src="sc-manual/data.js?v=outslot1"></script>
 <script src="sc-manual/packs.js?v=191"></script>
 <script src="sc-manual/assets-data.js?v=191"></script>
@@ -548,7 +560,13 @@ function renderSig(){const s=score||{};return JSON.stringify([tplId(),cardMode,c
 async function render(force){
  if(blockedReason)return;
  if(SCSeven.isSeven(tplId())){SCSeven.paint();return}
- if(!score||score.loaded===false){$("waiting").classList.add("show");return;}
+ if(!score||score.loaded===false){
+  /* PRISM V2: ek baar score aa gaya to feed ke transient down par
+     waiting box patti ke upar flash nahi hoga, purani patti tiki
+     rahegi. OBS/vMix me pehle jaisa. */
+  if(!(window.__scPrism&&window.__scHadScore))$("waiting").classList.add("show");
+  return;}
+ window.__scHadScore=1;
  $("waiting").classList.remove("show");
  const tplAtStart=tplId();
  if(tplAtStart==="obs-league"){
@@ -568,7 +586,7 @@ async function render(force){
     gayab. Ab sig check gen badhane se PEHLE hai. Har 15s ek watchdog
     re-render bhi hai taaki koi bhi blank canvas khud theek ho jaye. */
  const sig=renderSig();
- if(!force&&sig===lastRenderSig&&Date.now()-lastRenderAt<15000)return;
+ if(!force&&sig===lastRenderSig&&(window.__scPrism||Date.now()-lastRenderAt<15000))return;
  lastRenderSig=sig;lastRenderAt=Date.now();
  const gen=++renderGen;
  const motionKey=window.SCMotion?.ids[tplAtStart];
