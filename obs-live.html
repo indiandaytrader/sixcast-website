@@ -20,7 +20,7 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 #blocked p{font:400 36px/1.5 Arial,sans-serif;margin:0;color:#dbe4f0}
 </style>
 <script>
-/* PRISM MODE (23 Dec 2026, invite-only personal links): Prism Live Studio
+/* PRISM MODE (23 Dec 2026, Prism links): Prism Live Studio
    ka Web widget chhota hota hai aur fixed 1920x1080 page ko scale nahi
    karta, isliye sirf logo dikhkar patti screen se bahar reh jati thi.
    &prism=1 par poora 1920x1080 stage widget ke size me fit-scale hota
@@ -171,7 +171,7 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <script src="sc-league/league.js?v=inline5"></script>
 <script src="sc-league/adapter.js?v=1"></script>
 <script src="sc-premium-pro/adapter.js?v=pro1"></script>
-<script src="sc-manual/live.js?v=lockfree1"></script>
+<script src="sc-manual/live.js?v=invitefree1"></script>
 <script src="sc-seven/normalize.js?v=playercards1"></script>
 <script src="sc-seven/art.js?v=playercards1"></script>
 <script src="sc-seven/live.js?v=playercards1"></script>
@@ -886,17 +886,7 @@ async function applySettings(d){
     flag ignore, har link khulega, disabled message kabhi nahi. */
  noLock=true;registeredChannel=d.channel||""; /* lock hata: purani settings me noLock:false ho tab bhi link chalegi */
  if(blockedReason==="network"||blockedReason==="revoked"||blockedReason==="limit"||blockedReason==="expired")setBlocked("");
- /* iPhone invite links (23 Dec 2026): Accept se pehle aur Reject ke
-    baad link band rehti hai. Sirf prismInvite links par ye bandish hai,
-    normal OBS/vMix FREE links par koi asar nahi. Channel settings me
-    stamp rehta hai; overlay Prism ke stream destination channel ko
-    dekh nahi sakta, isliye channel-lock ka asal check account/Accept
-    par hai, overlay par sirf Accept/Reject enforce hota hai. */
- if(d.prismInvite===true&&d.linkDisabled===true){
-   setBlocked("invite","SixCast Invite Not Active",
-    "This Invite Link Is Not Active Yet. It Opens After The SixCast Team Accepts Your Request For Your Registered YouTube Channel"+(registeredChannel?" ("+registeredChannel+")":"")+".");
-   return;
- }
+ /* Invite system hata diya (24 Dec 2026): purani iPhone invite links bhi ab bina Accept/Reject ke chalengi. Sirf banned block karega. */
  if(blockedReason&&blockedReason!=="network")setBlocked("");
  if(noLock&&blockedReason==="network")setBlocked("");
  /* revoked/limit/expired lock block hata diya - sirf banned block karega */
