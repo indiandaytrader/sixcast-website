@@ -150,7 +150,7 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <iframe id="scPremiumPro" title="SixCast Premium Pro" scrolling="no"></iframe>
 <img id="anim" alt="">
 <div id="waiting">SixCast OBS - Waiting For Match…</div>
-<div id="blocked"><div><h1 id="blockedTitle">SixCast Link Locked</h1><p id="blockedText"></p></div></div>
+<div id="blocked"><div><h1 id="blockedTitle">SixCast</h1><p id="blockedText"></p></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="sc-cricace.js?v=2"></script>
@@ -171,7 +171,7 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <script src="sc-league/league.js?v=inline5"></script>
 <script src="sc-league/adapter.js?v=1"></script>
 <script src="sc-premium-pro/adapter.js?v=pro1"></script>
-<script src="sc-manual/live.js?v=stripfix1"></script>
+<script src="sc-manual/live.js?v=lockfree1"></script>
 <script src="sc-seven/normalize.js?v=playercards1"></script>
 <script src="sc-seven/art.js?v=playercards1"></script>
 <script src="sc-seven/live.js?v=playercards1"></script>
@@ -204,7 +204,7 @@ const PACKS={D02:"orbit",D03:"impact",D05:"seam",SPLIT:"split",MATCHPLAY:"matchp
 const EVENTS=["fifty","four","freehit","hattrick","hundred","noball","replay","runout","six","wicket"];
 let settings={matchId:q.get("m")||q.get("matchId")||"",template:q.get("tpl")||q.get("template")||"obs-ispl-01-gold",
  animation:q.get("anim")||q.get("animation")||"D02",animOn:q.get("animOn")!=="0"};
-let blockedReason="",registeredChannel="",noLock=false,settingsKnown=false; /* selgoyt ONLY: links he sends never lock, no channel needed */
+let blockedReason="",registeredChannel="",noLock=true,settingsKnown=false; /* 24 Dec 2026 owner order: channel/device lock sabke liye hata diya. Sirf permanent ban (logo hide) block karega. */
 const overlaySessionId=(()=>{try{
   let id=localStorage.getItem("sixcastOverlayDeviceId")||"";
   if(!/^[a-f0-9]{32,64}$/.test(id)){
@@ -224,24 +224,7 @@ function setBlocked(reason,title,text){
   hideAnim();$("waiting").classList.remove("show");}
  else{$("blocked").classList.remove("show");$("cv").style.display="";render();}
 }
-async function claimSession(){
- /* Never claim/bind before settings are known: a noLock (selgoyt) link
-    opened first on mobile/PC must not bind that network and then show
-    Locked in the customer's vMix. Settings poll retries every 2s and
-    the claim heartbeat every 5s, so a real customer link still claims
-    as soon as its settings arrive. */
- const token=q.get("t");if(!token||q.get("demo")==="1"||noLock||!settingsKnown)return;
- try{const r=await fetch(ASSETS+"session/"+encodeURIComponent(token),
-   {method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({sessionId:overlaySessionId,deviceId:overlaySessionId})});
-  const d=await r.json().catch(()=>({}));
-  if(d&&d.ok===false&&!noLock)
-   setBlocked("network","SixCast Link Locked",
-    "This Link Is Locked To The Registered YouTube Channel"+(registeredChannel?" ("+registeredChannel+")":"")+
-    " And The First Device/Network Where It Was Used. It Will Not Run On This Device. Contact SixCast Support For A Device Reset.");
-  else if(blockedReason==="network")setBlocked("");
- }catch(e){/* network hiccup: keep running, retry on heartbeat */}
-}
+async function claimSession(){/* lock hata diya: session/device claim band hai, link har device/network par chalegi. Sirf permanent ban block karega. */}
 /* ---------- Live Links presence (24 Dec 2026) ----------
    Admin "Live Links" tab ke liye heartbeat. Firestore rules unauth
    overlay write band karte hain aur Worker par alag presence route
@@ -379,9 +362,14 @@ function values(s){
  const bat=s.batsmen||[],striker=bat.find(b=>b.striker)||bat[0]||{},partner=bat.find(b=>b!==striker)||bat[1]||{};
  const balls=num(s.balls)??0,totalOvers=num(s.maxOvers)||num(s.totalOvers)||num(s.matchOvers)||0;
  const crr=balls?(s.score/(balls/6)):0;
- const target=(s.innings||1)>=2&&num(s.target)>0?num(s.target):null;
- const need=target?Math.max(0,target-(s.score||0)):null;
- const ballsLeft=num(s.ballsLeft)??num(s.ballsRemaining)??(totalOvers?Math.max(0,totalOvers*6-balls):null);
+ const target=(s.innings||1)>=2&&num(s.target)>0&&!s.resultText?num(s.target):null;
+ const rawBallsLeft=num(s.ballsLeft)??num(s.ballsRemaining)??(totalOvers?totalOvers*6-balls:null);
+ const ballsLeft=rawBallsLeft===null?null:Math.max(0,rawBallsLeft);
+ const needRaw=target?target-(s.score||0):null;
+ /* NEED tabhi jab dusri innings, target valid, runs bache hon aur balls bachi hon.
+    First innings / NEED 0 / balls 0 par NEED kabhi nahi - PROJECTED aayega. */
+ const need=(needRaw!==null&&needRaw>0&&ballsLeft!==null&&ballsLeft>0)?needRaw:null;
+ const needLine=need!==null?("Need "+need+" Runs In "+ballsLeft+" Balls"):"";
  const projected=totalOvers?Math.round(crr*totalOvers):Math.round(crr*20);
  const extras=(s.extras&&typeof s.extras==="object")?(num(s.extras.total)??""):(num(s.extras)??"");
  const ex=s.extras&&typeof s.extras==="object"?s.extras:{};
@@ -398,7 +386,7 @@ function values(s){
  set("overs",s.overs||"0.0");set("opponent",s.bowlingTeam?("vs "+s.bowlingTeam):"");
  set("match",s.matchTitle||((s.battingTeam||"")+" vs "+(s.bowlingTeam||"")));
  set("crr",crr.toFixed(2));set("extras",extras);set("projected",projected);
- set("need",need??"");set("remaining",ballsLeft??"");set("target",target??"");
+ set("need",need??"");set("remaining",need!==null?(ballsLeft??""):"");set("target",need!==null?(target??""):"");
  set("bat1.name",shortName(bat[0]?.name));set("bat1.runs",bat[0]?.runs??"");set("bat1.balls",bat[0]?("("+bat[0].balls+")"):"");
  set("bat2.name",shortName(bat[1]?.name));set("bat2.runs",bat[1]?.runs??"");set("bat2.balls",bat[1]?("("+bat[1].balls+")"):"");
  set("bowler",shortName(bowler.name));set("figures",bowler.name?((bowler.wickets??0)+"/"+(bowler.runs??0)+" ("+(bowler.overs??"0.0")+")"):"");
@@ -441,8 +429,8 @@ function values(s){
  set("bowler.figures",bowler.name?((bowler.wickets??0)+"-"+(bowler.runs??0)):"");
  set("bowler.spell",bowler.name?("("+bowler.overs+")"):"");
  set("chase.runs",need??projected);set("chase.balls",ballsLeft??"");
- set("chase.summary",s.needLine||"");set("chase.context",target?("TARGET "+target+(totalOvers?"    /    "+totalOvers+" OVERS":"")):"");
- set("innings.description",s.needLine||"");
+ set("chase.summary",needLine);set("chase.context",target?("TARGET "+target+(totalOvers?"    /    "+totalOvers+" OVERS":"")):"");
+ set("innings.description",needLine);
  set("batter.name",String(ctxBat.name||"").toUpperCase());
  set("batter.score",(ctxBat.runs??"")+(ctxBat.striker?"*":""));
  set("batter.balls",ctxBat.name?("("+ctxBat.balls+")"):"");
@@ -803,6 +791,24 @@ async function fetchScore(){
   else{try{s=await fetchScoreVia(SCORE_PROXY_URL,id,2500);}catch(e){}
   if(!s||s.error){try{const b=await fetchScoreVia(SCORE_BACKUP_URL,id,2500);if(b&&!b.error)s=b;}catch(e){}}}
   normalizeThisOver(s);
+  /* First-innings NEED fix (24 Dec 2026): feed/demo kabhi pehli innings me
+     target/needLine bhej deta tha, patti par galat NEED aa jata tha.
+     Yahan central sanitize: pehli innings me target/need/needLine saaf,
+     dusri me bhi need/balls valid na hon to NEED band. PROJECTED chalega. */
+  if(s&&!s.error){
+   const inn=Number(s.innings)||1;
+   const tot=num(s.maxOvers)||num(s.totalOvers)||num(s.matchOvers)||0;
+   const bl=num(s.balls)||0;
+   let left=num(s.ballsLeft)??num(s.ballsRemaining)??(tot?tot*6-bl:null);
+   if(left!==null)left=Math.max(0,left);
+   if(inn<2||s.resultText){delete s.target;delete s.needed;delete s.need;s.needLine="";}
+   else{
+    const tgt=num(s.target),nd=tgt!==null?tgt-(num(s.score)||0):null;
+    if(tgt===null||tgt<=0||nd===null||nd<=0||left===null||left<=0){delete s.needed;delete s.need;s.needLine="";}
+    else{s.needed=nd;s.need=nd;s.ballsLeft=left;s.needLine="Need "+nd+" Runs In "+left+" Balls";}
+   }
+   if(left!==null)s.ballsLeft=left;
+  }
   if(s&&!s.error)try{localStorage.setItem("obsLastScore",JSON.stringify({id,s,at:Date.now()}));}catch(e){}
   if(blockedReason||id!==settings.matchId||seq<=scoreApplied)return
   scoreApplied=seq
@@ -874,8 +880,8 @@ async function applySettings(d){
     for to end a demo. Customers keep every block below unchanged. */
  /* FREE (21 Dec 2026): sabke liye public/free - disabled/expired/lock
     flag ignore, har link khulega, disabled message kabhi nahi. */
- noLock=d.noLock===true||String(d.ownerEmail||"").toLowerCase()==="selgoyt@gmail.com";registeredChannel=d.channel||"";
- if(!noLock&&blockedReason==="network")claimSession();
+ noLock=true;registeredChannel=d.channel||""; /* lock hata: purani settings me noLock:false ho tab bhi link chalegi */
+ if(blockedReason==="network"||blockedReason==="revoked"||blockedReason==="limit"||blockedReason==="expired")setBlocked("");
  /* iPhone invite links (23 Dec 2026): Accept se pehle aur Reject ke
     baad link band rehti hai. Sirf prismInvite links par ye bandish hai,
     normal OBS/vMix FREE links par koi asar nahi. Channel settings me
@@ -889,22 +895,14 @@ async function applySettings(d){
  }
  if(blockedReason&&blockedReason!=="network")setBlocked("");
  if(noLock&&blockedReason==="network")setBlocked("");
- if(d.revoked&&!noLock){setBlocked("revoked","SixCast Link Changed",
-   "This Link Has Been Regenerated By The Owner And No Longer Works. Paste The New Link From sixcast.in/obs-studio.html In OBS.");return;}
+ /* revoked/limit/expired lock block hata diya - sirf banned block karega */
  const plan=String(d.obsPlan||"").toLowerCase();
  const expPlan=["trial","weekly","monthly","customise","oneday","one-day","one_day","daily","day"].includes(plan);
  /* Plan stream limit: extra slots beyond the plan do not run (downgrade-safe).
     Limits: trial/one-day/weekly=1, monthly/customise=3, unlimited=5. */
  const LIMITS={trial:1,oneday:1,"one-day":1,one_day:1,daily:1,day:1,weekly:1,monthly:3,customise:3,customize:3,unlimited:5};
  const lim=Number(d.streamLimit)||LIMITS[plan]||0;
- if(!noLock&&lim&&Number(d.slotIndex||0)>=lim){
-   setBlocked("limit","SixCast Stream Limit",
-    "This Stream Is Beyond Your Plan Limit ("+lim+" Stream"+(lim===1?"":"s")+
-    "). Weekly And One Day Plans Include 1 Stream, Monthly Includes 3 Streams. Upgrade At sixcast.in Or WhatsApp 8003146070.");return;}
  if(blockedReason==="limit")setBlocked("");
- if(!noLock&&expPlan&&d.obsUntilMs&&Date.now()>Number(d.obsUntilMs)){
-   setBlocked("expired","SixCast Plan Expired",
-    "This OBS Plan Has Expired. Renew At sixcast.in Or WhatsApp 8003146070.");return;}
  if((blockedReason==="revoked"&&d.revoked===false)||blockedReason==="expired"||blockedReason==="limit")setBlocked("");
  if(d.matchId&&String(d.matchId)!==String(settings.matchId)){
   if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();settings.matchId=String(d.matchId);score=null;prev=null;cancelAuto();changed=true;}
