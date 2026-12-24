@@ -108,7 +108,7 @@
    if(!valid(d,a)||String(d.matchId)!==a.mid){select();return}
    serial=Math.max(Date.now(),serial+1)
    const patch=k==='replay'?{event:'REPLAY',eventAt:serial}:mode.make(k,d,a.mid,serial)
-   const body={uid:ownerUid(),...patch,...((selgoytUser()||selgoytData(d))?{ownerEmail:'selgoyt@gmail.com',noLock:true,channel:'',channelId:'',channelLock:false,deviceLock:false,revoked:false,linkDisabled:false}:{noLock:false,channel:d.channel||'',channelId:d.channelId||'',channelLock:true,deviceLock:true})}
+   const body={uid:ownerUid(),...patch,noLock:true,channel:d.channel||'',channelId:d.channelId||'',channelLock:false,deviceLock:false,revoked:false,linkDisabled:false} /* lock hata: Mini Panel bhi noLock stamp bhejega, ban check upar preserve hai */
    const writes=await Promise.allSettled([
     request(settings+a.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>{if(!r.ok)throw Error('settings')}),
     (db?Promise.race([db.collection('obsLive').doc(a.token).set({...body,updatedAt:serial},{merge:true}),new Promise((_,reject)=>setTimeout(reject,4000))]):Promise.reject(Error('no-db')))

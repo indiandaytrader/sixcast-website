@@ -74,7 +74,7 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 <main class="wrap">
   <h1>SixCast <em>Studio</em></h1>
   <style>@media(max-width:640px){.scFreeBanner{padding:12px 14px!important;border-radius:14px!important;margin:0 0 16px!important;box-shadow:0 10px 24px rgba(0,0,0,.28)!important}.scFreeBanner strong{font-size:1.45rem!important;line-height:1.12!important}.scFreeBanner span{font-size:.82rem!important;line-height:1.35!important;margin-top:4px!important}}</style><div class="scFreeBanner" role="note" aria-label="SixCast Is 100 Percent Free" style="background:linear-gradient(125deg,#ffc632,#ffdf7e);color:#0a111d;border-radius:16px;padding:20px 24px;text-align:center;box-shadow:0 18px 44px rgba(0,0,0,.35);margin:0 0 26px"><strong style="display:block;font:700 clamp(2rem,5vw,3.4rem)/1.05 Barlow,Arial,sans-serif">100% FREE - No Payment Needed</strong><span style="display:block;margin-top:6px;font-weight:700">FREE · FREE · FREE - The SixCast Mobile App And SixCast Studio Are Completely Free.</span></div><p>Register Free, Then Create Your Secure OBS Link.</p>
-  <p id="channelWarning" style="font-weight:700;color:#ffb3b3;border:1px solid #7a2d2d;background:#2b0d0d;border-radius:10px;padding:12px 14px">⚠️ Important: Once your YouTube channel is registered, it cannot be changed. Your SixCast link will work only for this registered YouTube channel and the first device/network where it is used. If you try to hide the SixCast logo in any way, your channel will be permanently banned. After a permanent ban, you will not be able to use SixCast free or paid services.</p>
+  <p id="channelWarning" style="font-weight:700;color:#ffb3b3;border:1px solid #7a2d2d;background:#2b0d0d;border-radius:10px;padding:12px 14px">⚠️ Important: If you try to hide the SixCast logo in any way, your channel will be permanently banned. After a permanent ban, you will not be able to use SixCast free or paid services.</p>
   <p style="font-weight:700;color:var(--gold)">Works With OBS Studio, Streamlabs, vMix And XSplit - Paste Your Link As Browser Source 1920×1080</p>
   <div class="steps">
     <span class="step on" id="st1">1. FREE</span>
@@ -108,7 +108,7 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
         </div>
         <label for="fChannel">YouTube Channel Link (Mandatory)</label>
         <input id="fChannel" placeholder="https://www.youtube.com/@YourChannel" required>
-        <p style="font-weight:700;color:#ffb3b3;border:1px solid #7a2d2d;background:#2b0d0d;border-radius:10px;padding:12px 14px;line-height:1.5">⚠️ Important: Once your YouTube channel is registered, it cannot be changed. Your SixCast link will work only for this registered YouTube channel and the first device/network where it is used. If you try to hide the SixCast logo in any way, your channel will be permanently banned. After a permanent ban, you will not be able to use SixCast free or paid services.</p>
+        <p style="font-weight:700;color:#ffb3b3;border:1px solid #7a2d2d;background:#2b0d0d;border-radius:10px;padding:12px 14px;line-height:1.5">⚠️ Important: If you try to hide the SixCast logo in any way, your channel will be permanently banned. After a permanent ban, you will not be able to use SixCast free or paid services.</p>
       </div>
       <div class="grid2">
         <div><label for="fEmail">Email</label><input id="fEmail" type="email" autocomplete="email" required placeholder="you@example.com"></div>
@@ -140,9 +140,9 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
     <p class="note" style="display:block;margin:0">Running More Than One Live At The Same Time? Add A Stream For Each Live. Every Stream Has Its Own Permanent Link, Match, Template And Animation - FREE For All Your Streams.</p>
     <div id="channelFieldWrap">
     <label for="regChannel">Your YouTube Channel Link (Mandatory)</label>
-    <p style="font-weight:700;color:#ffb3b3;border:1px solid #7a2d2d;background:#2b0d0d;border-radius:10px;padding:12px 14px;line-height:1.5">⚠️ Important: Once your YouTube channel is registered, it cannot be changed. Your SixCast link will work only for this registered YouTube channel and the first device/network where it is used. If you try to hide the SixCast logo in any way, your channel will be permanently banned. After a permanent ban, you will not be able to use SixCast free or paid services.</p>
+    <p style="font-weight:700;color:#ffb3b3;border:1px solid #7a2d2d;background:#2b0d0d;border-radius:10px;padding:12px 14px;line-height:1.5">⚠️ Important: If you try to hide the SixCast logo in any way, your channel will be permanently banned. After a permanent ban, you will not be able to use SixCast free or paid services.</p>
     <div class="linkbox"><input id="regChannel" placeholder="https://www.youtube.com/@YourChannel"><button class="btn ghost" id="saveChannelBtn" type="button" style="margin-top:0">Save Channel</button><button class="btn ghost hidden" id="removeChannelBtn" type="button" style="margin-top:0">Remove Channel</button></div>
-    <small class="note" id="channelNote">Enter Your YouTube Channel Once - After Saving It Is Permanent And Cannot Be Changed. Your OBS Links Are Locked To This Channel.</small>
+    <small class="note" id="channelNote">Important: If you try to hide the SixCast logo in any way, your channel will be permanently banned. After a permanent ban, you will not be able to use SixCast free or paid services.</small>
     </div>
     <div class="streamTabs" id="streamTabs"></div>
     <small class="note" id="streamNote"></small>
@@ -247,7 +247,7 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
       <div class="row" style="margin-top:4px">
         <button class="btn ghost small" id="resetLockBtn" type="button">Reset Stream Lock</button>
       </div>
-      <small class="note">Only If Needed: Reset Stream Lock When Your Internet Or Location Changes.</small>
+      <small class="note hidden">Only If Needed: Reset Stream Lock When Your Internet Or Location Changes.</small>
     </div>
           <h3 style="margin:18px 0 8px">Download Replay Animation</h3>
       <p class="note" style="display:block;margin:0 0 10px">Download Your Replay Animation File, Then In OBS: Scene Transitions &gt; + &gt; Stinger &gt; Select The Downloaded File &gt; Set Transition Point To The Middle. After That, Switching To Your Replay Scene Plays The REPLAY Animation First, Then Your Replay.</p>
@@ -471,21 +471,23 @@ function studioDeviceId(){
   }catch(e){return "";}
 }
 function lockStamp(){
-  if(hasUnlimitedLinks())return{ownerEmail:UNLIMITED_LINKS_EMAIL,noLock:true,channel:"",channelId:"",channelName:"",channelLock:false,deviceLock:false};
-  return{noLock:false,channel:(profile&&profile.channel)||"",channelId:profileChannelId(),
+  /* 24 Dec 2026 owner order: channel/device lock sabke liye hata diya.
+     Channel naam sirf Live Links/admin mapping ke liye stamp hota hai,
+     enforce nahi hota. Sirf permanent ban (logo hide) block karega. */
+  return{noLock:true,channel:(profile&&profile.channel)||"",channelId:profileChannelId(),
     channelName:(profile&&profile.channelName)||"",
-    channelLock:true,deviceLock:true,studioDeviceId:studioDeviceId()};
+    channelLock:false,deviceLock:false};
 }
 function applyFreeLockTexts(){
   const w=$("channelWarning"),cn=$("channelNote"),ln=$("lockNote"),pn=$("permanentLinkNote");
-  const note="Important: Once your YouTube channel is registered, it cannot be changed. Your SixCast link will work only for this registered YouTube channel and the first device/network where it is used. If you try to hide the SixCast logo in any way, your channel will be permanently banned. After a permanent ban, you will not be able to use SixCast free or paid services.";
+  const note="Important: If you try to hide the SixCast logo in any way, your channel will be permanently banned. After a permanent ban, you will not be able to use SixCast free or paid services.";
   if(w){w.textContent="⚠️ "+note;
     w.style.cssText="font-weight:700;color:#ffb3b3;border:1px solid #7a2d2d;background:#2b0d0d;border-radius:10px;padding:12px 14px";}
   if(cn)cn.textContent=note;
-  if(ln)ln.textContent="Paste This Link In OBS / Streamlabs / vMix / XSplit As Browser Source (1920 × 1080) On Your Registered Device. This Link Is Locked To Your Registered YouTube Channel And Device/Network. It Will Not Work On Another Device. Do Not Share This Link.";
-  if(pn)pn.textContent="🔒 SixCast Is 100% FREE. This Permanent Link Is Locked To Your Registered YouTube Channel And First Device/Network. Save It In OBS Once And Use The Same Link For Every Match.";
+  if(ln)ln.textContent="Paste This Link In OBS / Streamlabs / vMix / XSplit As Browser Source (1920 × 1080). Do Not Share This Link.";
+  if(pn)pn.textContent="SixCast Is 100% FREE. Save This Permanent Link In OBS Once And Use The Same Link For Every Match.";
   const rl=$("resetLockBtn");
-  if(rl&&rl.parentElement)rl.parentElement.classList.toggle("hidden",!hasUnlimitedLinks());
+  if(rl&&rl.parentElement)rl.parentElement.classList.add("hidden"); /* lock hata: reset lock button band */
 }
 const STREAM_LIMITS={trial:1,oneday:1,"one-day":1,one_day:1,daily:1,day:1,
   weekly:1,monthly:3,yearly:3,customise:3,customize:3,unlimited:5};
@@ -507,7 +509,7 @@ function limitMessage(){
   if(hasUnlimitedLinks())
     return "Unlimited Streams - Press + Add Stream To Create As Many Independent Links As You Want. Send Each Link To A Separate Customer; Every Link Runs On Its Own Match And Old Links Keep Working.";
   const n=streamLimit();
-  if(FREE_MODE)return "100% FREE - No Payment Needed. Every Link Is Locked To Your Registered YouTube Channel And First Device/Network.";
+  if(FREE_MODE)return "100% FREE - No Payment Needed.";
   return planDisplayName()+" Plan Includes "+n+" Stream"+(n===1?"":"s")+".";
 }
 let streams=[],activeSlot=0;
@@ -1060,15 +1062,7 @@ async function onUser(u){
        await checkBanBlacklist(u.email,profileChannelId())){
       profile.banned=true;banBlocked=true;
     }
-    if(!banBlocked&&!hasUnlimitedLinks()){
-      const did=studioDeviceId();
-      if(profile.studioDeviceId&&did&&profile.studioDeviceId!==did){
-        profile.deviceBlocked=true;
-      }else if(did&&!profile.studioDeviceId){
-        profile.studioDeviceId=did;
-        try{await db.collection("obsUsers").doc(u.uid).set({studioDeviceId:did,studioDeviceAt:Date.now(),updatedAt:Date.now()},{merge:true});}catch(e){}
-      }
-    }
+    /* device lock hata diya: kisi bhi device par Studio khulega */
     /* Admin removed this customer's channel (admin panel "Remove YouTube
        Channel"): never restore the old channel from this browser's
        localStorage - clear it so a new channel can be saved. */
@@ -1097,15 +1091,6 @@ async function onUser(u){
 function isActive(){return FREE_MODE?!!profile:!!profile;} /* FREE: Registration Hi Gate Hai, Expiry Par Band Nahi. */
 function route(){
   if(isBannedProfile()){showBannedScreen();return;}
-  if(profile&&profile.deviceBlocked){
-    $("planCard").classList.add("hidden");$("authCard").classList.add("hidden");
-    $("studioCard").classList.add("hidden");$("waitCard").classList.remove("hidden");
-    const h=$("waitCard").querySelector("h2");if(h){h.textContent="Device Locked";h.style.cssText="";}
-    const wt=$("waitText");wt.style.cssText="";
-    wt.textContent="This SixCast account is locked to the first device where it was used. Studio and your score link will not work on this device. Contact SixCast support for a device reset.";
-    showMsg("waitMsg","Device change requires SixCast support approval.","err");
-    setStep(2);return;
-  }
   $("planCard").classList.add("hidden");$("authCard").classList.add("hidden");
   $("waitCard").classList.add("hidden");$("studioCard").classList.remove("hidden");setStep(3);
   const planName=isUnlimited()?"Unlimited":profile.obsPlan==="trial"?"FREE":((PLANS.find(x=>x.id===(profile.obsPlan||profile.plan))||{}).name||"Get");
@@ -1298,7 +1283,7 @@ async function postSettings(patch,token){
      body.channel me waisa hi jata hai, enforce nahi hota. Sirf owner
      Disable/Delete (linkDisabled:true) FREE me bhi band karega. */
   if(FREE_MODE){
-    /* FREE pricing only: far-future access. Channel/device lock stays ON. */
+    /* FREE: far-future access. Channel/device lock hata diya gaya hai. */
     body.linkDisabled=false;body.revoked=false;
     if(body.streamLimit!==undefined)body.streamLimit=UNLIMITED_LINKS_CAP;
     body.obsUntilMs=effectiveObsUntilMs();body.obsActive=true;
@@ -1433,7 +1418,7 @@ function channelGate(){
      chalega. Paid wapas aane par yahi gate + lock dobara lagega. */
   if(hasUnlimitedLinks())return true; /* selgoyt: no channel needed */
   if(profile&&normalizeChannelLink(profile.channel))return true;
-  showMsg("studioMsg","Paste Your YouTube Channel Link Above And Press Save Channel. Once Registered, It Cannot Be Changed.","err");
+  showMsg("studioMsg","Paste Your YouTube Channel Link Above And Press Save Channel.","err");
   $("regChannel").focus();$("regChannel").scrollIntoView({behavior:"smooth",block:"center"});
   return false;
 }
@@ -1460,13 +1445,12 @@ function lockChannelField(){
    return;}
   $("channelFieldWrap").classList.remove("hidden");
   const w=$("channelWarning");if(w)w.classList.remove("hidden");
-  const locked=!!(profile&&profile.channel);
-  $("regChannel").readOnly=locked;
-  $("saveChannelBtn").disabled=locked;
-  $("saveChannelBtn").textContent=locked?"🔒 Channel Locked":"Save Channel";
-  $("removeChannelBtn").classList.toggle("hidden",!(locked&&canRemoveChannel()));
-  if(locked)$("channelNote").textContent="🔒 Registered Channel Locked: "+profile.channel+" - This Cannot Be Changed. Your link works only for this channel and your first device/network. Hiding the SixCast logo will permanently ban this channel from free and paid SixCast services.";
-  else $("channelNote").textContent="Important: Once your YouTube channel is registered, it cannot be changed. Your SixCast link will work only for this registered YouTube channel and the first device/network where it is used. If you try to hide the SixCast logo in any way, your channel will be permanently banned. After a permanent ban, you will not be able to use SixCast free or paid services.";
+  const locked=false; /* channel lock hata: channel badla ja sakta hai */
+  $("regChannel").readOnly=false;
+  $("saveChannelBtn").disabled=false;
+  $("saveChannelBtn").textContent="Save Channel";
+  $("removeChannelBtn").classList.toggle("hidden",!(profile&&profile.channel&&canRemoveChannel()));
+  $("channelNote").textContent="Important: If you try to hide the SixCast logo in any way, your channel will be permanently banned. After a permanent ban, you will not be able to use SixCast free or paid services.";
 }
 $("removeChannelBtn").onclick=async()=>{
   if(!canRemoveChannel())return;
@@ -1482,10 +1466,9 @@ $("removeChannelBtn").onclick=async()=>{
 };
 $("saveChannelBtn").onclick=async()=>{
   if(!banGate("studioMsg"))return;
-  if(profile.channel&&normalizeChannelLink(profile.channel)){showMsg("studioMsg","Channel Is Locked And Cannot Be Changed.","err");return;}
   const channel=normalizeChannelLink($("regChannel").value);
   if(!channel){showMsg("studioMsg","YouTube Channel Link Is Mandatory - Paste Your Full Channel Link (youtube.com/@YourChannel).","err");$("regChannel").focus();return;}
-  if(!confirm("Save This YouTube Channel Permanently? Once Registered, It Cannot Be Changed. Your SixCast Link Will Work Only For This Channel And Your First Device/Network. Hiding The SixCast Logo Will Permanently Ban This Channel From Free And Paid SixCast Services."))return;
+  if(!confirm("Save This YouTube Channel? Important: If you try to hide the SixCast logo in any way, your channel will be permanently banned. After a permanent ban, you will not be able to use SixCast free or paid services."))return;
   showMsg("studioMsg","Checking Your Channel...","info");
   const botCh=await botCheckChannel(channel);
   if(isHardBannedIdentity(user&&user.email,botCh.channelId,channel)||await checkBanBlacklist(user&&user.email,botCh.channelId)){
@@ -1499,7 +1482,7 @@ $("saveChannelBtn").onclick=async()=>{
   try{await db.collection("obsUsers").doc(user.uid).set({channel:botCh.url,channelName:botCh.name,channelId:botCh.channelId,channelHandle:botCh.handle,channelRemovedAt:0,updatedAt:Date.now()},{merge:true});}catch(e){}
   for(let i=0;i<streams.length;i++)await postSettings({channel:botCh.url,slotIndex:i,streamLimit:streamLimit()},streams[i].token);
   lockChannelField();
-  showMsg("studioMsg",(botCh.name?"✅ Channel Saved: "+botCh.name+" - ":"✅ Channel Saved. ")+"🔒 Channel Locked. Your Links Work Only For This Registered Channel And Your First Device/Network.","ok");
+  showMsg("studioMsg",(botCh.name?"✅ Channel Saved: "+botCh.name:"✅ Channel Saved."),"ok");
 };
 $("resetLockBtn").onclick=async()=>{
   showMsg("studioMsg","Device Change Requires SixCast Support Approval. Contact SixCast Support For A Device Reset.","err");
