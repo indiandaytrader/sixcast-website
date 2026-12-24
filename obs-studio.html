@@ -267,6 +267,7 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
 <footer><div class="wrap">SixCast Studio · Need Help? WhatsApp 8003146070</div></footer>
 
 <script src="sc-cricace.js?v=1"></script>
+<script src="sc-preview-imgs.js?v=1"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -894,7 +895,7 @@ function renderLivePreview(){
   const a=ANIMATIONS.find(x=>x.id===$("animSel").value)||ANIMATIONS[0];
   $("prevStrip").src=scFourThumb(t);$("prevStrip").classList.toggle("tabCrop",!!t.motion);$("prevStrip").classList.toggle("tabCropSlim",!!t.slim);$("prevStrip").classList.toggle("tabCropDia",!!t.diamond);
   const animPack=ANIM_PACK[a.id],prevAnim=$("prevAnim");
-  $("prevAnimStill").dataset.anim=animPack;$("prevAnimStill").removeAttribute("src");
+  $("prevAnimStill").dataset.anim=animPack;$("prevAnimStill").src=ASSETS+"previews/anim-"+animPack+".webp";
   if(prevAnim){prevAnim.hidden=!!t.league;prevAnim.parentElement.style.display=t.league?"none":"";}
   if(t.league){clearInterval(animLoopTimer);animLoopTimer=null;animLoopPack="";if(prevAnim)prevAnim.removeAttribute("src")}
   else startAnimLoop(animPack);
@@ -905,13 +906,13 @@ function renderLivePreview(){
   if(t.league){
     $("prevCardsNote").textContent="SixCast League · Sample Cards"
     $("prevCards").innerHTML=[["03","New Batsman"],["04","Out Batsman"],["05","New Bowler"],["06","Returning Bowler"],["07","Team Scorecard"],["14","Playing XI"]].map(([key,label])=>
-      '<figure><img loading="lazy" src="sc-league/'+key+'.png" alt="'+label+'"><figcaption>'+label+'</figcaption></figure>').join("")
+      '<figure><img loading="lazy" src="'+((window.SC_PREVIEW_IMGS||{})["league/"+key]||("sc-league/"+key+".png"))+'" alt="'+label+'"><figcaption>'+label+'</figcaption></figure>').join("")
     return
   }
   if(t.pro){
     $("prevCardsNote").textContent=t.name+" · Sample Cards"
     $("prevCards").innerHTML=[["side-cards","Side Cards"],["team-scorecard","Team Scorecard"],["playing-xi","Playing XI"],["match-preview","Match Preview"],["first-innings","First Innings"],["center-logo","Center Logo"]].map(([key,label])=>
-      '<figure><img loading="lazy" src="sc-premium-pro/previews/'+t.id+'-'+key+'.png" alt="'+label+'"><figcaption>'+label+'</figcaption></figure>').join("")
+      '<figure><img loading="lazy" src="'+((window.SC_PREVIEW_IMGS||{})[t.id+"-"+key]||("sc-premium-pro/previews/"+t.id+"-"+key+".png"))+'" alt="'+label+'"><figcaption>'+label+'</figcaption></figure>').join("")
     return
   }
   if(t.ispl){
