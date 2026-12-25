@@ -10,7 +10,8 @@ window.SCManual=(()=>{
   if(held||!duration||!active)return
   const my=revision,secs=duration
    hideTimer=setTimeout(()=>{if(my!==revision)return
-    const a=fade=cv.animate([{opacity:1},{opacity:0}],{duration:240,fill:'forwards'})
+    const fiveExit=window.SCFive?.motion(SCData.ids[tplId()],active,true)
+    const a=fade=cv.animate(fiveExit||[{opacity:1},{opacity:0}],{duration:240,fill:'forwards'})
     a.onfinish=()=>{if(!held&&my===revision)clear()}
    },Math.max(0,secs*1000-320))
 
@@ -52,6 +53,7 @@ window.SCManual=(()=>{
  function update(s,id){
   if(match!==id||state&&state.inn!==(tplId()==="obs-league" ? (Number(s.innings)||undefined) : Number(s.innings)))reset()
   match=id;state=SCData.build(s,state);updated=Date.now()
+  if(window.SCFive?.has(SCData.ids[tplId()]))SCFive.enrich(s,state)
   if(tplId()==="obs-league"){SCLeague.update(s,id,state);return}
   if(window.SCPremiumPro?.isPro(tplId())){SCPremiumPro.update(s,id,state,tplId());return}
   window.SCApex?.learn(SCData.ids[tplId()],s,state,id)
@@ -143,7 +145,8 @@ window.SCManual=(()=>{
    const mdFull=k==='xi'||/^i[1-4]$/.test(k);
    const mdX=['bowler','last','newbowl','retbowl'].includes(k)?230:-230;
    const frames=matchdayCard?[{opacity:0,transform:mdFull?'translateY(25px)':'translateX('+mdX+'px)'},{opacity:1,transform:'none'}]:k==='duck'?[{opacity:0,transform:entry},{opacity:1,transform:'scale(1.055)'},{opacity:1,transform:'none'}]:[{opacity:0},{opacity:1}]
-   cv.animate(frames,{duration:k==='duck'?460:260,easing:'ease-out'})
+   const fiveFrames=window.SCFive?.motion(id,k)
+   cv.animate(fiveFrames||frames,{duration:fiveFrames?430:k==='duck'?460:260,easing:fiveFrames?'cubic-bezier(.17,.84,.27,1)':'ease-out'})
    duration=secs;arm()
    if(SCPlus.special(k)&&state!==ctx.data)refresh()
   }catch(e){if(my===revision)clear();console.error('SixCast card unavailable',k,e)}
