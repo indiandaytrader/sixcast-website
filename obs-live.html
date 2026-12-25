@@ -1049,14 +1049,22 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="copper-solar-20261224";
-(function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).join('|');
+const SC_BUILD="pattifix-20261225";
+(function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  async function check(){try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;const html=await r.text();
-  const theirs=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).join('|');
+  /* PATTI GAYAB FIX (25 Dec 2026): purana regex apne hi code ke andar
+     likhe pattern ko bhi script samajh leta tha, isliye theirs hamesha
+     mine se alag nikla aur page har 60s reload hokar patti baar-baar
+     gayab hoti thi. Ab sirf asal .js script gine jate hain, aur ek
+     reload ke baad 3 minute tak dobara reload nahi hoga. */
+  const theirs=[...html.matchAll(/<script\s+src="([^"]+\.js[^"]*)"/g)].map(m=>m[1]).join('|');
   const build=(html.match(/SC_BUILD="([^"]+)"/)||[])[1]||"";
   /* Inline-only fix par bhi reload ho: script version ke saath build
      marker bhi compare karo. Har deploy par SC_BUILD badalna hai. */
-  if((theirs&&theirs!==mine)||(build&&build!==SC_BUILD))location.reload();}catch(e){}}
+  if((theirs&&theirs!==mine)||(build&&build!==SC_BUILD)){
+   const last=+sessionStorage.getItem('scReloadAt')||0;
+   if(Date.now()-last>180000){sessionStorage.setItem('scReloadAt',String(Date.now()));location.reload();}
+  }}catch(e){}}
  setInterval(check,60000);})();
 </script></body></html>
