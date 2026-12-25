@@ -140,9 +140,9 @@ window.addEventListener('hashchange',route);route();
   document.head.appendChild(css);
   var html='<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zM12 4.2 21 3v8.5h-9zM3 13h7.5v7.1L3 19zM12 13h9v8.5l-9-1.2z"/></svg><span><span class="t1">Download for Windows</span><span class="t2">Easy Setup with Mini Controller</span></span>';
   var a=document.createElement('a');
-  a.className='scWinBtn';a.href='https://sixcast.in/windows.html';a.innerHTML=html;
+  a.className='scWinBtn';a.href='https://sixcast.in/windows.html?v=2';a.innerHTML=html;
   var dl=tools.querySelector('a.btn.gold');
   if(dl)tools.insertBefore(a,dl);else tools.appendChild(a);
   var menu=document.querySelector('#menu');
-  if(menu){var m=document.createElement('a');m.className='scWinBtn scWinBtnMenu';m.href='https://sixcast.in/windows.html';m.innerHTML=html;menu.appendChild(m);}
+  if(menu){var m=document.createElement('a');m.className='scWinBtn scWinBtnMenu';m.href='https://sixcast.in/windows.html?v=2';m.innerHTML=html;menu.appendChild(m);}
 })();
