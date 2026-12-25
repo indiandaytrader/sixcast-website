@@ -944,6 +944,9 @@ async function applySettings(d){
  const lim=Number(d.streamLimit)||LIMITS[plan]||0;
  if(blockedReason==="limit")setBlocked("");
  if((blockedReason==="revoked"&&d.revoked===false)||blockedReason==="expired"||blockedReason==="limit")setBlocked("");
+ if(d.matchLink!==undefined){const isT=/cricheroes\.(?:com|in)\/tournament\/\d{3,15}/i.test(String(d.matchLink||""));
+  const nu=isT?String(d.matchLink):"";
+  if(nu!==autoTournamentUrl){autoTournamentUrl=nu;autoPendingId="";autoPendingCount=0;if(nu)setTimeout(autoTournamentTick,500);}}
  if(d.matchId&&String(d.matchId)!==String(settings.matchId)){
   if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();settings.matchId=String(d.matchId);score=null;prev=null;cancelAuto();changed=true;}
  if(d.template&&normTpl(d.template)!==settings.template){
@@ -971,6 +974,40 @@ async function applySettings(d){
  if(d.eventAt&&d.eventAt!==lastEventAt){lastEventAt=d.eventAt;
   if(d.event&&d.eventAt>=sevenStarted&&Date.now()-d.eventAt<15000)showEvent(String(d.event));}
  if(changed||wasBanned||!settingsAppliedOnce){settingsAppliedOnce=true;lastRenderSig="";await loadLayout();fetchScore();render(true);}}
+
+/* ---------- Tournament auto live-match (25 Dec 2026) ----------
+   Settings ka matchLink tournament link ho to patti khud tournament
+   ke live match par rehti hai: har 30s check, badlav se pehle do
+   baar pushti, koi live na ho to aakhri score tika rahe. Seedhi
+   match link par ye band rehta hai, score logic jaisa tha waisa. */
+let autoTournamentUrl="",autoPendingId="",autoPendingCount=0,autoBusy=false;
+function autoTournamentId(){const m=String(autoTournamentUrl||"").match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);return m?m[1]:"";}
+async function autoTournamentTick(){
+ const tid=autoTournamentId();if(!tid||autoBusy||blockedReason)return;autoBusy=true;
+ try{
+  const urls=["https://sixcast-obs-score.sixcast.workers.dev/api/tournament-live","https://sixcast-obs-score-backup.sixcast.workers.dev/api/tournament-live"];
+  let live=null;
+  for(const u of urls){try{const r=await fetch(u+"?tournamentId="+encodeURIComponent(tid)+"&tournamentUrl="+encodeURIComponent(autoTournamentUrl),{cache:"no-store"});
+    if(r.ok){const j=await r.json();if(j&&Array.isArray(j.live)){live=j.live;break;}}}catch(e){}}
+  if(live===null)return;
+  const ids=live.map(x=>String(x.matchId));
+  let target="";
+  if(settings.matchId&&ids.includes(String(settings.matchId)))target=String(settings.matchId);
+  else if(ids.length)target=ids[0];
+  if(target&&target!==String(settings.matchId)){
+    if(!settings.matchId||autoPendingId===target)autoPendingCount++;
+    else{autoPendingId=target;autoPendingCount=1;}
+    if(!settings.matchId||autoPendingCount>=2){
+      autoPendingId="";autoPendingCount=0;
+      if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();
+      settings.matchId=target;score=null;prev=null;cancelAuto();lastRenderSig="";
+      await loadLayout();fetchScore();render(true);
+    }
+  }else{autoPendingId="";autoPendingCount=0;}
+ }finally{autoBusy=false;}
+}
+setInterval(autoTournamentTick,30000);
+
 let lastSettingsAt=0;
 async function pollSettings(){
  const token=q.get("t");if(!token)return;

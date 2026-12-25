@@ -155,8 +155,9 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
     </div>
     <small class="note hidden" id="linkControlNote">Demo Finished? Select That Stream Above, Then Press Disable This Link - That Link Stops Working In OBS Immediately. Press Enable Link To Start It Again, Or Delete This Stream To Remove It Forever. Your Other Links Keep Working.</small>
     <label for="matchLink" id="matchLabel">Paste Your Match Link</label>
-    <div class="linkbox"><input id="matchLink" placeholder="Paste Your Match Link Here - CricHeroes / CricAce"><button class="btn ghost hidden" id="removeMatchBtn" type="button" style="margin-top:0">Remove</button></div>
+    <div class="linkbox"><input id="matchLink" placeholder="Paste Match Link Or Tournament Link Here - CricHeroes / CricAce"><button class="btn ghost hidden" id="removeMatchBtn" type="button" style="margin-top:0">Remove</button></div>
     <small class="note" id="matchNote"></small>
+    <div id="autoLiveBox" class="hidden" style="margin:8px 0;padding:10px 12px;border:1px solid #8a6d1f;border-radius:10px;background:#221a05"></div>
     <label for="tournamentLink">CricHeroes Tournament Link</label>
     <div class="linkbox"><input id="tournamentLink" placeholder="Paste CricHeroes Tournament Link Here"><button class="btn ghost" id="saveTournamentBtn" type="button" style="margin-top:0">Save Tournament</button><button class="btn ghost hidden" id="removeTournamentBtn" type="button" style="margin-top:0">Remove</button></div>
     <small class="note" id="tournamentNote"></small>
@@ -1141,6 +1142,68 @@ $("recheckBtn").onclick=async()=>{showMsg("waitMsg","Checking…","info");await 
 async function logout(){if(auth)await auth.signOut();location.reload();}
 $("logoutBtn1").onclick=logout;$("logoutBtn2").onclick=logout;
 
+
+/* ---------- Tournament auto live-match (25 Dec 2026) ----------
+   Match wale khane me tournament link daalo to system khud pehchanta
+   hai: tournament ke live match apne aap uthte hain. Seedhi match
+   link daalo to aaj jaisa wahi match, auto band. */
+let autoLive={on:false,tournamentUrl:"",tournamentId:"",currentId:"",pendingId:"",pendingCount:0,list:[],timer:null};
+function tournamentIdFromLink(link){const m=cleanMatchLink(link).match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);return m?m[1]:"";}
+async function fetchTournamentLive(tid,turl){
+  const urls=["https://sixcast-obs-score.sixcast.workers.dev/api/tournament-live","https://sixcast-obs-score-backup.sixcast.workers.dev/api/tournament-live"];
+  for(const u of urls){try{const r=await fetch(u+"?tournamentId="+encodeURIComponent(tid)+"&tournamentUrl="+encodeURIComponent(turl),{cache:"no-store"});
+    if(r.ok){const j=await r.json();if(j&&Array.isArray(j.live))return j.live;}}catch(e){}}
+  return null;
+}
+function renderAutoLive(){
+  const box=$("autoLiveBox");if(!box)return;
+  box.classList.toggle("hidden",!autoLive.on);
+  if(!autoLive.on){box.innerHTML="";return;}
+  const cur=autoLive.list.find(x=>String(x.matchId)===String(autoLive.currentId));
+  let h='<b style="color:#ffd75e">Auto Live Match ON</b><div style="margin-top:4px">'+
+    (cur?("Live Now: "+esc(cur.title||("Match ID "+cur.matchId))):"Waiting For A Live Match In This Tournament - The Strip Will Pick It Up Automatically.")+"</div>";
+  if(autoLive.list.length>1){h+='<div style="margin-top:8px">More Than One Match Is Live. Tap To Show Another:</div>';
+    autoLive.list.forEach(x=>{h+='<button type="button" class="btn ghost small" style="margin:6px 6px 0 0" onclick="pickAutoMatch(\''+esc(x.matchId)+'\')">'+esc(x.title||("Match ID "+x.matchId))+"</button>";});}
+  box.innerHTML=h;
+}
+window.pickAutoMatch=function(id){autoLive.currentId=String(id);autoLive.pendingId="";autoLive.pendingCount=0;matchId=String(id);saveDraft();renderAutoLive();
+  const slot=streams.length?activeStream():null;if(slot)postSettings({matchId:String(id),matchLink:autoLive.tournamentUrl,tournamentUrl:autoLive.tournamentUrl},slot.token);
+  showMsg("studioMsg","Showing This Live Match On Your Strip.","ok");};
+async function autoLiveTick(first){
+  if(!autoLive.on)return;
+  const live=await fetchTournamentLive(autoLive.tournamentId,autoLive.tournamentUrl);
+  if(live===null)return; /* server jawab nahi: purana match chalta rahe */
+  autoLive.list=live;
+  const ids=live.map(x=>String(x.matchId));
+  let target="";
+  if(autoLive.currentId&&ids.includes(autoLive.currentId))target=autoLive.currentId;
+  else if(ids.length)target=ids[0];
+  if(target&&target!==autoLive.currentId){
+    /* Match badalne se pehle do baar lagatar pushti, patti na kude.
+       Pehli baar (koi match nahi chal raha) turant utha lo. */
+    if(first||!autoLive.currentId||autoLive.pendingId===target){autoLive.pendingCount++;}
+    else{autoLive.pendingId=target;autoLive.pendingCount=1;}
+    if(first||!autoLive.currentId||autoLive.pendingCount>=2){
+      autoLive.currentId=target;autoLive.pendingId="";autoLive.pendingCount=0;matchId=target;
+      try{saveDraft();}catch(e){}
+      const slot=streams.length?activeStream():null;
+      if(slot)postSettings({matchId:target,matchLink:autoLive.tournamentUrl,tournamentUrl:autoLive.tournamentUrl},slot.token);
+      try{const sc=await fetchScore(target);
+        $("preview").innerHTML='<div class="strip"><span>'+esc(sc.battingTeam||"Match Connected")+'</span><span class="score">'+esc(sc.score??"")+"/"+esc(sc.wickets??"")+'</span><span>'+esc(sc.overs||"")+" Overs</span></div>";
+      }catch(e){}
+    }
+  }else{autoLive.pendingId="";autoLive.pendingCount=0;}
+  renderAutoLive();
+}
+function startAutoLive(turl){
+  const tid=tournamentIdFromLink(turl);if(!tid)return false;
+  autoLive={on:true,tournamentUrl:cleanMatchLink(turl),tournamentId:tid,currentId:matchId||"",pendingId:"",pendingCount:0,list:[],timer:autoLive.timer};
+  renderAutoLive();autoLiveTick(true);
+  clearInterval(autoLive.timer);autoLive.timer=setInterval(()=>autoLiveTick(false),30000);
+  return true;
+}
+function stopAutoLive(){autoLive.on=false;autoLive.currentId="";autoLive.list=[];clearInterval(autoLive.timer);renderAutoLive();}
+
 function cleanMatchLink(raw){
   /* Mobile share paste: poora share text aata hai ("Team vs Team ...
      https://chshare.link/...") - beech se URL nikalo, app jaisa. */
@@ -1189,6 +1252,18 @@ $("connectBtn").onclick=async()=>{
   if(!banGate("studioMsg"))return;
   if(!channelGate())return;
   const link=$("matchLink").value.trim();
+  if(tournamentIdFromLink(link)&&!extractMatchId(link)){
+    /* Tournament link: auto live-match chalu. Tournament field me bhi
+       save karo taaki cards ko ground/tournament mile. */
+    matchId="";
+    const slot=streams.length?activeStream():null;
+    if(slot){slot.settings=Object.assign({},slot.settings,{tournamentUrl:cleanMatchLink(link)});renderTournament();}
+    saveDraft();startAutoLive(link);
+    $("preview").innerHTML="<p>Auto Live Match ON - Looking For The Live Match In This Tournament…</p>";
+    showMsg("studioMsg","Tournament Link Saved. Auto Live Match Is ON - The Live Match Will Come On Your Strip Automatically. Select Template And Animation, Then Press Start Now.","ok");
+    return;
+  }
+  stopAutoLive();
   matchId=extractMatchId(link);
   if(!matchId){
     $("preview").innerHTML="<p>Fetching Match From Share Link…</p>";
@@ -1222,6 +1297,8 @@ function renderMatch(){
   if(saved)i.value=s.matchLink;
   i.readOnly=saved;
   $("removeMatchBtn").classList.toggle("hidden",!saved);
+  if(saved&&tournamentIdFromLink(s.matchLink)&&!autoLive.on){matchId=s.matchId||matchId;startAutoLive(s.matchLink);}
+  if(!saved&&autoLive.on)stopAutoLive();
   $("matchNote").textContent=saved
     ?"🔒 "+slotName(activeSlot)+" Match Link Saved - Only This Stream Uses It. It Stays Saved After Refresh. Press Remove Only If You Want To Change This Stream's Match."
     :"Paste The Match Link And Press Connect Match - It Will Stay Saved For This Stream, Even After Refresh.";
@@ -1231,6 +1308,7 @@ $("removeMatchBtn").onclick=async()=>{
   if(!user||!streams.length)return;
   const slot=activeStream();
   if(!confirm("Remove "+slotName(activeSlot)+" Match Link? Other Streams Will Not Change. You Can Paste A New Match Link After This."))return;
+  stopAutoLive();
   slot.settings=Object.assign({},slot.settings,{matchLink:"",matchId:"",matchRemovedAt:Date.now(),updatedAt:Date.now()});
   matchId="";$("matchLink").value="";
   try{const d=JSON.parse(localStorage.getItem("obsSettings")||"{}");
@@ -1337,8 +1415,9 @@ $("startBtn").onclick=async()=>{
   if(activeSlot>=streamLimit()){
     showMsg("studioMsg",limitMessage()+(FREE_MODE?"":" Upgrade To Monthly For 3 Streams."),"err");return;}
   /* selgoyt: Start Now always works - a disabled stream auto-enables. */
-  if(!matchId)matchId=await resolveMatchId($("matchLink").value);
-  if(!matchId){showMsg("studioMsg","Paste Your Match Link (CricHeroes / CricAce) And Press Connect Match First.","err");return;}
+  if(tournamentIdFromLink($("matchLink").value)&&!extractMatchId($("matchLink").value)&&!autoLive.on)startAutoLive($("matchLink").value);
+  if(!matchId&&!autoLive.on)matchId=await resolveMatchId($("matchLink").value);
+  if(!matchId&&!autoLive.on){showMsg("studioMsg","Paste Your Match Link Or Tournament Link (CricHeroes / CricAce) And Press Connect Match First.","err");return;}
   saveDraft();
   const slot=activeStream();
   const settings={matchLink:$("matchLink").value.trim(),matchId,
