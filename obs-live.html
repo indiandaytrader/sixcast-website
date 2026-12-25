@@ -198,16 +198,21 @@ async function fetchScoreVia(url,id,ms){const c=new AbortController();const t=se
   const r=await fetch(url+"?matchId="+encodeURIComponent(id)+"&_="+bucket,{cache:"no-store",signal:c.signal});
   return r.ok?await r.json():null;}finally{clearTimeout(t);}}
 async function fetchScoreFast(id){
- /* 25 Dec glitch fix: 650ms race se primary/backup baari-baari jeet
-    rahe the aur backup ka purana score naye score ko peeche kar raha
-    tha (ball/run badha, phir wapas kam). Ab primary authoritative hai;
-    backup sirf primary ke 1800ms se zyada slow/fail hone par chalega. */
+ /* 26 Dec connection fix: primary connection fail ho to backup ke
+    liye 1800ms rukna purana score rok raha tha. Ab primary fail/error
+    hote hi backup TURANT chalega, primary 900ms se zyada slow ho to
+    bhi backup chalega. Score peeche jaane se isStaleScore guard
+    rokta hai, isliye backup ka purana jawab naye ko peeche nahi
+    karega. Dono fail hon to agla poll 250ms me dobara koshish. */
  return new Promise(resolve=>{
-  let done=false,pending=2;
+  let done=false,pending=2,backupStarted=false;
   const finish=(s,worker)=>{if(done)return;if(s&&!s.error){done=true;presenceWorker=worker;presenceScoreAt=Date.now();resolve(s);return;}
    if(--pending<=0)resolve(s||null);};
-  fetchScoreVia(SCORE_PROXY_URL,id,2500).then(s=>finish(s,"Primary")).catch(()=>finish(null,"Primary"));
-  setTimeout(()=>{if(!done)fetchScoreVia(SCORE_BACKUP_URL,id,2500).then(s=>finish(s,"Backup")).catch(()=>finish(null,"Backup"));else pending--;},1800);
+  const startBackup=()=>{if(backupStarted||done)return;backupStarted=true;
+   fetchScoreVia(SCORE_BACKUP_URL,id,2500).then(s=>finish(s,"Backup")).catch(()=>finish(null,"Backup"));};
+  fetchScoreVia(SCORE_PROXY_URL,id,2000).then(s=>{if(!s||s.error)startBackup();finish(s,"Primary");})
+   .catch(()=>{startBackup();finish(null,"Primary");});
+  setTimeout(startBackup,900);
  });
 }
 const sevenStarted=Date.now();
