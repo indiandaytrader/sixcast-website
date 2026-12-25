@@ -987,7 +987,7 @@ async function autoTournamentTick(){
  try{
   const urls=["https://auction.sixcast.in/api/tournament-live","https://sixcast-obs-score.sixcast.workers.dev/api/tournament-live","https://sixcast-obs-score-backup.sixcast.workers.dev/api/tournament-live"];
   let live=null;
-  for(const u of urls){try{const r=await fetch(u+"?tournamentId="+encodeURIComponent(tid)+"&tournamentUrl="+encodeURIComponent(autoTournamentUrl),{cache:"no-store"});
+  for(const u of urls){try{const r=await fetch(u+"?fast=1&tournamentId="+encodeURIComponent(tid)+"&tournamentUrl="+encodeURIComponent(autoTournamentUrl),{cache:"no-store"});
     if(r.ok){const j=await r.json();if(j&&Array.isArray(j.live)){live=j.live;break;}}}catch(e){}}
   if(live===null)return;
   const ids=live.map(x=>String(x.matchId));
@@ -996,7 +996,7 @@ async function autoTournamentTick(){
   else if(ids.length)target=ids[0];
   if(target&&target!==String(settings.matchId)){
     if(!settings.matchId||autoPendingId===target)autoPendingCount++;
-    else{autoPendingId=target;autoPendingCount=1;}
+    else{autoPendingId=target;autoPendingCount=1;setTimeout(autoTournamentTick,3000);}
     if(!settings.matchId||autoPendingCount>=2){
       autoPendingId="";autoPendingCount=0;
       if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();
@@ -1006,7 +1006,7 @@ async function autoTournamentTick(){
   }else{autoPendingId="";autoPendingCount=0;}
  }finally{autoBusy=false;}
 }
-setInterval(autoTournamentTick,30000);
+setInterval(autoTournamentTick,10000);
 
 let lastSettingsAt=0;
 async function pollSettings(){

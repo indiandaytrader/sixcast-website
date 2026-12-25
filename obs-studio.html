@@ -154,13 +154,11 @@ footer{color:var(--dim);padding:26px 0 40px;font-size:.92rem}
       <button class="btn ghost small" id="deleteStreamBtn" type="button" style="margin-top:0;color:#ffb3b3;border-color:#7a2d2d">🗑 Delete This Stream</button>
     </div>
     <small class="note hidden" id="linkControlNote">Demo Finished? Select That Stream Above, Then Press Disable This Link - That Link Stops Working In OBS Immediately. Press Enable Link To Start It Again, Or Delete This Stream To Remove It Forever. Your Other Links Keep Working.</small>
-    <label for="matchLink" id="matchLabel">Paste Your Match Link</label>
+    <label for="matchLink" id="matchLabel">Paste Your Match / Tournament Link</label>
     <div class="linkbox"><input id="matchLink" placeholder="Paste Match Link Or Tournament Link Here - CricHeroes / CricAce"><button class="btn ghost hidden" id="removeMatchBtn" type="button" style="margin-top:0">Remove</button></div>
     <small class="note" id="matchNote"></small>
+    <small class="note" style="display:block;margin-top:4px">Paste Your Tournament Link Once - You Do Not Need To Change It Again And Again. When The Next Match Starts, Its Score Will Start Showing Automatically.</small>
     <div id="autoLiveBox" class="hidden" style="margin:8px 0;padding:10px 12px;border:1px solid #8a6d1f;border-radius:10px;background:#221a05"></div>
-    <label for="tournamentLink">CricHeroes Tournament Link</label>
-    <div class="linkbox"><input id="tournamentLink" placeholder="Paste CricHeroes Tournament Link Here"><button class="btn ghost" id="saveTournamentBtn" type="button" style="margin-top:0">Save Tournament</button><button class="btn ghost hidden" id="removeTournamentBtn" type="button" style="margin-top:0">Remove</button></div>
-    <small class="note" id="tournamentNote"></small>
 <div class="row"><button class="btn ghost" id="connectBtn" type="button">Connect Match</button></div>
     <div class="preview" id="preview"><p>Match Preview Will Appear Here After Connect.</p></div>
     <label>Select Template - Tap The Photo You Like</label>
@@ -610,7 +608,7 @@ function renderStreamTabs(){
   $("streamNote").textContent="You Are Editing "+slotName(activeSlot)+" Of "+streams.length+
     ". Same Gmail Login Works On Every Laptop - Each Laptop Selects Its Own Stream Number Here, Then Uses That Stream's Link In OBS. Never Edit The Same Stream Number From Two Laptops At Once."+
     " "+limitMessage()+(streams.length>lim?(FREE_MODE?" Extra Streams Are Locked.":" Extra Streams Are Locked On This Plan."):"");
-  $("matchLabel").textContent=slotName(activeSlot)+" - Paste Your Match Link (CricHeroes / CricAce)";
+  $("matchLabel").textContent=slotName(activeSlot)+" - Paste Your Match / Tournament Link";
   $("obsLinkLabel").textContent=slotName(activeSlot)+" - Secure OBS Browser Source Link";
 }
 function loadSlotIntoEditor(){
@@ -1151,7 +1149,7 @@ let autoLive={on:false,tournamentUrl:"",tournamentId:"",currentId:"",pendingId:"
 function tournamentIdFromLink(link){const m=cleanMatchLink(link).match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);return m?m[1]:"";}
 async function fetchTournamentLive(tid,turl){
   const urls=["https://auction.sixcast.in/api/tournament-live","https://sixcast-obs-score.sixcast.workers.dev/api/tournament-live","https://sixcast-obs-score-backup.sixcast.workers.dev/api/tournament-live"];
-  for(const u of urls){try{const r=await fetch(u+"?tournamentId="+encodeURIComponent(tid)+"&tournamentUrl="+encodeURIComponent(turl),{cache:"no-store"});
+  for(const u of urls){try{const r=await fetch(u+"?fast=1&tournamentId="+encodeURIComponent(tid)+"&tournamentUrl="+encodeURIComponent(turl),{cache:"no-store"});
     if(r.ok){const j=await r.json();if(j&&Array.isArray(j.live))return j.live;}}catch(e){}}
   return null;
 }
@@ -1182,7 +1180,7 @@ async function autoLiveTick(first){
     /* Match badalne se pehle do baar lagatar pushti, patti na kude.
        Pehli baar (koi match nahi chal raha) turant utha lo. */
     if(first||!autoLive.currentId||autoLive.pendingId===target){autoLive.pendingCount++;}
-    else{autoLive.pendingId=target;autoLive.pendingCount=1;}
+    else{autoLive.pendingId=target;autoLive.pendingCount=1;setTimeout(()=>autoLiveTick(false),3000);}
     if(first||!autoLive.currentId||autoLive.pendingCount>=2){
       autoLive.currentId=target;autoLive.pendingId="";autoLive.pendingCount=0;matchId=target;
       try{saveDraft();}catch(e){}
@@ -1199,7 +1197,7 @@ function startAutoLive(turl){
   const tid=tournamentIdFromLink(turl);if(!tid)return false;
   autoLive={on:true,tournamentUrl:cleanMatchLink(turl),tournamentId:tid,currentId:matchId||"",pendingId:"",pendingCount:0,list:[],timer:autoLive.timer};
   renderAutoLive();autoLiveTick(true);
-  clearInterval(autoLive.timer);autoLive.timer=setInterval(()=>autoLiveTick(false),30000);
+  clearInterval(autoLive.timer);autoLive.timer=setInterval(()=>autoLiveTick(false),10000);
   return true;
 }
 function stopAutoLive(){autoLive.on=false;autoLive.currentId="";autoLive.list=[];clearInterval(autoLive.timer);renderAutoLive();}
@@ -1292,7 +1290,13 @@ $("connectBtn").onclick=async()=>{
    Remove button dabane par hatti hai - uske baad nayi link daal sakte hain. */
 function renderMatch(){
   const s=streams.length?(activeStream().settings||{}):{};
-  const saved=!!(s.matchLink&&s.matchId);
+  /* Purani saved tournament link (alag khane wali) match wale khane me
+     aa jaye, auto pickup chalta rahe — customer ka kaam na toote. */
+  if(!s.matchLink&&s.tournamentUrl&&tournamentIdFromLink(s.tournamentUrl)){
+    s.matchLink=s.tournamentUrl;
+    try{activeStream().settings=Object.assign({},s);}catch(e){}
+  }
+  const saved=!!(s.matchLink&&(s.matchId||tournamentIdFromLink(s.matchLink)));
   const i=$("matchLink");
   if(saved)i.value=s.matchLink;
   i.readOnly=saved;
@@ -1309,14 +1313,14 @@ $("removeMatchBtn").onclick=async()=>{
   const slot=activeStream();
   if(!confirm("Remove "+slotName(activeSlot)+" Match Link? Other Streams Will Not Change. You Can Paste A New Match Link After This."))return;
   stopAutoLive();
-  slot.settings=Object.assign({},slot.settings,{matchLink:"",matchId:"",matchRemovedAt:Date.now(),updatedAt:Date.now()});
+  slot.settings=Object.assign({},slot.settings,{matchLink:"",matchId:"",tournamentUrl:"",matchRemovedAt:Date.now(),updatedAt:Date.now()});
   matchId="";$("matchLink").value="";
   try{const d=JSON.parse(localStorage.getItem("obsSettings")||"{}");
    d.matchLink="";d.matchId="";localStorage.setItem("obsSettings",JSON.stringify(d));}catch(e){}
   $("preview").innerHTML="<p>Match Preview Will Appear Here After Connect.</p>";
   renderMatch();
   try{await saveStreams();}catch(e){}
-  try{await postSettings({matchId:"",matchLink:""},slot.token);}catch(e){}
+  try{await postSettings({matchId:"",matchLink:"",tournamentUrl:""},slot.token);}catch(e){}
   showMsg("studioMsg",slotName(activeSlot)+" Match Removed. Paste The New Match Link And Press Connect Match. Other Streams Are Not Changed.","ok");
 };
 function saveDraft(){
@@ -1485,9 +1489,21 @@ function tournamentUrl(){const s=streams.length?(activeStream().settings||{}):{}
   if(s.tournamentUrl!==undefined)return s.tournamentUrl||"";
   try{const v=localStorage.getItem("obsTournament-"+(user?user.uid:""));if(v)return v;}catch(e){}
   return (profile&&profile.tournamentUrl)||""}
-function renderTournament(force){const v=tournamentUrl(),i=$("tournamentLink");if(!i)return;/* Never overwrite a link the user is pasting/typing: only fill from saved value, or clear on explicit Remove / stream switch (force). */if(v)i.value=v;else if(force)i.value="";i.readOnly=!!v;$("removeTournamentBtn").classList.toggle("hidden",!v);$("saveTournamentBtn").classList.toggle("hidden",!!v);const lab=document.querySelector('label[for="tournamentLink"]');if(lab&&streams.length)lab.textContent=slotName(activeSlot)+" - CricHeroes Tournament Link";$("tournamentNote").textContent=v?"🔒 "+slotName(activeSlot)+" Tournament Link Saved: "+v+" - Only This Stream Uses It. Press Remove Only If You Want To Change This Stream's Tournament.":"Without A Tournament Link, Ground Name, Tournament Details, Upcoming And Past Matches Will Not Be Available On Cards.";}
-$("saveTournamentBtn").onclick=async()=>{if(!banGate("studioMsg"))return;if(!user||!streams.length){showMsg("studioMsg","Login First, Then Save Tournament Link.","err");return;}const v=$("tournamentLink").value.trim();if(!/cricheroes\.com\/tournament\/\d+/.test(v)){showMsg("studioMsg","Paste A Valid CricHeroes Tournament Link First.","err");return;}const slot=activeStream();slot.settings=Object.assign({},slot.settings,{tournamentUrl:v});renderTournament();try{await saveStreams();}catch(e){}try{await postSettings({tournamentUrl:v},slot.token)}catch(e){}showMsg("studioMsg",slotName(activeSlot)+" Tournament Link Saved.","ok");};
-$("removeTournamentBtn").onclick=async()=>{if(!banGate("studioMsg"))return;if(!user||!streams.length)return;const slot=activeStream();slot.settings=Object.assign({},slot.settings,{tournamentUrl:""});renderTournament(true);try{await saveStreams();}catch(e){}try{await postSettings({tournamentUrl:""},slot.token)}catch(e){}showMsg("studioMsg",slotName(activeSlot)+" Tournament Removed. Other Streams Are Not Changed.","ok");};
+function renderTournament(force){
+  /* Alag tournament khana hata diya (25 Dec 2026): ek hi khana hai.
+     Purani saved tournament link match wale khane me laakar auto
+     pickup chalao; settings.tournamentUrl cards ke liye bacha rahe. */
+  const v=tournamentUrl();
+  if(v&&streams.length){
+    const s=activeStream().settings||{};
+    if(!s.matchLink&&tournamentIdFromLink(v)){
+      activeStream().settings=Object.assign({},s,{matchLink:v});
+      $("matchLink").value=v;
+      if(!autoLive.on)startAutoLive(v);
+      renderMatch();
+    }
+  }
+}
 setInterval(renderTournament,3000);renderTournament();
 
 /* ---------- YouTube channel link + bot name check (22 Dec 2026) ----------
