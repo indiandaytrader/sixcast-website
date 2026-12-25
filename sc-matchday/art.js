@@ -1,7 +1,7 @@
 'use strict';
 (function(root){
 function build(canvas,m,resources){
-const c=canvas.getContext('2d'),W=1920,H=1080,pi=Math.PI,tw=pi*2
+const c=canvas.getContext('2d',{alpha:true,desynchronized:true}),W=1920,H=1080,pi=Math.PI,tw=pi*2
 const {logo,emblem}=resources
 let V,t,P,rate,over,need,off,progress,previous,pulseAge
 const save=()=>c.save(),restore=()=>c.restore(),cl=x=>Math.min(1,Math.max(0,x)),ease=x=>1-(1-cl(x))**4,S=x=>cl(x)**2*(3-2*cl(x)),w='#ffffff',ink='#061729',yellow='#ffdf70'
@@ -199,7 +199,7 @@ function strip(v,time,promo,old,age=5,exit=0,two=false){
  V=v;t=time;P=promo;rate=v.cr;over=String(v.ov??'');need=v.r;off=v.n
  pulseAge=age;progress=S(age/.42);previous=old??v.score
  let u=ease((t-.04)/.85),out=S(exit)
- c.clearRect(0,0,W,H);save();c.translate(0,720)
+ c.clearRect(0,700,W,380);save();c.translate(0,720)
  if(m===1){c.translate(0,160*out);c.clip(rect(960-960*u,0,1920*u,360,null))}
  if(m===2)c.translate(-1920*(1-u)+out*1920,0)
  if(m===3){c.translate(0,220*(1-u));c.clip(rect(960*out,0,1920*(1-out),360,null))}

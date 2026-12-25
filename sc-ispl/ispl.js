@@ -224,7 +224,7 @@ function loop(r,ms){
  if(document.hidden||r.cv.style.visibility==='hidden')return;
  const busy=ms-r.w<2450||r.next||ms-r.changed<380||(ms-r.start+420)%3900<1680;
  if(!r.dirty&&!busy&&ms-r.last<200)return;
- if(!r.dirty&&ms-r.last<31)return;
+ if(!r.dirty&&ms-r.last<50)return;
  draw(r,ms);r.last=ms;r.dirty=false
 }
 function stop(){

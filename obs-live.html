@@ -160,15 +160,15 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <script src="sc-manual/cards.js?v=playercards1"></script>
 <script src="sc-four/four.js?v=needfix1"></script>
 <script src="sc-diamond/diamond.js?v=playercards1"></script>
-<script src="sc-motion/motion.js?v=notab1"></script>
+<script src="sc-motion/motion.js?v=lagfix1"></script>
 <script src="sc-slim/controls.js?v=playercards1"></script>
 <script src="sc-slim/card-bots.js?v=playercards1"></script>
 <script src="sc-slim/slim.js?v=notab1"></script>
 <script src="sc-apex/apex.js?v=copper1"></script>
 <script src="sc-manual/m25-profiles.js?v=dashfix1"></script>
-<script src="sc-ispl/ispl.js?v=notab1"></script>
-<script src="sc-matchday/art.js?v=2"></script>
-<script src="sc-matchday/live.js?v=2"></script>
+<script src="sc-ispl/ispl.js?v=lagfix1"></script>
+<script src="sc-matchday/art.js?v=lagfix1"></script>
+<script src="sc-matchday/live.js?v=lagfix1"></script>
 <script src="sc-league/assets.js?v=1"></script>
 <script src="sc-league/league.js?v=inline5"></script>
 <script src="sc-league/adapter.js?v=1"></script>
@@ -187,11 +187,27 @@ const SCORE_PROXY_URL="https://sixcast-obs-score.sixcast.workers.dev/api/obs-sco
    chalega; dono band hon to aakhri score patti par tika rahega, gayab nahi. */
 const SCORE_BACKUP_URL="https://sixcast-obs-score-backup.sixcast.workers.dev/api/obs-score";
 async function fetchScoreVia(url,id,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
- try{const r=await fetch(url+"?matchId="+encodeURIComponent(id),{cache:"no-store",signal:c.signal});
+ try{/* 25 Dec lag fix: Worker CDN stale-while-revalidate=5 purana score
+    5s tak de sakta tha. 1-second bucket se har second fresh key,
+    usi second ke sab viewers ek hi shared response use karte hain. */
+  const bucket=Math.floor(Date.now()/1000);
+  const r=await fetch(url+"?matchId="+encodeURIComponent(id)+"&_="+bucket,{cache:"no-store",signal:c.signal});
   return r.ok?await r.json():null;}finally{clearTimeout(t);}}
+async function fetchScoreFast(id){
+ /* Primary slow ho to 650ms baad backup bhi race me; pehla sahi score
+    jeetega. Pehle backup sirf primary fail/timeout ke baad chalta tha,
+    isliye ek slow response poori patti ko peeche kar deta tha. */
+ return new Promise(resolve=>{
+  let done=false,pending=2;
+  const finish=(s,worker)=>{if(done)return;if(s&&!s.error){done=true;presenceWorker=worker;presenceScoreAt=Date.now();resolve(s);return;}
+   if(--pending<=0)resolve(s||null);};
+  fetchScoreVia(SCORE_PROXY_URL,id,2500).then(s=>finish(s,"Primary")).catch(()=>finish(null,"Primary"));
+  setTimeout(()=>{if(!done)fetchScoreVia(SCORE_BACKUP_URL,id,2500).then(s=>finish(s,"Backup")).catch(()=>finish(null,"Backup"));else pending--;},650);
+ });
+}
 const sevenStarted=Date.now();
 let lastSevenCommand=0;
-const POLL_MS=1000, ASSETS="https://sixcast-obs-assets.sixcast.workers.dev/";
+const POLL_MS=250, ASSETS="https://sixcast-obs-assets.sixcast.workers.dev/";
 const $=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search);
 if(window.SCFour)SCFour.install();
@@ -804,8 +820,7 @@ async function fetchScore(){
  try{
   let s=null;
   if(window.SCCricAce&&SCCricAce.isCricAceId(id)){try{s=await SCCricAce.fetchScore(id);if(s&&!s.error){presenceWorker="CricAce Direct";presenceScoreAt=Date.now();}}catch(e){}}
-  else{try{s=await fetchScoreVia(SCORE_PROXY_URL,id,2500);if(s&&!s.error){presenceWorker="Primary";presenceScoreAt=Date.now();}}catch(e){}
-  if(!s||s.error){try{const b=await fetchScoreVia(SCORE_BACKUP_URL,id,2500);if(b&&!b.error){s=b;presenceWorker="Backup";presenceScoreAt=Date.now();}}catch(e){}}}
+  else{try{s=await fetchScoreFast(id);}catch(e){}}
   normalizeThisOver(s);
   /* First-innings NEED fix (24 Dec 2026): feed/demo kabhi pehli innings me
      target/needLine bhej deta tha, patti par galat NEED aa jata tha.
@@ -966,7 +981,11 @@ setInterval(pollSettings,2000);
 setInterval(claimSession,5000);
 setInterval(sendPresence,12000);
 window.addEventListener("pagehide",()=>{try{const t=q.get("t");if(!t||q.get("demo")==="1")return;presenceTokenFor(t).then(pt=>{if(pt)fetch(ASSETS+"settings/"+pt,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({card:(q.get("prism")==="1"?"Prism":"OBS / vMix")+"|stopped",updatedAt:Date.now()}),keepalive:true});});}catch(e){}});
-setInterval(fetchScore,POLL_MS);
+/* Single-flight poll: purana setInterval har 1s naya request bhejta tha
+   jabki Worker jawab 0.8-1.3s leta tha; overlap responses seq guard se
+   discard hokar score aur late hota tha. Ab ek request khatm, phir
+   250ms baad agla - overlap kabhi nahi. */
+(async function scoreLoop(){for(;;){try{await fetchScore();}catch(e){}await new Promise(r=>setTimeout(r,POLL_MS));}})();
 setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";render(true);}},1000);
 
 /* Auto-update (20 Dec 2026): OBS/vMix browser source page ek baar load

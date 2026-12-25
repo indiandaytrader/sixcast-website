@@ -408,7 +408,7 @@ function frame(r,ms){
  if(run!==r)return
  if(!r.allowed()){stop();return}
  r.raf=requestAnimationFrame(next=>frame(r,next))
- if(document.hidden||r.cv.style.visibility==='hidden'||ms-r.then<1000/31)return
+ if(document.hidden||r.cv.style.visibility==='hidden'||ms-r.then<50)return
  r.then=ms
  const t=(ms-r.start)/1000
  prior=r.before;now=r.data;age=(ms-r.changed)/1000

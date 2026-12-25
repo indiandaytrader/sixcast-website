@@ -37,7 +37,7 @@
   if(live!==r)return
   if(!r.allowed()){stop();return}
   r.frame=requestAnimationFrame(ms=>loop(r,ms))
-  if(!document.hidden&&now-r.last>=30)draw(r,now)
+  if(!document.hidden&&now-r.last>=50)draw(r,now)
  }
  async function update(cv,key,s,allowed=()=>true){
   const scope=[s?.matchId,s?.innings,s?.battingTeam].join('|')
