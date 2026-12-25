@@ -125,3 +125,24 @@ document.addEventListener('click',e=>{
 });
 function route(){if(/^#try-[pa]\d+$/.test(location.hash))openDemo(location.hash.slice(5));else if(dialog.open)closeDemo()}
 window.addEventListener('hashchange',route);route();
+
+/* Download for Windows button beside Download App (25 Dec 2026) */
+(function(){
+  var tools=document.querySelector('header .tools');
+  if(!tools||document.querySelector('.scWinBtn'))return;
+  var css=document.createElement('style');
+  css.textContent='.scWinBtn{display:inline-flex;align-items:center;gap:12px;background:linear-gradient(180deg,#ffd94d,#ffb800);color:#111;padding:8px 20px;border-radius:14px;text-decoration:none;box-shadow:0 8px 24px rgba(255,190,0,.35);font-family:\'Segoe UI\',Arial,sans-serif;white-space:nowrap}'
+    +'.scWinBtn .t1{display:block;font-weight:900;font-size:16px;line-height:1.15;text-align:left}'
+    +'.scWinBtn .t2{display:block;font-weight:700;font-size:12px;opacity:.75;line-height:1.15;text-align:left}'
+    +'.scWinBtnMenu{display:none}'
+    +'@media(max-width:1080px){.scWinBtn{padding:7px 13px;gap:9px}.scWinBtn .t1{font-size:14px}.scWinBtn .t2{font-size:11px}.scWinBtn svg{width:21px;height:21px}}'
+    +'@media(max-width:690px){header .tools .scWinBtn{display:none}.scWinBtnMenu{display:inline-flex;margin:10px 0}}';
+  document.head.appendChild(css);
+  var html='<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zM12 4.2 21 3v8.5h-9zM3 13h7.5v7.1L3 19zM12 13h9v8.5l-9-1.2z"/></svg><span><span class="t1">Download for Windows</span><span class="t2">Easy Setup with Mini Controller</span></span>';
+  var a=document.createElement('a');
+  a.className='scWinBtn';a.href='https://sixcast.in/windows.html';a.innerHTML=html;
+  var dl=tools.querySelector('a.btn.gold');
+  if(dl)tools.insertBefore(a,dl);else tools.appendChild(a);
+  var menu=document.querySelector('#menu');
+  if(menu){var m=document.createElement('a');m.className='scWinBtn scWinBtnMenu';m.href='https://sixcast.in/windows.html';m.innerHTML=html;menu.appendChild(m);}
+})();
