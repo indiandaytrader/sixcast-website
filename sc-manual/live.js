@@ -139,7 +139,10 @@ window.SCManual=(()=>{
    else if(k==='xi'||/^i\d$/.test(k))base.style.visibility='hidden'
    cv.style.opacity='1'
    const entry={orbit:'scale(.35) rotate(-12deg)',impact:'scale(1.65)',seam:'translateX(-450px) skewX(-9deg)',split:'scaleX(.06)',matchplay:'translateY(230px) scale(.8)'}[pack()]
-   const frames=k==='duck'?[{opacity:0,transform:entry},{opacity:1,transform:'scale(1.055)'},{opacity:1,transform:'none'}]:[{opacity:0},{opacity:1}]
+   const matchdayCard=typeof id==='string'&&id.startsWith('md-')&&k!=='duck'&&k!=='ticker';
+   const mdFull=k==='xi'||/^i[1-4]$/.test(k);
+   const mdX=['bowler','last','newbowl','retbowl'].includes(k)?230:-230;
+   const frames=matchdayCard?[{opacity:0,transform:mdFull?'translateY(25px)':'translateX('+mdX+'px)'},{opacity:1,transform:'none'}]:k==='duck'?[{opacity:0,transform:entry},{opacity:1,transform:'scale(1.055)'},{opacity:1,transform:'none'}]:[{opacity:0},{opacity:1}]
    cv.animate(frames,{duration:k==='duck'?460:260,easing:'ease-out'})
    duration=secs;arm()
    if(SCPlus.special(k)&&state!==ctx.data)refresh()
