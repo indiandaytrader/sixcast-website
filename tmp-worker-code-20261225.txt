@@ -1,0 +1,1504 @@
+// SixCast OBS score proxy — Cloudflare Worker.
+//
+// GET /api/obs-score?matchId=<id>
+//   -> server-side CricHeroes scorecard + commentary fetch
+//   -> normalized JSON in exactly the shape obs-live.html render() uses:
+//      {loaded, innings, battingTeam, bowlingTeam, matchTitle, score,
+//       wickets, overs, balls, needLine,
+//       batsmen:[{name,runs,balls,striker}],
+//       bowler:{name,wickets,runs,overs}, thisOver:[chips]}
+//   -> PLUS additive full-card fields (18 Dec 2026; existing fields
+//      unchanged, old consumers unaffected):
+//      {target, maxOvers, tournament,
+//       extras, extrasBreakdown, extrasDetail:{byes,legByes,wides,noBalls}|null,
+//       battingCard:[{name,runs,balls,fours,sixes,dismissal,
+//                     status:"OUT"|"NOT_OUT"|"YET_TO_BAT",out,striker,
+//                     playerId?,battingHand?}],
+//       bowlingCard:[{name,overs,balls,maidens,runs,wickets,
+//                     economy?,dots?,playerId?}],
+//       fallOfWickets:[{wicketNo,score,over,batsman}],
+//       inningsList:[{innings,battingTeam,bowlingTeam,score,wickets,
+//                     overs,balls,extras,extrasBreakdown,extrasDetail,
+//                     battingCard,bowlingCard,fallOfWickets}]}
+//      battingCard/bowlingCard/fallOfWickets/extras* at top level are
+//      the CURRENT innings; inningsList carries every innings present
+//      in the API data (same per-innings card shape). Optional row
+//      fields (playerId/battingHand/economy/dots) appear only when the
+//      API actually sends them; extrasDetail is null when no breakdown
+//      part is present. No partnership field exists in the API data
+//      the app parses, so none is returned (never faked).
+//
+// Parsing mirrors the app (~/workspace/stumpcast-app/.../ScoreState.kt
+// CricHeroesClient.parse / pickInnings, InningsMath, StripBatsmenBot
+// crease rules, BowlerMath explicit-bowler rule, chipFor/buildChips,
+// ScoreState.needLine). The app is stateful across 1s polls (StrikerBot /
+// bowler stickiness / ScoreGuard); a Worker request is stateless, so
+// striker/bowler come from the scorecard's explicit markers (batsmen.sb /
+// bowlers.sb / striker flags) with the latest commentary ball as proof.
+// That is the one deliberate difference — see README.
+//
+// The CricHeroes api-key is ONLY read from the secret binding
+// env.CRICHEROES_API_KEY. It is never written in this file, in
+// wrangler.toml, or in any page. Set it with `wrangler secret put`
+// (value entered securely, never in chat) — see README deploy steps.
+
+const ALLOWED_ORIGIN = "https://sixcast.in";
+const API_BASE = "https://api.cricheroes.in/api/v1/scorecard/v2";
+// Same client headers the app sends (ScoreState.kt fetchRaw), minus the
+// key, which comes from the secret binding at request time.
+const CLIENT_UA =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) " +
+  "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 " +
+  "Mobile/15E148 Safari/604.1";
+const UPSTREAM_TIMEOUT_MS = 12000;
+// Stable per-isolate device id (was random per request): lets upstream
+// keep the connection/session warm instead of treating every poll as a
+// brand-new device.
+let UDID = null; // lazy: random in global scope is disallowed
+
+// ---------- small helpers (mirror Kotlin opt* semantics) ----------
+const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : null);
+const arr = (v) => (Array.isArray(v) ? v : []);
+const str = (v) => (v == null ? "" : String(v));
+const int = (v, dflt = 0) => {
+  const n = typeof v === "number" ? Math.trunc(v) : parseInt(str(v), 10);
+  return Number.isFinite(n) ? n : dflt;
+};
+const has = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
+
+// ScoreHelpersMath.ballsFromOvers: "14.3" -> 87, ball digit glitch-safe.
+export function ballsFromOvers(overs) {
+  const p = str(overs).trim().split(".");
+  const o = int(p[0], 0);
+  const b = Math.min(6, Math.max(0, int(p[1], 0)));
+  return o * 6 + b;
+}
+// legalAfter in ScoreState.kt (no clamping; commentary ball positions).
+function legalAfter(ballStr) {
+  const p = str(ballStr).split(".");
+  return int(p[0], 0) * 6 + int(p[1], 0);
+}
+const oversStr = (balls) => `${Math.floor(balls / 6)}.${balls % 6}`;
+
+// parseScoreString: "123/4" -> [123, 4]
+function parseScoreString(s) {
+  const p = str(s).trim().split("/");
+  if (!/^-?\d+$/.test((p[0] || "").trim())) return null;
+  return [int(p[0]), int(p[1], 0)];
+}
+
+// ScoreState.needLine(), verbatim logic.
+export function needLine({ innings, target, score, balls, maxOvers }) {
+  const crr = balls > 0 ? (6.0 * score) / balls : 0.0;
+  if (innings < 2 || target <= 0) return `CRR ${crr.toFixed(2)}`;
+  const need = target - score;
+  const left = maxOvers * 6 - balls;
+  if (need <= 0) return "Target reached!";
+  if (left <= 0) return `CRR ${crr.toFixed(2)}`;
+  return `Need: ${need} runs · ${left} balls · RRR ${((6.0 * need) / left).toFixed(2)}`;
+}
+
+// ---------- innings pick (InningsMath + pickInnings) ----------
+function pickInnings(data, ta, tb, maxOvers) {
+  const teams = [ta, tb];
+  const entries = [];
+  const innByKey = new Map();
+  teams.forEach((team, ti) => {
+    for (const inn of arr(team.innings)) {
+      if (!obj(inn)) continue;
+      const inning = int(inn.inning, 0);
+      if (inning <= 0) continue;
+      innByKey.set(`${ti}:${inning}`, inn);
+      let started = false;
+      for (const c of arr(team.scorecard)) {
+        if (obj(c) && int(c.inning, 0) === inning && arr(c.batting).length > 0)
+          started = true;
+      }
+      const parsed = parseScoreString(obj(inn.summary)?.score ?? "");
+      entries.push({
+        teamIndex: ti,
+        inning,
+        score: parsed ? parsed[0] : int(inn.total_run, 0),
+        wickets: parsed ? parsed[1] : int(inn.total_wicket, 0),
+        balls: ballsFromOvers(inn.overs_played ?? "0"),
+        started,
+      });
+    }
+  });
+  const declared = int(data.current_inning, 1) || 1;
+  const chosen = chooseInnings(declared, entries, maxOvers);
+  if (!chosen) return { team: ta, inn: null, inning: declared, target: 0 };
+  return {
+    team: teams[chosen.teamIndex],
+    teamIndex: chosen.teamIndex,
+    inn: innByKey.get(`${chosen.teamIndex}:${chosen.inning}`) || null,
+    inning: chosen.inning,
+    target: targetFor(chosen, entries),
+  };
+}
+function chooseInnings(currentInning, entries, maxOvers) {
+  if (!entries.length) return null;
+  const sorted = [...entries].sort((a, b) => a.inning - b.inning);
+  const hasPlay = (e) => e.started || e.balls > 0 || e.score > 0 || e.wickets > 0;
+  const latest = [...sorted].reverse().find(hasPlay);
+  if (latest) {
+    const declared = [...sorted].reverse().find((e) => e.inning === currentInning);
+    if (declared && declared.inning > latest.inning) return declared;
+    const next = sorted.find((e) => e.inning > latest.inning);
+    const complete =
+      latest.wickets >= 10 || (maxOvers > 0 && latest.balls >= maxOvers * 6);
+    if (next && complete) return next;
+    return latest;
+  }
+  return (
+    [...sorted].reverse().find((e) => e.inning === currentInning) || sorted[0]
+  );
+}
+function targetFor(chosen, entries) {
+  if (chosen.inning < 2) return 0;
+  const first = entries
+    .filter((e) => e.inning < chosen.inning)
+    .sort((a, b) => b.inning - a.inning)[0];
+  return first && first.score > 0 ? first.score + 1 : 0;
+}
+
+// ---------- batsmen (StripBatsmenBot crease rules) ----------
+function isDismissed(howToOut) {
+  const h = str(howToOut).trim().toLowerCase();
+  if (!h) return false;
+  if (["not out", "notout", "batting", "yet to bat"].includes(h)) return false;
+  if (h.includes("retired hurt") || h === "retired" || h.includes("retired not out"))
+    return false;
+  return true;
+}
+function isAtCrease(howToOut) {
+  if (isDismissed(howToOut)) return false;
+  const h = str(howToOut).trim().toLowerCase();
+  if (h.includes("retired")) return false;
+  if (h === "yet to bat") return false;
+  return true;
+}
+function pickBatsmen(data, batting, commentaryBalls, innings, balls) {
+  const crease = [];
+  let lastOut = null;
+  for (const b of batting) {
+    if (!obj(b) || !str(b.name)) continue;
+    const row = { name: str(b.name), runs: int(b.runs), balls: int(b.balls), striker: false };
+    if (int(b.player_id, 0) > 0) row.playerId = int(b.player_id);
+    if (str(b.batting_hand).trim()) row.battingHand = str(b.batting_hand).trim();
+    if (isAtCrease(b.how_to_out ?? "")) crease.push(row);
+    else if (isDismissed(b.how_to_out ?? "")) lastOut = row;
+  }
+  // Pair: last two at crease; one at crease + last out (app rule, so the
+  // second row is never blank while a dismissal just happened).
+  const pair =
+    crease.length >= 2
+      ? crease.slice(-2)
+      : crease.length === 1
+        ? [...crease, ...(lastOut ? [lastOut] : [])]
+        : lastOut
+          ? [lastOut]
+          : [];
+  if (!pair.length) return [];
+
+  // Striker bots (20 Dec 2026, Bhanu bhai order: 3-4 bots whose only
+  // job is moving the bat; dekh-parakh ke majority se striker rakho).
+  // Ek signal galat/stale ho (photo: sb marker ek hi batsman par fixed,
+  // khel dusra raha tha) to baaki bots use pakad lete hain.
+  //  Bot 1: explicit scorecard marker (batsmen.sb / per-row flags).
+  //  Bot 2: latest commentary ball — kisne face kiya + crossing/over swap.
+  //  Bot 3: poori commentary sequence replay — har ball par striker track.
+  //  Bot 4: continuity — pichli ball ke baad jo strike par hona chahiye
+  //         wahi agli ball face kare; match kare to Bot 2 ki pushti.
+  const inPair = (n) => !!n && pair.some((p) => p.name === n);
+  const otherOf = (n) => pair.find((p) => p.name !== n)?.name || null;
+  const facedOf = (b) =>
+    ["batsman_name", "batsmanName", "striker_name", "batsman"]
+      .map((k) => str(b?.[k]).trim())
+      .find(Boolean) || null;
+  // Ball ke baad strike kis par: odd crossing runs swap, over complete
+  // par phir swap (wide/no-ball par legal ball nahi badhti, over swap nahi).
+  const afterBall = (faced, b, legalBalls) => {
+    let swap = (int(b.run) + int(b.extra_run)) % 2 === 1;
+    const ex = str(b.extra_type_code);
+    if (ex !== "WD" && ex !== "NB" && legalBalls > 0 && legalBalls % 6 === 0)
+      swap = !swap;
+    return swap ? otherOf(faced) : faced;
+  };
+  const votes = new Map();
+  const vote = (name, w) => {
+    if (inPair(name)) votes.set(name, (votes.get(name) || 0) + w);
+  };
+
+  // Bot 1 — explicit marker (weight 1: akela ho to wahi, stale ho to
+  // commentary bots use hara dete hain).
+  let explicit = str(obj(obj(data.batsmen)?.sb)?.name).trim() || null;
+  if (!explicit) {
+    for (const b of batting) {
+      if (!obj(b)) continue;
+      const marked = ["is_striker", "on_strike", "is_on_strike", "striker", "is_facing", "facing"]
+        .some((k) => int(b[k], 0) === 1 || b[k] === true || str(b[k]) === "1");
+      if (marked && str(b.name)) { explicit = str(b.name); break; }
+    }
+  }
+  vote(explicit, 1);
+
+  const innBalls = commentaryBalls
+    .filter((b) => int(b.inning, innings) === innings && int(b.ball_id, 0) > 0)
+    .sort((a, b) => int(a.ball_id) - int(b.ball_id));
+  const latest = innBalls[innBalls.length - 1] || null;
+  // Position guard: commentary scorecard se peeche ho to uski baat purani
+  // hai — bots 2-4 tab chup rehte hain, explicit marker chalta hai.
+  const commFresh =
+    latest && legalAfter(latest.ball ?? "0") === balls;
+
+  if (commFresh && latest.is_out !== true) {
+    // Bot 2 — latest ball proof (weight 2).
+    const faced = facedOf(latest);
+    if (inPair(faced)) vote(afterBall(faced, latest, balls), 2);
+
+    // Bot 3 — sequence replay (weight 2): har ball ka faced naam strike
+    // set karta hai, crossing/over swap lagta hai; wicket par naya
+    // batsman agli ball se pakda jata hai. Aakhri ball ka naam ek baar
+    // galat aaye to sequence ka track use sudhaar deta hai.
+    let track = null, trackOk = true;
+    for (const b of innBalls) {
+      const f = facedOf(b);
+      if (!f) continue;
+      if (track && f !== track && b.is_out !== true) {
+        // Track se alag batsman face kar raha hai: ya wicket ke baad naya
+        // batsman hai (track purana) ya ek naam galat aaya tha. Naya
+        // naam pair me ho aur track pair se bahar ho gaya ho to reset.
+        if (!inPair(track)) track = f;
+        else if (b === latest) trackOk = false;
+        else track = f;
+      } else track = f;
+      if (b.is_out === true) { track = null; continue; }
+      // Historical pair aaj ke pair se alag ho sakta hai: swap par dusra
+      // naam na mile to track unknown, agli ball ka faced naam reset karega.
+      track = afterBall(f, b, legalAfter(b.ball ?? "0"));
+    }
+    if (trackOk) vote(track, 2);
+
+    // Bot 4 — continuity (weight 1): pichli ball ke baad predicted
+    // striker hi latest ball face kare to Bot 2 ki pushti hoti hai.
+    const prevBall = [...innBalls].reverse().find((b) => b !== latest && b.is_out !== true);
+    if (prevBall && inPair(facedOf(prevBall)) && inPair(faced)) {
+      const predicted = afterBall(
+        facedOf(prevBall), prevBall, legalAfter(prevBall.ball ?? "0"));
+      if (predicted === faced) vote(afterBall(faced, latest, balls), 1);
+    }
+  } else if (commFresh && latest.is_out === true) {
+    // Wicket ball: out batsman gaya, naya batsman aam taur par strike
+    // par aata hai; over khatm hua ho to survivor strike par.
+    // Run-out crossing commentary se pakka nahi, isliye weight halka.
+    const faced = facedOf(latest);
+    const survivor = pair.find((p) => p.name !== faced && p.balls > 0);
+    const newcomer = pair.find((p) => p.name !== faced && p !== survivor);
+    if (newcomer && survivor)
+      vote(balls > 0 && balls % 6 === 0 ? survivor.name : newcomer.name, 1);
+  }
+
+  let strikerName = null, best = 0;
+  for (const [name, w] of votes) if (w > best) { best = w; strikerName = name; }
+  if (!strikerName) strikerName = pair[0].name;
+  return pair
+    .map((p) => ({ ...p, striker: p.name === strikerName }))
+    .sort((a, b) => Number(b.striker) - Number(a.striker));
+}
+
+// ---------- bowler (BowlerMath explicit rule, stateless) ----------
+function bowlerFigures(o) {
+  const balls =
+    int(o.balls, 0) > 0 ? int(o.balls) : legalAfter(o.overs ?? "0");
+  const fig = {
+    name: str(o.name),
+    wickets: int(o.wickets),
+    runs: int(o.runs),
+    overs: oversStr(balls),
+  };
+  if (int(o.player_id, 0) > 0) fig.playerId = int(o.player_id);
+  return fig;
+}
+function pickBowler(data, bowling, commentaryBalls, innings, balls = 0) {
+  const rows = bowling.filter((b) => obj(b) && str(b.name));
+  // Bowler bots (20 Dec 2026): explicit bowlers.sb marker kabhi purane
+  // bowler par chipka rehta hai (strip par "S Khan", asal bowler JSP
+  // Barmer). Parakh: Bot 1 explicit marker, Bot 2 latest commentary
+  // ball ka bowler, Bot 3 current over ki balls ka bowler. Over ke
+  // beech me commentary taaza hai, wahi jeetega; over khatm hote hi
+  // agla bowler abhi ball nahi dala, tab explicit marker aage rahega.
+  const sb = obj(obj(data.bowlers)?.sb);
+  const sbName = str(sb?.name).trim();
+  const sbId = int(sb?.player_id, 0);
+  const bowlerOf = (b) =>
+    ["bowler_name", "bowler", "bowlerName"]
+      .map((k) => str(b?.[k]).trim())
+      .find(Boolean) || "";
+  const innBalls = commentaryBalls
+    .filter((b) => int(b.inning, innings) === innings && int(b.ball_id, 0) > 0)
+    .sort((a, b) => int(a.ball_id) - int(b.ball_id));
+  const latest = innBalls[innBalls.length - 1] || null;
+  const commFresh = latest && legalAfter(latest.ball ?? "0") === balls;
+  const overBreak = balls > 0 && balls % 6 === 0;
+  const votes = new Map();
+  const vote = (name, w) => {
+    if (name) votes.set(name.toLowerCase(), (votes.get(name.toLowerCase()) || 0) + w);
+  };
+  vote(sbName, overBreak ? 3 : 1); // Bot 1 explicit
+  if (commFresh && !overBreak) {
+    vote(bowlerOf(latest), 2); // Bot 2 latest ball
+    // Bot 3 current over: is over ki saari balls ek hi bowler ki hoti hain
+    const overNo = Math.floor(balls / 6);
+    const overBalls = innBalls.filter(
+      (b) => Math.floor(legalAfter(b.ball ?? "0") / 6) === overNo ||
+             (legalAfter(b.ball ?? "0") === overNo * 6 && str(b.extra_type_code) !== ""));
+    const names = overBalls.map(bowlerOf).filter(Boolean);
+    if (names.length) vote(names[names.length - 1], 2);
+  }
+  // Bot 4 — bowling figures parakh: over ke beech me current bowler
+  // ki overs fraction is over ki balls se match karti hai (3.1 over me
+  // bowler ke overs x.1). Poll gap/commentary miss par bhi pakadta hai.
+  if (!overBreak && balls % 6 !== 0) {
+    const fig = rows.filter((b) => {
+      const fb = int(b.balls, 0) > 0 ? int(b.balls) : legalAfter(b.overs ?? "0");
+      return fb > 0 && fb % 6 === balls % 6;
+    });
+    if (fig.length === 1) vote(str(fig[0].name), 2);
+  }
+  let winner = "", best = 0;
+  for (const [name, w] of votes) if (w > best) { best = w; winner = name; }
+  const hit = rows.find(
+    (b) =>
+      (winner && str(b.name).toLowerCase() === winner) ||
+      (!winner && sbId > 0 && int(b.player_id, 0) === sbId)
+  );
+  if (hit) return bowlerFigures(hit);
+  if (winner && sbName && winner === sbName.toLowerCase() && sb)
+    return bowlerFigures(sb);
+  if (winner) {
+    const display = commFresh && bowlerOf(latest).toLowerCase() === winner
+      ? bowlerOf(latest) : sbName;
+    return { name: display, wickets: 0, runs: 0, overs: "0.0" };
+  }
+  if (sbId > 0) {
+    const byId = rows.find((b) => int(b.player_id, 0) === sbId);
+    if (byId) return bowlerFigures(byId);
+  }
+  return rows.length ? bowlerFigures(rows[rows.length - 1]) : null;
+}
+
+// ---------- this-over chips (chipFor / buildChips) ----------
+function latestBall(ballsList, innings) {
+  const inInn = ballsList.filter(
+    (b) => int(b.inning, innings) === innings && int(b.ball_id, 0) > 0
+  );
+  return inInn.length
+    ? inInn.reduce((a, b) => (int(b.ball_id) > int(a.ball_id) ? b : a))
+    : null;
+}
+function deliveryRuns(b) {
+  const run = int(b.run), xr = int(b.extra_run), ex = str(b.extra_type_code);
+  return ex === "WD" || ex === "NB" ? 1 + run + xr : run + xr;
+}
+function chipFor(b) {
+  const run = int(b.run), ex = str(b.extra_type_code), xr = int(b.extra_run);
+  if (b.is_out === true) {
+    if (ex === "WD" || ex === "NB") return "W";
+    const t = run + xr;
+    return t > 0 ? `${t}W` : "W";
+  }
+  switch (ex) {
+    case "WD": return "WD";
+    case "NB": return "NB";
+    case "B":
+    case "LB": return xr > 0 ? String(xr) : "0";
+    default: return String(run);
+  }
+}
+export function buildChips(commentaryBalls, innings, fowEntries) {
+  const balls = commentaryBalls.filter((b) => int(b.inning, 1) === innings);
+  if (!balls.length && !fowEntries.length) return [];
+  const legalIdByPos = new Map();
+  for (const b of balls) {
+    const ex = str(b.extra_type_code);
+    if (ex !== "WD" && ex !== "NB")
+      legalIdByPos.set(legalAfter(b.ball ?? "0"), int(b.ball_id, 0));
+  }
+  const dels = [];
+  for (const b of balls) {
+    const ex = str(b.extra_type_code);
+    const la = legalAfter(b.ball ?? "0");
+    const bid = int(b.ball_id, 0);
+    let key;
+    if (ex === "WD" || ex === "NB") {
+      key = la + 0.5;
+      const lid = legalIdByPos.get(la);
+      if (lid != null && bid < lid) key = la - 0.5;
+    } else key = la;
+    let over;
+    if (la <= 0) over = 1;
+    else if (
+      (ex === "WD" || ex === "NB") && la % 6 === 0 &&
+      legalIdByPos.has(la) && bid > legalIdByPos.get(la)
+    ) over = la / 6 + 1;
+    else over = Math.floor((la - 1) / 6) + 1;
+    dels.push({ over, key, bid, chip: chipFor(b), runs: deliveryRuns(b) });
+  }
+  // Fall-of-wicket merge (commentary kabhi wicket ball chhod deta hai).
+  const occupied = new Set(dels.map((d) => d.key));
+  const fow = [...fowEntries].sort(
+    (a, b) => legalAfter(a.over ?? "0") - legalAfter(b.over ?? "0")
+  );
+  for (const e of fow) {
+    const pos = legalAfter(e.over ?? "0");
+    if (pos <= 0) continue;
+    let key = pos;
+    if (occupied.has(key)) key = pos + 0.6;
+    const cumBefore = dels.filter((d) => d.key < key).reduce((s, d) => s + d.runs, 0);
+    let runsOnBall = int(e.run, 0) - cumBefore;
+    if (runsOnBall < 0) runsOnBall = 0;
+    dels.push({
+      over: Math.floor((pos - 1) / 6) + 1,
+      key,
+      bid: 1_000_000_000 + pos,
+      chip: runsOnBall > 0 ? `${runsOnBall}W` : "W",
+      runs: runsOnBall,
+    });
+    occupied.add(key);
+  }
+  if (!dels.length) return [];
+  const last = dels.reduce((a, b) =>
+    b.key > a.key || (b.key === a.key && b.bid > a.bid) ? b : a
+  );
+  return dels
+    .filter((d) => d.over === last.over)
+    .sort((a, b) => a.key - b.key || a.bid - b.bid)
+    .map((d) => d.chip);
+}
+
+// extractBalls: commentary JSON, with salvage of complete ball objects
+// when the upstream body is truncated (app does the same).
+export function extractBalls(text) {
+  try {
+    const d = JSON.parse(text);
+    return arr(obj(d?.data)?.commentary).filter((b) => obj(b) && has(b, "ball_id"));
+  } catch { /* salvage below */ }
+  let t = str(text);
+  const cut = t.indexOf("commentary_with_over_summary");
+  if (cut > 0) t = t.substring(0, cut);
+  const out = [];
+  let idx = 0;
+  while (true) {
+    const start = t.indexOf('{"ball_id":', idx);
+    if (start < 0) break;
+    const objText = extractJsonObject(t, start);
+    if (objText) {
+      try {
+        const o = JSON.parse(objText);
+        if (has(o, "ball_id")) out.push(o);
+      } catch { /* skip broken object */ }
+    }
+    idx = start + 10;
+  }
+  return out;
+}
+function extractJsonObject(text, start) {
+  let depth = 0, inStr = false, esc = false;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i];
+    if (esc) { esc = false; continue; }
+    if (c === "\\") { esc = true; continue; }
+    if (c === '"') { inStr = !inStr; continue; }
+    if (inStr) continue;
+    if (c === "{") depth++;
+    if (c === "}" && --depth === 0) return text.substring(start, i + 1);
+  }
+  return null;
+}
+
+// ---------- full card (app teamRowsOf / teamBowlRowsOf / fow / extras) ----------
+// Batting order as sent: batting[] (out + not out), then to_be_bat[]
+// names not already listed (app dedupes by name, case-insensitive).
+function battingCardOf(scard, strikerName = null) {
+  if (!scard) return [];
+  const rows = [];
+  for (const b of arr(scard.batting)) {
+    if (!obj(b) || !str(b.name)) continue;
+    const how = str(b.how_to_out ?? "");
+    const yet = how.trim().toLowerCase() === "yet to bat";
+    const out = isDismissed(how);
+    const row = {
+      name: str(b.name),
+      runs: int(b.runs),
+      balls: int(b.balls),
+      fours: int(b["4s"]),
+      sixes: int(b["6s"]),
+      dismissal: how,
+      status: out ? "OUT" : yet ? "YET_TO_BAT" : "NOT_OUT",
+      out,
+      striker: strikerName != null && str(b.name) === strikerName,
+    };
+    if (int(b.player_id, 0) > 0) row.playerId = int(b.player_id);
+    if (str(b.batting_hand).trim()) row.battingHand = str(b.batting_hand).trim();
+    rows.push(row);
+  }
+  for (const b of arr(scard.to_be_bat)) {
+    if (!obj(b) || !str(b.name)) continue;
+    if (rows.some((r) => r.name.toLowerCase() === str(b.name).toLowerCase())) continue;
+    const row = {
+      name: str(b.name), runs: 0, balls: 0, fours: 0, sixes: 0,
+      dismissal: "", status: "YET_TO_BAT", out: false, striker: false,
+    };
+    if (int(b.player_id, 0) > 0) row.playerId = int(b.player_id);
+    rows.push(row);
+  }
+  return rows;
+}
+function bowlingCardOf(scard) {
+  if (!scard) return [];
+  const rows = [];
+  for (const b of arr(scard.bowling)) {
+    if (!obj(b) || !str(b.name)) continue;
+    const balls = int(b.balls, 0) > 0 ? int(b.balls) : legalAfter(b.overs ?? "0");
+    const row = {
+      name: str(b.name),
+      overs: oversStr(balls),
+      balls,
+      maidens: int(b.maidens),
+      runs: int(b.runs),
+      wickets: int(b.wickets),
+    };
+    if (str(b.economy_rate).trim()) row.economy = str(b.economy_rate).trim();
+    if (has(b, "0s")) row.dots = int(b["0s"]);
+    if (int(b.player_id, 0) > 0) row.playerId = int(b.player_id);
+    rows.push(row);
+  }
+  return rows;
+}
+// fowEntriesOf: sorted by over; name from whichever field carries it.
+function fallOfWicketsOf(scard) {
+  const entries = arr(obj(scard?.fall_of_wicket)?.data).filter(obj);
+  return [...entries]
+    .sort((a, b) => legalAfter(a.over ?? "0") - legalAfter(b.over ?? "0"))
+    .map((e, i) => ({
+      wicketNo: int(e.wicket_number, 0) > 0 ? int(e.wicket_number) : i + 1,
+      score: int(e.run, 0),
+      over: str(e.over ?? "").trim(),
+      batsman:
+        ["batsman_name", "player_name", "batsman", "out_batsman_name", "name", "playerName"]
+          .map((k) => str(e[k]).trim())
+          .find(Boolean) || "",
+    }))
+    .filter((e) => e.over || e.score > 0);
+}
+// extrasPartOf/extrasBreakdownOf, plus presence tracking so a breakdown
+// the API never sent comes back null instead of invented zeros.
+function extrasPartOf(inn, scard, keys) {
+  const sources = [inn, obj(inn?.extras), scard, obj(scard?.extras)].filter(Boolean);
+  let best = null;
+  for (const src of sources) {
+    for (const k of keys) {
+      if (!has(src, k)) continue;
+      const v = int(src[k], -1);
+      if (v >= 0) { best = best == null ? v : Math.max(best, v); break; }
+    }
+  }
+  return best; // null = field absent everywhere
+}
+function extrasOf(inn, scard) {
+  const byes = extrasPartOf(inn, scard, ["extra_byes", "byes", "bye", "b"]);
+  const legByes = extrasPartOf(inn, scard, ["extra_leg_byes", "leg_byes", "legbyes", "lb"]);
+  const wides = extrasPartOf(inn, scard, ["extra_wides", "wides", "wide", "w"]);
+  const noBalls = extrasPartOf(inn, scard, ["extra_no_balls", "no_balls", "noballs", "nb"]);
+  const parts = [];
+  if (byes > 0) parts.push(`b ${byes}`);
+  if (legByes > 0) parts.push(`lb ${legByes}`);
+  if (wides > 0) parts.push(`w ${wides}`);
+  if (noBalls > 0) parts.push(`nb ${noBalls}`);
+  const anyPart = [byes, legByes, wides, noBalls].some((v) => v != null);
+  return {
+    extras: int(inn?.total_extra, 0),
+    extrasBreakdown: parts.length ? `(${parts.join(", ")})` : "",
+    extrasDetail: anyPart
+      ? { byes: byes ?? 0, legByes: legByes ?? 0, wides: wides ?? 0, noBalls: noBalls ?? 0 }
+      : null,
+  };
+}
+// tournamentName(data) in the app, same key order.
+function tournamentOf(data) {
+  for (const k of ["tournament_name", "tournamentName", "series_name", "seriesName", "tournament_title", "tournamentTitle"]) {
+    const v = str(data[k]).trim();
+    if (v) return v;
+  }
+  for (const k of ["tournament", "series"]) {
+    const o = obj(data[k]);
+    if (o) {
+      const v = str(o.name).trim() || str(o.title).trim();
+      if (v) return v;
+    }
+    const s = str(data[k]).trim();
+    if (s && !s.startsWith("{") && s !== "[object Object]") return s;
+  }
+  return "";
+}
+// Every innings present in the API data, each with its full card.
+// Striker flag only on the current innings (past innings have none).
+function inningsListOf(ta, tb, currentInnings, strikerName) {
+  const teams = [ta, tb];
+  const out = [];
+  teams.forEach((team, ti) => {
+    for (const inn of arr(team.innings)) {
+      if (!obj(inn)) continue;
+      const inning = int(inn.inning, 0);
+      if (inning <= 0) continue;
+      let scard = null;
+      for (const s of arr(team.scorecard).filter(obj))
+        if (int(s.inning, 0) === inning) scard = s;
+      const summary = parseScoreString(obj(inn.summary)?.score ?? "");
+      const balls = ballsFromOvers(inn.overs_played ?? "0");
+      out.push({
+        innings: inning,
+        battingTeam: str(team.name),
+        bowlingTeam: str(teams[1 - ti].name),
+        score: has(inn, "total_run") ? int(inn.total_run) : summary?.[0] ?? 0,
+        wickets: has(inn, "total_wicket") ? int(inn.total_wicket) : summary?.[1] ?? 0,
+        overs: oversStr(balls),
+        balls,
+        ...extrasOf(inn, scard),
+        battingCard: battingCardOf(scard, inning === currentInnings ? strikerName : null),
+        bowlingCard: bowlingCardOf(scard),
+        fallOfWickets: fallOfWicketsOf(scard),
+      });
+    }
+  });
+  return out.sort((a, b) => a.innings - b.innings);
+}
+
+// ---------- main parse: scorecard JSON + commentary balls -> overlay JSON ----------
+export function parseScorecard(sc, commentaryBalls = []) {
+  const data = obj(sc?.data);
+  if (!data) return null;
+  const ta = obj(data.team_a) || {};
+  const tb = obj(data.team_b) || {};
+  const maxOvers = int(data.overs, 10) > 0 ? int(data.overs, 10) : 10;
+  const pick = pickInnings(data, ta, tb, maxOvers);
+  const team1 = str(ta.name), team2 = str(tb.name);
+  if (!pick.inn) {
+    // No innings yet: upcoming only with proof (both team names), same
+    // rule as UpcomingMath — a wrong/empty match must not look upcoming.
+    if (team1.trim() && team2.trim()) {
+      return {
+        loaded: false, upcoming: true, innings: pick.inning,
+        battingTeam: team1, bowlingTeam: team2,
+        matchTitle: `${team1} vs ${team2}`,
+        score: 0, wickets: 0, overs: "0.0", balls: 0,
+        needLine: "", batsmen: [], bowler: null, thisOver: [],
+        // Additive card fields, empty until scoring starts.
+        target: 0, maxOvers, tournament: tournamentOf(data),
+        extras: 0, extrasBreakdown: "", extrasDetail: null,
+        battingCard: [], bowlingCard: [], fallOfWickets: [], inningsList: [], cards: null,
+        error: "Upcoming match connected — waiting for scoring to start",
+      };
+    }
+    return null;
+  }
+  const inn = pick.inn;
+  const summary = parseScoreString(obj(inn.summary)?.score ?? "");
+  const score = has(inn, "total_run") ? int(inn.total_run) : summary?.[0] ?? 0;
+  const wickets = has(inn, "total_wicket") ? int(inn.total_wicket) : summary?.[1] ?? 0;
+  const balls = ballsFromOvers(inn.overs_played ?? "0");
+  const innings = pick.inning;
+
+  let scard = null;
+  const scList = arr(pick.team.scorecard).filter(obj);
+  for (const s of scList) if (int(s.inning, 0) === innings) scard = s;
+  if (!scard && scList.length) scard = scList[scList.length - 1];
+
+  const fowEntries = arr(obj(scard?.fall_of_wicket)?.data).filter(obj);
+  const target =
+    int(obj(data.match_summary)?.target, 0) > 0
+      ? int(obj(data.match_summary).target)
+      : pick.target;
+  const bowlingTeam = pick.teamIndex === 1 ? team1 : team2;
+  const batsmen = pickBatsmen(data, arr(scard?.batting), commentaryBalls, innings, balls);
+  const strikerName = batsmen.find((b) => b.striker)?.name ?? null;
+
+  return {
+    loaded: true,
+    innings,
+    battingTeam: str(pick.team.name),
+    bowlingTeam,
+    matchTitle: `${team1} vs ${team2}`,
+    score,
+    wickets,
+    overs: oversStr(balls),
+    balls,
+    needLine: needLine({ innings, target, score, balls, maxOvers }),
+    batsmen,
+    bowler: pickBowler(data, arr(scard?.bowling), commentaryBalls, innings, balls),
+    thisOver: buildChips(commentaryBalls, innings, fowEntries),
+    // Additive full-card fields (current innings + every innings).
+    target,
+    maxOvers,
+    tournament: tournamentOf(data),
+    ...extrasOf(inn, scard),
+    battingCard: battingCardOf(scard, strikerName),
+    bowlingCard: bowlingCardOf(scard),
+    fallOfWickets: fallOfWicketsOf(scard),
+    inningsList: inningsListOf(ta, tb, innings, strikerName),
+  };
+}
+
+// ---------- OBS card data bots (additive, 18 Dec 2026) ----------
+// Derives every card payload from the already-fetched scorecard in
+// parallel with scoreboard speed: no extra upstream call for match
+// cards. Tournament ground/dates come from the public tournament page
+// (separate cached endpoint). No leaderboard. Missing = null, never fake.
+export function buildCards(p, rawData = {}) {
+  if (!p) return null;
+  const inn = p.inningsList || [];
+  const xi = {};
+  for (const i of inn) xi[i.battingTeam] = i.battingCard.map((r) => ({ name: r.name, captain: /\(c\)/i.test(r.name), status: r.status, playerId: r.playerId ?? null }));
+  const notOut = (p.battingCard || []).filter((r) => r.status === "NOT_OUT");
+  const lastFow = (p.fallOfWickets || []).slice(-1)[0] || null;
+  const partnership = p.loaded && notOut.length >= 1 ? {
+    batsmen: notOut.slice(-2).map((r) => ({ name: r.name, runs: r.runs, balls: r.balls })),
+    runs: Math.max(0, p.score - (lastFow ? lastFow.score : 0)),
+    balls: Math.max(0, p.balls - (lastFow ? ballsFromOvers(lastFow.over) : 0)),
+    wicket: p.wickets + 1,
+  } : null;
+  const profile = (r) => r ? { name: r.name, runs: r.runs, balls: r.balls, fours: r.fours, sixes: r.sixes, strikeRate: r.balls ? +((100 * r.runs) / r.balls).toFixed(2) : 0, battingHand: r.battingHand ?? null, playerId: r.playerId ?? null } : null;
+  const strikerRow = (p.battingCard || []).find((r) => r.striker) || notOut[notOut.length - 1] || null;
+  const nonStrikerRow = notOut.filter((r) => r !== strikerRow).slice(-1)[0] || null;
+  const bowlers = p.bowlingCard || [];
+  const curBowler = p.bowler ? bowlers.find((b) => b.name.toLowerCase() === p.bowler.name.toLowerCase()) || { ...p.bowler } : null;
+  const prevBowler = bowlers.filter((b) => !curBowler || b.name !== curBowler.name).slice(-1)[0] || null;
+  const boundaries = {};
+  for (const i of inn) boundaries[i.battingTeam] = {
+    fours: i.battingCard.reduce((s, r) => s + r.fours, 0),
+    sixes: i.battingCard.reduce((s, r) => s + r.sixes, 0),
+  };
+  const need = p.target > 0 ? Math.max(0, p.target - p.score) : null;
+  const ballsLeft = p.maxOvers ? Math.max(0, p.maxOvers * 6 - p.balls) : null;
+  const lastOut = (p.battingCard || []).filter((r) => r.out).slice(-1)[0] || null;
+  const ms = obj(rawData.match_summary) || {};
+  const potmRaw = rawData.player_of_the_match || rawData.man_of_the_match || ms.player_of_the_match || ms.man_of_the_match || null;
+  const result = str(rawData.result || ms.result || rawData.match_result || "").trim();
+  const finished = !!result || /won|draw|tie|abandon/i.test(str(rawData.status || ms.status || ""));
+  return {
+    matchPreview: { teamA: inn[0]?.battingTeam || p.battingTeam, teamB: inn[0]?.bowlingTeam || p.bowlingTeam, tournament: p.tournament || null, maxOvers: p.maxOvers, ground: null },
+    playingXI: xi,
+    strikerProfile: profile(strikerRow),
+    nonStrikerProfile: profile(nonStrikerRow),
+    currentBowlerProfile: curBowler,
+    previousBowlerProfile: prevBowler,
+    partnership,
+    scorecards: inn,
+    runsNeeded: need == null ? null : { target: p.target, need, ballsLeft, rrr: ballsLeft ? +((6 * need) / ballsLeft).toFixed(2) : null, wicketsLeft: 10 - p.wickets },
+    ticker: [
+      p.tournament ? { type: "tournament", text: p.tournament } : null,
+      partnership ? { type: "partnership", text: `Partnership ${partnership.runs} (${partnership.balls})` } : null,
+      ...Object.entries(boundaries).map(([t, b]) => ({ type: "boundaries", text: `${t}: ${b.fours} Fours, ${b.sixes} Sixes` })),
+      curBowler ? { type: "bowler", text: `${curBowler.name} ${curBowler.wickets}/${curBowler.runs} (${curBowler.overs})` } : null,
+      need != null && ballsLeft != null ? { type: "need", text: `Need ${need} off ${ballsLeft} balls` } : null,
+    ].filter(Boolean),
+    boundaries,
+    duck: lastOut && lastOut.runs === 0 ? { trigger: true, batsman: lastOut.name, dismissal: lastOut.dismissal } : { trigger: false },
+    summary: finished ? { result: result || null, innings: inn.map((i) => ({ team: i.battingTeam, score: i.score, wickets: i.wickets, overs: i.overs })) } : null,
+    playerOfTheMatch: finished && potmRaw ? (typeof potmRaw === "object" ? { name: str(potmRaw.name || potmRaw.player_name) || null } : { name: str(potmRaw) }) : null,
+  };
+}
+
+// ---------- player career records (19 Dec 2026) ----------
+// New batsman/bowler cards show career records, not just 0/0. The
+// scorecard feed carries player_id but no career stats, so read the
+// public CricHeroes player profile summary (Matches / Runs / Wickets,
+// plus average/SR/50s/100s/highest when the page carries them).
+// Missing/blocked = null fields, never invented numbers.
+export function parsePlayerProfileHtml(html, playerId) {
+  const text = str(html).replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
+  if (/just a moment|attention required|cf-challenge/i.test(text)) return null;
+  const num = (re) => {
+    const m = text.match(re);
+    if (!m) return null;
+    const n = Number(str(m[1]).replace(/,/g, ""));
+    return Number.isFinite(n) ? n : null;
+  };
+  const matches = num(/([\d,]+)\s+Matches\b/i);
+  const runs = num(/([\d,]+)\s+Runs\b/i);
+  const wickets = num(/([\d,]+)\s+Wickets\b/i);
+  if (matches == null && runs == null && wickets == null) return null;
+  return {
+    playerId,
+    matches, runs, wickets,
+    average: num(/(?:Batting\s+)?Average[:\s]+([\d.]+)/i),
+    strikeRate: num(/Strike\s*Rate[:\s]+([\d.]+)/i),
+    fifties: num(/(?:Fifties|Half\s+Centuries|50s)[:\s]+([\d,]+)/i),
+    hundreds: num(/(?:Hundreds|Centuries|100s)[:\s]+([\d,]+)/i),
+    highest: num(/(?:Highest\s+Score|High\s+Score)[:\s]+([\d,]+)/i),
+    economy: num(/Economy(?:\s+Rate)?[:\s]+([\d.]+)/i),
+  };
+}
+const careerCache = new Map(); // playerId -> {ts, data}
+// Same upstream the mobile app uses (ScoreState.fetchCareer, live
+// verified 11 Dec): data.statistics=[{title:"Matches",value:362},
+// {title:"Runs",...},{title:"Wickets",...}]. HS/AVG/SR/BEST/ECON are
+// PRO-locked upstream; parse them if they ever arrive, never estimate.
+export function parseCareerJson(text, playerId) {
+  const map = {};
+  const pairRe = /"title"\s*:\s*"([^"]+)"\s*,\s*"value"\s*:\s*("([^"]*)"|[0-9]+(?:\.[0-9]+)?)/g;
+  for (const m of str(text).matchAll(pairRe)) {
+    const title = m[1].trim().toLowerCase();
+    const value = (m[3] || m[2]).trim();
+    if (title && value && !(title in map)) map[title] = value;
+  }
+  const keyRe = /"(matches|match|innings|inns|runs|wickets|highest_score|hs|batting_average|bowling_average|average|avg|strike_rate|sr|best_bowling|best|economy_rate|economy|econ|catches|fifties|hundreds|half_centuries|centuries)"\s*:\s*("([^"]*)"|[0-9]+(?:\.[0-9]+)?)/g;
+  for (const m of str(text).matchAll(keyRe)) {
+    const value = (m[3] || m[2]).trim();
+    if (value && !(m[1] in map)) map[m[1]] = value;
+  }
+  if (!Object.keys(map).length) return null;
+  const pick = (...needles) => {
+    const norm = Object.entries(map).map(([k, v]) => [k.replace(/_/g, " ").trim(), v]);
+    for (const n of needles) for (const [k, v] of norm) if (k === n) return v;
+    for (const n of needles) for (const [k, v] of norm) if (k.includes(n)) return v;
+    return null;
+  };
+  const numOrNull = (v) => {
+    if (v == null) return null;
+    const n = Number(str(v).replace(/,/g, ""));
+    return Number.isFinite(n) ? n : null;
+  };
+  const data = {
+    playerId,
+    matches: numOrNull(pick("matches", "match")),
+    runs: numOrNull(pick("runs")),
+    wickets: numOrNull(pick("wickets", "wicket")),
+    innings: numOrNull(pick("innings", "inns")),
+    highest: pick("highest score", "highest", "hs"),
+    average: numOrNull(pick("batting average", "bat average", "average", "avg")),
+    strikeRate: numOrNull(pick("strike rate", "sr")),
+    fifties: numOrNull(pick("fifties", "50s", "half centuries")),
+    hundreds: numOrNull(pick("hundreds", "100s", "centuries")),
+    best: pick("best bowling", "best"),
+    economy: numOrNull(pick("economy rate", "economy", "econ")),
+    catches: numOrNull(pick("catches", "catch")),
+    bowlAverage: numOrNull(pick("bowling average")),
+  };
+  return data.matches != null || data.runs != null || data.wickets != null ? data : null;
+}
+async function fetchPlayerCareer(playerId, fetchImpl, apiKey = "") {
+  const hit = careerCache.get(playerId);
+  if (hit && Date.now() - hit.ts < 3600000) return hit.data;
+  let data = null;
+  if (apiKey) {
+    const res = await fetchUpstream(
+      `https://api.cricheroes.in/api/v1/player/get-player-career-stats/${playerId}`,
+      apiKey, fetchImpl).catch(() => null);
+    if (res?.ok) data = parseCareerJson(await res.text(), playerId);
+  }
+  if (!data) {
+    // Public profile summary fallback (Matches/Runs/Wickets).
+    const res = await fetchImpl(`https://cricheroes.com/player-profile/${playerId}/player`, {
+      headers: { "User-Agent": CLIENT_UA, ...(apiKey ? { "api-key": apiKey } : {}) },
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    }).catch(() => null);
+    if (res?.ok) data = parsePlayerProfileHtml(await res.text(), playerId);
+  }
+  if (data) careerCache.set(playerId, { ts: Date.now(), data });
+  return data;
+}
+
+export function parseTournamentHtml(html, tournamentId) {
+  const text = str(html).replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
+  const ground = (text.match(/Where:\s*([^,]+(?:,[^T]+?)?)\s+Tickets:/i) || text.match(/([A-Za-z][\w ]*(?:academy|ground|stadium)[\w ,]*?),\s*\d{2}-[A-Za-z]{3}-\d{2}/i) || [])[1]?.trim() || null;
+  const dates = text.match(/(\d{2}-\d{2}-\d{4})\s+to\s+(\d{2}-\d{2}-\d{4})/);
+  const totalMatches = int((text.match(/(\d+)\s+Total Matches/i) || [])[1], 0) || null;
+  const totalTeams = int((text.match(/(\d+)\s+Total Teams/i) || [])[1], 0) || null;
+  return { tournamentId, ground, startDate: dates?.[1] || null, endDate: dates?.[2] || null, totalMatches, totalTeams };
+}
+
+
+// ---------- Tournament auto live-match pickup (25 Dec 2026) ----------
+// Tournament link mile to us tournament ke LIVE match uthao. CricHeroes
+// live-matches page server-side padhte hain (browser se 403 aata hai).
+export function parseLiveMatchesHtml(html) {
+  const text = str(html);
+  const out = []; const seen = new Set();
+  // Scorecard links page me live match ke hote hain.
+  const re = /scorecard\/(\d{5,15})/g; let m;
+  while ((m = re.exec(text))) {
+    if (seen.has(m[1])) continue; seen.add(m[1]);
+    out.push({ matchId: m[1], title: "" });
+  }
+  // Naam: JSON ke team naam jode, kram se.
+  const names = [...text.matchAll(/"(?:team_a_name|teamAName|team1_name)"\s*:\s*"([^"]{1,80})"/g)].map(x=>x[1]);
+  const namesB = [...text.matchAll(/"(?:team_b_name|teamBName|team2_name)"\s*:\s*"([^"]{1,80})"/g)].map(x=>x[1]);
+  out.forEach((o,i)=>{ if(names[i]&&namesB[i]) o.title = names[i]+" vs "+namesB[i]; });
+  return out;
+}
+async function fetchTournamentLive(tid, fetchImpl, tournamentUrl = "", apiKey = "") {
+  let page = "";
+  const mm = String(tournamentUrl||"").match(/^https:\/\/cricheroes\.com\/tournament\/(\d+)\/([^/?#]+)/);
+  if (mm && mm[1] === String(tid)) page = `https://cricheroes.com/tournament/${tid}/${mm[2]}/matches/live-matches`;
+  else page = `https://cricheroes.com/tournament/${tid}/tournament/matches/live-matches`;
+  const res = await fetchImpl(page, {
+    headers: { "User-Agent": CLIENT_UA, ...(apiKey ? { "api-key": apiKey } : {}) },
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+  });
+  if (!res.ok) return null;
+  const html = await res.text();
+  return { tournamentId: String(tid), live: parseLiveMatchesHtml(html) };
+}
+
+// ---------- HTTP handler ----------
+function corsHeaders(origin) {
+  return origin === ALLOWED_ORIGIN
+    ? {
+        "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization",
+        "Access-Control-Max-Age": "86400",
+        Vary: "Origin",
+      }
+    : { Vary: "Origin" };
+}
+function jsonResponse(body, status, origin, sMaxAge = 1) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      // Overlay polls every 1s; 1s shared edge cache so many overlays
+      // share one upstream fetch (browser still revalidates: max-age=0).
+      "Cache-Control": `public, max-age=0, s-maxage=${sMaxAge}`,
+      ...corsHeaders(origin),
+    },
+  });
+}
+const errorJson = (status, error, origin) =>
+  jsonResponse({ loaded: false, error }, status, origin);
+
+async function fetchUpstream(url, apiKey, fetchImpl) {
+  const res = await fetchImpl(url, {
+    method: "GET",
+    headers: {
+      "api-key": apiKey,
+      "device-type": CLIENT_UA,
+      "User-Agent": CLIENT_UA,
+      udid: (UDID ??= crypto.randomUUID()),
+      "Cache-Control": "no-cache",
+      Pragma: "no-cache",
+    },
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+  });
+  return res;
+}
+
+async function fetchTournament(tid, fetchImpl, tournamentUrl = "", apiKey = "") {
+  const page = /^https:\/\/cricheroes\.com\/tournament\/\d+\//.test(tournamentUrl)
+    ? tournamentUrl : `https://cricheroes.com/tournament/${tid}`;
+  const res = await fetchImpl(page, {
+    headers: { "User-Agent": CLIENT_UA, ...(apiKey ? { "api-key": apiKey } : {}) }, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+  });
+  if (!res.ok) return null;
+  return parseTournamentHtml(await res.text(), tid);
+}
+
+// ---------- OBS 1-day free trial (18 Dec 2026) ----------
+// New OBS Studio users get ONE 24h trial, claimed server-side:
+//  - Firebase ID token verified here (RS256 vs Google JWKS, iss/aud/exp)
+//  - existing paid/unlimited/trial plan in obsUsers (read with the
+//    user's own token; rules allow own-doc read) -> no new trial
+//  - TrialBot Durable Object per uid stores the first claim forever,
+//    so repeat logins return the SAME expiry, never a fresh day
+// Firestore plan fields stay admin-only; this endpoint never writes
+// Firestore. Studio keeps trial state in profile + obsLive settings.
+const FIREBASE_PROJECT = "sixcast-b9af2";
+const TRIAL_MS = 24 * 60 * 60 * 1000;
+/* FREE_MODE (20 Dec 2026): OBS access sab free + lock band. Graphics/
+   animation packs PAID rahenge — unka order/payment yahan nahi hai.
+   FREE_MODE=false = purana paid plan/expiry/limit + channel/network/
+   Link Changed lock wapas (code park hai, delete nahi). FREE me channel
+   register sirf naam ke liye, link kahin bhi chalega selgoyt jaisa;
+   sirf owner Disable/Delete (linkDisabled) FREE me bhi rokega. */
+const FREE_MODE = true;
+const OWNER_EMAILS = ["pubgbhabhutsingh@gmail.com", "selgoyt@gmail.com"];
+let jwksCache = { keys: null, ts: 0 };
+
+function b64urlToBytes(s) {
+  const b = atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "="));
+  return Uint8Array.from(b, (c) => c.charCodeAt(0));
+}
+async function verifyFirebaseToken(token, fetchImpl = fetch) {
+  const parts = String(token || "").split(".");
+  if (parts.length !== 3) return null;
+  let header, payload;
+  try {
+    header = JSON.parse(new TextDecoder().decode(b64urlToBytes(parts[0])));
+    payload = JSON.parse(new TextDecoder().decode(b64urlToBytes(parts[1])));
+  } catch { return null; }
+  const now = Math.floor(Date.now() / 1000);
+  if (header.alg !== "RS256" || !header.kid) return null;
+  if (payload.iss !== `https://securetoken.google.com/${FIREBASE_PROJECT}`) return null;
+  if (payload.aud !== FIREBASE_PROJECT || !payload.sub) return null;
+  if (!(payload.exp > now) || !(payload.iat <= now + 300)) return null;
+  if (!jwksCache.keys || Date.now() - jwksCache.ts > 3600000) {
+    const res = await fetchImpl(
+      "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com");
+    if (!res.ok) return null;
+    jwksCache = { keys: (await res.json()).keys || [], ts: Date.now() };
+  }
+  const jwk = jwksCache.keys.find((k) => k.kid === header.kid);
+  if (!jwk) return null;
+  const key = await crypto.subtle.importKey("jwk",
+    { kty: jwk.kty, n: jwk.n, e: jwk.e },
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+  const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key,
+    b64urlToBytes(parts[2]), new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
+  return ok ? payload : null;
+}
+function fsVal(v) {
+  if (!v || typeof v !== "object") return undefined;
+  if ("stringValue" in v) return v.stringValue;
+  if ("booleanValue" in v) return v.booleanValue;
+  if ("integerValue" in v) return Number(v.integerValue);
+  if ("doubleValue" in v) return v.doubleValue;
+  return undefined;
+}
+// Pure decision, unit-tested: may this obsUsers doc claim a trial?
+export function trialEligibility(doc, email, now = Date.now()) {
+  if (OWNER_EMAILS.includes(String(email || "").toLowerCase()))
+    return { eligible: false, reason: "unlimited" };
+  const plan = String(doc?.obsPlan || "").toLowerCase();
+  if (plan === "unlimited") return { eligible: false, reason: "unlimited" };
+  if (plan && plan !== "trial") return { eligible: false, reason: "paid-plan" };
+  if (plan === "trial") return { eligible: false, reason: "trial-used", trialUntilMs: doc.obsUntilMs || 0 };
+  if (doc?.obsTrialUsed === true)
+    return { eligible: false, reason: "trial-used", trialUntilMs: doc.obsTrialUntilMs || 0 };
+  if (doc?.obsActive === true && doc?.obsUntilMs > now)
+    return { eligible: false, reason: "active-plan", trialUntilMs: doc.obsUntilMs };
+  return { eligible: true };
+}
+export class TrialBot {
+  constructor(ctx) { this.ctx = ctx; }
+  async fetch(request) {
+    const { email } = await request.json().catch(() => ({}));
+    let trial = await this.ctx.storage.get("trial");
+    if (!trial) {
+      const startMs = Date.now();
+      trial = { startMs, untilMs: startMs + TRIAL_MS, email: email || "" };
+      await this.ctx.storage.put("trial", trial);
+    }
+    return Response.json(trial);
+  }
+}
+async function handleTrial(request, env, origin) {
+  const reply = (body, status = 200) => new Response(JSON.stringify(body), {
+    status, headers: { "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store", ...corsHeaders(origin) } });
+  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  const payload = await verifyFirebaseToken(token).catch(() => null);
+  if (!payload) return reply({ ok: false, error: "Login token invalid" }, 401);
+  if (FREE_MODE) return reply({ ok: true, granted: true, freeMode: true,
+    trialStartMs: Date.now(), trialUntilMs: 4102444800000 }); /* 1 Jan 2100 */
+  if (!env?.TRIAL_BOT) return reply({ ok: false, error: "Trial service not configured" }, 503);
+  // Read own obsUsers doc with the user's token (rules: own read only).
+  let doc = null;
+  const fsRes = await fetch(
+    `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT}/databases/(default)/documents/obsUsers/${encodeURIComponent(payload.sub)}`,
+    { headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
+  if (fsRes && fsRes.ok) {
+    const fields = (await fsRes.json()).fields || {};
+    doc = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, fsVal(v)]));
+  } else if (!fsRes || fsRes.status !== 404) {
+    return reply({ ok: false, error: "Could not verify account" }, 502);
+  }
+  const decision = trialEligibility(doc, payload.email);
+  if (!decision.eligible)
+    return reply({ ok: true, granted: false, reason: decision.reason,
+      trialUntilMs: decision.trialUntilMs || 0 });
+  const stub = env.TRIAL_BOT.get(env.TRIAL_BOT.idFromName(payload.sub),
+    { locationHint: "apac" });
+  const res = await stub.fetch("https://trial.internal/claim", {
+    method: "POST", body: JSON.stringify({ email: payload.email || "" }) });
+  const trial = await res.json();
+  return reply({ ok: true, granted: trial.untilMs > Date.now(),
+    trialStartMs: trial.startMs, trialUntilMs: trial.untilMs });
+}
+
+
+// ---------- mobile share-link resolve ----------
+// CricHeroes mobile app share gives chshare.link/scorecard/<code> (no
+// match id in it). OBS Studio in a mobile browser cannot open it
+// cross-origin (CORS), so resolve server-side like the app does
+// (ScoreState.resolveMatchId): follow redirects, then find the real
+// cricheroes scorecard id in the final URL / page body (og:url).
+const RESOLVE_HOSTS = new Set(["chshare.link", "cricheroes.com", "www.cricheroes.com", "cricheroes.in", "www.cricheroes.in"]);
+function matchIdFromText(text) {
+  const t = String(text || "").replace(/\\\//g, "/").replace(/\\u002[fF]/g, "/").replace(/&amp;/g, "&");
+  let m = t.match(/cricheroes\.(?:in|com)\/scorecard\/(\d{5,15})/i);
+  if (m) return m[1];
+  m = t.match(/"(?:match_id|matchId)"\s*:\s*"?(\d{5,15})/);
+  if (m) return m[1];
+  m = t.match(/(?:match_id|matchId)=(\d{5,15})/);
+  if (m) return m[1];
+  m = t.match(/scorecard\/(\d{5,15})/);
+  return m ? m[1] : "";
+}
+async function resolveMatchLink(rawUrl, fetchImpl) {
+  let current;
+  try { current = new URL(String(rawUrl || "").trim()); } catch { return ""; }
+  for (let hop = 0; hop < 6; hop++) {
+    if (current.protocol !== "https:" && current.protocol !== "http:") return "";
+    if (!RESOLVE_HOSTS.has(current.hostname.toLowerCase())) return "";
+    const direct = matchIdFromText(current.href.replace(/chshare\.link\/scorecard\/[A-Za-z0-9]+/i, ""));
+    if (direct && !/chshare\.link/i.test(current.hostname)) return direct;
+    let res;
+    try {
+      res = await fetchImpl(current.href, {
+        method: "GET", redirect: "manual",
+        headers: { "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1" },
+      });
+    } catch { return ""; }
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get("Location");
+      if (!loc) return "";
+      try { current = new URL(loc, current); } catch { return ""; }
+      const id = matchIdFromText(current.href);
+      if (id && !/chshare\.link/i.test(current.hostname)) return id;
+      continue;
+    }
+    if (!res.ok) return "";
+    const body = (await res.text()).slice(0, 512 * 1024);
+    return matchIdFromText(body) || matchIdFromText(current.href);
+  }
+  return "";
+}
+
+
+// ---------- YouTube channel bot (22 Dec 2026) ----------
+// GET /api/yt-channel?url=<channel link>
+// Bot channel page kholkar asli naam + canonical link nikalta hai.
+// Sirf youtube.com channel paths; naam na mile to ok:false, jhooth nahi.
+function normalizeYtChannelUrl(raw) {
+  let s = String(raw || "").trim();
+  if (s.startsWith("@")) s = "https://www.youtube.com/" + s;
+  if (!/^https?:\/\//i.test(s)) s = "https://" + s;
+  let u; try { u = new URL(s); } catch { return ""; }
+  const host = u.hostname.toLowerCase().replace(/^m\./, "www.");
+  if (host !== "www.youtube.com" && host !== "youtube.com") return "";
+  const m = u.pathname.match(/^\/(?:@[\w.\-]{3,30}|channel\/UC[\w\-]{20,}|c\/[\w.\-]{2,}|user\/[\w.\-]{2,})/);
+  return m ? "https://www.youtube.com" + m[0] : "";
+}
+function ytMeta(html, prop) {
+  const m = html.match(new RegExp(
+    '<meta[^>]+(?:property|name)="' + prop + '"[^>]+content="([^"]*)"', "i")) ||
+    html.match(new RegExp(
+    '<meta[^>]+content="([^"]*)"[^>]+(?:property|name)="' + prop + '"', "i"));
+  return m ? m[1].replace(/&amp;/g, "&").replace(/&#39;/g, "'")
+    .replace(/&quot;/g, '"').trim() : "";
+}
+export async function checkYtChannel(rawUrl, fetchImpl) {
+  const url = normalizeYtChannelUrl(rawUrl);
+  if (!url) return null;
+  let res;
+  try {
+    res = await fetchImpl(url, { headers: {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+      "Accept-Language": "en-US,en;q=0.9" } });
+  } catch { return null; }
+  if (!res.ok) return null;
+  const html = (await res.text()).slice(0, 1024 * 1024);
+  let name = ytMeta(html, "og:title");
+  if (!name) {
+    const m = html.match(/"channelMetadataRenderer":\{"title":"([^"]+)"/);
+    if (m) name = m[1];
+  }
+  name = name.replace(/\s*-\s*YouTube\s*$/i, "").trim();
+  if (!name) return null;
+  const idM = html.match(/"channelId":"(UC[\w\-]{20,})"/) ||
+    url.match(/\/channel\/(UC[\w\-]{20,})/);
+  const handleM = html.match(/"vanityChannelUrl":"https?:\/\/www\.youtube\.com\/(@[\w.\-]+)"/) ||
+    url.match(/\/(@[\w.\-]+)/);
+  const handle = handleM ? handleM[1] : "";
+  return { ok: true, channelName: name,
+    channelUrl: handle ? "https://www.youtube.com/" + handle : url,
+    channelId: idM ? idM[1] : "", handle };
+}
+
+export async function handleRequest(request, env, fetchImpl = fetch) {
+  const url = new URL(request.url);
+  const origin = request.headers.get("Origin");
+
+  // CORS: only the sixcast.in site may call this from a browser.
+  // Requests with no Origin (curl / health check) get no CORS grant.
+  if (origin && origin !== ALLOWED_ORIGIN)
+    return errorJson(403, "Origin not allowed", origin);
+  if (request.method === "OPTIONS")
+    return new Response(null, { status: 204, headers: corsHeaders(origin) });
+  if (url.pathname === "/api/obs-trial") {
+    if (request.method !== "POST") return errorJson(405, "Method not allowed", origin);
+    return handleTrial(request, env, origin);
+  }
+  if (request.method !== "GET")
+    return errorJson(405, "Method not allowed", origin);
+  if (url.pathname === "/api/yt-channel") {
+    const ch = await checkYtChannel(url.searchParams.get("url") || "", fetchImpl).catch(() => null);
+    if (!ch) return errorJson(404, "Channel not found. Paste the full YouTube channel link.", origin);
+    return jsonResponse(ch, 200, origin, 3600);
+  }
+  if (url.pathname === "/api/resolve-match") {
+    const link = url.searchParams.get("url") || "";
+    if (!link) return errorJson(400, "Paste a CricHeroes match link first", origin);
+    const matchId = await resolveMatchLink(link, fetchImpl).catch(() => "");
+    if (!matchId) return errorJson(404, "No match found in this link. Copy the Share link from the CricHeroes app and paste it again.", origin);
+    return jsonResponse({ loaded: true, matchId }, 200, origin, 60);
+  }
+  if (url.pathname === "/api/player-career") {
+    const playerId = url.searchParams.get("playerId") || "";
+    if (!/^\d{1,15}$/.test(playerId)) return errorJson(400, "Invalid playerId", origin);
+    const career = await fetchPlayerCareer(playerId, fetchImpl, env?.CRICHEROES_API_KEY).catch(() => null);
+    if (!career) return jsonResponse({ loaded: false, playerId: Number(playerId), career: null }, 200, origin, 300);
+    return jsonResponse({ loaded: true, playerId: Number(playerId), career }, 200, origin, 3600);
+  }
+
+  if (url.pathname === "/api/tournament-live") {
+    const tid = url.searchParams.get("tournamentId") || "";
+    if (!/^\d{3,15}$/.test(tid)) return errorJson(400, "Invalid tournamentId", origin);
+    const t = await fetchTournamentLive(tid, fetchImpl, url.searchParams.get("tournamentUrl") || "", env?.CRICHEROES_API_KEY).catch(() => null);
+    if (!t) return errorJson(502, "Could not fetch tournament live matches right now", origin);
+    return jsonResponse({ loaded: true, ...t }, 200, origin, 15);
+  }
+  if (!["/api/obs-score", "/api/obs-cards", "/api/obs-tournament"].includes(url.pathname))
+    return errorJson(404, "Not found", origin);
+  if (url.pathname === "/api/obs-tournament") {
+    const tid = url.searchParams.get("tournamentId") || "";
+    if (!/^\d{3,15}$/.test(tid)) return errorJson(400, "Invalid tournamentId", origin);
+    const t = await fetchTournament(tid, fetchImpl, url.searchParams.get("tournamentUrl") || "", env?.CRICHEROES_API_KEY).catch(() => null);
+    if (!t) return errorJson(502, "Could not fetch tournament right now", origin);
+    return jsonResponse({ loaded: true, ...t }, 200, origin, 60);
+  }
+
+  const matchId = url.searchParams.get("matchId") || "";
+  // Same id shape the app accepts (LinkMath: 5+ digits), capped for sanity.
+  if (!/^\d{5,15}$/.test(matchId))
+    return errorJson(400, "Invalid matchId", origin);
+
+  const apiKey = env?.CRICHEROES_API_KEY;
+  if (!apiKey)
+    return errorJson(503, "Score proxy is not configured yet", origin);
+
+  // Tournament ground bot starts NOW, in parallel with scorecard +
+  // commentary (was sequential after them — added its full latency).
+  const tid = url.searchParams.get("tournamentId") || "";
+  const tournamentPromise = /^\d{3,15}$/.test(tid)
+    ? fetchTournament(tid, fetchImpl, url.searchParams.get("tournamentUrl") || "", apiKey).catch(() => null)
+    : Promise.resolve(null);
+
+  let sc;
+  let commentaryBalls = [];
+  try {
+    // Scorecard is required; commentary only feeds this-over chips and
+    // striker/bowler proof, so its failure must not blank the score
+    // (app rule: chips purane ledger se, score nahi rukega).
+    const [scRes, comRes] = await Promise.allSettled([
+      fetchUpstream(`${API_BASE}/get-scorecard/${matchId}`, apiKey, fetchImpl),
+      fetchUpstream(`${API_BASE}/get-commentary/${matchId}`, apiKey, fetchImpl),
+    ]);
+    if (scRes.status !== "fulfilled" || !scRes.value.ok)
+      return errorJson(502, "Could not fetch the score right now", origin);
+    sc = JSON.parse(await scRes.value.text());
+    if (comRes.status === "fulfilled" && comRes.value.ok)
+      commentaryBalls = extractBalls(await comRes.value.text());
+  } catch {
+    return errorJson(502, "Could not fetch the score right now", origin);
+  }
+
+  const parsed = parseScorecard(sc, commentaryBalls);
+  if (!parsed)
+    return errorJson(404, "Match not found. Check the CricHeroes link.", origin);
+  parsed.cards = buildCards(parsed, obj(sc?.data) || {});
+  // Optional tournament link/id: ground bot already ran in parallel.
+  if (/^\d{3,15}$/.test(tid)) {
+    const t = await tournamentPromise;
+    if (t) { parsed.tournamentInfo = t; if (parsed.cards) parsed.cards.matchPreview.ground = t.ground;
+      if (t.ground) parsed.cards.ticker.unshift({ type: "ground", text: t.ground }); }
+  }
+  if (url.pathname === "/api/obs-cards")
+    return jsonResponse({ loaded: parsed.loaded, matchTitle: parsed.matchTitle, tournament: parsed.tournament, tournamentInfo: parsed.tournamentInfo || null, cards: parsed.cards }, 200, origin);
+  return jsonResponse(parsed, 200, origin);
+}
+
+// ---------- speed layer: in-isolate SWR cache + prewarm bots ----------
+// Measured 18 Dec 17:52 IST: upstream scorecard+commentary ~1.7-2.0s
+// and the 1s edge cache was missing on repeat polls, so every overlay
+// poll waited the full upstream time. Now:
+//  - fresh (<1s): served from isolate memory, no upstream wait
+//  - stale (1-15s): served instantly, ONE background bot refreshes
+//    (singleflight: many overlays/polls share that one upstream fetch)
+//  - prewarm: while a match is being polled, a background bot keeps
+//    refreshing it ~1x/sec for a short window, so the next poll is
+//    already warm. Data is never faked; stale is at most ~2-3s old
+//    (same order as the 1s poll + upstream latency before).
+const memCache = new Map(); // key -> {status, body, ts}
+const inflight = new Map(); // key -> Promise (singleflight)
+const prewarmUntil = new Map(); // key -> timestamp
+const FRESH_MS = 1000;
+const STALE_MS = 15000;
+
+function cacheKey(url) {
+  return `${url.pathname}?m=${url.searchParams.get("matchId") || ""}&t=${url.searchParams.get("tournamentId") || ""}`;
+}
+function rebuild(entry, origin, state) {
+  return new Response(entry.body, {
+    status: entry.status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "public, max-age=0, s-maxage=1, stale-while-revalidate=5",
+      "X-SixCast-Cache": state,
+      ...corsHeaders(origin),
+    },
+  });
+}
+async function refresh(key, request, env) {
+  if (inflight.has(key)) return inflight.get(key);
+  const p = (async () => {
+    const res = await handleRequest(request, env);
+    const body = await res.text();
+    const entry = { status: res.status, body, ts: Date.now() };
+    if (res.status === 200) memCache.set(key, entry);
+    return entry;
+  })().finally(() => inflight.delete(key));
+  inflight.set(key, p);
+  return p;
+}
+async function prewarm(key, request, env) {
+  // One loop per key; each poll extends the window a little.
+  if (prewarmUntil.get(key) > Date.now()) {
+    prewarmUntil.set(key, Date.now() + 15000); // extend while polling
+    return;
+  }
+  prewarmUntil.set(key, Date.now() + 15000);
+  while (Date.now() < prewarmUntil.get(key)) {
+    await new Promise((r) => setTimeout(r, 250));
+    const age = Date.now() - (memCache.get(key)?.ts || 0);
+    if (age >= 800) await refresh(key, request, env).catch(() => null);
+  }
+  prewarmUntil.delete(key);
+}
+
+// One bot per match, shared across all colos/isolates (isolate memory
+// alone misses when requests land in different colos). The bot keeps
+// score+cards warm with an alarm while the match is being polled and
+// serves every overlay from that one upstream fetch stream.
+export class ScoreBot {
+  constructor(ctx, env) {
+    this.ctx = ctx;
+    this.env = env;
+    this.cache = null; // {scoreBody, cardsBody, ts}
+    this.inflight = null;
+    this.lastPoll = 0;
+    this.params = null;
+  }
+  async refresh() {
+    if (this.inflight) return this.inflight;
+    const { matchId, tid, tournamentUrl } = this.params;
+    const q = new URLSearchParams({ matchId });
+    if (tid) q.set("tournamentId", tid);
+    if (tournamentUrl) q.set("tournamentUrl", tournamentUrl);
+    this.inflight = (async () => {
+      const res = await handleRequest(
+        new Request(`https://bot.internal/api/obs-score?${q}`), this.env);
+      const scoreBody = await res.text();
+      if (res.status !== 200) return { status: res.status, scoreBody, cardsBody: scoreBody };
+      const p = JSON.parse(scoreBody);
+      const cardsBody = JSON.stringify({
+        loaded: p.loaded, matchTitle: p.matchTitle,
+        tournament: p.tournament, tournamentInfo: p.tournamentInfo || null,
+        cards: p.cards,
+      });
+      this.cache = { scoreBody, cardsBody, ts: Date.now() };
+      return { status: 200, scoreBody, cardsBody };
+    })().finally(() => { this.inflight = null; });
+    return this.inflight;
+  }
+  async alarm() {
+    if (Date.now() - this.lastPoll > 60000 || !this.params) return;
+    await this.refresh().catch(() => null);
+    await this.ctx.storage.setAlarm(Date.now() + 2000);
+  }
+  async fetch(request) {
+    const url = new URL(request.url);
+    this.params = {
+      matchId: url.searchParams.get("matchId") || "",
+      tid: url.searchParams.get("tournamentId") || "",
+      tournamentUrl: url.searchParams.get("tournamentUrl") || "",
+    };
+    this.lastPoll = Date.now();
+    await this.ctx.storage.setAlarm(Date.now() + 2000).catch(() => null);
+    const endpoint = url.searchParams.get("endpoint") || "obs-score";
+    const age = this.cache ? Date.now() - this.cache.ts : Infinity;
+    let state = "BOT-HIT";
+    if (age >= STALE_MS) {
+      const r = await this.refresh();
+      if (r.status !== 200)
+        return new Response(r.scoreBody, { status: r.status, headers: { "X-SixCast-Cache": "BOT-MISS" } });
+      state = "BOT-MISS";
+    } else if (age >= FRESH_MS) {
+      this.ctx.waitUntil(this.refresh().catch(() => null));
+      state = "BOT-STALE";
+    }
+    const body = endpoint === "obs-cards" ? this.cache.cardsBody : this.cache.scoreBody;
+    return new Response(body, { status: 200, headers: { "X-SixCast-Cache": state } });
+  }
+}
+async function viaBot(request, env, url) {
+  if (!env?.SCORE_BOT) return null;
+  const matchId = url.searchParams.get("matchId");
+  const tid = url.searchParams.get("tournamentId") || "";
+  const id = env.SCORE_BOT.idFromName(`${matchId}:${tid}`);
+  const stub = env.SCORE_BOT.get(id, { locationHint: "apac" });
+  const q = new URLSearchParams({
+    matchId, endpoint: url.pathname.replace("/api/", ""),
+  });
+  if (tid) q.set("tournamentId", tid);
+  const tu = url.searchParams.get("tournamentUrl");
+  if (tu) q.set("tournamentUrl", tu);
+  const res = await stub.fetch(`https://bot.internal/?${q}`);
+  const body = await res.text();
+  return { status: res.status, body, ts: Date.now(), state: res.headers.get("X-SixCast-Cache") || "BOT" };
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const origin = request.headers.get("Origin");
+    const cacheable =
+      request.method === "GET" &&
+      ["/api/obs-score", "/api/obs-cards"].includes(url.pathname) &&
+      /^\d{5,15}$/.test(url.searchParams.get("matchId") || "") &&
+      (!origin || origin === ALLOWED_ORIGIN);
+    if (!cacheable) return handleRequest(request, env);
+
+    const key = cacheKey(url);
+    const entry = memCache.get(key);
+    const age = entry ? Date.now() - entry.ts : Infinity;
+    // Keep the prewarm bot alive while anyone is polling this match.
+    if (ctx?.waitUntil) ctx.waitUntil(prewarm(key, request, env).catch(() => null));
+    if (entry && age < FRESH_MS) return rebuild(entry, origin, "HIT");
+    if (entry && age < STALE_MS) {
+      if (ctx?.waitUntil) ctx.waitUntil(refresh(key, request, env).catch(() => null));
+      return rebuild(entry, origin, "STALE");
+    }
+    const bot = await viaBot(request, env, url).catch(() => null);
+    if (bot && bot.status === 200) {
+      memCache.set(key, bot);
+      return rebuild(bot, origin, bot.state);
+    }
+    const fresh = await refresh(key, request, env);
+    return rebuild(fresh, origin, "MISS");
+  },
+};
