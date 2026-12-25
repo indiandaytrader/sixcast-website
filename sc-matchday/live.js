@@ -37,7 +37,9 @@
   if(live!==r)return
   if(!r.allowed()){stop();return}
   r.frame=requestAnimationFrame(ms=>loop(r,ms))
-  if(!document.hidden&&now-r.last>=50)draw(r,now)
+  const age=(now-r.start)/1000,promoWin=age>=120&&(age-120)%150<4.1
+  const active=age<3||now-r.changed<2000||promoWin||document.getElementById('anim')?.classList.contains('show')
+  if(!document.hidden&&now-r.last>=(active?50:200))draw(r,now)
  }
  async function update(cv,key,s,allowed=()=>true){
   const scope=[s?.matchId,s?.innings,s?.battingTeam].join('|')

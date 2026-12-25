@@ -291,7 +291,7 @@ function copper(){
 function strip(view,time,promo,old,age=5,exit=0){
  V=view;t=time;P=promo;rate=V.cr;rateTag=rate?'CRR '+rate:'';over=String(V.ov??'');ovTag=over?over+' OV':'';need=V.r;off=V.n;tgtTag=V.aux.replace('TARGET','TGT')
  pulseAge=age;progress=S(age/.45);previous=old??V.score
- c.clearRect(0,0,W,H);save();c.translate(0,958)
+ c.clearRect(0,830,W,250);save();c.translate(0,958)
  let z=ease((t+.05)/.83),o=S(exit)
  if(m===1){c.clip(rect(960*(1-z),-95,1920*z,190,null));c.translate(0,201*o)}
  if(m===2)c.translate(-1940*(1-z)+o*1940,0)
@@ -393,7 +393,7 @@ function table(kind,d){
  const fall=a.falls||[]
  const rim=bevel(106,1814)
  const D=new Path2D('M155 108 H1765 L1815 158 V914 L1770 960 H150 L105 914 V158Z')
- save();c.shadowBlur=30;c.shadowColor='#130211b3';c.shadowOffsetY=14;path(D,dark,dark,6);restore()
+ for(const [dy,al] of [[22,.18],[16,.28],[10,.4]])alpha(al,()=>{save();c.translate(0,dy);path(D,'#130211',null);restore()})
  cut(D,()=>{
  rect(105,108,1710,852,dark)
  for(let f of [1,-1])sc(f===1?0:1920,0,f,1,()=>{
