@@ -194,15 +194,16 @@ async function fetchScoreVia(url,id,ms){const c=new AbortController();const t=se
   const r=await fetch(url+"?matchId="+encodeURIComponent(id)+"&_="+bucket,{cache:"no-store",signal:c.signal});
   return r.ok?await r.json():null;}finally{clearTimeout(t);}}
 async function fetchScoreFast(id){
- /* Primary slow ho to 650ms baad backup bhi race me; pehla sahi score
-    jeetega. Pehle backup sirf primary fail/timeout ke baad chalta tha,
-    isliye ek slow response poori patti ko peeche kar deta tha. */
+ /* 25 Dec glitch fix: 650ms race se primary/backup baari-baari jeet
+    rahe the aur backup ka purana score naye score ko peeche kar raha
+    tha (ball/run badha, phir wapas kam). Ab primary authoritative hai;
+    backup sirf primary ke 1800ms se zyada slow/fail hone par chalega. */
  return new Promise(resolve=>{
   let done=false,pending=2;
   const finish=(s,worker)=>{if(done)return;if(s&&!s.error){done=true;presenceWorker=worker;presenceScoreAt=Date.now();resolve(s);return;}
    if(--pending<=0)resolve(s||null);};
   fetchScoreVia(SCORE_PROXY_URL,id,2500).then(s=>finish(s,"Primary")).catch(()=>finish(null,"Primary"));
-  setTimeout(()=>{if(!done)fetchScoreVia(SCORE_BACKUP_URL,id,2500).then(s=>finish(s,"Backup")).catch(()=>finish(null,"Backup"));else pending--;},650);
+  setTimeout(()=>{if(!done)fetchScoreVia(SCORE_BACKUP_URL,id,2500).then(s=>finish(s,"Backup")).catch(()=>finish(null,"Backup"));else pending--;},1800);
  });
 }
 const sevenStarted=Date.now();
@@ -813,7 +814,22 @@ function detect(s){
   const ov=Math.floor((s.balls??0)/6);
   if(ov!==needCardOver&&(prev.balls??0)<(s.balls??0)){needCardOver=ov;queueAuto("need",900,"ov"+ov);}}
  prev=s;}
-let scoreRequest=0,scoreApplied=0
+let scoreRequest=0,scoreApplied=0,staleScoreKey="",staleScoreSince=0
+function isStaleScore(s){
+ /* Score kabhi peeche nahi jayega: same match+innings me balls/runs/
+    wickets kam wala response purana source hai, discard karo. Scorer
+    ki asal correction ho to wahi kam state lagatar 6s aane par accept
+    hoga; alternate primary/backup glitch me beech me naya state aakar
+    timer reset kar deta hai, isliye glitch accept nahi hota. */
+ if(!s||s.error||s.loaded===false||!score||score.loaded===false)return false;
+ if(String(s.matchId||settings.matchId)!==String(score.matchId||settings.matchId))return false;
+ if((Number(s.innings)||1)!==(Number(score.innings)||1)){staleScoreKey="";return false;}
+ const back=(num(s.balls)??0)<(num(score.balls)??0)||(num(s.score)??0)<(num(score.score)??0)||(num(s.wickets)??0)<(num(score.wickets)??0);
+ if(!back){staleScoreKey="";staleScoreSince=0;return false;}
+ const key=[s.innings,s.score,s.wickets,s.balls].join("|"),now=Date.now();
+ if(key!==staleScoreKey){staleScoreKey=key;staleScoreSince=now;return true;}
+ return now-staleScoreSince<6000;
+}
 async function fetchScore(){
  if(blockedReason||!settings.matchId)return
  const id=settings.matchId,seq=++scoreRequest
@@ -840,7 +856,7 @@ async function fetchScore(){
    }
    if(left!==null)s.ballsLeft=left;
   }
-  if(s&&!s.error)try{localStorage.setItem("obsLastScore",JSON.stringify({id,s,at:Date.now()}));}catch(e){}
+  if(s&&!s.error&&!isStaleScore(s))try{localStorage.setItem("obsLastScore",JSON.stringify({id,s,at:Date.now()}));}catch(e){}
   if(blockedReason||id!==settings.matchId||seq<=scoreApplied)return
   scoreApplied=seq
   if(!s)return;/* FAILOVER: dono bot band - purana score tika rahega */
@@ -850,6 +866,7 @@ async function fetchScore(){
      Premium stop hokar patti gayab ho jati thi. Ek baar score aa gaya
      to aakhri score hi tika rahega, chahe feed kitni der down rahe. */
   if(s.loaded===false&&score&&score.loaded!==false)return;
+  if(isStaleScore(s))return;/* purana score naye ko peeche nahi karega */
   if(SCSeven.isSeven(tplId())){
    score=s;window.SCCardBots?.update(s);SCSeven.update(s,id);if(s.loaded!==false&&id===settings.matchId&&!blockedReason)detect(s);return
   }
