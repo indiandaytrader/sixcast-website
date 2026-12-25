@@ -10,7 +10,7 @@ window.SCManual=(()=>{
   if(held||!duration||!active)return
   const my=revision,secs=duration
    hideTimer=setTimeout(()=>{if(my!==revision)return
-    const fiveExit=window.SCFive?.motion(SCData.ids[tplId()],active,true)
+    const fiveExit=window.SCAqua?.motion(SCData.ids[tplId()],active,true)||window.SCFive?.motion(SCData.ids[tplId()],active,true)
     const a=fade=cv.animate(fiveExit||[{opacity:1},{opacity:0}],{duration:240,fill:'forwards'})
     a.onfinish=()=>{if(!held&&my===revision)clear()}
    },Math.max(0,secs*1000-320))
@@ -53,6 +53,7 @@ window.SCManual=(()=>{
  function update(s,id){
   if(match!==id||state&&state.inn!==(tplId()==="obs-league" ? (Number(s.innings)||undefined) : Number(s.innings)))reset()
   match=id;state=SCData.build(s,state);updated=Date.now()
+  if(window.SCAqua?.has(SCData.ids[tplId()]))SCAqua.enrich(s,state)
   if(window.SCFive?.has(SCData.ids[tplId()]))SCFive.enrich(s,state)
   if(tplId()==="obs-league"){SCLeague.update(s,id,state);return}
   if(window.SCPremiumPro?.isPro(tplId())){SCPremiumPro.update(s,id,state,tplId());return}
@@ -109,7 +110,7 @@ window.SCManual=(()=>{
    if(row){state[k]={...row,career:row.career||null}
     Promise.race([window.__scCareerFor(row.name,k==='newbowl'),new Promise(r=>setTimeout(()=>r(null),1200))])
      .then(c=>{if(c)state[k]={...row,career:c};show(k,{page,data:state},7)});return}}
-  show(k,{page,data:state},k==='duck'?2.7:['newbat','out','newbowl','retbowl'].includes(k)||k==='xi'||/^i/.test(k)?7:4.5)
+  show(k,{page,data:state},window.SCAqua?.extra(k)?12:k==='duck'?2.7:['newbat','out','newbowl','retbowl'].includes(k)||k==='xi'||/^i/.test(k)?7:4.5)
  }
  async function show(k,ctx,secs){
   /* ISPL newbat kabhi extra card par nahi, chahe koi bhi rasta ho. */
@@ -138,14 +139,14 @@ window.SCManual=(()=>{
    if(my!==revision||blockedReason||id!==SCData.ids[tplId()])return
    cv.getContext('2d').drawImage(off,0,0);off.width=1
    if(k==='ticker')cv.style.top='-166px'
-   else if(k==='xi'||/^i\d$/.test(k))base.style.visibility='hidden'
+   else if(window.SCAqua?.extra(k)||k==='xi'||/^i\d$/.test(k))base.style.visibility='hidden'
    cv.style.opacity='1'
    const entry={orbit:'scale(.35) rotate(-12deg)',impact:'scale(1.65)',seam:'translateX(-450px) skewX(-9deg)',split:'scaleX(.06)',matchplay:'translateY(230px) scale(.8)'}[pack()]
    const matchdayCard=typeof id==='string'&&id.startsWith('md-')&&k!=='duck'&&k!=='ticker';
    const mdFull=k==='xi'||/^i[1-4]$/.test(k);
    const mdX=['bowler','last','newbowl','retbowl'].includes(k)?230:-230;
    const frames=matchdayCard?[{opacity:0,transform:mdFull?'translateY(25px)':'translateX('+mdX+'px)'},{opacity:1,transform:'none'}]:k==='duck'?[{opacity:0,transform:entry},{opacity:1,transform:'scale(1.055)'},{opacity:1,transform:'none'}]:[{opacity:0},{opacity:1}]
-   const fiveFrames=window.SCFive?.motion(id,k)
+   const fiveFrames=window.SCAqua?.motion(id,k)||window.SCFive?.motion(id,k)
    cv.animate(fiveFrames||frames,{duration:fiveFrames?430:k==='duck'?460:260,easing:fiveFrames?'cubic-bezier(.17,.84,.27,1)':'ease-out'})
    duration=secs;arm()
    if(SCPlus.special(k)&&state!==ctx.data)refresh()

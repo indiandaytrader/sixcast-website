@@ -175,7 +175,9 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <script src="sc-premium-pro/adapter.js?v=pro1"></script>
 <script src="sc-five/art.js?v=lagfix2"></script>
 <script src="sc-five/live.js?v=lagfix2"></script>
-<script src="sc-manual/live.js?v=scfive-1"></script>
+<script src="sc-tsa-aqua/art.js?v=aqua1"></script>
+<script src="sc-tsa-aqua/live.js?v=aqua1"></script>
+<script src="sc-manual/live.js?v=aqua1"></script>
 <script src="sc-seven/normalize.js?v=playercards1"></script>
 <script src="sc-seven/art.js?v=playercards1"></script>
 <script src="sc-seven/live.js?v=playercards1"></script>
@@ -1049,7 +1051,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="pattifix-20261225";
+const SC_BUILD="aqua-20261225";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  async function check(){try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;const html=await r.text();
