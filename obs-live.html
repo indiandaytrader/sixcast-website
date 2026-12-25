@@ -985,7 +985,7 @@ function autoTournamentId(){const m=String(autoTournamentUrl||"").match(/cricher
 async function autoTournamentTick(){
  const tid=autoTournamentId();if(!tid||autoBusy||blockedReason)return;autoBusy=true;
  try{
-  const urls=["https://sixcast-obs-score.sixcast.workers.dev/api/tournament-live","https://sixcast-obs-score-backup.sixcast.workers.dev/api/tournament-live"];
+  const urls=["https://auction.sixcast.in/api/tournament-live","https://sixcast-obs-score.sixcast.workers.dev/api/tournament-live","https://sixcast-obs-score-backup.sixcast.workers.dev/api/tournament-live"];
   let live=null;
   for(const u of urls){try{const r=await fetch(u+"?tournamentId="+encodeURIComponent(tid)+"&tournamentUrl="+encodeURIComponent(autoTournamentUrl),{cache:"no-store"});
     if(r.ok){const j=await r.json();if(j&&Array.isArray(j.live)){live=j.live;break;}}}catch(e){}}

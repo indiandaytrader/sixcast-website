@@ -1150,7 +1150,7 @@ $("logoutBtn1").onclick=logout;$("logoutBtn2").onclick=logout;
 let autoLive={on:false,tournamentUrl:"",tournamentId:"",currentId:"",pendingId:"",pendingCount:0,list:[],timer:null};
 function tournamentIdFromLink(link){const m=cleanMatchLink(link).match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);return m?m[1]:"";}
 async function fetchTournamentLive(tid,turl){
-  const urls=["https://sixcast-obs-score.sixcast.workers.dev/api/tournament-live","https://sixcast-obs-score-backup.sixcast.workers.dev/api/tournament-live"];
+  const urls=["https://auction.sixcast.in/api/tournament-live","https://sixcast-obs-score.sixcast.workers.dev/api/tournament-live","https://sixcast-obs-score-backup.sixcast.workers.dev/api/tournament-live"];
   for(const u of urls){try{const r=await fetch(u+"?tournamentId="+encodeURIComponent(tid)+"&tournamentUrl="+encodeURIComponent(turl),{cache:"no-store"});
     if(r.ok){const j=await r.json();if(j&&Array.isArray(j.live))return j.live;}}catch(e){}}
   return null;
