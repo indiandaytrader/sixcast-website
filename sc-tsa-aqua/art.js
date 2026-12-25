@@ -182,29 +182,29 @@ function strip(view,time,promo=0,old,age=5){
  let z=ease((t+.065)/.74)
  c.globalAlpha=z;c.translate(0,163*(1-z));blue();restore()
 }
-function plate(x,y,width,height,edge=22){
+function plate(x,y,width,height,edge=22,logoLane=0){
  let grad=h(x,x+width,mid,base,base,mid),br=m===3?gold(x,x+width):m===2?'#fe754b':'#c4efff'
  let d=m===2?poly([x+edge,y,x+width,y,x+width-edge,y+height,x,y+height],grad,br,2.5):m===3?poly([x+15,y,x+width-15,y,x+width,y+15,x+width,y+height-15,x+width-15,y+height,x+15,y+height,x,y+height-15,x,y+15],grad,br,3):rect(x,y,width,height,grad,Math.min(43,height/3),br,3)
  cut(d,()=>{
   let hh=height>400?95:height*.40
-  rect(x,y,width,hh,h(x,x+width,shine2,mid,m===3?'#d51140':base))
-  rect(x,y+hh,width,2,accent)
-  rect(x,y+height-5,width,5,accent)
+  rect(x+logoLane,y,width-logoLane,hh,h(x,x+width,shine2,mid,m===3?'#d51140':base))
+  rect(x+logoLane,y+hh,width-logoLane,2,accent)
+  rect(x+logoLane,y+height-5,width-logoLane,5,accent)
   for(let j=0;j<3;j++){let a=x+width-52-j*10;poly([a,y+11,a+6,y+11,a-5,y+hh-11,a-11,y+hh-11],accent+'a0')}
  })
  return d
 }
 function infoCard(data){
  let [title,tag,n,v,rows=[],sign]=data
- const key=data.kind,isRight=['bowler','last','newbowl','retbowl'].includes(key)
+ const key=data.kind,logoLane=191,isRight=['bowler','last','newbowl','retbowl'].includes(key)
  const side=isRight||['striker','partner','out','recent','newbat','duck'].includes(key)
  let x=side?(isRight?1248:82):415,y=side?711:647,Wd=side?590:1090,Ht=side?142:196
  if(key==='ticker'){x=72;y=925;Wd=1776;Ht=105}
  if(key==='ticker'){
-  plate(x,y,Wd,Ht)
-  mainLogo(x+102,y+52,62);txt(title,x+210,y+56,39,accent,'B','left',305);txt(tag,x+540,y+56,37,w,'I','left',1190);return
+  plate(x,y,Wd,Ht,22,logoLane)
+  mainLogo(x+102,y+47,62);txt(title,x+210,y+56,39,accent,'B','left',305);txt(tag,x+540,y+56,37,w,'I','left',1190);return
  }
- plate(x,y,Wd,Ht);mainLogo(x+99,y+Ht/2,90);hair(x+191,y+15,y+177,accent);let l=x+224,r=x+Wd-48,span=r-l
+ plate(x,y,Wd,Ht,22,logoLane);mainLogo(x+99,y+Ht/2,90);hair(x+191,y+15,y+177,accent);let l=x+224,r=x+Wd-48,span=r-l
  txt(String(title||'').toUpperCase(),l,y+Ht*.20,side?26:34,accent,'I','left',span*.58)
  txt(tag,r-57,y+Ht*.20,side?22:28,frost,'I','right',span*.34)
  rows=(rows||[]).filter(z=>z!=null&&z!=='')
@@ -243,7 +243,7 @@ function sideCard(kind,d,row){
  let edge=m===3?gold(0,604):m===2?h(0,604,'#ff3169','#ffd699','#ff3682'):steel(0,604),fill=h(0,604,base,mid,base)
  let border=m===2?sl(19,585,-114,0,18,fill,edge,2):m===3?poly([22,-114,582,-114,604,-92,604,-22,582,0,22,0,0,-22,0,-92],fill,edge,2):rect(0,-114,604,114,fill,29,edge,2.3)
  cut(border,()=>{
-  rect(0,-114,604,48,'#ffffff0f');rect(0,-67,604,1,accent+'a0')
+  rect(right?0:158,-114,446,48,'#ffffff0f');rect(right?0:158,-67,446,1,accent+'a0')
   save();if(right){c.translate(604,0);c.scale(-1,1)}
   const panel=h(0,158,base,m===3?'#1b0718':m===2?'#1d082b':'#061833',base)
   if(m===1)path('M0 -115 H125 Q170 -53 125 0 H0Z',panel,edge,2)
@@ -253,7 +253,7 @@ function sideCard(kind,d,row){
   let offset=right?0:143
   mark(m===2?(right?524:88):(right?528:76),-66,94)
   nameplate(m===2?(right?510:77):(right?528:76),-27,98)
-  rect(0,-3,604,3,edge)
+  rect(right?0:158,-3,446,3,edge)
   save();c.translate(offset,-.5);c.scale(.895,1)
   txt(norm(u.name||row?.[2]),51,-90,35,w,'B','left',229,.08)
   txt(title,464,-89,20,accent,'I','right',170)
