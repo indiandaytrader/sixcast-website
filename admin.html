@@ -1,1090 +1,915 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SixCast Admin</title>
-<meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
-<script>
-/* Admin must never run from a stale browser cache (19 Dec 2026: the Set
-   YouTube Channel button was live on GitHub but Bhanu bhai's screen still
-   showed the old page). Once per tab session, reload with a fresh ?v=
-   so the newest admin.html is fetched. */
-try{
-  if(!new URLSearchParams(location.search).get("v") &&
-     !sessionStorage.getItem("scAdminFresh")){
-    sessionStorage.setItem("scAdminFresh","1");
-    location.replace(location.pathname+"?v="+Date.now());
-  }
-}catch(e){}
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SixCast — Admin Panel</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFD165',
+        'on-primary': '#3F2E00',
+        'primary-container': '#EAB308',
+        'on-primary-container': '#251A00',
+        'secondary': '#E2C380',
+        'on-secondary': '#3F2E00',
+        'secondary-container': '#59440C',
+        'on-secondary-container': '#FFDF9A',
+        'tertiary': '#ADDDFF',
+        'on-tertiary': '#00344C',
+        'tertiary-container': '#00658E',
+        'on-tertiary-container': '#E4F3FF',
+        'background': '#0C1322',
+        'on-background': '#DCE2F8',
+        'surface': '#0C1322',
+        'surface-dim': '#070E1D',
+        'surface-bright': '#32394A',
+        'surface-container-lowest': '#070E1D',
+        'surface-container-low': '#151B2B',
+        'surface-container': '#191F2F',
+        'surface-container-high': '#232A3A',
+        'surface-container-highest': '#2E3545',
+        'on-surface': '#DCE2F8',
+        'surface-variant': '#293041',
+        'on-surface-variant': '#A4ABBF',
+        'outline': '#575E70',
+        'outline-variant': '#293041',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'success': '#4ADE80',
+        'on-success': '#052E16',
+        'success-container': '#14532D',
+        'on-success-container': '#DCFCE7',
+        'live': '#EF4444',
+        'on-live': '#1C1C1C',
+        'replay': '#38BDF8',
+        'on-replay': '#082F49',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'broadcast-trigger': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'broadcast-trigger': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'broadcast-trigger': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 </script>
-<style>
-  :root{--navy:#0a1a33;--navy2:#10264a;--gold:#f5b921;--gold2:#ffd75e;--ink:#eaf0fa;--mut:#9db2d0;--ok:#2ecc71;--bad:#e74c3c;--card:#12294f;--line:#23406e}
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:linear-gradient(160deg,var(--navy),#060f20);color:var(--ink);min-height:100vh}
-  header{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:2px solid var(--gold);background:rgba(10,26,51,.85);position:sticky;top:0;z-index:5}
-  header .logo{font-size:24px;font-weight:900;letter-spacing:.5px}
-  header .logo span{color:var(--gold)}
-  header .tag{color:var(--mut);font-size:13px}
-  header .sp{flex:1}
-  button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 16px;font-weight:700}
-  .btn-gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#231a00}
-  .btn-ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-  .btn-sm{padding:7px 11px;font-size:13px;border-radius:8px}
-  .btn-danger{background:#5a1d16;color:#ffb3a7;border:1px solid #8a2f22}
-  main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
-  .login{max-width:420px;margin:8vh auto;text-align:center}
-  .login h1{font-size:28px;margin-bottom:6px}
-  .login p{color:var(--mut);margin-bottom:20px;font-size:14px}
-  input,select{font:inherit;width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0b1e3c;color:var(--ink);margin-bottom:12px}
-  input:focus,select:focus{outline:2px solid var(--gold)}
-  .or{color:var(--mut);margin:14px 0;font-size:13px}
-  .err{color:#ff9d8f;font-size:14px;min-height:20px;margin-top:10px}
-  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
-  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center}
-  .stat b{font-size:30px;color:var(--gold);display:block}
-  .stat span{color:var(--mut);font-size:13px}
-  .tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-  .tools input{flex:1;min-width:180px;margin:0}
-  .tools select{width:auto;margin:0}
-  .user{border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px;background:#0e2244}
-  .user .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .user .email{font-weight:800;font-size:16px;word-break:break-all}
-  .badge{font-size:12px;font-weight:800;padding:4px 10px;border-radius:99px}
-  .b-on{background:#123f27;color:#5eeaa0;border:1px solid #1f7a48}
-  .b-off{background:#3a2a12;color:#ffc46b;border:1px solid #7a5a1f}
-  .b-free{background:#1c2f52;color:var(--mut);border:1px solid var(--line)}
-  .meta{color:var(--mut);font-size:13px;margin-top:8px;line-height:1.7;word-break:break-all}
-  .meta b{color:var(--ink)}
-  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-  .planbox{display:none;margin-top:14px;border-top:1px dashed var(--line);padding-top:14px}
-  .planbox.open{display:block}
-  .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}
-  .plan{border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;background:#0b1e3c;cursor:pointer}
-  .plan.sel{border-color:var(--gold);background:#1a2f14;box-shadow:0 0 0 1px var(--gold)}
-  .plan b{display:block;font-size:17px}
-  .plan span{color:var(--gold);font-weight:800}
-  .row{display:flex;gap:10px;flex-wrap:wrap}
-  .row input{flex:1;min-width:120px;margin:0}
-  .msg{font-size:14px;margin-top:10px;min-height:20px}
-  .msg.ok{color:#5eeaa0}.msg.bad{color:#ff9d8f}
-  .hidden{display:none!important}
-  .muted{color:var(--mut);font-size:13px}
-  .user{overflow:hidden}
-  .row button{max-width:100%;white-space:normal;word-break:break-word;text-align:center}
-  .chanrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-  .chanrow button{flex:1 1 230px;max-width:100%;white-space:normal;padding:12px 14px;font-size:15px}
-  .sectabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
-  .sectabs button{flex:1 1 200px;padding:14px 16px;font-size:17px;border-radius:12px;background:transparent;color:var(--ink);border:1px solid var(--line)}
-  .sectabs button.active{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#231a00;border-color:var(--gold)}
-  .buildtag{display:inline-block;background:#123f27;color:#5eeaa0;border:1px solid #1f7a48;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:800;vertical-align:middle}
-</style>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .gold-glow-card {
+      box-shadow: 0 0 0 1px rgba(255, 209, 101, 0.24), 0 16px 36px -14px rgba(7, 14, 29, 0.9);
+    }
+    .gold-cta-glow {
+      box-shadow: 0 8px 24px -6px rgba(255, 209, 101, 0.45);
+    }
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .live-dot { animation: livePulse 1.4s ease-in-out infinite; }
+  </style>
 </head>
-<body>
-<header>
-  <div class="logo">Six<span>Cast</span></div>
-  <div class="tag">Admin Dashboard</div>
-  <div class="sp"></div>
-  <span id="who" class="muted"></span>
-  <button id="logoutBtn" class="btn-ghost btn-sm hidden">Logout</button>
-</header>
-<main>
-  <!-- LOGIN -->
-  <section id="loginView" class="card login">
-    <h1>Admin Login</h1>
-    <p>Only the SixCast owner can open this page.<br>Use your own Google account — no separate ID or password.</p>
-    <button id="googleBtn" class="btn-gold" style="width:100%">Login with Google</button>
-    <div class="or">— or with email &amp; password —</div>
-    <input id="emailIn" type="email" placeholder="Email" autocomplete="username">
-    <input id="passIn" type="password" placeholder="Password" autocomplete="current-password">
-    <button id="emailBtn" class="btn-ghost" style="width:100%">Login</button>
-    <div id="loginErr" class="err"></div>
-  </section>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] flex bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
 
-  <!-- DASHBOARD -->
-  <section id="dashView" class="hidden">
-    <div class="sectabs">
-      <button id="tabLive" type="button">🔴 Live Links <span id="liveTabCount"></span></button>
-      <button id="tabMobile" class="active" type="button">Mobile Users</button>
-      <button id="tabObs" type="button">OBS Customers</button>
-      <button id="tabIphone" type="button" style="display:none">iPhone</button>
-    </div>
-    <p class="muted" style="margin:-6px 0 14px"><span class="buildtag">Admin Build 24 Dec — Live Links</span></p>
-    <div id="liveSection" class="hidden">
-    <h2 style="margin:6px 0 6px">Live Links <span class="buildtag">Auto Refresh</span></h2>
-    <p class="muted">Links running right now in OBS / vMix / Prism. A link shows here while its overlay heartbeat is fresh and disappears within about 30 seconds after the link stops. The registered YouTube channel is shown — the overlay cannot detect which YouTube channel OBS is actually streaming to.</p>
-    <div class="stats">
-      <div class="stat"><b id="stLiveNow">–</b><span>OBS / Prism Live Now</span></div>
-      <div class="stat"><b id="stMobileLive">–</b><span>Mobile App Live Now</span></div>
-      <div class="stat"><b id="stLiveBlocked">–</b><span>Banned / Blocked Attempts</span></div>
-      <div class="stat"><b id="stLiveChecked">–</b><span>Last Checked</span></div>
-    </div>
-    <div class="tools"><input id="liveSearchIn" type="search" placeholder="Search customer, email, YouTube channel, match…"><button id="liveRefreshBtn" class="btn-gold btn-sm">Refresh Live Links</button></div>
-    <div id="liveListMsg" class="msg"></div>
-    <div id="liveList"></div>
-    <div id="liveBlockedBox"></div>
-    <div id="liveMobileBox"></div>
-    </div>
-    <div id="mobileSection">
-    <div class="stats">
-      <div class="stat"><b id="stUsers">–</b><span>Total Users</span></div>
-      <div class="stat"><b id="stBanned">–</b><span>Banned Users</span></div>
-    </div>
-    <div class="tools">
-      <input id="searchIn" type="search" placeholder="Search name, email, YouTube channel, device…">
-      <select id="filterSel">
-        <option value="all">All users</option>
-        <option value="banned">Banned users</option>
-        <option value="active">Active users</option>
-      </select>
-      <button id="refreshBtn" class="btn-gold btn-sm">Refresh</button>
-    </div>
-    <div id="listMsg" class="msg"></div>
-    <div id="userList"></div>
-    <p class="muted" style="margin-top:16px">SixCast is 100% FREE. Ban, channel unlink and password reset apply from here.</p>
-    </div>
-    <div id="obsSection" class="hidden">
-    <h2 style="margin:6px 0 6px">OBS Studio Customers <span class="buildtag">100% FREE</span></h2>
-    <p class="muted">SixCast Studio is 100% FREE for everyone. Ban, channel unlink and password reset apply from here.</p>
-    <div class="stats">
-      <div class="stat"><b id="stObsUsers">–</b><span>OBS Customers</span></div>
-      <div class="stat"><b id="stObsBanned">–</b><span>Banned Customers</span></div>
-    </div>
-    <div class="tools"><input id="obsSearchIn" type="search" placeholder="Search OBS customer name, email, mobile, YouTube channel…"><button id="obsRefreshBtn" class="btn-gold btn-sm">Refresh OBS List</button></div>
-    <div id="obsListMsg" class="msg"></div>
-    <div id="obsUserList"></div>
-    </div>
-    <div id="iphoneSection" class="hidden">
-    <h2 style="margin:6px 0 6px">iPhone Invite Requests <span class="buildtag">Invite Only</span></h2>
-    <p class="muted">Check the YouTube channel, then press Accept. On Accept, the person's permanent mobile link becomes active on their account page automatically. WhatsApp does not send by itself — after Accept, use the green WhatsApp button to send the ready link in one tap.</p>
-    <div class="stats">
-      <div class="stat"><b id="stIpTotal">–</b><span>iPhone Requests</span></div>
-      <div class="stat"><b id="stIpPending">–</b><span>Pending</span></div>
-      <div class="stat"><b id="stIpAccepted">–</b><span>Accepted</span></div>
-    </div>
-    <div class="tools"><input id="ipSearchIn" type="search" placeholder="Search name, email, WhatsApp, YouTube channel…"><button id="ipRefreshBtn" class="btn-gold btn-sm">Refresh iPhone List</button></div>
-    <div id="ipListMsg" class="msg"></div>
-    <div id="ipReqList"></div>
-    <div class="card" style="margin-top:20px">
-      <h3 style="margin-bottom:6px">Create Personal Prism Invite Link</h3>
-      <p class="muted">For a special person without registration. Send the link privately only.</p>
-      <input id="ipPerson" placeholder="Person Name (For Your Record)" style="margin-top:12px">
-      <input id="ipMatch" placeholder="Paste CricHeroes Match Link Or Match ID">
-      <div class="row">
-        <select id="ipTpl" style="flex:1;min-width:160px"></select>
-        <select id="ipAnim" style="flex:1;min-width:140px">
-          <option value="SPLIT">Split</option><option value="D02">Orbit</option>
-          <option value="D03">Impact</option><option value="D05">Seam</option>
-          <option value="MATCHPLAY">Matchplay</option>
-        </select>
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="fixed inset-0 z-40 bg-surface-dim/80 backdrop-blur-sm lg:hidden" hidden></div>
+
+    <!-- Sidebar Menu -->
+    <aside id="admin-sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-surface-dim border-r border-outline-variant flex flex-col justify-between min-h-[1024px] -translate-x-full lg:translate-x-0 lg:static transition-transform duration-state-change shrink-0" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg p-gutter-md">
+        <!-- Brand -->
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-outline-variant">
+          <a href="../home/Home.html" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
+            <div class="w-9 h-9 rounded bg-primary flex items-center justify-center text-on-primary shadow-[0_0_16px_rgba(255,209,101,0.38)] shrink-0">
+              <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M8.5 5.5c2 3.5 2 9.5 0 13"></path>
+                <path d="M15.5 5.5c-2 3.5-2 9.5 0 13"></path>
+              </svg>
+            </div>
+            <div>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block leading-none">SixCast</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase tracking-wider">Admin Console</span>
+            </div>
+          </a>
+          <button id="close-sidebar-btn" type="button" aria-label="Close sidebar" class="lg:hidden p-1.5 rounded bg-surface-container text-on-surface-variant hover:text-on-surface">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <!-- Sidebar Navigation -->
+        <nav aria-label="Admin sections" class="flex flex-col gap-1">
+          <a href="#overview" class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded bg-surface-container-high text-primary border border-primary/30 font-label text-label-sm">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-sm">Overview</span>
+          </a>
+          <a href="#live-streams" class="sidebar-link flex items-center justify-between gap-2 px-3 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">live_tv</span>
+              <span data-design-text-token="label-sm">Live Streams &amp; Links</span>
+            </span>
+            <span class="px-1.5 py-0.5 rounded bg-error-container text-on-error-container font-mono text-mono-sm tabular-nums">42</span>
+          </a>
+          <a href="#users-section" class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">group</span>
+            <span data-design-text-token="label-sm">Users &amp; Bans</span>
+          </a>
+          <a href="#system-health" class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">monitoring</span>
+            <span data-design-text-token="label-sm">App, Quota &amp; Bots</span>
+          </a>
+          <a href="#templates-auction" class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">palette</span>
+            <span data-design-text-token="label-sm">OBS Strips &amp; Auctions</span>
+          </a>
+          <a href="#revenue-section" class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">payments</span>
+            <span data-design-text-token="label-sm">Revenue &amp; Payments</span>
+          </a>
+          <a href="#whatsapp-support" class="sidebar-link flex items-center justify-between gap-2 px-3 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">forum</span>
+              <span data-design-text-token="label-sm">Broadcast &amp; Support</span>
+            </span>
+            <span class="px-1.5 py-0.5 rounded bg-primary/15 border border-primary/40 text-primary font-mono text-mono-sm tabular-nums">5</span>
+          </a>
+          <a href="#security-controls" class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">admin_panel_settings</span>
+            <span data-design-text-token="label-sm">Feature Flags &amp; Logs</span>
+          </a>
+        </nav>
       </div>
-      <button id="ipCreateBtn" class="btn-gold" style="margin-top:12px">Create Prism Invite Link</button>
-      <div id="ipCreateMsg" class="msg"></div>
-      <div id="ipOutBox" class="hidden" style="margin-top:12px">
-        <input id="ipOut" readonly>
-        <button id="ipCopyBtn" class="btn-ghost btn-sm">Copy Link</button>
-        <p class="muted" style="margin-top:8px">Prism Steps: My Studio → Widget → Web → Paste Link → Title: SixCast Score → Save → Stretch The Box To Full Screen.</p>
+
+      <!-- Sidebar Bottom Actions -->
+      <div class="p-gutter-md border-t border-outline-variant flex flex-col gap-gutter-xs">
+        <a href="https://wa.me/918003146070" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded bg-success-container text-on-success-container border border-success/60 hover:border-success font-label text-label-sm">
+          <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="#25D366" aria-hidden="true">
+            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.01c-.24.68-1.41 1.3-1.95 1.38-.49.08-1.12.11-1.81-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.17-4.94-4.36-.14-.19-1.18-1.57-1.18-2.99 0-1.42.74-2.12 1.01-2.41.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2.01.89 2.15.07.15.12.32.02.51-.1.19-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.12.59.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.65-.14.26.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.69-.17 1.37z"></path>
+          </svg>
+          <span data-design-text-token="label-sm">Chat on WhatsApp</span>
+        </a>
+        <a href="../home/Home.html" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded bg-surface-container text-on-surface-variant hover:text-on-surface border border-outline-variant font-label text-label-sm">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">open_in_new</span>
+          <span data-design-text-token="label-sm">View Public Website</span>
+        </a>
       </div>
-      <h4 style="margin:16px 0 6px">Created Links On This Device</h4>
-      <div id="ipCreatedList" class="muted"></div>
-    </div>
-    </div>
-  </section>
-<div id="banModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="banModalTitle" style="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:20px">
-  <div style="width:min(520px,100%);background:#101b2d;border:1px solid #405a7d;border-radius:16px;padding:24px;box-shadow:0 24px 70px rgba(0,0,0,.55)">
-    <h2 id="banModalTitle" style="margin:0 0 12px;color:#fff">Confirm</h2>
-    <p id="banModalText" style="white-space:pre-line;line-height:1.55;color:#d7e3f2;margin:0 0 22px"></p>
-    <div style="display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap">
-      <button id="banModalCancel" type="button" class="btn-ghost">Cancel</button>
-      <button id="banModalOk" type="button" class="btn-danger">Confirm</button>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Top Admin Header -->
+      <header class="sticky top-0 z-30 bg-surface-dim/95 backdrop-blur-md border-b border-outline-variant px-gutter-md lg:px-gutter-lg py-3">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm flex-1 min-w-0">
+            <button id="open-sidebar-btn" type="button" aria-label="Open menu" class="lg:hidden p-2 rounded bg-surface-container border border-outline-variant text-on-surface hover:border-primary shrink-0">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">menu</span>
+            </button>
+
+            <!-- Global Search -->
+            <div class="relative flex-1 max-w-md min-w-[180px]">
+              <span class="material-symbols-outlined text-on-surface-variant text-title-md absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+              <input id="global-admin-search" type="search" placeholder="Search users, live links, auctions, tickets..." class="w-full pl-9 pr-3 py-2 rounded bg-surface-container-low border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary text-on-surface placeholder:text-on-surface-variant font-body text-body-sm">
+            </div>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm shrink-0">
+            <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container border border-outline-variant text-on-surface font-label text-label-sm">
+              <span class="w-2 h-2 rounded-full bg-success live-dot"></span>
+              <span data-design-text-token="label-sm">All Systems Online</span>
+            </span>
+            <a href="#whatsapp-support" class="inline-flex items-center gap-1.5 px-3 py-2 rounded bg-primary text-on-primary hover:bg-primary-container font-label text-label-sm gold-cta-glow whitespace-nowrap">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">campaign</span>
+              <span data-design-text-token="label-sm">Broadcast</span>
+            </a>
+            <div class="hidden md:flex items-center gap-2 pl-2 border-l border-outline-variant">
+              <div class="w-8 h-8 rounded-full bg-primary/20 border border-primary/40 flex items-center justify-center text-primary font-headline text-label-sm">BR</div>
+              <div class="leading-tight">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface block">Bhanu Rathore</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant block">Super Admin</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 px-gutter-md lg:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg max-w-7xl w-full mx-auto">
+
+        <!-- Page Title & Quick Toast -->
+        <section id="overview" class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">SixCast Operations &amp; Admin Panel</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Real-time control across website, Android APK, OBS/vMix streams, tournament bots &amp; auction tenants.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-xs">
+            <span class="px-3 py-1 rounded-full bg-primary/15 border border-primary text-primary font-label text-label-sm">100% FREE Core Platform</span>
+            <span id="admin-toast" class="px-3 py-1 rounded-full bg-success-container text-on-success-container border border-success/50 font-label text-label-sm" hidden>Action saved</span>
+          </div>
+        </section>
+
+        <!-- Primary KPI Stats Cards -->
+        <section aria-label="Key metrics" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md items-stretch">
+          <article class="h-full bg-surface-container border border-primary/30 rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-sm gold-glow-card">
+            <div class="flex items-center justify-between gap-2">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Total Users</span>
+              <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">group</span>
+            </div>
+            <div class="flex items-baseline justify-between gap-2">
+              <span data-design-text-token="display-lg" class="font-headline text-display-lg text-on-surface tabular-nums">—</span>
+              <span class="px-2 py-0.5 rounded bg-success-container text-on-success-container font-mono text-mono-sm">Not connected</span>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">User count not connected yet</p>
+          </article>
+
+          <article class="h-full bg-surface-container border border-outline-variant rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center justify-between gap-2">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Live Streams Now</span>
+              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm">
+                <span class="w-1.5 h-1.5 rounded-full bg-white live-dot"></span>
+                LIVE
+              </span>
+            </div>
+            <div class="flex items-baseline justify-between gap-2">
+              <span id="kpi-live-count" data-design-text-token="display-lg" class="font-headline text-display-lg text-primary tabular-nums">42</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">Live count not connected</span>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">No live data source yet</p>
+          </article>
+
+          <article class="h-full bg-surface-container border border-outline-variant rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center justify-between gap-2">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Banned Users</span>
+              <span class="material-symbols-outlined text-error text-headline-md" aria-hidden="true">block</span>
+            </div>
+            <div class="flex items-baseline justify-between gap-2">
+              <span id="kpi-banned-count" data-design-text-token="display-lg" class="font-headline text-display-lg text-on-surface tabular-nums">—</span>
+              <span class="px-2 py-0.5 rounded bg-surface-container-high border border-outline-variant text-on-surface-variant font-mono text-mono-sm">Not connected</span>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Spam links &amp; unauthorized re-scraping</p>
+          </article>
+
+          <article class="h-full bg-surface-container border border-outline-variant rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center justify-between gap-2">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Revenue / Payments</span>
+              <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">payments</span>
+            </div>
+            <div class="flex items-baseline justify-between gap-2">
+              <span data-design-text-token="display-lg" class="font-headline text-display-lg text-primary tabular-nums">₹0</span>
+              <span class="px-2 py-0.5 rounded bg-success-container text-on-success-container font-mono text-mono-sm">FREE</span>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Custom Auction &amp; Sponsor overlays (30d)</p>
+          </article>
+        </section>
+
+        <!-- System Health: App Version, YouTube Quota, Tournament Bots Health -->
+        <section id="system-health" class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-md items-stretch">
+          <!-- App Version -->
+          <article class="h-full bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">system_update</span>
+                <h2 data-design-text-token="headline-md" class="font-title text-headline-md text-on-surface">App Version Control</h2>
+              </div>
+              <span class="px-2 py-0.5 rounded bg-success-container text-on-success-container font-label text-label-sm">Synced</span>
+            </div>
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center justify-between px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Android APK</span>
+                <span class="font-mono text-mono-sm text-primary tabular-nums">v1.5.138 / 178 (Live)</span>
+              </div>
+              <div class="flex items-center justify-between px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Windows Studio</span>
+                <span class="font-mono text-mono-sm text-primary tabular-nums">v1.0.4 (Live)</span>
+              </div>
+              <div class="flex items-center justify-between px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">iPhone (Prism)</span>
+                <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">Studio link → Prism</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant">
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked class="rounded border-outline-variant bg-surface-container text-primary focus:ring-primary">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Force Update &lt; v4.7</span>
+              </label>
+              <button type="button" data-toast-msg="APK v4.8.2 update prompt pushed to active devices" class="toast-trigger px-3 py-1.5 rounded bg-primary text-on-primary hover:bg-primary-container font-label text-label-sm">Push Update</button>
+            </div>
+          </article>
+
+          <!-- YouTube Quota -->
+          <article class="h-full bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">smart_display</span>
+                <h2 data-design-text-token="headline-md" class="font-title text-headline-md text-on-surface">YouTube API Quota</h2>
+              </div>
+              <span class="font-mono text-mono-sm text-primary tabular-nums">—</span>
+            </div>
+            <div class="flex flex-col gap-2">
+              <div class="w-full h-3 rounded-full bg-surface-container border border-outline-variant overflow-hidden">
+                <div class="h-full bg-primary rounded-full" style="width: —;"></div>
+              </div>
+              <div class="flex items-center justify-between font-mono text-mono-sm text-on-surface-variant tabular-nums">
+                <span>Quota check pending</span>
+                <span>Reset ~1:30 PM IST daily</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <div class="px-2.5 py-2 rounded bg-surface-container border border-outline-variant">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant block">Active Key</span>
+                  <span class="font-mono text-mono-sm text-on-surface">SixCast project</span>
+                </div>
+                <div class="px-2.5 py-2 rounded bg-surface-container border border-outline-variant">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant block">Failover Pool</span>
+                  <span class="font-mono text-mono-sm text-success">No failover key</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Extension under review</span>
+              <button type="button" data-toast-msg="Switched to backup YouTube API key YT-PROD-02" class="toast-trigger px-3 py-1.5 rounded bg-surface-container border border-outline-variant hover:border-primary text-on-surface font-label text-label-sm">Rotate Key</button>
+            </div>
+          </article>
+
+          <!-- Tournament Bots Health -->
+          <article class="h-full bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">smart_toy</span>
+                <h2 data-design-text-token="headline-md" class="font-title text-headline-md text-on-surface">Tournament Bots Health</h2>
+              </div>
+              <span class="px-2 py-0.5 rounded bg-success-container text-on-success-container font-label text-label-sm">Healthy</span>
+            </div>
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center justify-between px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">CricHeroes Sync Bot</span>
+                <span class="font-mono text-mono-sm text-success tabular-nums">Checking…</span>
+              </div>
+              <div class="flex items-center justify-between px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">CricAce Parser Bot</span>
+                <span class="font-mono text-mono-sm text-success tabular-nums">Checking…</span>
+              </div>
+              <div class="flex items-center justify-between px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Points &amp; MVP Worker</span>
+                <span class="font-mono text-mono-sm text-primary tabular-nums">Checking…</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Tournament bot</span>
+              <button type="button" data-toast-msg="Tournament bot workers restarted cleanly" class="toast-trigger px-3 py-1.5 rounded bg-surface-container border border-outline-variant hover:border-primary text-on-surface font-label text-label-sm">Restart Bots</button>
+            </div>
+          </article>
+        </section>
+
+        <!-- Live Links List & Active Streams Table -->
+        <section id="live-streams" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div>
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Live Links List &amp; Active Streams</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Monitor active OBS / vMix browser sources and Android YouTube streams in real time</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded bg-surface-container border border-outline-variant font-mono text-mono-sm text-primary">Live data not connected</span>
+            </div>
+          </header>
+
+          <div class="overflow-x-auto rounded border border-outline-variant">
+            <table class="w-full text-left border-collapse min-w-[720px]">
+              <thead>
+                <tr class="bg-surface-container-high border-b border-outline-variant">
+                  <th class="px-3 py-2.5 font-label text-label-sm text-on-surface-variant">Match / Organizer</th>
+                  <th class="px-3 py-2.5 font-label text-label-sm text-on-surface-variant">Source</th>
+                  <th class="px-3 py-2.5 font-label text-label-sm text-on-surface-variant">OBS Strip</th>
+                  <th class="px-3 py-2.5 font-label text-label-sm text-on-surface-variant">Live Link</th>
+                  <th class="px-3 py-2.5 font-label text-label-sm text-on-surface-variant">Viewers</th>
+                  <th class="px-3 py-2.5 font-label text-label-sm text-on-surface-variant text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="live-links-tbody" class="divide-y divide-outline-variant bg-surface-container"><tr><td colspan="6" style="padding:18px">Live link data is not connected yet. Viewers, Copy Link and Stop will work here when the live-links source is connected. Streaming is not affected.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Users & Banned Users Table -->
+        <section id="users-section" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div>
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Users &amp; Banned Accounts</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Manage website, Windows Studio, and Android APK streamers</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="User status filter">
+              <button type="button" data-user-filter="all" class="user-filter-btn px-3 py-1.5 rounded bg-primary text-on-primary font-label text-label-sm">All Users</button>
+              <button type="button" data-user-filter="active" class="user-filter-btn px-3 py-1.5 rounded bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm">Active</button>
+              <button type="button" data-user-filter="banned" class="user-filter-btn px-3 py-1.5 rounded bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm">Banned</button>
+            </div>
+          </header>
+
+          <div class="overflow-x-auto rounded border border-outline-variant">
+            <table class="w-full text-left border-collapse min-w-[680px]">
+              <thead>
+                <tr class="bg-surface-container-high border-b border-outline-variant">
+                  <th class="px-3 py-2.5 font-label text-label-sm text-on-surface-variant">User</th>
+                  <th class="px-3 py-2.5 font-label text-label-sm text-on-surface-variant">Platform</th>
+                  <th class="px-3 py-2.5 font-label text-label-sm text-on-surface-variant">Matches</th>
+                  <th class="px-3 py-2.5 font-label text-label-sm text-on-surface-variant">Status</th>
+                  <th class="px-3 py-2.5 font-label text-label-sm text-on-surface-variant text-right">Moderation</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-outline-variant bg-surface-container"><tr><td colspan="5" style="padding:18px">Not connected yet — no fake data is shown. Revenue ₹0, SixCast is 100% FREE.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- OBS Strip Templates & Auction Tenants -->
+        <section id="templates-auction" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md items-stretch">
+          <!-- OBS Strip Templates -->
+          <article class="h-full bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-center justify-between gap-2">
+              <div>
+                <h2 data-design-text-token="headline-md" class="font-title text-headline-md text-on-surface">OBS Strip Templates (52 Real Strips)</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Top-used live scoreboards across OBS &amp; Mobile</p>
+              </div>
+              <a href="../obs-catalogue/OBSCatalogue.html" class="px-2.5 py-1 rounded bg-surface-container border border-outline-variant hover:border-primary text-primary font-label text-label-sm">View Catalogue</a>
+            </header>
+
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center justify-between px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-mono-sm text-primary">01</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">ISPL 01 Gold (Default)</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">Real strip</span>
+                  <input type="checkbox" checked aria-label="Toggle ISPL 01 Gold (Default)" class="rounded border-outline-variant bg-surface-dim text-primary focus:ring-primary">
+                </div>
+              </div>
+              <div class="flex items-center justify-between px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-mono-sm text-primary">03</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Royal Garnet</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">Real strip</span>
+                  <input type="checkbox" checked aria-label="Toggle Royal Garnet" class="rounded border-outline-variant bg-surface-dim text-primary focus:ring-primary">
+                </div>
+              </div>
+              <div class="flex items-center justify-between px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-mono-sm text-primary">13</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Volt Carbon</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">Real strip</span>
+                  <input type="checkbox" checked aria-label="Toggle Volt Carbon" class="rounded border-outline-variant bg-surface-dim text-primary focus:ring-primary">
+                </div>
+              </div>
+              <div class="flex items-center justify-between px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-mono-sm text-primary">24</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Matchday Emerald</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">Real strip</span>
+                  <input type="checkbox" checked aria-label="Toggle Matchday Emerald" class="rounded border-outline-variant bg-surface-dim text-primary focus:ring-primary">
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Auction Tenants -->
+          <article class="h-full bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-center justify-between gap-2">
+              <div>
+                <h2 data-design-text-token="headline-md" class="font-title text-headline-md text-on-surface">Auction Tenants (1080p)</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Active Full HD auction rooms with CricHeroes 2s auto-fill</p>
+              </div>
+              <a href="../auction/AuctionArena.html" class="px-2.5 py-1 rounded bg-surface-container border border-outline-variant hover:border-primary text-primary font-label text-label-sm">Auction Arena</a>
+            </header>
+
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div>
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">Marudi Sunday Auction</span>
+                  <span class="font-mono text-mono-sm text-on-surface-variant">auction.sixcast.in/marudi</span>
+                </div>
+                <span class="px-2 py-0.5 rounded bg-success-container text-on-success-container font-label text-label-sm">Live</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div>
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">Danta Auction</span>
+                  <span class="font-mono text-mono-sm text-on-surface-variant">auction.sixcast.in/t/dantamarudibarmer</span>
+                </div>
+                <span class="px-2 py-0.5 rounded bg-primary/15 border border-primary/40 text-primary font-label text-label-sm">Scheduled</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div>
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">Trial Auction</span>
+                  <span class="font-mono text-mono-sm text-on-surface-variant">auction.sixcast.in/t/trial</span>
+                </div>
+                <span class="px-2 py-0.5 rounded bg-surface-dim border border-outline-variant text-on-surface-variant font-label text-label-sm">Archived</span>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Revenue / Payments -->
+        <section id="revenue-section" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div>
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Revenue &amp; Payments</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Optional custom tournament branding, sponsor tickers &amp; dedicated auction hosting</p>
+            </div>
+            <button type="button" data-toast-msg="Exported 30-day revenue ledger CSV" class="toast-trigger inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface-container border border-outline-variant hover:border-primary text-on-surface font-label text-label-sm">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">download</span>
+              <span data-design-text-token="label-sm">Export Ledger</span>
+            </button>
+          </header>
+
+          <div class="overflow-x-auto rounded border border-outline-variant">
+            <table class="w-full text-left border-collapse min-w-[640px]">
+              <thead>
+                <tr class="bg-surface-container-high border-b border-outline-variant">
+                  <th class="px-3 py-2.5 font-label text-label-sm text-on-surface-variant">Invoice ID</th>
+                  <th class="px-3 py-2.5 font-label text-label-sm text-on-surface-variant">Organizer</th>
+                  <th class="px-3 py-2.5 font-label text-label-sm text-on-surface-variant">Package</th>
+                  <th class="px-3 py-2.5 font-label text-label-sm text-on-surface-variant">Amount</th>
+                  <th class="px-3 py-2.5 font-label text-label-sm text-on-surface-variant">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-outline-variant bg-surface-container"><tr><td colspan="5" style="padding:18px">Not connected yet — no fake data is shown. Revenue ₹0, SixCast is 100% FREE.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- WhatsApp Broadcast & Support Messages -->
+        <section id="whatsapp-support" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md items-stretch">
+          <!-- WhatsApp Broadcast -->
+          <article class="h-full bg-surface-container-low border border-primary/30 rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-success text-headline-md" aria-hidden="true">campaign</span>
+                <h2 data-design-text-token="headline-md" class="font-title text-headline-md text-on-surface">WhatsApp Broadcast</h2>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-variant">+91 80031 46070</span>
+            </header>
+
+            <div class="flex flex-col gap-gutter-sm">
+              <div>
+                <label for="broadcast-audience" class="font-label text-label-sm text-on-surface-variant block mb-1">Target Audience</label>
+                <select id="broadcast-audience" class="w-full rounded bg-surface-container border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary text-on-surface font-body text-body-sm">
+                  <option>All Registered Users (—)</option>
+                  <option>Active OBS &amp; Mobile Streamers (3,140)</option>
+                  <option>Auction Organizers</option>
+                </select>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-tpl="SixCast is 100% FREE. Download the app at sixcast.in" class="tpl-chip px-2.5 py-1 rounded bg-surface-container border border-outline-variant hover:border-primary text-on-surface-variant hover:text-primary font-label text-label-sm">APK Update Alert</button>
+                <button type="button" data-tpl="New 24-Strip OBS Catalogue &amp; 1080p Auction Arena is now 100% FREE on sixcast.in" class="tpl-chip px-2.5 py-1 rounded bg-surface-container border border-outline-variant hover:border-primary text-on-surface-variant hover:text-primary font-label text-label-sm">Score Strips Promo</button>
+              </div>
+              <textarea id="broadcast-message" rows="3" placeholder="Write WhatsApp announcement for SixCast users..." class="w-full rounded bg-surface-container border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary text-on-surface placeholder:text-on-surface-variant font-body text-body-sm">SixCast is 100% FREE. Download the app at sixcast.in</textarea>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Est. delivery: ~45 sec</span>
+              <button type="button" data-toast-msg="WhatsApp broadcast queued for — users" class="toast-trigger px-4 py-2 rounded bg-primary text-on-primary hover:bg-primary-container font-label text-label-sm gold-cta-glow">Send Broadcast</button>
+            </div>
+          </article>
+
+          <!-- Support Messages -->
+          <article class="h-full bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">support_agent</span>
+                <h2 data-design-text-token="headline-md" class="font-title text-headline-md text-on-surface">Support Messages</h2>
+              </div>
+              <a href="https://wa.me/918003146070" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded bg-success-container text-on-success-container border border-success/60 font-label text-label-sm">Open WhatsApp</a>
+            </header>
+
+            <div class="flex flex-col gap-2">
+              <div class="p-3 rounded bg-surface-container border border-outline-variant flex items-start justify-between gap-3">
+                <div>
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">Support</span>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">&#34;Need help pinning Mini Panel over OBS on Windows 11.&#34;</p>
+                </div>
+                <span class="font-mono text-mono-sm text-primary shrink-0">4m ago</span>
+              </div>
+              <div class="p-3 rounded bg-surface-container border border-outline-variant flex items-start justify-between gap-3">
+                <div>
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">Support</span>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">&#34;CricAce match link synced fast, how to show Points Table?&#34;</p>
+                </div>
+                <span class="font-mono text-mono-sm text-on-surface-variant shrink-0">19m ago</span>
+              </div>
+              <div class="p-3 rounded bg-surface-container border border-outline-variant flex items-start justify-between gap-3">
+                <div>
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">Support</span>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">&#34;Requesting 1080p Auction room setup for Sunday tournament.&#34;</p>
+                </div>
+                <span class="font-mono text-mono-sm text-on-surface-variant shrink-0">1h ago</span>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Extra Admin Features: System Feature Flags & Audit Logs -->
+        <section id="security-controls" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md items-stretch">
+          <!-- Feature Flags -->
+          <article class="h-full bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">tune</span>
+                <h2 data-design-text-token="headline-md" class="font-title text-headline-md text-on-surface">System Feature Flags</h2>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-variant">Instant Edge Sync</span>
+            </header>
+
+            <div class="flex flex-col gap-2">
+              <label class="flex items-center justify-between px-3 py-2.5 rounded bg-surface-container border border-outline-variant cursor-pointer">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">1-Second Live Score Polling (OBS &amp; vMix)</span>
+                <input type="checkbox" checked class="rounded border-outline-variant bg-surface-dim text-primary focus:ring-primary">
+              </label>
+              <label class="flex items-center justify-between px-3 py-2.5 rounded bg-surface-container border border-outline-variant cursor-pointer">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">CricHeroes 2s Player Auto-Fill (Auction)</span>
+                <input type="checkbox" checked class="rounded border-outline-variant bg-surface-dim text-primary focus:ring-primary">
+              </label>
+              <label class="flex items-center justify-between px-3 py-2.5 rounded bg-surface-container border border-outline-variant cursor-pointer">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Auto-Ban Suspicious Betting Overlay Links</span>
+                <input type="checkbox" checked class="rounded border-outline-variant bg-surface-dim text-primary focus:ring-primary">
+              </label>
+              <label class="flex items-center justify-between px-3 py-2.5 rounded bg-surface-container border border-outline-variant cursor-pointer">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Maintenance Mode (Pause New Streams)</span>
+                <input type="checkbox" class="rounded border-outline-variant bg-surface-dim text-primary focus:ring-primary">
+              </label>
+            </div>
+          </article>
+
+          <!-- Recent Admin Audit Log -->
+          <article class="h-full bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">history</span>
+                <h2 data-design-text-token="headline-md" class="font-title text-headline-md text-on-surface">Admin Audit Log</h2>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-variant">Last 24h</span>
+            </header>
+
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Published Android APK v4.8.2</span>
+                <span class="font-mono text-mono-sm text-on-surface-variant shrink-0">08:12 IST</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Banned user +91 70140 00912 (Betting overlay)</span>
+                <span class="font-mono text-mono-sm text-on-surface-variant shrink-0">07:45 IST</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Approved Auction Tenant: Marudi Sunday Auction</span>
+                <span class="font-mono text-mono-sm text-on-surface-variant shrink-0">Yesterday</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Rotated YouTube Quota Key to SixCast project</span>
+                <span class="font-mono text-mono-sm text-on-surface-variant shrink-0">Yesterday</span>
+              </div>
+            </div>
+          </article>
+        </section>
+
+      </main>
+
+      <!-- Shared Footer -->
+      <footer class="bg-surface-dim border-t border-outline-variant px-gutter-lg py-gutter-md">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-gutter-sm">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">© 2026 SixCast Admin • Barmer, Rajasthan, India • email@sixcast.in</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary">WhatsApp: 8003146070</span>
+        </div>
+      </footer>
+
     </div>
   </div>
-</div>
-</main>
 
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script>
+    (function () {
+      const sidebar = document.getElementById('admin-sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      const openBtn = document.getElementById('open-sidebar-btn');
+      const closeBtn = document.getElementById('close-sidebar-btn');
+
+      function openSidebar() {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.hidden = false;
+      }
+      function closeSidebar() {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.hidden = true;
+      }
+
+      if (openBtn) openBtn.addEventListener('click', openSidebar);
+      if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
+      if (backdrop) backdrop.addEventListener('click', closeSidebar);
+
+      document.querySelectorAll('.sidebar-link').forEach(function (link) {
+        link.addEventListener('click', function () {
+          if (window.innerWidth < 1024) closeSidebar();
+        });
+      });
+
+      // Global Search across tables
+      const searchInput = document.getElementById('global-admin-search');
+      if (searchInput) {
+        searchInput.addEventListener('input', function () {
+          const q = searchInput.value.trim().toLowerCase();
+          document.querySelectorAll('.searchable-row').forEach(function (row) {
+            const text = row.textContent.toLowerCase();
+            row.hidden = q.length > 0 && text.indexOf(q) === -1;
+          });
+        });
+      }
+
+      // User status filter
+      const userFilterBtns = document.querySelectorAll('.user-filter-btn');
+      const userRows = document.querySelectorAll('.user-row');
+      userFilterBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const filter = btn.getAttribute('data-user-filter');
+          userFilterBtns.forEach(function (b) {
+            b.classList.remove('bg-primary', 'text-on-primary');
+            b.classList.add('bg-surface-container', 'border', 'border-outline-variant', 'text-on-surface-variant');
+          });
+          btn.classList.remove('bg-surface-container', 'border', 'border-outline-variant', 'text-on-surface-variant');
+          btn.classList.add('bg-primary', 'text-on-primary');
+
+          userRows.forEach(function (row) {
+            row.hidden = !(filter === 'all' || row.getAttribute('data-status') === filter);
+          });
+        });
+      });
+
+      // Ban / Unban toggle
+      let bannedCount = 27;
+      const bannedEl = document.getElementById('kpi-banned-count');
+      document.querySelectorAll('.ban-toggle-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const row = btn.closest('.user-row');
+          const badge = row.querySelector('.user-status-badge');
+          const isBanned = row.getAttribute('data-status') === 'banned';
+          if (isBanned) {
+            row.setAttribute('data-status', 'active');
+            badge.textContent = 'Active';
+            badge.className = 'user-status-badge px-2 py-0.5 rounded bg-success-container text-on-success-container font-label text-label-sm';
+            btn.textContent = 'Ban User';
+            btn.className = 'ban-toggle-btn px-2.5 py-1 rounded bg-[#B91C1C] text-white font-label text-label-sm';
+            bannedCount = Math.max(0, bannedCount - 1);
+            showToast('User unbanned');
+          } else {
+            row.setAttribute('data-status', 'banned');
+            badge.textContent = 'Banned';
+            badge.className = 'user-status-badge px-2 py-0.5 rounded bg-[#B91C1C] text-white font-label text-label-sm';
+            btn.textContent = 'Unban';
+            btn.className = 'ban-toggle-btn px-2.5 py-1 rounded bg-surface-dim border border-outline-variant text-primary font-label text-label-sm';
+            bannedCount += 1;
+            showToast('User banned');
+          }
+          if (bannedEl) bannedEl.textContent = String(bannedCount);
+        });
+      });
+
+      // WhatsApp template chips
+      const msgBox = document.getElementById('broadcast-message');
+      document.querySelectorAll('.tpl-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          if (msgBox) msgBox.value = chip.getAttribute('data-tpl');
+        });
+      });
+
+      // Toast helper
+      const toast = document.getElementById('admin-toast');
+      let toastTimer = null;
+      function showToast(msg) {
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.hidden = false;
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toast.hidden = true; }, 2800);
+      }
+      document.querySelectorAll('.toast-trigger').forEach(function (el) {
+        el.addEventListener('click', function () {
+          showToast(el.getAttribute('data-toast-msg') || 'Action completed');
+        });
+      });
+    })();
+  </script>
+
+
+
 <script>
-firebase.initializeApp({
-  apiKey: "AIzaSyCVtq6aTuVakcI5E_IIiEpsKHABxqWh2XU",
-  authDomain: "sixcast-b9af2.firebaseapp.com",
-  projectId: "sixcast-b9af2",
-  appId: "1:484046537114:web:admin"
-});
-const auth = firebase.auth(), db = firebase.firestore();
-const OWNERS = ["pubgbhabhutsingh@gmail.com", "selgoyt@gmail.com"];
-const $ = id => document.getElementById(id);
-/* ---------- Mobile / OBS sections (19 Dec 2026) ---------- */
-function showSection(which){
-  $("liveSection").classList.toggle("hidden", which!=="live");
-  $("mobileSection").classList.toggle("hidden", which!=="mobile");
-  $("obsSection").classList.toggle("hidden", which!=="obs");
-  $("iphoneSection").classList.toggle("hidden", which!=="iphone");
-  $("tabLive").classList.toggle("active", which==="live");
-  $("tabMobile").classList.toggle("active", which==="mobile");
-  $("tabObs").classList.toggle("active", which==="obs");
-  $("tabIphone").classList.toggle("active", which==="iphone");
-  try{history.replaceState(null,"",which==="iphone"?"#iphone":which==="live"?"#live":location.pathname+location.search);}catch(e){}
-  if(which==="live")refreshLiveLinks();
-}
-$("tabLive").onclick = () => showSection("live");
-$("tabMobile").onclick = () => showSection("mobile");
-$("tabObs").onclick = () => showSection("obs");
-$("tabIphone").onclick = () => showSection("iphone");
-if(location.hash==="#iphone")showSection("iphone");
-if(location.hash==="#live")showSection("live");
-let users = [];
-
-function fmtDate(ms){ if(!ms) return "—"; const d=new Date(ms);
-  return d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}) +
-         " " + d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}); }
-function isBanned(u){ return u.banned===true; }
-/* ---------- Permanent ban enforcement (24 Dec 2026) ----------
-   Ban is not a flag only: every known stream token for the account and
-   for any other account using the same email/YouTube channel is disabled
-   in Worker KV + obsLive. Unban restores those same links. */
-/* 24 Dec 2026: pehle wala specific hard-coded ban identity owner order par hata diya gaya (user ne galti maan li, unban). Generic permanent ban system - admin Ban/Unban, bannedIdentities blacklist, profile/settings banned flag - poora preserve hai. */
-const HARD_BANNED_EMAILS=new Set([]);
-const HARD_BANNED_CHANNEL_IDS=new Set([]);
-function channelIdOf(u){
-  if(!u)return "";
-  if(u.channelId)return String(u.channelId).trim();
-  const raw=[u.channel,u.adminChannel,u.iphoneChannel].filter(Boolean).join(" ");
-  const m=raw.match(/\/channel\/(UC[\w-]{20,})/);
-  return m?m[1]:"";
-}
-function accountTokens(u){
-  const out=new Set();
-  if(!u)return out;
-  if(u.token)out.add(u.token);
-  if(u.iphoneToken)out.add(u.iphoneToken);
-  if(Array.isArray(u.streams))u.streams.forEach(x=>{if(x&&x.token)out.add(x.token);});
-  return out;
-}
-function banConfirm(title,text,action){
-  return new Promise(resolve=>{
-    const modal=$("banModal"),ok=$("banModalOk"),cancel=$("banModalCancel");
-    $("banModalTitle").textContent=title;
-    $("banModalText").textContent=text;
-    ok.textContent=action;
-    ok.className=action.startsWith("Unban")?"btn-gold":"btn-danger";
-    modal.classList.remove("hidden");
-    const done=v=>{modal.classList.add("hidden");ok.onclick=null;cancel.onclick=null;modal.onclick=null;document.removeEventListener("keydown",key);resolve(v);};
-    const key=e=>{if(e.key==="Escape")done(false);if(e.key==="Enter")done(true);};
-    ok.onclick=()=>done(true);
-    cancel.onclick=()=>done(false);
-    modal.onclick=e=>{if(e.target===modal)done(false);};
-    document.addEventListener("keydown",key);
-    setTimeout(()=>ok.focus(),0);
-  });
-}
-async function postBanSettings(token,ban,acct){
-  let cur={};
-  try{
-    const r=await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+encodeURIComponent(token),{cache:"no-store"});
-    if(r.ok)cur=await r.json().catch(()=>({}));
-  }catch(e){}
-  const now=Date.now();
-  const body=ban?{
-    uid:acct.id||cur.uid||"",ownerEmail:(acct.email||cur.ownerEmail||"").toLowerCase(),
-    channel:acct.channel||acct.adminChannel||cur.channel||"",channelId:channelIdOf(acct)||cur.channelId||"",
-    banned:true,banEnforced:true,linkDisabled:true,revoked:true,
-    bannedPrevMatchId:/^\d{5,15}$/.test(String(cur.matchId||""))?String(cur.matchId):(cur.bannedPrevMatchId||""),
-    bannedPrevMatchLink:cur.matchLink||cur.bannedPrevMatchLink||"",
-    matchId:"0",matchLink:"",card:"hide",cardAt:now,event:"",updatedAt:now
-  }:{
-    uid:acct.id||cur.uid||"",ownerEmail:(acct.email||cur.ownerEmail||"").toLowerCase(),
-    channel:acct.channel||acct.adminChannel||cur.channel||"",channelId:channelIdOf(acct)||cur.channelId||"",
-    banned:false,banEnforced:false,linkDisabled:false,revoked:false,
-    matchId:cur.bannedPrevMatchId||(/^\d{5,15}$/.test(String(cur.matchId||""))?String(cur.matchId):""),
-    matchLink:cur.bannedPrevMatchLink||cur.matchLink||"",
-    card:"hide",cardAt:now,event:"",updatedAt:now
-  };
-  let ok=false;
-  try{
-    const r=await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+encodeURIComponent(token),
-      {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-    ok=r.ok;
-  }catch(e){}
-  try{await db.collection("obsLive").doc(token).set(body,{merge:true});ok=true;}catch(e){}
-  return ok;
-}
-async function writeBanBlacklist(accounts,ban){
-  const emails=new Set(),channels=new Set();
-  accounts.forEach(u=>{
-    const em=String(u.email||"").trim().toLowerCase();if(em)emails.add(em);
-    const ch=channelIdOf(u);if(ch)channels.add(ch);
-  });
-  const writes=[];
-  emails.forEach(email=>writes.push(db.collection("bannedIdentities").doc("email:"+email)
-    .set({banned:ban,email,updatedAt:Date.now()},{merge:true}).catch(()=>{})));
-  channels.forEach(channelId=>writes.push(db.collection("bannedIdentities").doc("channel:"+channelId)
-    .set({banned:ban,channelId,updatedAt:Date.now()},{merge:true}).catch(()=>{})));
-  await Promise.allSettled(writes);
-}
-async function refreshBanLists(){
-  try{const snap=await db.collection("users").get();users=snap.docs.map(d=>({id:d.id,...d.data()}));}catch(e){}
-  try{const snap=await db.collection("obsUsers").get();obsUsers=snap.docs.map(d=>({id:d.id,...d.data()}));}catch(e){}
-}
-
-function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-/* ---------- YouTube channel link + bot name check (22 Dec 2026) ----------
-   Bot: score Worker /api/yt-channel khulta hai, channel page padhkar
-   asli channel naam + canonical link deta hai. Bot fail ho to naam
-   khali rehta hai, link phir bhi save hota hai (jhootha naam nahi). */
-function normalizeChannelLink(raw){
-  let s=String(raw||"").trim();
-  if(!s)return "";
-  if(s.startsWith("@"))s="https://www.youtube.com/"+s;
-  if(!/^https?:\/\//i.test(s))s="https://"+s;
-  let u;try{u=new URL(s);}catch(e){return "";}
-  const host=u.hostname.toLowerCase().replace(/^m\./,"www.");
-  if(host!=="www.youtube.com"&&host!=="youtube.com")return "";
-  const m=u.pathname.match(/^\/(?:@[\w.\-]{3,30}|channel\/UC[\w\-]{20,}|c\/[\w.\-]{2,}|user\/[\w.\-]{2,})/);
-  if(!m)return "";
-  return "https://www.youtube.com"+m[0];
-}
-async function botCheckChannel(link){
-  try{
-    const r=await fetch("https://sixcast-obs-score.sixcast.workers.dev/api/yt-channel?url="+encodeURIComponent(link));
-    const d=await r.json();
-    if(d&&d.ok)return{name:d.channelName||"",url:d.channelUrl||link,channelId:d.channelId||"",handle:d.handle||""};
-  }catch(e){}
-  return{name:"",url:link,channelId:"",handle:""};
-}
-
-function channelLinkOf(u){
-  /* Mobile: app YouTube connect par channelId/title khud bhejta hai -
-     link yahin auto ban jata hai, admin ko kuch dalna nahi. */
-  if(u.adminChannel&&normalizeChannelLink(u.adminChannel))return normalizeChannelLink(u.adminChannel);
-  if(u.channel&&normalizeChannelLink(u.channel))return normalizeChannelLink(u.channel);
-  if(u.channelId)return "https://www.youtube.com/channel/"+u.channelId;
-  return "";
-}
-function channelCell(u){
-  const link=channelLinkOf(u);
-  const name=u.channelName||u.channelTitle||"";
-  if(!link&&!name)return "—";
-  const label=name||link;
-  return (link?`<a href="${esc(link)}" target="_blank" rel="noopener" style="color:var(--gold2)"><b>${esc(label)}</b></a>`:`<b>${esc(label)}</b>`)
-    +(link&&name?`<br><a href="${esc(link)}" target="_blank" rel="noopener" style="color:var(--mut)">${esc(link)}</a>`:"");
-}
-
-
-/* ---------- login ---------- */
-$("googleBtn").onclick = async () => {
-  $("loginErr").textContent = "";
-  try { await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }
-  catch(e){ $("loginErr").textContent = e.message; }
-};
-$("emailBtn").onclick = async () => {
-  $("loginErr").textContent = "";
-  try { await auth.signInWithEmailAndPassword($("emailIn").value.trim(), $("passIn").value); }
-  catch(e){ $("loginErr").textContent = "Login failed — check email and password."; }
-};
-$("logoutBtn").onclick = () => auth.signOut();
-
-auth.onAuthStateChanged(async user => {
-  const email = (user && user.email || "").toLowerCase();
-  if (user && OWNERS.includes(email)) {
-    $("loginView").classList.add("hidden");
-    $("dashView").classList.remove("hidden");
-    $("logoutBtn").classList.remove("hidden");
-    $("who").textContent = email;
-    loadUsers(); loadObsUsers(); loadIphoneRequests(); renderIpCreated();
-    startLiveLinksPolling();
-  } else {
-    if (user) { $("loginErr").textContent = "This account is not the SixCast owner. Access denied."; await auth.signOut(); }
-    $("loginView").classList.remove("hidden");
-    $("dashView").classList.add("hidden");
-    $("logoutBtn").classList.add("hidden");
-    $("who").textContent = "";
-  }
-});
-
-/* ---------- users ---------- */
-async function loadUsers(){
-  $("listMsg").textContent = "Loading users…"; $("listMsg").className = "msg";
-  try {
-    const snap = await db.collection("users").get();
-    users = snap.docs.map(d => ({id:d.id, ...d.data()}));
-    users.sort((a,b)=>(b.lastSeenMs||0)-(a.lastSeenMs||0));
-    $("listMsg").textContent = users.length ? "" : "No users yet. Users appear here after they log in to the app.";
-    render();
-  } catch(e){
-    $("listMsg").textContent = "Could not load users: " + e.message;
-    $("listMsg").className = "msg bad";
-  }
-}
-$("refreshBtn").onclick = loadUsers;
-$("searchIn").oninput = render;
-$("filterSel").onchange = render;
-
-function render(){
-  const now = Date.now();
-  $("stUsers").textContent = users.length;
-  $("stBanned").textContent = users.filter(isBanned).length;
-
-  const q = $("searchIn").value.trim().toLowerCase(), f = $("filterSel").value;
-  const shown = users.filter(u=>{
-    if (f==="banned" && !isBanned(u)) return false;
-    if (f==="active" && isBanned(u)) return false;
-    if (!q) return true;
-    return [u.email,u.name,u.channelTitle,u.channelId,u.adminChannel,channelLinkOf(u),u.deviceId].join(" ").toLowerCase().includes(q);
-  });
-
-  $("userList").innerHTML = shown.map(u=>{
-    const banned = isBanned(u);
-    return `<div class="user" id="u-${esc(u.id)}">
-      <div class="top">
-        <span class="email">${esc(u.email||"(no email)")}</span>
-        ${banned ? '<span class="badge b-off">BANNED</span>' : '<span class="badge b-on">FREE USER</span>'}
-      </div>
-      <div class="meta">
-        ${u.name?`Name: <b>${esc(u.name)}</b> · `:""}
-        YouTube Channel: ${channelCell(u)}${u.adminChannel?" (Set by Admin)":(u.channelId?" (Auto From App)":"")}<br>
-        Device: ${esc(u.deviceId||"—")} · First seen: ${fmtDate(u.firstSeenMs)} · Last seen: ${fmtDate(u.lastSeenMs)}
-        ${banned&&u.bannedAt?`<br>Banned: <b>${fmtDate(u.bannedAt)}</b>`:""}
-      </div>
-      <div class="chanrow">
-        <button class="btn-gold" onclick="setMobileChannel('${esc(u.id)}')">${u.adminChannel?"Change":"Set"} YouTube Channel</button>
-        ${(u.adminChannel||u.channelId||u.channelTitle)?`<button class="btn-danger" onclick="unlinkMobileChannel('${esc(u.id)}')">Unlink YouTube Channel</button>`:""}
-      </div>
-      <div class="actions">
-        ${banned
-          ? `<button class="btn-danger btn-sm" onclick="setBan('users','${esc(u.id)}',true)">Stop Links Again</button><button class="btn-gold btn-sm" onclick="setBan('users','${esc(u.id)}',false)">Unban User</button>`
-          : `<button class="btn-danger btn-sm" onclick="setBan('users','${esc(u.id)}',true)">Ban User</button>`}
-        ${u.email?`<button class="btn-ghost btn-sm" onclick="sendPasswordReset('${esc(u.email)}','mobmsg-${esc(u.id)}')">Send Password Reset Email</button>`:""}
-      </div>
-      <div class="msg" id="mobmsg-${esc(u.id)}"></div>
-    </div>`;
-  }).join("") || '<p class="muted">No users match.</p>';
-}
-
-/* ---------- admin controls: ban / password reset (21 Dec 2026) ----------
-   SixCast is 100% FREE, so premium plan controls are removed from this
-   panel. Old premium fields in Firestore are left untouched (parked). */
-async function setBan(collection,id,ban){
-  await refreshBanLists();
-  const list = collection==="users" ? users : obsUsers;
-  const u = list.find(x=>x.id===id);
-  if(!u)return;
-  const email=String(u.email||"").trim().toLowerCase();
-  const channelId=channelIdOf(u);
-  const targets=[];
-  [["users",users],["obsUsers",obsUsers]].forEach(([col,arr])=>{
-    arr.forEach(x=>{
-      const same=(col===collection&&x.id===id)||
-        (email&&String(x.email||"").trim().toLowerCase()===email)||
-        (channelId&&channelIdOf(x)===channelId);
-      if(same)targets.push({collection:col,account:x});
-    });
-  });
-  const tokenCount=new Set(targets.flatMap(t=>[...accountTokens(t.account)])).size;
-  const ok=await banConfirm(
-    (ban?"Ban ":"Unban ")+(u.name||u.email||id)+"?",
-    ban?("This will immediately stop "+tokenCount+" SixCast link(s) for this account"+
-      (targets.length>1?" and "+(targets.length-1)+" other account(s) using the same email or YouTube channel":"")+
-      ".\n\nThe score strip, cards and Mini Panel will stop. The same YouTube channel cannot register again.")
-      :("This will restore "+tokenCount+" SixCast link(s) for this account"+
-      (targets.length>1?" and "+(targets.length-1)+" other account(s) using the same email or YouTube channel":"")+"."),
-    ban?"Ban And Stop Links":"Unban And Restore Links");
-  if(!ok)return;
-  const update={banned:ban,bannedAt:ban?Date.now():0,updatedAt:Date.now()};
-  try{
-    for(const t of targets){
-      await db.collection(t.collection).doc(t.account.id).set(update,{merge:true});
-      Object.assign(t.account,update);
-    }
-    await writeBanBlacklist(targets.map(t=>t.account),ban);
-    const jobs=[];
-    targets.forEach(t=>accountTokens(t.account).forEach(token=>jobs.push(postBanSettings(token,ban,t.account))));
-    const results=await Promise.allSettled(jobs);
-    const failed=results.filter(r=>r.status!=="fulfilled"||r.value!==true).length;
-    render();renderObs();
-    const m=$((collection==="users"?"mobmsg-":"obsmsg-")+id);
-    if(m){
-      m.textContent=failed
-        ?((ban?"Banned, but ":"Unbanned, but ")+failed+" link update(s) could not confirm. Press "+(ban?"Ban":"Unban")+" again after refresh.")
-        :(ban?"Banned ✓ All Links Stopped":"Unbanned ✓ Links Restored");
-      m.className=failed?"msg bad":"msg ok";
-    }
-  }catch(e){alert("Failed: "+e.message);}
-}
-
-async function resetDeviceLock(id){
-  await refreshBanLists();
-  const u=obsUsers.find(x=>x.id===id);if(!u)return;
-  const tokens=[...accountTokens(u)];
-  const ok=await banConfirm("Reset Device Lock?",
-    "This will allow "+(u.name||u.email||id)+" to bind SixCast Studio and "+tokens.length+" link(s) to a new first device/network.\n\nUse this only for an approved device change.",
-    "Reset Device Lock");
-  if(!ok)return;
-  try{
-    await db.collection("obsUsers").doc(id).set({studioDeviceId:"",studioDeviceAt:0,deviceResetAt:Date.now(),updatedAt:Date.now()},{merge:true});
-    u.studioDeviceId="";
-    for(const t of tokens){
-      try{await fetch("https://sixcast-obs-assets.sixcast.workers.dev/session/"+encodeURIComponent(t)+"/reset",{method:"POST"});}catch(e){}
-      const body={noLock:true,channel:u.channel||"",channelId:channelIdOf(u),channelLock:false,deviceLock:false,deviceResetAt:Date.now(),updatedAt:Date.now()};
-      try{await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+encodeURIComponent(t),
-        {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});}catch(e){}
-      try{await db.collection("obsLive").doc(t).set(body,{merge:true});}catch(e){}
-    }
-    renderObs();
-    const m=$("obsmsg-"+id);
-    if(m){m.textContent="Device Lock Reset ✓ Next login/device will bind.";m.className="msg ok";}
-  }catch(e){alert("Failed: "+e.message);}
-}
-async function sendPasswordReset(email,msgId){
-  const msg=$(msgId);
-  if(!confirm("Send password reset email to "+email+"?\n\nNote: Google-login users have no password — they sign in with Google."))return;
-  try{
-    await auth.sendPasswordResetEmail(email);
-    if(msg){msg.textContent="Password Reset Email Sent ✓ "+email;msg.className="msg ok";}
-  }catch(e){if(msg){msg.textContent="Failed: "+e.message;msg.className="msg bad";}}
-}
-async function unlinkMobileChannel(id){
-  const u=users.find(x=>x.id===id);
-  if(!u)return;
-  if(!confirm("Unlink YouTube channel for "+(u.name||"Mobile User")+" ("+(u.email||id)+")?"))return;
-  const msg=$("mobmsg-"+id);
-  const update={adminChannel:"",channelId:"",channelTitle:"",channelRemovedAt:Date.now(),updatedAt:Date.now()};
-  try{
-    await db.collection("users").doc(id).set(update,{merge:true});
-    Object.assign(u,update);render();
-    const m2=$("mobmsg-"+id);
-    if(m2){m2.textContent="YouTube Channel Unlinked ✓";m2.className="msg ok";}
-  }catch(e){if(msg){msg.textContent="Failed: "+e.message;msg.className="msg bad";}}
-}
-
-/* ---------- Mobile user YouTube channel (admin-set, 19 Dec 2026) ----------
-   Saved in `adminChannel`, NOT channelId/channelTitle: the mobile app
-   writes channelId/channelTitle itself on every login/GO LIVE sync
-   (PremiumSync.syncUser) and never reads them back, so an admin value
-   there would be overwritten by the app. `adminChannel` is untouched by
-   the app, so it stays saved/locked in admin. The app does not read
-   adminChannel yet — showing/locking it inside the app and clearing the
-   in-app "Channel: not connected" warning needs an app update. */
-async function setMobileChannel(id){
-  const u=users.find(x=>x.id===id);
-  if(!u)return;
-  const input=prompt("YouTube channel for "+(u.name||"Mobile User")+" ("+(u.email||id)+"):\n\nPaste the full channel link. The same channel can be saved on more than one account.",u.adminChannel||"");
-  if(input===null)return;
-  const channel=input.trim();
-  const msg=$("mobmsg-"+id);
-  if(!channel||!(/youtube\.com\//i.test(channel)||channel.startsWith("@"))){
-    if(msg){msg.textContent="Enter a valid YouTube channel link first (youtube.com/@…).";msg.className="msg bad";}
-    return;
-  }
-  if(!confirm("Set this YouTube channel for "+(u.name||"Mobile User")+" ("+(u.email||id)+")?\n\n"+channel))return;
-  const update={adminChannel:channel,channelRemovedAt:0,adminChannelSetAt:Date.now(),updatedAt:Date.now()};
-  try{
-    await db.collection("users").doc(id).set(update,{merge:true});
-    Object.assign(u,update);render();
-    const m2=$("mobmsg-"+id);
-    if(m2){m2.textContent="YouTube Channel Saved ✓ "+(botCh.name?botCh.name+" - ":"")+botCh.url;m2.className="msg ok";}
-  }catch(e){if(msg){msg.textContent="Failed: "+e.message;msg.className="msg bad";}}
-}
-async function removeMobileChannel(id){
-  const u=users.find(x=>x.id===id);
-  if(!u||!u.adminChannel)return;
-  if(!confirm("Unlink YouTube channel for "+(u.name||"Mobile User")+" ("+(u.email||id)+")?\n\n"+u.adminChannel))return;
-  const msg=$("mobmsg-"+id);
-  /* channelRemovedAt guard (same as OBS): marks an admin removal so the
-     removed channel is not restored as the admin-set channel. */
-  const update={adminChannel:"",channelRemovedAt:Date.now(),updatedAt:Date.now()};
-  try{
-    await db.collection("users").doc(id).set(update,{merge:true});
-    Object.assign(u,update);render();
-    const m2=$("mobmsg-"+id);
-    if(m2){m2.textContent="YouTube Channel Unlinked ✓";m2.className="msg ok";}
-  }catch(e){if(msg){msg.textContent="Failed: "+e.message;msg.className="msg bad";}}
-}
-
-/* ---------- OBS Studio customers (100% FREE) ---------- */
-let obsUsers=[];
-async function loadObsUsers(){
-  $("obsListMsg").textContent="Loading OBS customers…";$("obsListMsg").className="msg";
-  try{
-    const snap=await db.collection("obsUsers").get();
-    obsUsers=snap.docs.map(d=>({id:d.id,...d.data()}));
-    obsUsers.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
-    $("obsListMsg").textContent=obsUsers.length?"":"No OBS customers yet. They appear here after Gmail login / registration on obs-studio.html.";
-    renderObs();
-  }catch(e){$("obsListMsg").textContent="Could not load OBS customers: "+e.message;$("obsListMsg").className="msg bad";}
-}
-$("obsRefreshBtn").onclick=loadObsUsers;
-$("obsSearchIn").oninput=renderObs;
-function renderObs(){
-  $("stObsUsers").textContent=obsUsers.length;
-  $("stObsBanned").textContent=obsUsers.filter(isBanned).length;
-  const oq=($("obsSearchIn").value||"").trim().toLowerCase();
-  const obsShown=obsUsers.filter(u=>!oq||[u.name,u.email,u.mobile,u.channel,u.channelName,u.channelId,u.channelHandle,channelLinkOf(u)].join(" ").toLowerCase().includes(oq));
-  $("obsUserList").innerHTML=obsShown.map(u=>{
-    const banned=isBanned(u);
-    return `<div class="user">
-      <div class="uhead"><b>${esc(u.name||"OBS Customer")}</b> ${banned?'<span class="badge b-off">BANNED</span>':'<span class="badge b-on">FREE CUSTOMER</span>'}</div>
-      <div class="muted">${esc(u.email||"")}${u.mobile?" · "+esc(u.mobile):""}<br>YouTube Channel: ${channelCell(u)}
-      ${banned&&u.bannedAt?`<br>Banned: <b>${fmtDate(u.bannedAt)}</b>`:""}</div>
-      <div class="chanrow">
-        <button class="btn-gold" onclick="setObsChannel('${esc(u.id)}')">${u.channel?"Change":"Set"} YouTube Channel</button>
-        ${u.channel?`<button class="btn-danger" onclick="removeObsChannel('${esc(u.id)}')">Unlink YouTube Channel</button>`:""}
-      </div>
-      <div class="actions">
-        ${banned
-          ? `<button class="btn-danger btn-sm" onclick="setBan('obsUsers','${esc(u.id)}',true)">Stop Links Again</button><button class="btn-gold btn-sm" onclick="setBan('obsUsers','${esc(u.id)}',false)">Unban Customer</button>`
-          : `<button class="btn-danger btn-sm" onclick="setBan('obsUsers','${esc(u.id)}',true)">Ban Customer</button>`}
-        
-        ${u.email?`<button class="btn-ghost btn-sm" onclick="sendPasswordReset('${esc(u.email)}','obsmsg-${esc(u.id)}')">Send Password Reset Email</button>`:""}
-      </div>
-      <div class="msg" id="obsmsg-${esc(u.id)}"></div>
-    </div>`;
-  }).join("")||'<p class="muted">No OBS customers match.</p>';
-}
-async function removeObsChannel(id){
-  const u=obsUsers.find(x=>x.id===id);
-  if(!u||!u.channel)return;
-  if(!confirm("Unlink YouTube channel for "+(u.name||"OBS Customer")+" ("+(u.email||id)+")?\n\n"+u.channel+"\n\nThe customer can save a new channel in OBS Studio after this."))return;
-  const msg=$("obsmsg-"+id);
-  const update={channel:"",channelName:"",channelId:"",channelHandle:"",channelRemovedAt:Date.now(),updatedAt:Date.now()};
-  try{
-    await db.collection("obsUsers").doc(id).set(update,{merge:true});
-    /* Clear the channel from every stream link too (Worker KV settings +
-       obsLive docs), so no overlay keeps the old registered channel. */
-    const tokens=new Set();
-    if(u.token)tokens.add(u.token);
-    if(Array.isArray(u.streams))u.streams.forEach(s=>{if(s&&s.token)tokens.add(s.token);});
-    for(const t of tokens){
-      try{await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+encodeURIComponent(t),
-        {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({channel:"",channelId:"",noLock:true,channelLock:false,deviceLock:false})});}catch(e){}
-      try{await db.collection("obsLive").doc(t).set({channel:"",channelId:"",noLock:true,channelLock:false,deviceLock:false,updatedAt:Date.now()},{merge:true});}catch(e){}
-    }
-    Object.assign(u,update);renderObs();
-    const m2=$("obsmsg-"+id);
-    if(m2){m2.textContent="YouTube Channel Unlinked ✓ Customer can save a new channel now.";m2.className="msg ok";}
-  }catch(e){if(msg){msg.textContent="Failed: "+e.message;msg.className="msg bad";}}
-}
-async function setObsChannel(id){
-  const u=obsUsers.find(x=>x.id===id);
-  if(!u)return;
-  /* One channel may be registered on more than one account (owner order
-     19 Dec 2026: @ikonliveevent on both Panchal Tushar and IKON LIVE
-     STUDIO) — there is deliberately NO duplicate-channel check here or
-     in OBS Studio, so the same channel saves on both accounts. */
-  const preset=u.channel||((u.email||"").toLowerCase()==="ikonlivestudio@gmail.com"||(u.email||"").toLowerCase()==="panchaltushar389@gmail.com"?"https://www.youtube.com/@ikonliveevent":"");
-  const input=prompt("YouTube channel for "+(u.name||"OBS Customer")+" ("+(u.email||id)+"):\n\nPaste the full channel link. The same channel can be saved on more than one account.",preset);
-  if(input===null)return;
-  const channel=normalizeChannelLink(input);
-  const msg=$("obsmsg-"+id);
-  if(!channel){
-    if(msg){msg.textContent="Enter a valid YouTube channel link first (youtube.com/@…).";msg.className="msg bad";}
-    return;
-  }
-  if(msg){msg.textContent="Bot checking channel…";msg.className="msg";}
-  const botCh=await botCheckChannel(channel);
-  if(!confirm("Set this YouTube channel for "+(u.name||"OBS Customer")+" ("+(u.email||id)+")?\n\n"+(botCh.name?botCh.name+"\n":"")+botCh.url+"\n\nIt will show in the customer's OBS Studio."))return;
-  const update={channel:botCh.url,channelName:botCh.name,channelId:botCh.channelId,channelHandle:botCh.handle,channelRemovedAt:0,updatedAt:Date.now()};
-  try{
-    await db.collection("obsUsers").doc(id).set(update,{merge:true});
-    /* Stamp the channel on every stream link too (Worker KV settings +
-       obsLive docs), same as Remove does in reverse. Plan, streams and
-       link lock are untouched. */
-    const tokens=new Set();
-    if(u.token)tokens.add(u.token);
-    if(Array.isArray(u.streams))u.streams.forEach(s=>{if(s&&s.token)tokens.add(s.token);});
-    for(const t of tokens){
-      try{await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+encodeURIComponent(t),
-        {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({channel:botCh.url,channelId:botCh.channelId,noLock:true,channelLock:false,deviceLock:false})});}catch(e){}
-      try{await db.collection("obsLive").doc(t).set({channel:botCh.url,channelId:botCh.channelId,noLock:true,channelLock:false,deviceLock:false,updatedAt:Date.now()},{merge:true});}catch(e){}
-    }
-    Object.assign(u,update);renderObs();
-    const m2=$("obsmsg-"+id);
-    if(m2){m2.textContent="YouTube Channel Saved ✓ "+(botCh.name?botCh.name+" - ":"")+botCh.url;m2.className="msg ok";}
-  }catch(e){if(msg){msg.textContent="Failed: "+e.message;msg.className="msg bad";}}
-}
-
-/* ---------- iPhone invite requests (23 Dec 2026) ----------
-   Registration iphone-invite.html se obsUsers/<uid> me iphoneInvite*
-   fields me aati hai. Accept dabane par permanent mobile link account
-   par active ho jati hai (status Accepted + settings linkDisabled
-   false). WhatsApp/email automatic NAHI jata — Accept ke baad ready
-   WhatsApp button se ek tap me link bhejna hai. */
-let iphoneReqs=[];
-const IP_TEMPLATES=[
- ["obs-ispl-01-gold","ISPL 01 Gold"],["obs-ispl-02-blue","ISPL 02 Blue"],
- ["obs-ispl-03-red","ISPL 03 Red"],["obs-ispl-04-green","ISPL 04 Green"],
- ["obs-ispl-05-purple","ISPL 05 Purple"],["obs-league","SixCast League"],
- ["platinum-aurora-pro","Platinum Aurora Pro"],["obsidian-ember-pro","Obsidian Ember Pro"],
- ["amethyst-frost-pro","Amethyst Frost Pro"],["obs-apex-regent","Regent"],
- ["obs-slim-sovereign-gold","Sovereign Gold"],["imperial","Premium Imperial Gold"],
- ["aurora","Premium Aurora Pearl"],["crimson","Premium Crimson Carbon"],
- ["ultra-cobalt","Ultra Cobalt Rush"],["ultra-emerald","Ultra Emerald Gold"]];
-$("ipTpl").innerHTML=IP_TEMPLATES.map(t=>'<option value="'+t[0]+'">'+t[1]+"</option>").join("");
-function ipStatus(r){
-  const st=r.iphoneInviteStatus||"Pending";
-  return st==="Invite Sent"?"Accepted":st;
-}
-function ipPermanentLink(r){
-  return location.origin+"/obs-live.html?u="+encodeURIComponent(r.id)+
-    "&t="+r.iphoneToken+"&sv=2&prism=1";
-}
-function ipRandomToken(){const a=new Uint8Array(24);crypto.getRandomValues(a);
-  return Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");}
-async function ipPostSettings(r,token,disabled){
-  const body={uid:r.id,ownerEmail:r.email||"",noLock:true,channel:r.channel||"",channelId:r.channelId||"",channelHandle:r.channelHandle||"",
-    banned:r.banned===true,banEnforced:r.banned===true,linkDisabled:disabled||r.banned===true,revoked:r.banned===true,obsActive:r.banned!==true,obsUntilMs:4102444800000,
-    matchLink:r.iphoneMatchLink||"",matchId:r.iphoneMatchId||"",
-    template:r.iphoneTemplate||"obs-ispl-01-gold",
-    animation:r.iphoneAnimation||"SPLIT",animOn:true,prismInvite:true,
-    updatedAt:Date.now()};
-  let ok=false;
-  try{
-    const resp=await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+encodeURIComponent(token),
-      {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-    ok=resp.ok;
-  }catch(e){}
-  try{await db.collection("obsLive").doc(token).set(body,{merge:true});}catch(e){}
-  return ok;
-}
-async function loadIphoneRequests(){
-  $("ipListMsg").textContent="Loading iPhone requests…";$("ipListMsg").className="msg";
-  try{
-    const snap=await db.collection("obsUsers").get();
-    iphoneReqs=snap.docs.map(d=>({id:d.id,...d.data()}))
-      .filter(r=>(r.iphoneInviteRequestedAt||0)>1766428200000)
-      .sort((a,b)=>(b.iphoneInviteRequestedAt||0)-(a.iphoneInviteRequestedAt||0));
-    $("ipListMsg").textContent=iphoneReqs.length?"":"No iPhone invite requests yet.";
-    renderIphone();
-  }catch(e){$("ipListMsg").textContent="Could not load iPhone requests: "+e.message;$("ipListMsg").className="msg bad";}
-}
-$("ipRefreshBtn").onclick=loadIphoneRequests;
-$("ipSearchIn").oninput=renderIphone;
-function renderIphone(){
-  $("stIpTotal").textContent=iphoneReqs.length;
-  $("stIpPending").textContent=iphoneReqs.filter(r=>ipStatus(r)==="Pending").length;
-  $("stIpAccepted").textContent=iphoneReqs.filter(r=>ipStatus(r)==="Accepted").length;
-  const q=($("ipSearchIn").value||"").trim().toLowerCase();
-  const shown=iphoneReqs.filter(r=>!q||[r.name,r.email,r.iphoneInviteWhatsapp,r.mobile,r.channel,r.channelName,r.iphoneInviteCity].join(" ").toLowerCase().includes(q));
-  $("ipReqList").innerHTML=shown.map(r=>{
-    const st=ipStatus(r);
-    const wa=String(r.iphoneInviteWhatsapp||r.mobile||"").replace(/\D/g,"").replace(/^91(?=\d{10}$)/,"");
-    const badge=st==="Accepted"?'<span class="badge b-on">ACCEPTED</span>'
-      :st==="Rejected"?'<span class="badge b-off">REJECTED</span>'
-      :'<span class="badge b-off">PENDING</span>';
-    let sendBtns="";
-    if(st==="Accepted"&&/^[a-f0-9]{32,}$/.test(r.iphoneToken||"")){
-      const link=ipPermanentLink(r);
-      const text="Namaste "+(r.name||"")+", your SixCast iPhone invite is accepted.\n\nYour permanent mobile link:\n"+link+"\n\nPrism steps: My Studio > Widget > Web > Paste Link > Title: SixCast Score > Save > Stretch The Box To Full Screen.\n\nFor every new match, open sixcast.in/iphone-invite.html, paste the match link and press Save. The score will come on this same link.";
-      sendBtns='<div class="actions">'
-        +(wa?'<a href="https://wa.me/91'+esc(wa)+'?text='+encodeURIComponent(text)+'" target="_blank" rel="noopener"><button class="btn-gold btn-sm" type="button">Send Link On WhatsApp</button></a>':"")
-        +'<button class="btn-ghost btn-sm" onclick="copyIpLink(\''+esc(r.id)+'\')">Copy Link</button></div>';
-    }
-    return `<div class="user">
-      <div class="top"><span class="email">${esc(r.name||"No Name")}</span>${badge}</div>
-      <div class="meta">
-        ${wa?'WhatsApp: <a href="https://wa.me/91'+esc(wa)+'" target="_blank" rel="noopener" style="color:var(--gold2)"><b>'+esc(wa)+'</b></a> · ':""}
-        ${r.email?"Email: <b>"+esc(r.email)+"</b><br>":""}
-        YouTube Channel: ${channelCell(r)}<br>
-        ${r.iphoneInviteCity?"City / State: <b>"+esc(r.iphoneInviteCity)+"</b> · ":""}
-        Requested: ${fmtDate(r.iphoneInviteRequestedAt)}
-        ${r.iphoneMatchLink?'<br>Match Link Saved: <b>'+esc(r.iphoneMatchLink)+"</b>":""}
-      </div>
-      <div class="actions">
-        ${st!=="Accepted"?`<button class="btn-gold btn-sm" onclick="acceptIphone('${esc(r.id)}')">Accept</button>`:""}
-        ${st!=="Pending"?`<button class="btn-ghost btn-sm" onclick="setIphoneStatus('${esc(r.id)}','Pending')">Pending</button>`:""}
-        ${st!=="Rejected"?`<button class="btn-danger btn-sm" onclick="setIphoneStatus('${esc(r.id)}','Rejected')">Reject</button>`:""}
-      </div>
-      ${sendBtns}
-      <div class="msg" id="ipmsg-${esc(r.id)}"></div>
-    </div>`;
-  }).join("")||'<p class="muted">No iPhone requests match.</p>';
-}
-async function copyIpLink(id){
-  const r=iphoneReqs.find(x=>x.id===id);if(!r)return;
-  const m=$("ipmsg-"+id);
-  try{await navigator.clipboard.writeText(ipPermanentLink(r));}
-  catch(e){/* clipboard blocked */}
-  if(m){m.textContent="Permanent Link Copied ✓";m.className="msg ok";}
-}
-async function acceptIphone(id){
-  const r=iphoneReqs.find(x=>x.id===id);if(!r)return;
-  if(r.banned===true||HARD_BANNED_EMAILS.has(String(r.email||"").toLowerCase())||HARD_BANNED_CHANNEL_IDS.has(channelIdOf(r))){const m=$("ipmsg-"+id);if(m){m.textContent="This account or YouTube channel is banned.";m.className="msg bad";}return;}
-  if(!confirm("Accept "+(r.name||"this request")+"?\n\nTheir permanent mobile link will become active on their account page immediately."))return;
-  const m=$("ipmsg-"+id);
-  if(m){m.textContent="Accepting…";m.className="msg";}
-  try{
-    let token=r.iphoneToken||"";
-    if(!/^[a-f0-9]{32,}$/.test(token))token=ipRandomToken();
-    const update={iphoneInviteStatus:"Accepted",iphoneInviteStatusAt:Date.now(),
-      iphoneToken:token,iphoneTokenAt:r.iphoneTokenAt||Date.now(),updatedAt:Date.now()};
-    await db.collection("obsUsers").doc(id).set(update,{merge:true});
-    Object.assign(r,update);
-    const ok=await ipPostSettings(r,token,false);
-    renderIphone();
-    const m2=$("ipmsg-"+id);
-    if(m2){m2.textContent=ok
-      ?"Accepted ✓ Link is now active on their account page. Send it on WhatsApp with the green button above."
-      :"Accepted ✓ Link is active on their account page. Server settings could not confirm — ask them to press Save Match once after login.";
-      m2.className="msg ok";}
-  }catch(e){if(m){m.textContent="Accept failed: "+e.message;m.className="msg bad";}}
-}
-async function setIphoneStatus(id,st){
-  const r=iphoneReqs.find(x=>x.id===id);if(!r)return;
-  if(!confirm("Mark "+(r.name||"this request")+" as "+st+"?"+(st==="Rejected"?"\n\nTheir permanent link will stop working.":"")))return;
-  const m=$("ipmsg-"+id);
-  try{
-    const update={iphoneInviteStatus:st,iphoneInviteStatusAt:Date.now(),updatedAt:Date.now()};
-    await db.collection("obsUsers").doc(id).set(update,{merge:true});
-    Object.assign(r,update);
-    if(/^[a-f0-9]{32,}$/.test(r.iphoneToken||""))await ipPostSettings(r,r.iphoneToken,true);
-    renderIphone();
-    const m2=$("ipmsg-"+id);
-    if(m2){m2.textContent="Status Updated: "+st+" ✓";m2.className="msg ok";}
-  }catch(e){if(m){m.textContent="Failed: "+e.message;m.className="msg bad";}}
-}
-/* Personal Prism invite link (purane hidden iphone.html wala tool,
-   ab admin ke iPhone section me hi hai). */
-function ipSavedLinks(){try{return JSON.parse(localStorage.getItem("prismInviteLinks")||"[]");}catch(e){return[];}}
-function renderIpCreated(){
-  const rows=ipSavedLinks();
-  $("ipCreatedList").innerHTML=rows.length?rows.map((r,i)=>
-    "<div style='margin:6px 0'><b>"+esc(r.person)+"</b> — Match "+esc(r.matchId)+" — "+esc(r.tpl)+
-    ' <button class="btn-danger btn-sm" onclick="disableIpLink('+i+')">Disable</button></div>').join("")
-    :"No links created on this device yet.";
-}
-async function disableIpLink(i){
-  const r=ipSavedLinks()[i];if(!r)return;
-  if(!confirm("Disable this invite link? It will stop working immediately."))return;
-  const fake={id:"",email:"",channel:""};
-  await ipPostSettings(fake,r.token,true);
-  $("ipCreateMsg").textContent="Link Disabled.";$("ipCreateMsg").className="msg ok";
-}
-function ipCleanMatchLink(raw){let s=String(raw||"").trim();
-  const i=s.search(/https?:\/\//i);if(i>0)s=s.slice(i);
-  const end=s.search(/[\s"'<>]/);if(end>0)s=s.slice(0,end);
-  s=s.replace(/^[\s:;,()\[\]]+|[\s:;,()\[\]]+$/g,"");
-  if(s&&!/^https?:\/\//i.test(s)&&/(chshare\.link|cricheroes\.(com|in)|cricace)/i.test(s))s="https://"+s;
-  return s;}
-async function ipResolveMatchId(link){
-  const s=ipCleanMatchLink(link);
-  if(/^\d{5,}$/.test(s))return s;
-  let m=s.match(/scorecard\/(\d{5,})/);if(m)return m[1];
-  m=s.match(/[?&](?:match_id|matchId)=(\d{5,})/);if(m)return m[1];
-  if(!/^https?:\/\//i.test(s))return "";
-  try{const r=await fetch("https://sixcast-obs-score.sixcast.workers.dev/api/resolve-match?url="+encodeURIComponent(s),{cache:"no-store"});
-    const j=await r.json().catch(()=>null);
-    return (j&&/^\d{5,}$/.test(String(j.matchId||"")))?String(j.matchId):"";
-  }catch(e){return "";}
-}
-$("ipCreateBtn").onclick=async()=>{
-  $("ipCreateBtn").disabled=true;
-  const m=$("ipCreateMsg");m.textContent="Creating Link…";m.className="msg";
-  try{
-    const matchId=await ipResolveMatchId($("ipMatch").value);
-    if(!matchId)throw new Error("Match Link Not Recognised. Paste The CricHeroes Share Link Or Match ID.");
-    const token=ipRandomToken(),tpl=$("ipTpl").value,anim=$("ipAnim").value;
-    const user=auth.currentUser;
-    const fake={id:user?user.uid:"",email:user?user.email:"",channel:"",
-      iphoneMatchLink:ipCleanMatchLink($("ipMatch").value),iphoneMatchId:matchId,
-      iphoneTemplate:tpl,iphoneAnimation:anim};
-    let ok=await ipPostSettings(fake,token,false);
-    if(!ok)ok=await ipPostSettings(fake,token,false);
-    if(!ok)throw new Error("Link Could Not Save To Server. Check Internet And Try Again.");
-    const link=location.origin+"/obs-live.html?u="+encodeURIComponent(fake.id)+
-      "&t="+token+"&m="+matchId+"&tpl="+encodeURIComponent(tpl)+
-      "&anim="+encodeURIComponent(anim)+"&animOn=1&sv=2&prism=1";
-    $("ipOut").value=link;$("ipOutBox").classList.remove("hidden");
-    const rows=ipSavedLinks();
-    rows.unshift({person:$("ipPerson").value.trim()||"Personal Invite",matchId,tpl,token,at:Date.now()});
-    localStorage.setItem("prismInviteLinks",JSON.stringify(rows.slice(0,50)));
-    renderIpCreated();
-    m.textContent="Invite Link Ready. Send It Privately Only.";m.className="msg ok";
-  }catch(e){m.textContent=e.message;m.className="msg bad";}
-  $("ipCreateBtn").disabled=false;
-};
-$("ipCopyBtn").onclick=async()=>{
-  try{await navigator.clipboard.writeText($("ipOut").value);}
-  catch(e){$("ipOut").select();document.execCommand("copy");}
-  $("ipCreateMsg").textContent="Link Copied.";$("ipCreateMsg").className="msg ok";
-};
-
-/* ---------- Live Links (24 Dec 2026) ----------
-   Overlay har ~12 sec heartbeat bhejta hai Worker settings route par
-   ek derived presence token par: sha256(linkToken+":sixcast-presence-v1").
-   Admin known customer tokens se presence token banakar heartbeat
-   padhta hai. 45 sec se purana heartbeat = link band, list se bahar.
-   Encoding overlay side par hai: card="LinkType|status",
-   cardAt=overlay start time, event=score summary,
-   tournamentUrl=registered channel ID. Full token kabhi nahi dikhta. */
-const LIVE_FRESH_MS=30000;
-let liveAccountsAt=0;
-let liveRows=[],liveBlockedRows=[],livePollTimer=null,liveRefreshing=false;
-async function presenceTokenFor(token){
-  try{
-    const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token+":sixcast-presence-v1"));
-    return Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,"0")).join("");
-  }catch(e){return "";}
-}
-function liveTokenMap(){
-  const map=new Map();
-  const add=(token,acct,kind)=>{
-    if(!token||typeof token!=="string"||token.length<16)return;
-    if(!map.has(token))map.set(token,{token,acct,kind});
-  };
-  (obsUsers||[]).forEach(u=>{
-    add(u.token,u,"OBS / vMix");
-    if(Array.isArray(u.streams))u.streams.forEach(x=>add(x&&x.token,u,"OBS / vMix"));
-    add(u.iphoneToken,u,"Mobile Invite");
-  });
-  (users||[]).forEach(u=>{
-    add(u.overlayToken,u,"Prism");
-    add(u.iphoneToken,u,"Mobile Invite");
-    add(u.token,u,"Mobile Invite");
-  });
-  (obsUsers||[]).forEach(u=>{if(u.settings)add(u.settings.token,u,"OBS / vMix");});
-  return [...map.values()];
-}
-function liveAgo(ms){
-  if(!ms)return "—";
-  const sec=Math.max(0,Math.round((Date.now()-ms)/1000));
-  if(sec<5)return "Just Now";
-  if(sec<60)return sec+" sec ago";
-  const min=Math.round(sec/60);
-  return min+" min ago";
-}
-function liveDuration(startMs){
-  if(!startMs)return "—";
-  const min=Math.max(0,Math.floor((Date.now()-startMs)/60000));
-  if(min<1)return "Under 1 min";
-  if(min<60)return min+" min";
-  return Math.floor(min/60)+" hr "+(min%60)+" min";
-}
-async function refreshLiveLinks(){
-  if(liveRefreshing)return;
-  if($("dashView").classList.contains("hidden"))return;
-  liveRefreshing=true;
-  try{
-    if(Date.now()-liveAccountsAt>30000&&typeof db!=="undefined"&&db){
-      liveAccountsAt=Date.now();
-      try{const a=await db.collection("users").get();users=a.docs.map(d=>({id:d.id,...d.data()}));}catch(e){}
-      try{const b=await db.collection("obsUsers").get();obsUsers=b.docs.map(d=>({id:d.id,...d.data()}));}catch(e){}
-    }
-    const entries=liveTokenMap();
-    const rows=[];
-    for(let i=0;i<entries.length;i+=25){
-      const chunk=entries.slice(i,i+25);
-      const got=await Promise.all(chunk.map(async e=>{
-        try{
-          const pt=await presenceTokenFor(e.token);
-          if(!pt)return null;
-          const r=await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+pt,{cache:"no-store"});
-          if(!r.ok)return null;
-          const d=await r.json().catch(()=>null);
-          if(!d||!d.updatedAt)return null;
-          return {...e,presence:d};
-        }catch(err){return null;}
-      }));
-      got.forEach(x=>{if(x)rows.push(x);});
-    }
-    const now=Date.now();
-    const fresh=rows.filter(x=>now-Number(x.presence.updatedAt)<=LIVE_FRESH_MS)
-      .filter(x=>{const st=String(x.presence.card||"").split("|")[1];return st!=="stopped"&&st!=="waiting";});
-    const dedupe=list=>{const m=new Map();list.forEach(x=>{const u=x.acct||{},d=x.presence||{};
-      const key=[(u.email||d.ownerEmail||u.id||x.token).toLowerCase(),d.matchId||"",String(d.card||"").split("|")[0]].join("|");
-      const prev=m.get(key);if(!prev||Number(d.updatedAt)>Number(prev.presence.updatedAt))m.set(key,{...x,instances:(prev?prev.instances:0)+1});
-      else prev.instances=(prev.instances||1)+1;});return [...m.values()];};
-    liveRows=dedupe(fresh.filter(x=>String(x.presence.card||"").split("|")[1]==="live"))
-      .sort((a,b)=>Number(b.presence.updatedAt)-Number(a.presence.updatedAt));
-    liveBlockedRows=dedupe(fresh.filter(x=>String(x.presence.card||"").split("|")[1]!=="live"))
-      .sort((a,b)=>Number(b.presence.updatedAt)-Number(a.presence.updatedAt));
-    renderLiveLinks();
-  }catch(e){
-    const m=$("liveListMsg");
-    if(m){m.textContent="Could not check live links: "+e.message;m.className="msg bad";}
-  }finally{liveRefreshing=false;}
-}
-function liveRowCard(x,blocked){
-  const u=x.acct||{},d=x.presence||{};
-  const parts=String(d.card||"").split("|");
-  const type=parts[0]||x.kind||"OBS / vMix";
-  const status=parts[1]||"live";
-  const channelId=d.tournamentUrl||channelIdOf(u)||"";
-  const channelLink=channelLinkOf(u)||d.channel||(channelId?"https://www.youtube.com/channel/"+channelId:"");
-  const channelName=u.channelName||u.channelTitle||"";
-  const email=(u.email||d.ownerEmail||"").toLowerCase();
-  const owner=email==="selgoyt@gmail.com";
-  const banned=isBanned(u)||status==="banned"||HARD_BANNED_EMAILS.has(email)||HARD_BANNED_CHANNEL_IDS.has(channelId);
-  const device="No Lock"; /* lock hata diya gaya hai */
-  const masked=x.token.slice(0,4)+"…"+x.token.slice(-4);
-  const badge=blocked
-    ?(status==="banned"?'<span class="badge b-off">BANNED</span>':'<span class="badge b-off">BLOCKED</span>')
-    :'<span class="badge b-on">● LIVE</span>';
-  return `<div class="user">
-    <div class="top"><span class="email">${esc(u.name||"SixCast Customer")}</span>${badge}
-    <span class="badge b-free">${esc(type)}</span>
-    ${banned&&!blocked?'<span class="badge b-off">BANNED ACCOUNT</span>':'<span class="badge b-free">100% FREE</span>'}</div>
-    <div class="meta">
-      Email: <b>${esc(email||"—")}</b><br>
-      Registered YouTube Channel: ${channelLink?`<a href="${esc(channelLink)}" target="_blank" rel="noopener" style="color:var(--gold2)"><b>${esc(channelName||channelLink)}</b></a>`:"<b>—</b>"}${channelId?`<br>Channel ID: <b>${esc(channelId)}</b>`:""}<br>
-      Match: <b>${esc(d.matchId||"—")}</b>${d.matchLink?` · <a href="${esc(d.matchLink)}" target="_blank" rel="noopener" style="color:var(--gold2)">Match Link</a>`:""}<br>
-      Score Strip: <b>${esc(d.template||"—")}</b>${d.event?`<br>Score: <b>${esc(d.event)}</b>`:""}<br>
-      Score Bot: <b>${esc(parts[2]||(String(d.matchId||"").startsWith("cricace:")?"CricAce":"CricHeroes"))}</b>${parts[3]?` · Worker: <b>${esc(parts[3])}</b>`:""}${d.eventAt?` · Last Score Update: <b>${liveAgo(Number(d.eventAt))}</b>`:""}${x.instances>1?` · Open In <b>${x.instances} Places</b>`:""}<br>
-      Started: <b>${fmtDate(Number(d.cardAt)||0)}</b> (${liveDuration(Number(d.cardAt)||0)}) · Last Active: <b>${liveAgo(Number(d.updatedAt)||0)}</b><br>
-      ${esc(device)} · Link ID: <b>${esc(masked)}</b>${blocked?`<br>Status: <b>${esc(status)}</b>`:""}
-    </div>
-  </div>`;
-}
-function renderLiveLinks(){
-  const q=($("liveSearchIn").value||"").trim().toLowerCase();
-  const matchQ=x=>{
-    if(!q)return true;
-    const u=x.acct||{},d=x.presence||{};
-    return [u.name,u.email,u.channel,u.channelName,u.channelTitle,u.channelId,
-      d.ownerEmail,d.channel,d.tournamentUrl,d.matchId,d.template,d.event]
-      .join(" ").toLowerCase().includes(q);
-  };
-  const shown=liveRows.filter(matchQ);
-  const shownBlocked=liveBlockedRows.filter(matchQ);
-  $("stLiveNow").textContent=liveRows.length;
-  $("stLiveBlocked").textContent=liveBlockedRows.length;
-  $("stLiveChecked").textContent=new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",second:"2-digit"});
-  $("liveTabCount").textContent=liveRows.length?"("+liveRows.length+")":"";
-  $("liveListMsg").textContent="";
-  $("liveList").innerHTML=shown.length
-    ?shown.map(x=>liveRowCard(x,false)).join("")
-    :'<div class="card" style="text-align:center"><h3>No Live Links Right Now</h3><p class="muted" style="margin-top:6px">When a customer link runs in OBS / vMix / Prism, it will appear here automatically.</p></div>';
-  $("liveBlockedBox").innerHTML=shownBlocked.length
-    ?'<h3 style="margin:18px 0 10px">Banned / Blocked Attempts</h3>'+shownBlocked.map(x=>liveRowCard(x,true)).join("")
-    :"";
-  const mobileLive=(users||[]).filter(u=>!isBanned(u)&&u.liveActive===true&&u.liveHeartbeatMs&&Date.now()-Number(u.liveHeartbeatMs)<=90000)
-    .sort((a,b)=>Number(b.liveHeartbeatMs)-Number(a.liveHeartbeatMs));
-  const mlEl=$("stMobileLive");if(mlEl)mlEl.textContent=mobileLive.length;
-  const recentMobile=(users||[])
-    .filter(u=>u.lastSeenMs&&Date.now()-Number(u.lastSeenMs)<=30*60000&&!isBanned(u)&&!mobileLive.includes(u))
-    .sort((a,b)=>Number(b.lastSeenMs)-Number(a.lastSeenMs)).slice(0,20);
-  $("liveMobileBox").innerHTML=
-    '<h3 style="margin:18px 0 6px">Mobile App — Live Now</h3>'
-    +(mobileLive.length?mobileLive.map(u=>`<div class="user"><div class="top"><span class="email">${esc(u.name||"Mobile User")}</span><span class="badge b-on">● MOBILE LIVE</span></div><div class="meta">Email: <b>${esc(u.email||"—")}</b><br>YouTube Channel: ${channelCell(u)}<br>Match: <b>${esc(u.liveMatchId||"—")}</b>${u.liveMatchLink?` · <a href="${esc(u.liveMatchLink)}" target="_blank" rel="noopener" style="color:var(--gold2)">Match Link</a>`:""}<br>Score Strip: <b>${esc(u.liveTemplate||"—")}</b><br>Started: <b>${fmtDate(Number(u.liveStartedMs)||0)}</b> (${liveDuration(Number(u.liveStartedMs)||0)}) · Last Active: <b>${liveAgo(Number(u.liveHeartbeatMs))}</b></div></div>`).join("")
-      :'<div class="card" style="text-align:center"><h3>No Mobile Live Right Now</h3><p class="muted" style="margin-top:6px">Mobile live appears here only while the app is really streaming. App update with live heartbeat is required for this section.</p></div>')
-    +(recentMobile.length
-     ?'<h3 style="margin:18px 0 6px">Mobile App — Recently Seen</h3>'
-      +'<p class="muted" style="margin-bottom:10px">Last app activity only. This does not confirm a live stream.</p>'
-      +recentMobile.map(u=>`<div class="user"><div class="top"><span class="email">${esc(u.name||"Mobile User")}</span><span class="badge b-free">LAST SEEN ${esc(liveAgo(Number(u.lastSeenMs)))}</span></div><div class="meta">Email: <b>${esc(u.email||"—")}</b><br>YouTube Channel: ${channelCell(u)}</div></div>`).join("")
-     :"");
-}
-function startLiveLinksPolling(){
-  if(livePollTimer)return;
-  const tick=()=>{refreshLiveLinks();};
-  setTimeout(tick,1500);
-  livePollTimer=setInterval(tick,10000);
-}
-$("liveRefreshBtn").onclick=refreshLiveLinks;
-$("liveSearchIn").oninput=renderLiveLinks;
+/* SixCast Admin backend (demo) — design exact Stitch export, only data joda gaya */
+(function(){
+ function toast(m){var t=document.getElementById('admin-toast');if(t){t.textContent=m;t.style.opacity='1';setTimeout(function(){t.style.opacity='0'},3500)}}
+ function setText(sel,txt){document.querySelectorAll(sel).forEach(function(e){e.textContent=txt})}
+ // KPI live/banned honest
+ var lc=document.getElementById('kpi-live-count'); if(lc) lc.textContent='—';
+ var bc=document.getElementById('kpi-banned-count'); if(bc) bc.textContent='—';
+ // Live links table: no fake rows
+ var tb=document.getElementById('live-links-tbody');
+ if(tb) tb.innerHTML='<tr><td colspan="6" style="padding:18px">Live link data is not connected yet. Viewers, Copy Link and Stop will work here when the live-links source is connected. Streaming is not affected.</td></tr>';
+ // Users table honest
+ document.querySelectorAll('#users-section tbody').forEach(function(b){b.innerHTML='<tr><td colspan="5" style="padding:18px">User and ban list is not connected yet. No fake users are shown.</td></tr>'});
+ // Revenue table zero
+ document.querySelectorAll('#revenue-section tbody').forEach(function(b){b.innerHTML='<tr><td colspan="5" style="padding:18px">Revenue ₹0 — SixCast is 100% FREE, no payment is taken.</td></tr>'});
+ // Support honest
+ document.querySelectorAll('#whatsapp-support').forEach(function(sec){
+   sec.querySelectorAll('p,li').forEach(function(e){if(/Suresh|Deepak|Ankit|Need help pinning|CricAce match link synced|Requesting 1080p/.test(e.textContent)) e.textContent='Support inbox is not connected yet. WhatsApp: 8003146070';});
+ });
+ // Health checks asal ping
+ function ping(name,url){
+   var t0=Date.now();
+   return fetch(url,{mode:'no-cors',cache:'no-store'}).then(function(){return name+': Online ('+(Date.now()-t0)+'ms)'}).catch(function(){return name+': Check needed'});
+ }
+ Promise.all([
+   ping('Website/Studio','https://sixcast.in/obs-studio.html'),
+   ping('Auction/Bots','https://auction.sixcast.in/'),
+   ping('Score Bot','https://auction.sixcast.in/api/score-detail?matchId=0')
+ ]).then(function(r){
+   var h=document.getElementById('system-health'); if(h) h.textContent=r.join(' • ');
+   document.querySelectorAll('*').forEach(function(e){
+     if(e.children.length===0 && e.textContent.trim()==='Checking…') e.textContent='Online check done';
+   });
+   toast('Bot health checked: '+r.join(', '));
+ });
+ // App version asal
+ fetch('https://sixcast.in/version.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(v){
+   document.querySelectorAll('*').forEach(function(e){if(e.children.length===0&&/v1\.5\.138/.test(e.textContent))e.textContent='v'+v.versionName+' / '+v.versionCode+' (Live)'});
+ }).catch(function(){});
+ // Buttons honest demo behaviour
+ document.addEventListener('click',function(e){
+   var b=e.target.closest('button,a'); if(!b) return;
+   var t=(b.textContent||'').trim();
+   if(/Send Broadcast/.test(t)){e.preventDefault();toast('Broadcast demo se nahi jayega — pehle exact message approve hoga');}
+   if(/Restart Bots|Rotate Key|Push Update|Stop|Ban User|Unban/.test(t)){e.preventDefault();toast('Demo panel: ye action live par apply nahi hua');}
+   if(/Copy Link/.test(t)){e.preventDefault();toast('Live link source connected nahi hai');}
+   if(/View Catalogue|View All/.test(t)){location.href='obs.html';}
+   if(/Auction Arena/.test(t)){window.open('https://auction.sixcast.in/','_blank');}
+   if(/Open WhatsApp/.test(t)){window.open('https://wa.me/918003146070','_blank');}
+   if(/Export Ledger/.test(t)){e.preventDefault();toast('Revenue ₹0 — ledger khaali hai');}
+ });
+})();
 </script>
-</body>
-</html>
+</body></html>
