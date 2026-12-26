@@ -1279,9 +1279,16 @@ function buildModal(){
   };
 }
 function token(){
-  var u=window.firebase&&firebase.auth&&firebase.auth().currentUser;
-  if(!u)return Promise.reject(new Error('owner login nahi'));
-  return u.getIdToken();
+  return new Promise(function(resolve,reject){
+    if(!(window.firebase&&firebase.auth))return reject(new Error('owner login nahi'));
+    var done=false;
+    var unsub=firebase.auth().onAuthStateChanged(function(u){
+      if(done)return;done=true;unsub();
+      if(!u)return reject(new Error('owner login nahi'));
+      u.getIdToken(true).then(resolve,reject);
+    });
+    setTimeout(function(){if(!done){done=true;unsub();reject(new Error('owner login nahi'));}},8000);
+  });
 }
 function call(path,body){
   statusEl.textContent='Bhej raha hoon…';
