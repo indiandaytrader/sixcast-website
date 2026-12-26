@@ -56,8 +56,8 @@ input[type=url],input[type=text]{flex:1;min-width:240px;background:#060f2b;borde
 .tpl .sw{display:block;height:34px;border-radius:9px;margin-bottom:10px}
 .tpl .tn{display:block;font-weight:800;font-size:15px}.tpl .ts{display:block;color:var(--mut);font-size:12px;margin-top:3px;letter-spacing:.5px}
 .tpl.sel{border-color:var(--gold);box-shadow:0 0 20px rgba(245,185,33,.4)}
-.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:10px}
-.mini button{background:linear-gradient(180deg,#16296b,#0d1a3f);border:1px solid var(--gold);color:var(--txt);border-radius:16px;padding:18px 12px;font-weight:800;font-size:16px;cursor:pointer;font-family:inherit}
+.mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px;margin-top:6px}
+.mini button{background:linear-gradient(180deg,#16296b,#0d1a3f);border:1px solid var(--gold);color:var(--txt);border-radius:9px;padding:7px 6px;font-weight:700;font-size:12.5px;line-height:1.25;cursor:pointer;font-family:inherit;min-height:34px}
 .mini button:active,.mini button.on{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1200}
 .note{border:1px dashed var(--gold);border-radius:16px;padding:16px 18px;color:var(--mut);margin-top:16px}
 .note b{color:var(--gold2)} .ok{color:#3ddc84;font-weight:800}
@@ -76,7 +76,7 @@ input[type=url],input[type=text]{flex:1;min-width:240px;background:#060f2b;borde
 .anim .tn{display:block;font-weight:800;font-size:15px}
 .anim.sel{border-color:var(--gold);box-shadow:0 0 20px rgba(245,185,33,.4)}
 @media(max-width:640px){.animgrid{grid-template-columns:1fr 1fr}}
-@media(max-width:640px){.panel{padding:18px}.tplgrid{grid-template-columns:1fr 1fr}.mini{grid-template-columns:1fr 1fr}.mini button{padding:14px 8px;font-size:14px}}
+@media(max-width:640px){.panel{padding:18px}.tplgrid{grid-template-columns:1fr 1fr}.mini{grid-template-columns:repeat(3,1fr);gap:5px}.mini button{padding:6px 4px;font-size:11.5px;min-height:32px}}
 </style></head><body>
 <div class="demo">DEMO — New SixCast Studio design under test. Live website: sixcast.in</div>
 <header><div class="wrap nav"><a href="index.html"><img class="logo" src="https://sixcast.in/brand/Logo_on_dark.svg" alt="SixCast"></a>
@@ -166,7 +166,7 @@ input[type=url],input[type=text]{flex:1;min-width:240px;background:#060f2b;borde
 
 <section class="panel"><h2>Mini Controller · <b>Show extra cards on stream</b></h2>
 <p style="color:var(--mut)">One tap and the card appears on your live stream. All Mini Controller buttons are here.</p>
-<h3 style="color:var(--gold2);letter-spacing:1.2px;text-transform:uppercase;font-size:13px;margin:22px 0 4px">Extra Cards</h3>
+<h3 style="color:var(--gold2);letter-spacing:1.2px;text-transform:uppercase;font-size:11px;margin:12px 0 2px">Extra Cards</h3>
 <div class="mini">
 <button type="button" data-card="Points Table">🏆 Points Table</button>
 <button type="button" data-card="Best Batsman">🏏 Best Batsman</button>
@@ -174,7 +174,7 @@ input[type=url],input[type=text]{flex:1;min-width:240px;background:#060f2b;borde
 <button type="button" data-card="MVP / Best Fielder">⭐ MVP / Best Fielder</button>
 <button type="button" data-card="Top Scorer">👑 Top Scorer</button>
 </div>
-<h3 style="color:var(--gold2);letter-spacing:1.2px;text-transform:uppercase;font-size:13px;margin:22px 0 4px">Match Controls</h3>
+<h3 style="color:var(--gold2);letter-spacing:1.2px;text-transform:uppercase;font-size:11px;margin:12px 0 2px">Match Controls</h3>
 <div class="mini">
 <button type="button" data-card="Hide Card">Hide Card</button>
 <button type="button" data-card="▶ Replay">▶ Replay</button>
@@ -182,7 +182,7 @@ input[type=url],input[type=text]{flex:1;min-width:240px;background:#060f2b;borde
 <button type="button" data-card="Hide Strip">Hide Strip</button>
 <button type="button" data-card="Auto Player Cards ON">Auto Player Cards ON</button>
 </div>
-<h3 style="color:var(--gold2);letter-spacing:1.2px;text-transform:uppercase;font-size:13px;margin:22px 0 4px">Match</h3>
+<h3 style="color:var(--gold2);letter-spacing:1.2px;text-transform:uppercase;font-size:11px;margin:12px 0 2px">Match</h3>
 <div class="mini">
 <button type="button" data-card="Match Preview">Match Preview</button>
 <button type="button" data-card="Playing XI">Playing XI</button>
@@ -193,7 +193,7 @@ input[type=url],input[type=text]{flex:1;min-width:240px;background:#060f2b;borde
 <button type="button" data-card="Last Wicket">Last Wicket</button>
 <button type="button" data-card="This Over">This Over</button>
 </div>
-<h3 style="color:var(--gold2);letter-spacing:1.2px;text-transform:uppercase;font-size:13px;margin:22px 0 4px">Players</h3>
+<h3 style="color:var(--gold2);letter-spacing:1.2px;text-transform:uppercase;font-size:11px;margin:12px 0 2px">Players</h3>
 <div class="mini">
 <button type="button" data-card="Striker">Striker</button>
 <button type="button" data-card="Non-Striker">Non-Striker</button>
@@ -204,14 +204,14 @@ input[type=url],input[type=text]{flex:1;min-width:240px;background:#060f2b;borde
 <button type="button" data-card="New Bowler Career">New Bowler Career</button>
 <button type="button" data-card="Returning Bowler">Returning Bowler</button>
 </div>
-<h3 style="color:var(--gold2);letter-spacing:1.2px;text-transform:uppercase;font-size:13px;margin:22px 0 4px">Batting &amp; Bowling</h3>
+<h3 style="color:var(--gold2);letter-spacing:1.2px;text-transform:uppercase;font-size:11px;margin:12px 0 2px">Batting &amp; Bowling</h3>
 <div class="mini">
 <button type="button" data-card="1st Innings">1st Innings</button>
 <button type="button" data-card="2nd Innings">2nd Innings</button>
 <button type="button" data-card="3rd Innings">3rd Innings</button>
 <button type="button" data-card="4th Innings">4th Innings</button>
 </div>
-<h3 style="color:var(--gold2);letter-spacing:1.2px;text-transform:uppercase;font-size:13px;margin:22px 0 4px">Result</h3>
+<h3 style="color:var(--gold2);letter-spacing:1.2px;text-transform:uppercase;font-size:11px;margin:12px 0 2px">Result</h3>
 <div class="mini">
 <button type="button" data-card="Match Summary">Match Summary</button>
 <button type="button" data-card="Player Of The Match">Player Of The Match</button>
@@ -230,17 +230,26 @@ function buildLink(){
   if(matchId) base+="&m="+encodeURIComponent(matchId);
   document.getElementById("obsLink").value=base;
 }
-document.querySelectorAll(".tpl").forEach(function(b){b.addEventListener("click",function(){
+function pickTpl(b){
   document.querySelectorAll(".tpl").forEach(function(x){x.classList.remove("sel")});
   b.classList.add("sel"); tpl=b.dataset.tpl;
   document.getElementById("selName").textContent=b.dataset.name;
   document.getElementById("mdTpl").textContent=b.dataset.name;
-  document.getElementById("tplGrid").style.display="none";
+  // Design choose karte hi score patti wala menu ekdam band
+  var g=document.getElementById("tplGrid");
+  g.style.setProperty("display","none","important");
+  g.setAttribute("hidden","");
   document.getElementById("tplFoldBar").style.display="flex";
   if(matchId) buildLink();
-})});
+}
+document.getElementById("tplGrid").addEventListener("click",function(e){
+  var b=e.target.closest?e.target.closest(".tpl"):null;
+  if(b) pickTpl(b);
+});
 document.getElementById("tplOpenBtn").addEventListener("click",function(){
-  document.getElementById("tplGrid").style.display="grid";
+  var g=document.getElementById("tplGrid");
+  g.removeAttribute("hidden");
+  g.style.setProperty("display","grid","important");
   document.getElementById("tplFoldBar").style.display="none";
 });
 document.querySelectorAll(".anim").forEach(function(b){b.addEventListener("click",function(){
@@ -265,6 +274,7 @@ document.getElementById("syncBtn").addEventListener("click",function(){
   document.getElementById("startBar").style.display="flex";
   msg.innerHTML='<span class="ok">✓ Match scanned.</span> Loading match details…';
   var detail=document.getElementById("matchDetail");
+  function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
   function showDetail(team,score,need,title){
     document.getElementById("mdTeam").innerHTML=team;
     document.getElementById("mdScore").textContent=score;
@@ -273,34 +283,59 @@ document.getElementById("syncBtn").addEventListener("click",function(){
     detail.style.display="flex";
     msg.innerHTML='<span class="ok">✓ Match scanned.</span> Now pick your design and copy your Browser Link below.';
   }
-  if(!matchId){showDetail("Match link scanned","","","");return}
+  function noDetail(){
+    showDetail("Match details could not be loaded.","","","Please click Scan Match again. If the match has just started, wait a few seconds and scan again.");
+  }
+  function scoreDetail(d){
+    // Dono team + dono score (inningsList se), overs, target/need
+    var inn=(d.inningsList&&d.inningsList.length)?d.inningsList:null;
+    var team, score;
+    if(inn&&inn.length>1){
+      team=esc(inn[0].battingTeam)+" <span class=\"gold\">"+inn[0].score+"/"+inn[0].wickets+"</span> ("+esc(inn[0].overs)+" OV) vs "+esc(inn[1].battingTeam)+" <span class=\"gold\">"+inn[1].score+"/"+inn[1].wickets+"</span>";
+      score=esc(d.overs||inn[1].overs||"0")+" OV";
+    }else{
+      team=esc(d.battingTeam||"Team")+" <span class=\"gold\">"+d.score+"/"+d.wickets+"</span> vs "+esc(d.bowlingTeam||"");
+      score=esc(d.overs||"0")+" OV";
+    }
+    var need=d.needLine||(d.target?("TARGET "+d.target):(d.innings===1?"1st innings":""));
+    showDetail(team,score,need,d.matchTitle||"");
+  }
+  function fetchScore(id,fallback){
+    return fetch("https://sixcast-obs-score.sixcast.workers.dev/api/obs-score?matchId="+encodeURIComponent(id),{cache:"no-store"})
+      .then(function(r){return r.json()})
+      .then(function(d){ if(d&&d.loaded){scoreDetail(d);return true} throw 0 })
+      .catch(function(){
+        return fetch("https://sixcast-obs-score-backup.sixcast.workers.dev/api/obs-score?matchId="+encodeURIComponent(id),{cache:"no-store"})
+          .then(function(r){return r.json()})
+          .then(function(d){ if(d&&d.loaded){scoreDetail(d);return true} throw 0 })
+          .catch(function(){ if(fallback)fallback(); else noDetail(); return false });
+      });
+  }
+  if(!matchId){noDetail();return}
   var tm=v.match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);
   if(tm){
     fetch("https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId="+encodeURIComponent(tm[1])+"&tournamentUrl="+encodeURIComponent(v),{cache:"no-store"})
       .then(function(r){return r.json()})
       .then(function(j){
         if(j&&j.live&&j.live.length){
-          matchId=String(j.live[0].matchId||matchId); buildLink();
-          showDetail("🏏 Live match found","","",j.live[0].title||"");
+          var lv=j.live[0];
+          matchId=String(lv.matchId||matchId); buildLink();
+          // Bot ke text se dono team + overs (score proxy band ho to bhi ye dikhe)
+          var title=lv.title||"", txt=lv.text||"";
+          var ovs=txt.match(/\((\d+\.\d+)\)/g)||[];
+          var teamHtml=esc(title), scoreTxt=ovs.length?ovs.join(" · ").replace(/[()]/g,"")+" OV":"";
+          fetchScore(matchId,function(){
+            if(title) showDetail("🏏 "+teamHtml,scoreTxt,"Live match found in your tournament.","");
+            else noDetail();
+          });
         }else{
-          showDetail("Tournament link scanned","","","No live match right now. When the next match of your tournament starts, come here once and click Scan Match.");
+          showDetail("No live match right now.","","","When the next match of your tournament starts, come here once and click Scan Match.");
         }
       })
-      .catch(function(){showDetail("Tournament link scanned","","","");});
+      .catch(function(){noDetail()});
     return;
   }
-  fetch("https://sixcast-obs-score.sixcast.workers.dev/api/obs-score?matchId="+encodeURIComponent(matchId),{cache:"no-store"})
-    .then(function(r){return r.json()})
-    .then(function(d){
-      if(d&&d.loaded){
-        var team=(d.battingTeam||"Team")+' <span class="gold">'+d.score+"/"+d.wickets+"</span>";
-        var need=d.needLine||(d.target?("TARGET "+d.target):"");
-        showDetail(team,(d.overs||"0")+" OV",need,d.matchTitle||"");
-      }else{
-        showDetail("Match link scanned","","","Live score will appear here when the match starts.");
-      }
-    })
-    .catch(function(){showDetail("Match link scanned","","","Live score will appear here when the match starts.");});
+  fetchScore(matchId,null);
 });
 document.getElementById("startNowBtn").addEventListener("click",function(){
   document.getElementById("browserLinkSection").scrollIntoView({behavior:"smooth",block:"start"});
