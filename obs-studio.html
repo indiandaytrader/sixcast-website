@@ -291,6 +291,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               </button>
             </div>
 
+            <div style="background:rgba(255,209,101,.14);border:1px solid #FFD165;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.5;color:#FFE9A8"><strong>Note:</strong> Paste your tournament link only once. You do not need to paste the link again and again. When a new match starts, just click <strong>Scan Match</strong>, then click <strong>Start Match</strong> — that's it.</div>
+
             <!-- Connected Match Status Bar -->
             <div class="flex flex-wrap items-center justify-between gap-gutter-sm px-gutter-md py-2.5 rounded bg-surface-dim border border-success/40">
               <div class="flex items-center gap-gutter-sm min-w-0">
@@ -872,7 +874,6 @@ function fetchScore(id,fallback){
 if(scanBtn)scanBtn.addEventListener('click',function(){
   var v=input.value.trim(); if(!v){showDetail('Please paste your match / tournament link first.','','');return;}
   var m=v.match(/(\d{5,})/); matchId=m?m[1]:''; buildLink();
-  note.style.display='block';
   showDetail('Scanning match…','','');
   var tm=v.match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);
   if(tm){

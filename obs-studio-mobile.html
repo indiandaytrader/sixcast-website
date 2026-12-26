@@ -202,6 +202,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
         <input type="url" value="https://cricheroes.com/scorecard/14892014/" aria-label="Match URL" class="w-full rounded bg-surface-dim border border-outline text-on-surface font-mono text-mono-sm px-3 py-2.5">
         <button type="button" class="w-full py-3 rounded bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-lg cursor-pointer">Sync Match</button>
+        <div style="background:rgba(255,209,101,.14);border:1px solid #FFD165;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.5;color:#FFE9A8"><strong>Note:</strong> Paste your tournament link only once. You do not need to paste the link again and again. When a new match starts, just click <strong>Scan Match</strong>, then click <strong>Start Match</strong> — that's it.</div>
       </section>
 
       <!-- Step 2: Score Strip Template -->
@@ -354,7 +355,6 @@ function fetchScore(id,fallback){
 if(scanBtn)scanBtn.addEventListener('click',function(){
   var v=input.value.trim(); if(!v){showDetail('Please paste your match / tournament link first.','','');return;}
   var m=v.match(/(\d{5,})/); matchId=m?m[1]:''; buildLink();
-  note.style.display='block';
   showDetail('Scanning match…','','');
   var tm=v.match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);
   if(tm){
