@@ -296,8 +296,8 @@ if(location.pathname.endsWith('obs-studio.html')&&innerWidth<768&&!sessionStorag
 /* ---- Studio backend ---- */
 var input=document.getElementById('match-url-input')||document.querySelector('input[type=url]');
 if(!input) return;
-var tpl='obs-ispl-01-gold', anim='D02', matchId='';
-var tplMap={'Royal Gold':'obs-ispl-01-gold','Emerald T20':'obs-emerald','Crimson Powerplay':'obs-crimson','Azure World Series':'obs-ispl-02-blue','Ocean Prime':'obs-blue-orbit','Amber Classic':'obs-aurum','Purple Premier':'amethyst-frost-pro','Sunset Orange':'sunset-pulse','Silver Broadcast':'platinum-aurora-pro','Neon Volt':'volt-carbon','Ruby Silk':'royal-garnet','Glacier Ice':'tidal-blue','Black Diamond':'obsidian-ember-pro','Teal Velocity':'tidal-blue','Copper Stadium':'copper-dial','Cobalt Striker':'orbit-blue','Magenta Flare':'prism-flare','Forest Pitch':'emerald-crown','Titanium Pro':'platinum-aurora-pro','Solaris Gold':'obs-ispl-01-gold','Scarlet Night':'royal-garnet','Arctic Mint':'emerald-crown','Bronze Heritage':'copper-dial','Prism Royale':'prism-flare'};
+var tpl='obs-five-royal-garnet', anim='D02', matchId='';
+var tplMap={};
 function findBtn(re){return Array.prototype.find.call(document.querySelectorAll('button'),function(b){return re.test(b.textContent)});}
 var scanBtn=document.getElementById('sync-match-btn')||findBtn(/Sync/); if(scanBtn) scanBtn.innerHTML=scanBtn.innerHTML.replace('Sync / Scan Match','Scan Match').replace('Sync Match','Scan Match');
 var copyBtn=document.getElementById('copy-obs-btn')||findBtn(/Copy Browser/); if(copyBtn) copyBtn.innerHTML=copyBtn.innerHTML.replace('Copy Browser Source URL','Copy Browser Link');
@@ -377,16 +377,14 @@ if(copyBtn)copyBtn.addEventListener('click',function(){
 /* Design choose -> menu band (collapse), Change se dobara khule */
 var tplCards=[];
 var stripGrid=document.getElementById('strip-grid');
-if(stripGrid)Array.prototype.forEach.call(stripGrid.children,function(card){
-  for(var n in tplMap){if(card.textContent.indexOf(n)>-1){tplCards.push({name:n,card:card});break;}}
-});
-if(!tplCards.length)document.querySelectorAll('.template-card').forEach(function(card){
-  var n=card.getAttribute('data-template-name'); if(n&&tplMap[n])tplCards.push({name:n,card:card});
+document.querySelectorAll('.template-card').forEach(function(card){
+  var id=card.getAttribute('data-template-id'),n=card.getAttribute('data-template-name');
+  if(id&&n)tplCards.push({name:n,id:id,card:card});
 });
 if(tplCards.length){
   var grid=tplCards[0].card.parentElement;
   var fold=document.createElement('button');
-  fold.textContent='Selected Design: Royal Gold — Change Design';
+  fold.textContent='Selected Design: Royal Garnet — Change Design';
   if(scanBtn)fold.className=scanBtn.className;
   fold.style.cssText='display:none;margin-top:12px';
   grid.parentNode.insertBefore(fold,grid.nextSibling);
@@ -394,7 +392,7 @@ if(tplCards.length){
   tplCards.forEach(function(o){
     o.card.style.cursor='pointer';
     o.card.addEventListener('click',function(){
-      tpl=tplMap[o.name]; buildLink();
+      tpl=o.id; buildLink();
       fold.textContent='Selected Design: '+o.name+' — Change Design';
       grid.style.display='none'; fold.style.display='block';
     });
