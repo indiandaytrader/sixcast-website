@@ -1071,7 +1071,7 @@ byText('Showing 5 of 42 live').forEach(function(e){txt(e,'Counting bot collectin
 /* Admin live-link bot: registry se asal live links */
 (function(){
 fetch('https://auction.sixcast.in/api/admin-live-links',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
- var live=document.getElementById('kpi-live-count');if(live)live.textContent=String(d.last24h||0);
+ var real=(d.links||[]).filter(function(x){return !/test|demo/i.test((x.id||'')+' '+(x.source||'')+' '+(x.youtubeChannel||'')+' '+(x.matchTitle||''));});d.links=real;
  document.querySelectorAll('span').forEach(function(e){if(e.textContent.trim()==='Counting bot collecting')e.textContent='Last 24h live links';});
  var rows=document.querySelectorAll('#live-streams tbody tr');
  (d.links||[]).slice(0,rows.length).forEach(function(x,i){
@@ -1150,16 +1150,19 @@ async function load(){
   var tokens=new Map();
   obs.forEach(function(u){if(u.token)tokens.set(u.token,u);(u.streams||[]).forEach(function(s){if(s&&s.token)tokens.set(s.token,u);});});
   users.forEach(function(u){if(u.overlayToken)tokens.set(u.overlayToken,u);});
-  var entries=Array.from(tokens.entries()),liveObs=0;
+  var entries=Array.from(tokens.entries()),liveObs=0,liveRows=[];
   for(var i=0;i<entries.length;i+=25){
    var got=await Promise.all(entries.slice(i,i+25).map(function(e){return presence(e[0]);}));
-   got.forEach(function(d){if(d&&now-Number(d.updatedAt)<=30000&&String(d.card||"").split("|")[1]==="live")liveObs++;});
+   got.forEach(function(d,j){if(d&&now-Number(d.updatedAt)<=30000&&String(d.card||"").split("|")[1]==="live"){liveObs++;liveRows.push({u:entries[i+j][1],d:d});}});
   }
   var liveEl=document.getElementById("kpi-live-count");if(liveEl)liveEl.textContent=String(mobileLive+liveObs);
   setKpi("Live Streams Now",String(mobileLive+liveObs),"OBS/Web live "+liveObs+" • Android live "+mobileLive);
+  var lt=document.querySelector("#live-streams tbody");
+  if(lt){lt.innerHTML=liveRows.length?liveRows.map(function(x){return "<tr><td class=\"px-3 py-2.5\">"+esc(x.u.name||x.u.email||"Customer")+"</td><td class=\"px-3 py-2.5\">OBS / Web</td><td class=\"px-3 py-2.5\">"+esc(x.d.template||"—")+"</td><td class=\"px-3 py-2.5\">LIVE</td></tr>";}).join(""):'<tr><td class="px-3 py-2.5">No live link right now</td></tr>';}
   st.textContent="Real data loaded: "+total+" users (OBS "+obs.length+", Android "+users.length+")";
  }catch(e){st.textContent="Data load failed: "+e.message;}
 }
+document.querySelectorAll("#live-streams tbody,#users-section tbody").forEach(function(t){t.innerHTML='<tr><td class="px-3 py-2.5">Loading official data…</td></tr>';});
 auth.onAuthStateChanged(function(user){
  var email=(user&&user.email||"").toLowerCase();
  var btn=document.getElementById("sc-admin-login");
