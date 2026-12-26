@@ -301,6 +301,10 @@ document.getElementById("syncBtn").addEventListener("click",function(){
     showDetail(team,score,need,d.matchTitle||"");
   }
   function fetchScore(id,fallback){
+    return fetch("https://auction.sixcast.in/api/score-detail?matchId="+encodeURIComponent(id),{cache:"no-store"})
+      .then(function(r){return r.json()})
+      .then(function(d){ if(d&&d.loaded){scoreDetail(d);return true} throw 0 })
+      .catch(function(){
     return fetch("https://sixcast-obs-score.sixcast.workers.dev/api/obs-score?matchId="+encodeURIComponent(id),{cache:"no-store"})
       .then(function(r){return r.json()})
       .then(function(d){ if(d&&d.loaded){scoreDetail(d);return true} throw 0 })
@@ -309,6 +313,7 @@ document.getElementById("syncBtn").addEventListener("click",function(){
           .then(function(r){return r.json()})
           .then(function(d){ if(d&&d.loaded){scoreDetail(d);return true} throw 0 })
           .catch(function(){ if(fallback)fallback(); else noDetail(); return false });
+      });
       });
   }
   if(!matchId){noDetail();return}
