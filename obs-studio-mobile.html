@@ -375,7 +375,7 @@ note.textContent='When the next match of your tournament starts, come here once 
 note.style.cssText='display:none;margin-top:8px;font-size:13px;opacity:.85';
 startBtn.parentNode.insertBefore(note,startBtn.nextSibling);
 
-function scoreDetail(d){
+function scoreDetail(d){window.scDetail=d;if(window.scRefreshMini)scRefreshMini();
   var inn=(d.inningsList&&d.inningsList.length)?d.inningsList:null, team, score;
   if(inn&&inn.length>1){
     team=esc(inn[0].battingTeam)+' '+inn[0].score+'/'+inn[0].wickets+' ('+esc(inn[0].overs)+' OV) vs '+esc(inn[1].battingTeam)+' '+inn[1].score+'/'+inn[1].wickets;
@@ -398,7 +398,7 @@ if(scanBtn)scanBtn.addEventListener('click',function(){
   var tm=v.match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);
   if(tm){
     fetch('https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId='+encodeURIComponent(tm[1])+'&tournamentUrl='+encodeURIComponent(v),{cache:'no-store'})
-     .then(function(r){return r.json()}).then(function(j){
+     .then(function(r){return r.json()}).then(function(j){window.scTournament=j;if(window.scRefreshMini)scRefreshMini();
        if(j&&j.live&&j.live.length){var lv=j.live[0];matchId=String(lv.matchId||matchId);buildLink();
          fetchScore(matchId,function(){showDetail(esc(lv.title||'Live match'),'','Live match found in your tournament.');});
        }else showDetail('No live match right now.','','When the next match of your tournament starts, come here once and click Scan Match.');
@@ -488,16 +488,43 @@ function scCardPreview(name,sub){
   if(ts)ts.textContent=sub||'';
   if(t){t.style.display='flex';t.classList.remove('hidden');}
 }
-function scExtraData(name,statusEl){
-  /* Points/Best/MVP/Top: asal bot data se preview */
-  var done=function(sub){scCardPreview(name,sub);if(statusEl)statusEl.textContent=name+' — sent to stream';};
-  if(name==='Points Table'){
-    var v=input.value||'',tm=v.match(/tournament\/(\d{3,15})/);
-    if(!tm){done('Paste tournament link and Scan Match first');return;}
+function scParsePoints(p){
+  p=String(p||'').replace(/\s+/g,' ');
+  if(/Access denied|rate limited|Error 1015/i.test(p))return '';
+  var i=p.indexOf('Team M W L'); if(i<0)return '';
+  var body=p.slice(i).replace(/^Team M W L T NR Pt\. NRR /,'');
+  var rows=[],re=/(.+?) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (-?[\d.]+)(?= [A-Z0-9]| Your tournament|$)/g,m;
+  while((m=re.exec(body))&&rows.length<6){rows.push(m[1].trim()+' — '+m[7]+' pts (M '+m[2]+' W '+m[3]+' L '+m[4]+', NRR '+m[8]+')');}
+  return rows.join('  •  ');
+}
+function scParseLeader(lb){
+  lb=String(lb||'').replace(/\s+/g,' ');
+  if(/Access denied|rate limited|Sorry data not found/i.test(lb))return '';
+  var m=lb.match(/([A-Za-z][A-Za-z .]+?) \(([^)]+)\) Inn: (\d+) Runs: (\d+)/);
+  return m?(m[1].trim()+' ('+m[2]+') — '+m[4]+' runs'):'';
+}
+function scTournamentData(cb){
+  var v=input.value||'',tm=v.match(/tournament\/(\d{3,15})/);
+  if(!tm){cb(null);return;}
+  var cached=window.scTournament;
+  if(cached&&String(cached.tournamentId)===tm[1]&&(scParsePoints(cached.pointsTable)||scParseLeader(cached.leaderboard))){cb(cached);return;}
+  var tries=0;
+  (function go(){
     fetch('https://auction.sixcast.in/api/tournament-live?tournamentId='+tm[1],{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
-      var p=String(j.pointsTable||'').replace(/\s+/g,' ');
-      var i=p.indexOf('Team M W L'); done(i>-1?p.slice(i,i+220):'Points table loading — try again in a few seconds');
-    }).catch(function(){done('Points table could not be loaded — try again');});
+      if(scParsePoints(j.pointsTable)||scParseLeader(j.leaderboard)){window.scTournament=j;if(window.scRefreshMini)scRefreshMini();cb(j);}
+      else if(++tries<3)setTimeout(go,2500);
+      else cb(j);
+    }).catch(function(){if(++tries<3)setTimeout(go,2500);else cb(null);});
+  })();
+}
+function scExtraData(name,statusEl){
+  var done=function(sub){scCardPreview(name,sub);if(statusEl)statusEl.textContent=name+' — sent to stream ✓';};
+  if(name==='Points Table'||name==='Best Batsman'||name==='Top Scorer'){
+    scTournamentData(function(j){
+      if(!j){done('Paste tournament link and Scan Match first');return;}
+      if(name==='Points Table'){var p=scParsePoints(j.pointsTable);done(p||'Points table data not available yet — try again in a minute');}
+      else{var l=scParseLeader(j.leaderboard);done(l||'Leaderboard data not available yet — try again in a minute');}
+    });
     return;
   }
   if(!matchId){done('Scan Match first');return;}
@@ -506,10 +533,41 @@ function scExtraData(name,statusEl){
     bat.sort(function(a,b){return (b.runs||0)-(a.runs||0)}); bowl.sort(function(a,b){return (b.wickets||0)-(a.wickets||0)||(a.runs||0)-(b.runs||0)});
     var nm=function(x){return x?(x.name||x.playerName||''):''};
     if(name==='Best Bowler')done(bowl[0]?nm(bowl[0])+' — '+(bowl[0].wickets||0)+' wickets':'No bowling data yet');
-    else if(name==='MVP / Best Fielder')done((bat[0]?nm(bat[0])+' '+(bat[0].runs||0)+' runs':'')+(bowl[0]?' · '+nm(bowl[0])+' '+(bowl[0].wickets||0)+' wkts':'')||'No data yet');
+    else if(name==='MVP / Best Fielder')done(((bat[0]?nm(bat[0])+' '+(bat[0].runs||0)+' runs':'')+(bowl[0]?' · '+nm(bowl[0])+' '+(bowl[0].wickets||0)+' wkts':''))||'No data yet');
     else done(bat[0]?nm(bat[0])+' — '+(bat[0].runs||0)+' runs':'No batting data yet');
   }).catch(function(){done('Match data could not be loaded — try again');});
 }
+
+/* Mini availability: data hoga wahi button dabega (asal Mini Panel v5 jaisa) */
+window.scRefreshMini=function(){
+  var d=window.scDetail||{},tj=window.scTournament||{};
+  var bat=d.battingCard||[],bowl=d.bowlingCard||[],fow=d.fallOfWickets||[];
+  var hasMatch=!!matchId&&!!window.scDetail;
+  var hasPoints=!!scParsePoints(tj.pointsTable);
+  var hasLeader=!!scParseLeader(tj.leaderboard);
+  var avail={
+   'Points Table':hasPoints,
+   'Best Batsman':hasLeader||bat.length>0,
+   'Best Bowler':bowl.some(function(x){return (x.wickets||0)>0}),
+   'MVP / Best Fielder':bat.length>0&&bowl.length>0,
+   'Top Scorer':hasLeader||bat.length>0,
+   'Hide Card':hasMatch,'▶ Replay':hasMatch,'Auto Hide':hasMatch,'Hide Strip':hasMatch,'Auto Player Cards ON':hasMatch,
+   'Match Preview':hasMatch,'Playing XI':bat.length>0,'Runs Needed':hasMatch&&!!(d.needLine||d.target),
+   'Partnership':hasMatch,'Bottom Ticker':hasMatch,'DUCK':fow.length>0,'Last Wicket':fow.length>0,
+   'This Over':hasMatch,'Striker':!!(d.batsmen&&d.batsmen.length),'Non-Striker':!!(d.batsmen&&d.batsmen.length>1),
+   'Current Bowler':!!d.bowler,'Previous Bowler':bowl.length>1,'New Batsman Career':bat.length>0,
+   'Batsman Out':fow.length>0,'New Bowler Career':bowl.length>0,'Returning Bowler':bowl.length>1,
+   '1st Innings':hasMatch,'2nd Innings':(d.innings||1)>=2,'3rd Innings':(d.innings||1)>=3,'4th Innings':(d.innings||1)>=4,
+   'Match Summary':hasMatch,'Player Of The Match':hasMatch
+  };
+  document.querySelectorAll('[data-mini-name]').forEach(function(b){
+    var on=!!avail[b.getAttribute('data-mini-name')];
+    b.disabled=!on;
+    b.style.opacity=on?'1':'0.35';
+    b.style.cursor=on?'pointer':'not-allowed';
+    b.title=on?'':'Data available nahi hai';
+  });
+};
 function scSendMini(name,btn,statusEl){
   var k=miniMap[name];
   if(!matchId){if(statusEl)statusEl.textContent='Pehle Scan Match karo — phir card stream par jayega';scCardPreview(name,'Scan Match first');return;}
@@ -538,12 +596,13 @@ if(miniBtns.length){
   miniBtns.forEach(function(b){b.remove();});
   miniParent.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px';
   miniNames.forEach(function(n){
-    var b=document.createElement('button'); b.type='button'; b.textContent=n; b.setAttribute('data-mini-key',miniMap[n]);
+    var b=document.createElement('button'); b.type='button'; b.textContent=n; b.setAttribute('data-mini-key',miniMap[n]); b.setAttribute('data-mini-name',n);
     if(scanBtn)b.className=scanBtn.className;
     b.style.cssText='padding:6px 4px;font-size:11.5px;line-height:1.25;cursor:pointer';
     b.addEventListener('click',function(){scSendMini(n,b,statusEl);});
     miniParent.appendChild(b);
   });
+  scRefreshMini();
 }
 })();
 </script>
