@@ -294,48 +294,138 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
 
 <script>
-/* SixCast Auction backend engine (demo): apna Marudi wala niyam.
+/* SixCast Auction — Stitch design + asal server bot (26 Dec 2026).
+   Design same-to-same; neeche sirf backend joda hai.
    Admin bid nahi kar sakta, unsold automatic timer par.
    Celebration: Fire 1000+, Mega 2000+, Big Mega 3000+. */
 (function(){
-var KEY='sixcast-auction-demo-v1';
-function seed(){return{phase:'idle',paused:false,round:1,current:null,bid:0,leader:null,deadline:null,
-teams:[{id:'t1',name:'Jakab 11',purse:10000},{id:'t2',name:'Dashrath XI',purse:10000},{id:'t3',name:'Pratap XI',purse:10000},{id:'t4',name:'Prabhu XI',purse:10000}],
-players:['Player One','Player Two','Player Three','Player Four','Player Five','Player Six','Player Seven','Player Eight','Player Nine','Player Ten','Player Eleven','Player Twelve'].map(function(n,i){return{id:'p'+(i+1),name:n,status:'pool',team:null,price:0}}),queue:[],log:[]};}
-function load(){try{return JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){return seed()}}
-function save(s){localStorage.setItem(KEY,JSON.stringify(s))}
-var S=load();
-function pool(){return S.players.filter(function(p){return p.status==='pool'})}
-function next(){var q=pool();if(!q.length){var u=S.players.filter(function(p){return p.status==='unsold'});if(u.length&&S.round===1){S.round=2;u.forEach(function(p){p.status='pool'});q=pool()}else{S.phase='done';S.current=null;save(S);render();return}}
- var p=q[Math.floor(Math.random()*q.length)];S.current=p.id;S.bid=0;S.leader=null;S.deadline=Date.now()+30000;S.paused=false;save(S);render()}
-function cur(){return S.players.find(function(p){return p.id===S.current})}
+var API='https://auction.sixcast.in';
+var slug=(new URLSearchParams(location.search).get('slug')||localStorage.getItem('sc-auction-slug')||'trial').toLowerCase();
+localStorage.setItem('sc-auction-slug',slug);
+var AKEY='sc-auction-admin-'+slug, CKEY='sc-auction-captain-'+slug;
+var state=null, tenant=null, lastTier='', lastSale='';
+function tok(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+function api(path,method,body,token){
+  return fetch(API+path,{method:method||'GET',headers:Object.assign({'Content-Type':'application/json'},token?{Authorization:'Bearer '+token}:{}),
+    body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j})});
+}
 function tier(b){return b>=3000?'👑 BIG MEGA SELL':b>=2000?'⚡ MEGA SELL':b>=1000?'🔥 FIRE':''}
-function celebrate(txt){if(!txt)return;var d=document.createElement('div');d.textContent=txt;d.style.cssText='position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:900;color:#ffd54a;text-shadow:0 0 40px #ff6d00;z-index:99999;pointer-events:none;background:rgba(0,0,0,.35)';document.body.appendChild(d);setTimeout(function(){d.remove()},2200)}
-function finalize(){var p=cur();if(!p)return;if(S.leader&&S.bid>0){var t=S.teams.find(function(x){return x.id===S.leader});t.purse-=S.bid;p.status='sold';p.team=t.name;p.price=S.bid;S.log.push(p.name+' SOLD '+S.bid+' to '+t.name);celebrate(tier(S.bid)||'SOLD')}else{p.status=S.round===1?'unsold':'pool-done';S.log.push(p.name+' UNSOLD (automatic)')}S.current=null;save(S);setTimeout(next,600)}
-setInterval(function(){S=load();if(S.phase==='live'&&!S.paused&&S.deadline&&Date.now()>=S.deadline)finalize();render()},1000);
-function render(){var p=cur();var el=document.getElementById('sc-auction-state');if(!el)return;
- var secs=S.deadline?Math.max(0,Math.ceil((S.deadline-Date.now())/1000)):30;
- el.textContent=(S.phase==='done'?'Auction Done':p?('LIVE: '+p.name+' • Bid '+(S.bid||100)+' pts'+(S.leader?' • '+S.teams.find(function(t){return t.id===S.leader}).name:'')+' • '+secs+'s'+(S.paused?' • PAUSED':'')+(tier(S.bid)?' • '+tier(S.bid):'')):'Auction Ready')+' | '+S.teams.map(function(t){return t.name+' '+t.purse}).join(' • ');}
-var bar=document.createElement('div');bar.id='sc-auction-state';
-bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99998;background:#0b1226;color:#ffd54a;font:700 14px system-ui;padding:10px 14px;text-align:center;border-top:2px solid #ffd54a';
-document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(bar);render();
- document.querySelectorAll('button,a').forEach(function(b){var t=(b.textContent||'').trim().toLowerCase();
-  if(/unsold/.test(t)&&!/automatic/.test(t)){b.style.display='none';return}
-  b.addEventListener('click',function(e){S=load();
-   if(/start auction|start live|^start$/.test(t)){S.phase='live';save(S);if(!S.current)next();else{S.paused=false;S.deadline=Date.now()+30000;save(S);render()}}
-   else if(/pause/.test(t)){S.paused=true;save(S);render()}
-   else if(/resume/.test(t)){S.paused=false;S.deadline=Date.now()+30000;save(S);render()}
-   else if(/stop|end auction/.test(t)){S.phase='idle';S.paused=true;save(S);render()}
-   else if(/sold/.test(t)&&!/mega|fire/.test(t)){if(S.current)finalize()}
-   else if(/place bid|bid \+|bid now/.test(t)){ /* sirf captain page par bid button hai; admin page par nahi */
-     if(!/captain/.test(location.pathname)){e.preventDefault();alert('Admin cannot bid. Only captains can bid.');return}
-     if(S.phase!=='live'||S.paused||!S.current){alert('Auction is not live right now.');return}
-     var team=S.teams[0];var nb=S.bid?S.bid+100:100;if(nb>team.purse){alert('Purse kam hai');return}
-     S.bid=nb;S.leader=team.id;S.deadline=Date.now()+30000;save(S);render();celebrate(tier(nb));}
-   else if(/reset/.test(t)){S=seed();save(S);render()}
-  });});
+function celebrate(txt){if(!txt)return;var d=document.createElement('div');d.textContent=txt;
+  d.style.cssText='position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:900;color:#ffd54a;text-shadow:0 0 40px #ff6d00;z-index:99999;pointer-events:none;background:rgba(0,0,0,.35);text-align:center';
+  document.body.appendChild(d);setTimeout(function(){d.remove()},2400)}
+function teamName(id){var t=tenant&&tenant.teams.find(function(x){return x.id===id});return t?t.name:''}
+var bar,info,ctrl;
+function btn(label,fn){var b=document.createElement('button');b.textContent=label;
+  b.style.cssText='background:#ffd54a;color:#111;border:0;border-radius:8px;padding:8px 12px;font:800 13px system-ui;cursor:pointer';
+  b.onclick=function(){fn(b)};return b}
+function adminAct(path,body){var a=tok(AKEY);if(!a){alert('Pehle Login page se Admin login karo');location.href='login.html?slug='+slug;return}
+  api(path,'POST',body||{},a.token).then(poll).catch(function(e){alert(e.message)})}
+function renderCtrl(){
+  ctrl.innerHTML='';
+  var a=tok(AKEY),c=tok(CKEY);
+  if(a){ctrl.appendChild(btn('▶ Start',function(){adminAct('/api/arena/start')}));
+    ctrl.appendChild(btn(state&&state.paused?'▶ Resume':'⏸ Pause',function(){adminAct('/api/arena/pause',{paused:!(state&&state.paused)})}));
+    ctrl.appendChild(btn('🔨 Sold',function(){adminAct('/api/arena/next',{})}));
+    ctrl.appendChild(btn('⏹ Stop',function(){adminAct('/api/arena/stop')}));
+    ctrl.appendChild(btn('↺ Reset',function(){if(confirm('Auction reset? Purse pura wapas, sold saaf.'))adminAct('/api/arena/reset')}));
+    ctrl.appendChild(btn('Admin Logout',function(){localStorage.removeItem(AKEY);renderCtrl()}));}
+  if(c){ctrl.appendChild(btn('💰 BID +100 ('+c.team+')',function(){
+      if(!state||!state.currentId){alert('Auction live nahi hai');return}
+      api('/api/arena/captain-bid','POST',{currentId:state.currentId,bid:state.bid},c.token)
+        .then(function(r){celebrate(tier(r.bid));poll()}).catch(function(e){alert(e.message)});}));
+    ctrl.appendChild(btn('Captain Logout',function(){localStorage.removeItem(CKEY);renderCtrl()}));}
+  if(!a&&!c){var l=document.createElement('a');l.href='login.html?slug='+slug;l.textContent='Login karo (Admin / Captain)';
+    l.style.cssText='color:#ffd54a;font:800 13px system-ui';ctrl.appendChild(l)}
+}
+function render(){
+  if(!info)return;
+  if(!state){info.textContent='Bot se jud raha hai… ('+slug+')';return}
+  var secs=state.deadline?Math.max(0,Math.ceil((state.deadline-(Date.now()+(state.serverNow-Date.now())))/1000)):null;
+  var head=state.phase==='live'?(state.currentName?('LIVE: '+state.currentName+' • Bid '+(state.bid||100)+' pts'+(state.leadingTeamId?' • '+teamName(state.leadingTeamId):'')+(secs!=null?' • '+secs+'s':'')+(state.paused?' • PAUSED':'')):'LIVE')
+    :state.phase==='done'?'Auction Done':'Auction Ready — Admin Start dabaye';
+  var purses=tenant?tenant.teams.map(function(t){return t.name+' '+(t.purseLeft!=null?t.purseLeft:t.purse)}).join(' • '):'';
+  info.textContent=head+(tier(state.bid)?' • '+tier(state.bid):'')+(purses?' | '+purses:'')+' | '+slug;
+  var tr=tier(state.bid);
+  if(tr&&tr!==lastTier&&state.phase==='live')celebrate(tr);
+  lastTier=tr;
+  if(state.lastSaleId&&state.lastSaleId!==lastSale){if(lastSale)celebrate('🔨 SOLD');lastSale=state.lastSaleId}
+}
+function poll(){
+  api('/api/arena/auction-state?slug='+encodeURIComponent(slug)).then(function(j){state=j;render()}).catch(function(){});
+}
+function loadTenant(){
+  api('/api/arena/t/'+encodeURIComponent(slug)).then(function(j){tenant=j.tenant;render();fillLogin()}).catch(function(){});
+}
+function inp(ph,type){var i=document.createElement('input');i.placeholder=ph;i.type=type||'text';
+  i.style.cssText='padding:8px;border-radius:8px;border:1px solid #445;background:#fff;color:#111;font:600 13px system-ui;max-width:150px';return i}
+function fillLogin(){
+  var box=document.getElementById('sc-login-box');if(!box||box.dataset.done)return;box.dataset.done=1;
+  var id=inp('Admin ID / Email'),pw=inp('Admin Password','password');
+  box.appendChild(id);box.appendChild(pw);
+  box.appendChild(btn('Admin Login',function(){
+    api('/api/arena/login','POST',{id:id.value.trim(),password:pw.value}).then(function(j){
+      localStorage.setItem(AKEY,JSON.stringify({token:j.token,slug:j.slug}));
+      if(j.slug!==slug){localStorage.setItem('sc-auction-slug',j.slug);location.search='?slug='+j.slug;return}
+      alert('Admin login ho gaya');renderCtrl();poll();
+    }).catch(function(e){alert(e.message)});}));
+  var sel=document.createElement('select');sel.style.cssText='padding:8px;border-radius:8px;font:600 13px system-ui;max-width:170px';
+  (tenant?tenant.teams:[]).forEach(function(t){var o=document.createElement('option');o.value=t.id;o.textContent=t.name+(t.captain?' — '+t.captain:'');sel.appendChild(o)});
+  var pin=inp('Captain PIN','password');pin.inputMode='numeric';
+  box.appendChild(sel);box.appendChild(pin);
+  box.appendChild(btn('Captain Login',function(){
+    api('/api/arena/captain-login','POST',{slug:slug,teamId:sel.value,pin:pin.value}).then(function(j){
+      localStorage.setItem(CKEY,JSON.stringify({token:j.token,teamId:j.teamId,team:j.team,captain:j.captain}));
+      alert('Captain login ho gaya: '+j.team);renderCtrl();poll();
+    }).catch(function(e){alert(e.message)});}));
+}
+document.addEventListener('DOMContentLoaded',function(){
+  bar=document.createElement('div');
+  bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99998;background:#0b1226;color:#ffd54a;font:700 14px system-ui;padding:8px 12px;text-align:center;border-top:2px solid #ffd54a;display:flex;flex-direction:column;gap:6px;align-items:center';
+  info=document.createElement('div');bar.appendChild(info);
+  if(/login\.html/.test(location.pathname)){var lb=document.createElement('div');lb.id='sc-login-box';
+    lb.style.cssText='display:flex;gap:6px;flex-wrap:wrap;justify-content:center';bar.appendChild(lb)}
+  ctrl=document.createElement('div');ctrl.style.cssText='display:flex;gap:6px;flex-wrap:wrap;justify-content:center';bar.appendChild(ctrl);
+  document.body.appendChild(bar);
+  document.body.style.paddingBottom='130px';
+  renderCtrl();poll();loadTenant();
+  setInterval(poll,1000);setInterval(loadTenant,5000);setInterval(render,500);
+  /* Design ke button bhi asal bot se */
+  document.querySelectorAll('button').forEach(function(b){
+    var t=(b.textContent||'').replace(/\s+/g,' ').trim().toLowerCase();
+    if(t==='unsold'||t==='skip player'){b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();
+      alert('Admin unsold nahi kar sakta — koi bid na ho to timer khatm par automatic unsold hoga.')},true);return}
+    b.addEventListener('click',function(){
+      if(/hammer sold|^sold$|next player|next lot/.test(t))adminAct('/api/arena/next',{});
+      else if(t==='pause')adminAct('/api/arena/pause',{paused:true});
+      else if(/stop auction/.test(t))adminAct('/api/arena/stop');
+      else if(/reset auction|confirm reset/.test(t)){if(confirm('Auction reset?'))adminAct('/api/arena/reset')}
+      else if(/bid [\d,]+ pts/.test(t)){var c=tok(CKEY);
+        if(!c){alert('Bid sirf Captain kar sakta hai — pehle Captain login karo');return}
+        if(state&&state.currentId)api('/api/arena/captain-bid','POST',{currentId:state.currentId,bid:state.bid},c.token)
+          .then(function(r){celebrate(tier(r.bid));poll()}).catch(function(e){alert(e.message)});}
+      else if(/submit registration/.test(t))submitRegistration();
+    });
+  });
+  function submitRegistration(){
+    var inputs=[].slice.call(document.querySelectorAll('input'));
+    var get=function(ph){var i=inputs.find(function(x){return (x.placeholder||'').indexOf(ph)>-1});return i?i.value.trim():''};
+    var link=get('CricHeroes'),name=get('Full Name');
+    var sel=document.querySelector('select');var cat=sel?sel.value:'';
+    if(!link){alert('CricHeroes profile link daalo — bot records khud layega');return}
+    var fi=document.createElement('input');fi.type='file';fi.accept='image/*';
+    fi.onchange=function(){var f=fi.files[0];if(!f)return;var rd=new FileReader();
+      rd.onload=function(){var img=new Image();img.onload=function(){
+        var cv=document.createElement('canvas');cv.width=cv.height=800;var x=cv.getContext('2d');
+        var s=Math.max(800/img.width,800/img.height);x.drawImage(img,(800-img.width*s)/2,(800-img.height*s)/2,img.width*s,img.height*s);
+        api('/api/arena/t/'+encodeURIComponent(slug)+'/players','POST',
+          {name:name,category:cat,profileLink:link,photo:cv.toDataURL('image/jpeg',0.85)})
+          .then(function(j){alert(j.message)}).catch(function(e){alert(e.message)});
+      };img.src=rd.result};rd.readAsDataURL(f)};
+    alert('Player photo chuno');fi.click();
+  }
 });
-window.SixCastAuction={state:function(){return load()},reset:function(){localStorage.removeItem(KEY);S=seed();save(S);render()}};
+window.SixCastAuction={slug:slug,state:function(){return state},poll:poll};
 })();
+
 </script>
 </body></html>
