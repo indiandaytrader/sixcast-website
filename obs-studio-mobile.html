@@ -242,6 +242,28 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <button type="button" class="sc-anim-btn" data-anim-name="Matchplay" data-anim-id="MATCHPLAY" style="padding:7px 14px;border-radius:999px;border:1px solid rgba(255,209,101,.5);background:transparent;color:inherit;font-size:13px;font-weight:700;cursor:pointer">Matchplay</button>
               <button type="button" class="sc-anim-btn" data-anim-name="OFF" data-anim-id="" style="padding:7px 14px;border-radius:999px;border:1px solid rgba(255,120,120,.7);background:transparent;color:#ff9a9a;font-size:13px;font-weight:800;cursor:pointer">Animation OFF</button>
             </div>
+            <div id="anim-preview-grid" style="display:none;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px">
+              <button type="button" class="sc-anim-preview" data-anim-name="Orbit" data-anim-id="D02" style="padding:6px;border-radius:10px;border:1px solid rgba(255,209,101,.35);background:rgba(255,255,255,.03);color:inherit;cursor:pointer;text-align:left">
+                <img loading="lazy" src="https://sixcast-obs-assets.sixcast.workers.dev/previews/anim-orbit.webp" alt="Orbit animation preview" style="width:100%;height:72px;object-fit:cover;border-radius:6px;display:block">
+                <span style="display:block;padding:6px 2px 2px;font-size:13px;font-weight:700">Orbit</span>
+              </button>
+              <button type="button" class="sc-anim-preview" data-anim-name="Impact" data-anim-id="D03" style="padding:6px;border-radius:10px;border:1px solid rgba(255,209,101,.35);background:rgba(255,255,255,.03);color:inherit;cursor:pointer;text-align:left">
+                <img loading="lazy" src="https://sixcast-obs-assets.sixcast.workers.dev/previews/anim-impact.webp" alt="Impact animation preview" style="width:100%;height:72px;object-fit:cover;border-radius:6px;display:block">
+                <span style="display:block;padding:6px 2px 2px;font-size:13px;font-weight:700">Impact</span>
+              </button>
+              <button type="button" class="sc-anim-preview" data-anim-name="Seam" data-anim-id="D05" style="padding:6px;border-radius:10px;border:1px solid rgba(255,209,101,.35);background:rgba(255,255,255,.03);color:inherit;cursor:pointer;text-align:left">
+                <img loading="lazy" src="https://sixcast-obs-assets.sixcast.workers.dev/previews/anim-seam.webp" alt="Seam animation preview" style="width:100%;height:72px;object-fit:cover;border-radius:6px;display:block">
+                <span style="display:block;padding:6px 2px 2px;font-size:13px;font-weight:700">Seam</span>
+              </button>
+              <button type="button" class="sc-anim-preview" data-anim-name="Split" data-anim-id="SPLIT" style="padding:6px;border-radius:10px;border:1px solid rgba(255,209,101,.35);background:rgba(255,255,255,.03);color:inherit;cursor:pointer;text-align:left">
+                <img loading="lazy" src="https://sixcast-obs-assets.sixcast.workers.dev/previews/anim-split.webp" alt="Split animation preview" style="width:100%;height:72px;object-fit:cover;border-radius:6px;display:block">
+                <span style="display:block;padding:6px 2px 2px;font-size:13px;font-weight:700">Split</span>
+              </button>
+              <button type="button" class="sc-anim-preview" data-anim-name="Matchplay" data-anim-id="MATCHPLAY" style="padding:6px;border-radius:10px;border:1px solid rgba(255,209,101,.35);background:rgba(255,255,255,.03);color:inherit;cursor:pointer;text-align:left">
+                <img loading="lazy" src="https://sixcast-obs-assets.sixcast.workers.dev/previews/anim-matchplay.webp" alt="Matchplay animation preview" style="width:100%;height:72px;object-fit:cover;border-radius:6px;display:block">
+                <span style="display:block;padding:6px 2px 2px;font-size:13px;font-weight:700">Matchplay</span>
+              </button>
+            </div>
           </section>
 
       <!-- Step 3: OBS Browser Source -->
@@ -413,15 +435,37 @@ if(tplCards.length){
       grid.style.display='none'; fold.style.display='block';
     });
   });
-  /* Animation: compact 5 button + OFF */
+  /* Animation: naam click -> chhote preview khule, preview choose -> band, compact naam+OFF wapas */
+  var animGrid=document.getElementById('anim-preview-grid');
+  function setAnim(name,id){
+    if(name==='OFF'){animOn=0;}else{animOn=1;anim=id;}
+    document.querySelectorAll('.sc-anim-btn').forEach(function(b){
+      var on=b.getAttribute('data-anim-name')===name;
+      b.style.background=on?(name==='OFF'?'#ff9a9a':'#FFD165'):'transparent';
+      b.style.color=on?'#111':(b.getAttribute('data-anim-name')==='OFF'?'#ff9a9a':'inherit');
+    });
+    document.querySelectorAll('.sc-anim-preview').forEach(function(c){
+      c.style.borderColor=(c.getAttribute('data-anim-name')===name)?'#FFD165':'rgba(255,209,101,.35)';
+    });
+    var lab=document.getElementById('anim-selected-label'); if(lab)lab.textContent='Selected: '+(name==='OFF'?'Animation OFF':name);
+    buildLink();
+  }
   document.querySelectorAll('.sc-anim-btn').forEach(function(btn){
     btn.addEventListener('click',function(){
-      var name=btn.getAttribute('data-anim-name'), id=btn.getAttribute('data-anim-id');
-      if(name==='OFF'){animOn=0;}else{animOn=1;anim=id;}
-      document.querySelectorAll('.sc-anim-btn').forEach(function(b){b.style.background='transparent';b.style.color=(b.getAttribute('data-anim-name')==='OFF'?'#ff9a9a':'inherit');});
-      btn.style.background=(name==='OFF'?'#ff9a9a':'#FFD165'); btn.style.color='#111';
-      var lab=document.getElementById('anim-selected-label'); if(lab)lab.textContent='Selected: '+(name==='OFF'?'Animation OFF':name);
-      buildLink();
+      var name=btn.getAttribute('data-anim-name');
+      if(name==='OFF'){setAnim('OFF',''); if(animGrid)animGrid.style.display='none'; return;}
+      if(animGrid){
+        animGrid.style.display='grid';
+        document.querySelectorAll('.sc-anim-preview').forEach(function(c){
+          c.style.borderColor=(c.getAttribute('data-anim-name')===name)?'#FFD165':'rgba(255,209,101,.35)';
+        });
+      }
+    });
+  });
+  document.querySelectorAll('.sc-anim-preview').forEach(function(card){
+    card.addEventListener('click',function(){
+      setAnim(card.getAttribute('data-anim-name'),card.getAttribute('data-anim-id'));
+      if(animGrid)animGrid.style.display='none';
     });
   });
 }
