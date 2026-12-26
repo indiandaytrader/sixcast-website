@@ -780,7 +780,11 @@ if(miniBtns.length){
        if(/SixCast Club T10/.test(el.textContent))el.textContent='Aqua • The Style Adda';
        if(/New Ultra Pack/.test(el.textContent))el.textContent='Private Pack';
      }});
-   var img=card.querySelector('img'); if(img)img.alt='Aqua score strip';
+   var badge=card.querySelector('.club-badge'); if(badge)badge.remove();
+   var img=card.querySelector('img'); if(img){img.alt='Aqua score strip';img.removeAttribute('src');
+     var ps=document.createElement('script');ps.src='sc-tsa-aqua/previews.js?v=aqua1';
+     ps.onload=function(){if(window.SCAquaPreviews&&SCAquaPreviews.thumb)img.src=SCAquaPreviews.thumb;};
+     document.head.appendChild(ps);}
    card.addEventListener('click',function(e){
      e.preventDefault();e.stopPropagation();
      try{var s=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');
@@ -884,6 +888,78 @@ if(miniBtns.length){
    row.appendChild(btn);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();
+})();
+</script>
+
+<script>
+/* Backend fix 27 Dec 2026: Scan Match chshare/tournament/direct sab link par,
+   detail/error English me saaf dikhe (khaali kuch-na-hona nahi). */
+(function(){
+ var input=document.querySelector('input[type=url]'); if(!input)return;
+ var scan=null; document.querySelectorAll('button').forEach(function(b){
+   if(!scan&&/Scan Match/.test(b.textContent))scan=b;});
+ if(!scan)return;
+ var box=document.getElementById('sc-scan-detail');
+ if(!box){box=document.createElement('div');box.id='sc-scan-detail';
+   box.style.cssText='display:none;margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid #FFD165;background:rgba(255,209,101,.12);color:#FFE9A8;font-size:14px;line-height:1.5';
+   var anchor=document.getElementById('sc-start-match-visible');
+   var row=anchor?anchor.parentElement:scan;
+   row.parentNode.insertBefore(box,row.nextSibling);}
+ function show(msg){box.style.display='block';box.textContent=msg;}
+ function esc(t){return String(t==null?'':t);}
+ function save(matchId,link){
+   try{var s=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');
+     if(matchId)s.matchId=String(matchId); if(link)s.link=link;
+     localStorage.setItem('scDemoStudio',JSON.stringify(s));}catch(e){}
+   var linkEl=document.getElementById('obs-url-output');
+   if(linkEl&&matchId){var u=linkEl.textContent;
+     u=/[?&]m=/.test(u)?u.replace(/([?&]m=)[^&]*/,'$1'+matchId):u+'&m='+matchId;
+     linkEl.textContent=u;}
+ }
+ function detail(matchId,link,reload){
+   return fetch('https://auction.sixcast.in/api/score-detail?matchId='+encodeURIComponent(matchId),{cache:'no-store'})
+    .then(function(r){return r.json()}).then(function(d){
+      if(!d||!d.loaded)throw new Error('no detail');
+      var inn=(d.inningsList&&d.inningsList.length>1)?d.inningsList:null;
+      var txt=inn?(inn[0].battingTeam+' '+inn[0].score+'/'+inn[0].wickets+' ('+inn[0].overs+' OV) vs '+inn[1].battingTeam+' '+inn[1].score+'/'+inn[1].wickets+' ('+(d.overs||inn[1].overs)+' OV)')
+                 :((d.battingTeam||'Team')+' '+d.score+'/'+d.wickets+' ('+(d.overs||'0')+' OV) vs '+(d.bowlingTeam||''));
+      show('Match scanned: '+txt+(d.needLine?' — '+d.needLine:'')+'. Now click Start Match.');
+      save(matchId,link);
+      if(reload)setTimeout(function(){location.reload();},1200);
+    });
+ }
+ function tournament(tid,link){
+   return fetch('https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId='+encodeURIComponent(tid)+'&tournamentUrl='+encodeURIComponent(link),{cache:'no-store'})
+    .then(function(r){return r.json()}).then(function(j){
+      if(j&&j.live&&j.live.length&&j.live[0].matchId){
+        show('Live match found in your tournament. Loading score…');
+        return detail(String(j.live[0].matchId),link,true);
+      }
+      show('No live match right now in this tournament. When the next match starts, click Scan Match again.');
+      save('',link);
+    });
+ }
+ function doScan(){
+   var v=input.value.trim();
+   if(!v){show('Please paste your match / tournament link first.');return;}
+   show('Scanning match… please wait.');
+   var tm=v.match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);
+   if(tm){tournament(tm[1],v).catch(function(){show('Match details could not be loaded. Please check the link and click Scan Match again.');});return;}
+   var mm=v.match(/cricheroes\.(?:com|in)\/scorecard\/(\d{5,15})/i)||v.match(/\/match\/(\d{5,15})/i);
+   if(mm){detail(mm[1],v,true).catch(function(){show('Match details could not be loaded. Please check the link and click Scan Match again.');});return;}
+   /* chshare.link / share text: server se asal link resolve */
+   fetch('https://auction.sixcast.in/api/resolve-link?url='+encodeURIComponent(v),{cache:'no-store'})
+    .then(function(r){return r.json()}).then(function(j){
+      if(j&&j.tournamentId)return tournament(j.tournamentId,j.url||v);
+      if(j&&j.matchId)return detail(j.matchId,j.url||v,true);
+      show('This link could not be read. Please paste the full CricHeroes match or tournament link.');
+    }).catch(function(){show('Match details could not be loaded. Please check the link and click Scan Match again.');});
+ }
+ scan.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();doScan();},true);
+ /* Refresh ke baad scanned match detail wapas dikhao */
+ try{var s=JSON.parse(localStorage.getItem('scDemoStudio')||'null');
+   if(s&&s.matchId&&s.link&&input.value.trim()===s.link)detail(s.matchId,s.link,false).catch(function(){});
+ }catch(e){}
 })();
 </script>
 </body></html>
