@@ -56,7 +56,7 @@ input[type=url],input[type=text]{flex:1;min-width:240px;background:#060f2b;borde
 .tpl .sw{display:block;height:34px;border-radius:9px;margin-bottom:10px}
 .tpl .tn{display:block;font-weight:800;font-size:15px}.tpl .ts{display:block;color:var(--mut);font-size:12px;margin-top:3px;letter-spacing:.5px}
 .tpl.sel{border-color:var(--gold);box-shadow:0 0 20px rgba(245,185,33,.4)}
-.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:16px}
+.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:10px}
 .mini button{background:linear-gradient(180deg,#16296b,#0d1a3f);border:1px solid var(--gold);color:var(--txt);border-radius:16px;padding:18px 12px;font-weight:800;font-size:16px;cursor:pointer;font-family:inherit}
 .mini button:active,.mini button.on{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1200}
 .note{border:1px dashed var(--gold);border-radius:16px;padding:16px 18px;color:var(--mut);margin-top:16px}
@@ -65,7 +65,7 @@ input[type=url],input[type=text]{flex:1;min-width:240px;background:#060f2b;borde
 #cardPreview .big{font-size:clamp(26px,5vw,44px);font-weight:900;color:var(--gold2)}
 .winicon{display:inline-grid;grid-template-columns:1fr 1fr;gap:3px;width:26px;height:26px;vertical-align:-6px;margin-right:10px}
 .winicon i{background:#1a1200;border-radius:3px}
-@media(max-width:640px){.panel{padding:18px}.tplgrid{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.panel{padding:18px}.tplgrid{grid-template-columns:1fr 1fr}.mini{grid-template-columns:1fr 1fr}.mini button{padding:14px 8px;font-size:14px}}
 </style></head><body>
 <div class="demo">DEMO — New SixCast Studio design under test. Live website: sixcast.in</div>
 <header><div class="wrap nav"><a href="index.html"><img class="logo" src="https://sixcast.in/brand/Logo_on_dark.svg" alt="SixCast"></a>
@@ -139,13 +139,56 @@ input[type=url],input[type=text]{flex:1;min-width:240px;background:#060f2b;borde
 <div class="row"><a class="btn gold" href="https://sixcast.in/obs-studio.html">Open Live Studio &amp; Login</a></div></div></section>
 
 <section class="panel"><h2>Mini Controller · <b>Show extra cards on stream</b></h2>
-<p style="color:var(--mut)">One tap and the card appears on your live stream.</p>
+<p style="color:var(--mut)">One tap and the card appears on your live stream. All Mini Controller buttons are here.</p>
+<h3 style="color:var(--gold2);letter-spacing:1.2px;text-transform:uppercase;font-size:13px;margin:22px 0 4px">Extra Cards</h3>
 <div class="mini">
 <button type="button" data-card="Points Table">🏆 Points Table</button>
 <button type="button" data-card="Best Batsman">🏏 Best Batsman</button>
 <button type="button" data-card="Best Bowler">🎯 Best Bowler</button>
 <button type="button" data-card="MVP / Best Fielder">⭐ MVP / Best Fielder</button>
 <button type="button" data-card="Top Scorer">👑 Top Scorer</button>
+</div>
+<h3 style="color:var(--gold2);letter-spacing:1.2px;text-transform:uppercase;font-size:13px;margin:22px 0 4px">Match Controls</h3>
+<div class="mini">
+<button type="button" data-card="Hide Card">Hide Card</button>
+<button type="button" data-card="▶ Replay">▶ Replay</button>
+<button type="button" data-card="Auto Hide">Auto Hide</button>
+<button type="button" data-card="Hide Strip">Hide Strip</button>
+<button type="button" data-card="Auto Player Cards ON">Auto Player Cards ON</button>
+</div>
+<h3 style="color:var(--gold2);letter-spacing:1.2px;text-transform:uppercase;font-size:13px;margin:22px 0 4px">Match</h3>
+<div class="mini">
+<button type="button" data-card="Match Preview">Match Preview</button>
+<button type="button" data-card="Playing XI">Playing XI</button>
+<button type="button" data-card="Runs Needed">Runs Needed</button>
+<button type="button" data-card="Partnership">Partnership</button>
+<button type="button" data-card="Bottom Ticker">Bottom Ticker</button>
+<button type="button" data-card="DUCK">DUCK</button>
+<button type="button" data-card="Last Wicket">Last Wicket</button>
+<button type="button" data-card="This Over">This Over</button>
+</div>
+<h3 style="color:var(--gold2);letter-spacing:1.2px;text-transform:uppercase;font-size:13px;margin:22px 0 4px">Players</h3>
+<div class="mini">
+<button type="button" data-card="Striker">Striker</button>
+<button type="button" data-card="Non-Striker">Non-Striker</button>
+<button type="button" data-card="Current Bowler">Current Bowler</button>
+<button type="button" data-card="Previous Bowler">Previous Bowler</button>
+<button type="button" data-card="New Batsman Career">New Batsman Career</button>
+<button type="button" data-card="Batsman Out">Batsman Out</button>
+<button type="button" data-card="New Bowler Career">New Bowler Career</button>
+<button type="button" data-card="Returning Bowler">Returning Bowler</button>
+</div>
+<h3 style="color:var(--gold2);letter-spacing:1.2px;text-transform:uppercase;font-size:13px;margin:22px 0 4px">Batting &amp; Bowling</h3>
+<div class="mini">
+<button type="button" data-card="1st Innings">1st Innings</button>
+<button type="button" data-card="2nd Innings">2nd Innings</button>
+<button type="button" data-card="3rd Innings">3rd Innings</button>
+<button type="button" data-card="4th Innings">4th Innings</button>
+</div>
+<h3 style="color:var(--gold2);letter-spacing:1.2px;text-transform:uppercase;font-size:13px;margin:22px 0 4px">Result</h3>
+<div class="mini">
+<button type="button" data-card="Match Summary">Match Summary</button>
+<button type="button" data-card="Player Of The Match">Player Of The Match</button>
 </div>
 <div id="cardPreview"><div class="big" id="cardName">Points Table</div><p style="color:var(--mut)">This card will show on your stream from the Mini Controller.</p></div>
 </section>
