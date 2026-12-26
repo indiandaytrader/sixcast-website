@@ -322,7 +322,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </section>
 
           <!-- Step 3: Prominent Start Match Action -->
-          <section id="start-match-section" class="gold-glow-card bg-surface-container-low border border-primary/40 rounded-lg p-4 flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
+          <section id="start-match-section" class="gold-glow-card bg-surface-container-low border border-primary/40 rounded-lg p-4 flex flex-row items-center justify-between gap-gutter-md" style="flex-direction:row;justify-content:space-between">
             <div class="flex items-center gap-gutter-sm">
               <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary text-on-primary font-label text-label-sm shrink-0">3</span>
               <div>
@@ -330,7 +330,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Lock in your match, strip design &amp; animation style to generate your OBS Browser Link</p>
               </div>
             </div>
-            <button id="start-match-btn" type="button" class="gold-cta-glow w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-4 rounded-lg bg-primary text-on-primary hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all duration-state-change cursor-pointer shrink-0">
+            <button id="start-match-btn" type="button" style="margin-left:auto;width:auto" class="gold-cta-glow w-auto ml-auto inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-4 rounded-lg bg-primary text-on-primary hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all duration-state-change cursor-pointer shrink-0">
               <span class="material-symbols-outlined text-headline-lg" aria-hidden="true">play_circle</span>
               <span data-design-text-token="label-lg" class="font-headline font-bold text-label-lg">Start Match</span>
             </button>
