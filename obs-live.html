@@ -21,7 +21,25 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden;width:100%;h
 var q=new URLSearchParams(location.search);
 var token=q.get('t')||'', tid=q.get('tid')||'', mid=q.get('m')||'';
 var liveParams=new URLSearchParams(q); liveParams.delete('tid');
-document.getElementById('strip').src='https://sixcast.in/obs-live.html?'+liveParams.toString();
+var stripEl=document.getElementById('strip');
+var curTpl=q.get('tpl')||'',curAnim=q.get('anim')||'',curAnimOn=q.get('animOn')||'1',curMid=mid;
+function stripSrc(){var p=new URLSearchParams(q);p.delete('tid');
+  if(curTpl)p.set('tpl',curTpl); if(curAnim)p.set('anim',curAnim);
+  p.set('animOn',curAnimOn); if(curMid)p.set('m',curMid);
+  return 'https://sixcast.in/obs-live.html?'+p.toString();}
+stripEl.src=stripSrc();
+/* Studio me patti/animation/match badal kar Start dabaye to stream par wahi
+   patti aaye — OBS me purana Browser Link laga ho, dobara copy na karna pade */
+function applySettings(d){
+  if(!d)return;
+  var nt=d.template||curTpl, na=d.animation||curAnim,
+      no=(d.animOn===false||d.animOn===0||d.animOn==='0')?'0':'1',
+      nm=d.matchId?String(d.matchId):curMid;
+  if(nt!==curTpl||na!==curAnim||no!==curAnimOn||nm!==curMid){
+    curTpl=nt;curAnim=na;curAnimOn=no;curMid=nm;mid=nm;
+    stripEl.src=stripSrc(); refreshBots();
+  }
+}
 /* Extra-card bots: har card ke peeche 5 bot, har bot ka role.
    1 collection tournament-live fast, 2 verification tournament-live full,
    3 mapping score-detail, 4 validation cache, 5 failover-recovery retry race.
@@ -95,6 +113,7 @@ function poll(){
   if(!token)return;
   fj('https://sixcast-obs-assets.sixcast.workers.dev/settings/'+encodeURIComponent(token))
    .then(function(d){
+     applySettings(d);
      if(d&&d.matchId)mid=String(d.matchId);
      var parts=String((d&&d.card)||'').split(':'),key='',at=Number(d&&d.cardAt)||0;
      if(parts[0]==='manual1')key=parts[1];

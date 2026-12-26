@@ -324,7 +324,7 @@ var APK="https://github.com/indiandaytrader/sixcast-website/releases/download/v1
 document.querySelectorAll('a,button').forEach(function(el){
   var t=(el.textContent||'').trim();
   if(/Download Android App|Download SixCast\.apk|Download App \(APK\)|Download SixCast Android App/.test(t)){el.addEventListener('click',function(e){e.preventDefault();location.href=APK;});}
-  if(/Download for Windows/.test(t)){el.addEventListener('click',function(e){e.preventDefault();location.href=WIN;});}
+  if(/Download for Windows/.test(t)){el.addEventListener('click',function(e){e.preventDefault();location.href='windows.html';});}
   if(/Explore Auction Arena/.test(t)){el.addEventListener('click',function(e){e.preventDefault();location.href='https://auction.sixcast.in/';});}
   if(/Login with Google|Register FREE with Google|Register & Sign In With Google/.test(t)){el.addEventListener('click',function(e){e.preventDefault();location.href='https://sixcast.in/obs-studio.html';});}
 });
@@ -336,6 +336,32 @@ if(location.pathname.endsWith('obs-studio.html')&&innerWidth<768&&!sessionStorag
 var input=document.getElementById('match-url-input')||document.querySelector('input[type=url]');
 if(!input) return;
 var tpl='obs-five-royal-garnet', anim='D02', animOn=1, matchId='';
+/* ===== Refresh par link/patti yaad rakho (localStorage) =====
+   Scan kiya link, chuni patti aur animation save rehte hain; page refresh
+   par wapas aa jate hain. Link tabhi jayegi jab banda khud Ctrl+A karke
+   Backspace dabakar khaali karega — tab saved link bhi saaf ho jayega. */
+var scSaved=null;
+try{scSaved=JSON.parse(localStorage.getItem('scDemoStudio')||'null');}catch(e){}
+var scTplName='', scAnimName='Orbit';
+if(scSaved){
+  if(typeof scSaved.link==='string')input.value=scSaved.link;
+  if(scSaved.tpl)tpl=scSaved.tpl;
+  if(scSaved.tplName)scTplName=scSaved.tplName;
+  if(scSaved.anim)anim=scSaved.anim;
+  if(scSaved.animName)scAnimName=scSaved.animName;
+  if(scSaved.animOn===0||scSaved.animOn===1)animOn=scSaved.animOn;
+  if(scSaved.matchId)matchId=String(scSaved.matchId);
+}
+function scSaveState(){
+  try{localStorage.setItem('scDemoStudio',JSON.stringify({
+    link:input.value||'',tpl:tpl,tplName:scTplName,anim:anim,
+    animName:scAnimName,animOn:animOn,matchId:matchId||''}));}catch(e){}
+}
+input.addEventListener('input',function(){
+  if(!input.value.trim()){matchId='';} /* khud khaali kiya = link gaya */
+  scSaveState(); buildLink();
+});
+
 var tplMap={};
 function findBtn(re){return Array.prototype.find.call(document.querySelectorAll('button'),function(b){return re.test(b.textContent)});}
 var scanBtn=document.getElementById('sync-match-btn')||findBtn(/Sync/); if(scanBtn) scanBtn.innerHTML=scanBtn.innerHTML.replace('Sync / Scan Match','Scan Match').replace('Sync Match','Scan Match');
@@ -363,7 +389,10 @@ function showDetail(team,score,need){
 var startBtn=document.getElementById('start-match-btn');
 if(!startBtn){startBtn=document.createElement('button');startBtn.textContent='Start Match';if(scanBtn)startBtn.className=scanBtn.className;startBtn.style.cssText='display:none;margin-top:12px;width:100%';var anchor0=(detailEl&&detailEl.closest('div'))||input;anchor0.parentNode.insertBefore(startBtn,anchor0.nextSibling);}
 startBtn.addEventListener('click',function(){
-  buildLink();
+  buildLink(); scSaveState();
+  /* Chuni hui patti + animation + match stream par bhejo — OBS me purana
+     Browser Link laga ho tab bhi Start dabte hi wahi patti stream par aayegi */
+  if(window.scSyncStream)scSyncStream();
   var box=document.getElementById('obs-url-box')||linkEl;
   var target=box||copyBtn; if(target)target.scrollIntoView({behavior:'smooth',block:'center'});
   if(box){box.style.outline='3px solid #FFD165';box.style.boxShadow='0 0 24px rgba(255,209,101,.65)';setTimeout(function(){box.style.outline='';box.style.boxShadow='';},4000);}
@@ -393,13 +422,13 @@ function fetchScore(id,fallback){
 }
 if(scanBtn)scanBtn.addEventListener('click',function(){
   var v=input.value.trim(); if(!v){showDetail('Please paste your match / tournament link first.','','');return;}
-  var m=v.match(/(\d{5,})/); matchId=m?m[1]:''; buildLink();
+  var m=v.match(/(\d{5,})/); matchId=m?m[1]:''; buildLink(); scSaveState();
   showDetail('Scanning match…','','');
   var tm=v.match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);
   if(tm){
     fetch('https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId='+encodeURIComponent(tm[1])+'&tournamentUrl='+encodeURIComponent(v),{cache:'no-store'})
      .then(function(r){return r.json()}).then(function(j){window.scTournament=j;if(window.scRefreshMini)scRefreshMini();if(window.scBotsRefresh)scBotsRefresh();
-       if(j&&j.live&&j.live.length){var lv=j.live[0];matchId=String(lv.matchId||matchId);buildLink();
+       if(j&&j.live&&j.live.length){var lv=j.live[0];matchId=String(lv.matchId||matchId);buildLink();scSaveState();if(window.scSyncStream)scSyncStream();
          fetchScore(matchId,function(){showDetail(esc(lv.title||'Live match'),'','Live match found in your tournament.');});
        }else showDetail('No live match right now.','','When the next match of your tournament starts, come here once and click Scan Match.');
      }).catch(function(){showDetail('Match details could not be loaded.','','Please click Scan Match again.');});
@@ -408,7 +437,7 @@ if(scanBtn)scanBtn.addEventListener('click',function(){
   if(window.scSyncStream)scSyncStream(); if(matchId)fetchScore(matchId,null); else showDetail('Match details could not be loaded.','','Please click Scan Match again.');
 });
 if(copyBtn)copyBtn.addEventListener('click',function(){
-  var u=buildLink();
+  var u=buildLink(); scSaveState(); if(window.scSyncStream)scSyncStream();
   if(navigator.clipboard)navigator.clipboard.writeText(u);
   copyBtn.innerHTML=copyBtn.innerHTML.replace('Copy Browser Link','Browser Link Copied ✓');
   setTimeout(function(){copyBtn.innerHTML=copyBtn.innerHTML.replace('Browser Link Copied ✓','Copy Browser Link')},2000);
@@ -431,7 +460,7 @@ if(tplCards.length){
   tplCards.forEach(function(o){
     o.card.style.cursor='pointer';
     o.card.addEventListener('click',function(){
-      tpl=o.id; buildLink();
+      tpl=o.id; scTplName=o.name; buildLink(); scSaveState();
       fold.textContent='Selected Design: '+o.name+' — Change Design';
       grid.style.display='none'; fold.style.display='block';
     });
@@ -449,7 +478,7 @@ if(tplCards.length){
       c.style.borderColor=(c.getAttribute('data-anim-name')===name)?'#FFD165':'rgba(255,209,101,.35)';
     });
     var lab=document.getElementById('anim-selected-label'); if(lab)lab.textContent='Selected: '+(name==='OFF'?'Animation OFF':name);
-    buildLink();
+    scAnimName=name; buildLink(); scSaveState();
   }
   document.querySelectorAll('.sc-anim-btn').forEach(function(btn){
     btn.addEventListener('click',function(){
@@ -470,6 +499,25 @@ if(tplCards.length){
     });
   });
 }
+
+/* Refresh ke baad chuni patti/animation/match wapas dikhao */
+if(scSaved&&scTplName&&typeof fold!=='undefined'&&fold){
+  fold.textContent='Selected Design: '+scTplName+' — Change Design';
+}
+if(scSaved&&scAnimName){
+  document.querySelectorAll('.sc-anim-btn').forEach(function(b){
+    var on=b.getAttribute('data-anim-name')===scAnimName;
+    b.style.background=on?(scAnimName==='OFF'?'#ff9a9a':'#FFD165'):'transparent';
+    b.style.color=on?'#111':(b.getAttribute('data-anim-name')==='OFF'?'#ff9a9a':'inherit');
+  });
+  var _lab=document.getElementById('anim-selected-label');
+  if(_lab)_lab.textContent='Selected: '+(scAnimName==='OFF'?'Animation OFF':scAnimName);
+}
+if(scSaved&&matchId&&input.value.trim()){
+  showDetail('Match link saved — loading match…','','');
+  fetchScore(matchId,function(){showDetail('Match link saved','','Click Scan Match to refresh the match.');});
+}
+buildLink();
 /* Mini Controller: asal 32 button, asal Mini Panel v5 system se jude */
 var miniMap={'Points Table':'points','Best Batsman':'bestbat','Best Bowler':'bestbowl','MVP / Best Fielder':'mvp','Top Scorer':'topscorer','Hide Card':'hide','▶ Replay':'replay','Auto Hide':'hold','Hide Strip':'strip','Auto Player Cards ON':'auto','Match Preview':'preview','Playing XI':'xi','Runs Needed':'need','Partnership':'stand','Bottom Ticker':'ticker','DUCK':'duck','Last Wicket':'recent','This Over':'overnow','Striker':'striker','Non-Striker':'partner','Current Bowler':'bowler','Previous Bowler':'last','New Batsman Career':'newbat','Batsman Out':'out','New Bowler Career':'newbowl','Returning Bowler':'retbowl','1st Innings':'i1','2nd Innings':'i2','3rd Innings':'i3','4th Innings':'i4','Match Summary':'summary','Player Of The Match':'potm'};
 var miniNames=Object.keys(miniMap);
