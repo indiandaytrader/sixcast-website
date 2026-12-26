@@ -856,4 +856,34 @@ if(miniBtns.length){
  document.querySelectorAll('.template-card img').forEach(function(i){i.removeAttribute('loading');});
 })();
 </script>
+
+<script>
+/* Backend fix 27 Dec 2026: Start Match button Scan ke right side saaf dikhe.
+   Click par wahi purana Start kaam: strip+animation stream sync + Browser Link highlight. */
+(function(){
+ function add(){
+   if(document.getElementById('sc-start-match-visible'))return;
+   var scan=null;
+   document.querySelectorAll('button').forEach(function(b){
+     if(!scan&&/Scan Match/.test(b.textContent))scan=b;});
+   if(!scan)return;
+   var row=document.createElement('div');
+   row.style.cssText='display:flex;gap:10px;width:100%';
+   scan.parentNode.insertBefore(row,scan);
+   row.appendChild(scan);
+   scan.style.flex='1';scan.style.width='auto';
+   var btn=document.createElement('button');
+   btn.type='button';btn.id='sc-start-match-visible';btn.textContent='▶ Start Match';
+   btn.style.cssText='flex:1;padding:12px;border-radius:8px;border:2px solid #FFD165;background:#FFD165;color:#111;font-size:16px;font-weight:800;cursor:pointer';
+   btn.addEventListener('click',function(){
+     var hidden=document.getElementById('start-match-btn');
+     if(hidden){hidden.click();}
+     var link=document.getElementById('obs-url-output');
+     if(link)link.scrollIntoView({behavior:'smooth',block:'center'});
+   });
+   row.appendChild(btn);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();
+})();
+</script>
 </body></html>
