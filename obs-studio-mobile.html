@@ -228,6 +228,22 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
       </section>
 
+          <!-- Compact Animation Choice -->
+          <section id="animation-choice" class="bg-surface-container-low border border-outline-variant rounded-lg p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-gutter-sm flex-wrap">
+              <h2 class="font-title text-title-md text-on-surface">Animation</h2>
+              <span id="anim-selected-label" class="font-body text-body-sm text-primary">Selected: Orbit</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="sc-anim-btn" data-anim-name="Orbit" data-anim-id="D02" style="padding:7px 14px;border-radius:999px;border:1px solid #FFD165;background:#FFD165;color:#111;font-size:13px;font-weight:700;cursor:pointer">Orbit</button>
+              <button type="button" class="sc-anim-btn" data-anim-name="Impact" data-anim-id="D03" style="padding:7px 14px;border-radius:999px;border:1px solid rgba(255,209,101,.5);background:transparent;color:inherit;font-size:13px;font-weight:700;cursor:pointer">Impact</button>
+              <button type="button" class="sc-anim-btn" data-anim-name="Seam" data-anim-id="D05" style="padding:7px 14px;border-radius:999px;border:1px solid rgba(255,209,101,.5);background:transparent;color:inherit;font-size:13px;font-weight:700;cursor:pointer">Seam</button>
+              <button type="button" class="sc-anim-btn" data-anim-name="Split" data-anim-id="SPLIT" style="padding:7px 14px;border-radius:999px;border:1px solid rgba(255,209,101,.5);background:transparent;color:inherit;font-size:13px;font-weight:700;cursor:pointer">Split</button>
+              <button type="button" class="sc-anim-btn" data-anim-name="Matchplay" data-anim-id="MATCHPLAY" style="padding:7px 14px;border-radius:999px;border:1px solid rgba(255,209,101,.5);background:transparent;color:inherit;font-size:13px;font-weight:700;cursor:pointer">Matchplay</button>
+              <button type="button" class="sc-anim-btn" data-anim-name="OFF" data-anim-id="" style="padding:7px 14px;border-radius:999px;border:1px solid rgba(255,120,120,.7);background:transparent;color:#ff9a9a;font-size:13px;font-weight:800;cursor:pointer">Animation OFF</button>
+            </div>
+          </section>
+
       <!-- Step 3: OBS Browser Source -->
       <section class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
         <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">3. Secure OBS Browser Source</span>
@@ -297,7 +313,7 @@ if(location.pathname.endsWith('obs-studio.html')&&innerWidth<768&&!sessionStorag
 /* ---- Studio backend ---- */
 var input=document.getElementById('match-url-input')||document.querySelector('input[type=url]');
 if(!input) return;
-var tpl='obs-five-royal-garnet', anim='D02', matchId='';
+var tpl='obs-five-royal-garnet', anim='D02', animOn=1, matchId='';
 var tplMap={};
 function findBtn(re){return Array.prototype.find.call(document.querySelectorAll('button'),function(b){return re.test(b.textContent)});}
 var scanBtn=document.getElementById('sync-match-btn')||findBtn(/Sync/); if(scanBtn) scanBtn.innerHTML=scanBtn.innerHTML.replace('Sync / Scan Match','Scan Match').replace('Sync Match','Scan Match');
@@ -306,7 +322,7 @@ var copyBtn=document.getElementById('copy-obs-btn')||findBtn(/Copy Browser/); if
 var linkEl=document.getElementById('obs-url-output');
 if(!linkEl)document.querySelectorAll('*').forEach(function(el){if(el.children.length===0&&/stream\.sixcast\.io/.test(el.textContent))linkEl=el;});
 function buildLink(){
-  var u='https://sixcast.in/obs-live.html?tpl='+encodeURIComponent(tpl)+'&animOn=1&anim='+encodeURIComponent(anim)+'&sv=2&prism=1';
+  var u='https://sixcast.in/obs-live.html?tpl='+encodeURIComponent(tpl)+'&animOn='+animOn+'&anim='+encodeURIComponent(anim)+'&sv=2&prism=1';
   if(matchId)u+='&m='+encodeURIComponent(matchId);
   if(linkEl)linkEl.textContent=u; return u;
 }
@@ -397,22 +413,17 @@ if(tplCards.length){
       grid.style.display='none'; fold.style.display='block';
     });
   });
-  /* Animation: design wale 5 preview card choose -> menu band */
-  var animMap={'Orbit':'D02','Impact':'D03','Seam':'D05','Split':'SPLIT','Matchplay':'MATCHPLAY'};
-  var animGridEl=document.getElementById('animation-grid');
-  if(animGridEl){
-    var animFold2=document.createElement('button');
-    animFold2.textContent='Selected Animation: Orbit — Change Animation';
-    if(scanBtn)animFold2.className=scanBtn.className;
-    animFold2.style.cssText='display:none;margin-top:12px';
-    animGridEl.parentNode.insertBefore(animFold2,animGridEl.nextSibling);
-    animFold2.addEventListener('click',function(){animGridEl.style.display='';animFold2.style.display='none';});
-    Array.prototype.forEach.call(animGridEl.children,function(card){
-      for(var an in animMap){if(card.textContent.indexOf(an)>-1){
-        (function(name,c){c.style.cursor='pointer';c.addEventListener('click',function(){anim=animMap[name];buildLink();animFold2.textContent='Selected Animation: '+name+' — Change Animation';animGridEl.style.display='none';animFold2.style.display='block';});})(an,card);
-        break;}}
+  /* Animation: compact 5 button + OFF */
+  document.querySelectorAll('.sc-anim-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var name=btn.getAttribute('data-anim-name'), id=btn.getAttribute('data-anim-id');
+      if(name==='OFF'){animOn=0;}else{animOn=1;anim=id;}
+      document.querySelectorAll('.sc-anim-btn').forEach(function(b){b.style.background='transparent';b.style.color=(b.getAttribute('data-anim-name')==='OFF'?'#ff9a9a':'inherit');});
+      btn.style.background=(name==='OFF'?'#ff9a9a':'#FFD165'); btn.style.color='#111';
+      var lab=document.getElementById('anim-selected-label'); if(lab)lab.textContent='Selected: '+(name==='OFF'?'Animation OFF':name);
+      buildLink();
     });
-  }
+  });
 }
 /* Mini Controller: asal 32 button, design wale button style me compact */
 var miniNames=['Points Table','Best Batsman','Best Bowler','MVP / Best Fielder','Top Scorer','Hide Card','▶ Replay','Auto Hide','Hide Strip','Auto Player Cards ON','Match Preview','Playing XI','Runs Needed','Partnership','Bottom Ticker','DUCK','Last Wicket','This Over','Striker','Non-Striker','Current Bowler','Previous Bowler','New Batsman Career','Batsman Out','New Bowler Career','Returning Bowler','1st Innings','2nd Innings','3rd Innings','4th Innings','Match Summary','Player Of The Match'];
