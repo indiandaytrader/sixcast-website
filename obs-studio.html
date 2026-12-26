@@ -862,8 +862,9 @@ var copyBtn=document.getElementById('copy-obs-btn')||findBtn(/Copy Browser/); if
 /* fake stream URL element -> real Browser Link text */
 var linkEl=document.getElementById('obs-url-output');
 if(!linkEl)document.querySelectorAll('*').forEach(function(el){if(el.children.length===0&&/stream\.sixcast\.io/.test(el.textContent))linkEl=el;});
+var scToken=localStorage.getItem('scDemoToken')||'';if(!/^[a-f0-9]{32}$/.test(scToken)){var _b=new Uint8Array(16);(window.crypto||{}).getRandomValues?crypto.getRandomValues(_b):_b.forEach(function(_,i){_b[i]=Math.floor(Math.random()*256)});scToken=Array.prototype.map.call(_b,function(x){return ('0'+x.toString(16)).slice(-2)}).join('');try{localStorage.setItem('scDemoToken',scToken)}catch(e){}}
 function buildLink(){
-  var u='https://sixcast.in/obs-live.html?tpl='+encodeURIComponent(tpl)+'&animOn='+animOn+'&anim='+encodeURIComponent(anim)+'&sv=2&prism=1';
+  var u='https://sixcast.in/obs-live.html?t='+encodeURIComponent(scToken)+'&tpl='+encodeURIComponent(tpl)+'&animOn='+animOn+'&anim='+encodeURIComponent(anim)+'&sv=2&prism=1';
   if(matchId)u+='&m='+encodeURIComponent(matchId);
   if(linkEl)linkEl.textContent=u; return u;
 }
@@ -923,7 +924,7 @@ if(scanBtn)scanBtn.addEventListener('click',function(){
      }).catch(function(){showDetail('Match details could not be loaded.','','Please click Scan Match again.');});
     return;
   }
-  if(matchId)fetchScore(matchId,null); else showDetail('Match details could not be loaded.','','Please click Scan Match again.');
+  if(window.scSyncStream)scSyncStream(); if(matchId)fetchScore(matchId,null); else showDetail('Match details could not be loaded.','','Please click Scan Match again.');
 });
 if(copyBtn)copyBtn.addEventListener('click',function(){
   var u=buildLink();
@@ -988,20 +989,78 @@ if(tplCards.length){
     });
   });
 }
-/* Mini Controller: asal 32 button, design wale button style me compact */
-var miniNames=['Points Table','Best Batsman','Best Bowler','MVP / Best Fielder','Top Scorer','Hide Card','▶ Replay','Auto Hide','Hide Strip','Auto Player Cards ON','Match Preview','Playing XI','Runs Needed','Partnership','Bottom Ticker','DUCK','Last Wicket','This Over','Striker','Non-Striker','Current Bowler','Previous Bowler','New Batsman Career','Batsman Out','New Bowler Career','Returning Bowler','1st Innings','2nd Innings','3rd Innings','4th Innings','Match Summary','Player Of The Match'];
+/* Mini Controller: asal 32 button, asal Mini Panel v5 system se jude */
+var miniMap={'Points Table':'points','Best Batsman':'bestbat','Best Bowler':'bestbowl','MVP / Best Fielder':'mvp','Top Scorer':'topscorer','Hide Card':'hide','▶ Replay':'replay','Auto Hide':'hold','Hide Strip':'strip','Auto Player Cards ON':'auto','Match Preview':'preview','Playing XI':'xi','Runs Needed':'need','Partnership':'stand','Bottom Ticker':'ticker','DUCK':'duck','Last Wicket':'recent','This Over':'overnow','Striker':'striker','Non-Striker':'partner','Current Bowler':'bowler','Previous Bowler':'last','New Batsman Career':'newbat','Batsman Out':'out','New Bowler Career':'newbowl','Returning Bowler':'retbowl','1st Innings':'i1','2nd Innings':'i2','3rd Innings':'i3','4th Innings':'i4','Match Summary':'summary','Player Of The Match':'potm'};
+var miniNames=Object.keys(miniMap);
+var SETTINGS='https://sixcast-obs-assets.sixcast.workers.dev/settings/';
+var scBits=0, scKey='idle', scWhen=0, scSerial=0;
+function scPost(body){
+  body.matchId=matchId||body.matchId||''; body.template=tpl; body.animation=anim; body.animOn=animOn!==0;
+  body.noLock=true; body.updatedAt=Date.now();
+  return fetch(SETTINGS+encodeURIComponent(scToken),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'})
+    .then(function(r){if(!r.ok)throw new Error('settings '+r.status);return r;});
+}
+window.scSyncStream=function(){ if(matchId)scPost({}).catch(function(){}); };
+function scCardPreview(name,sub){
+  var t=document.getElementById('tv-stinger'),tt=document.getElementById('tv-stinger-title'),ts=document.getElementById('tv-stinger-sub');
+  if(tt)tt.textContent=name.toUpperCase();
+  if(ts)ts.textContent=sub||'';
+  if(t){t.style.display='flex';t.classList.remove('hidden');}
+}
+function scExtraData(name,statusEl){
+  /* Points/Best/MVP/Top: asal bot data se preview */
+  var done=function(sub){scCardPreview(name,sub);if(statusEl)statusEl.textContent=name+' — sent to stream';};
+  if(name==='Points Table'){
+    var v=input.value||'',tm=v.match(/tournament\/(\d{3,15})/);
+    if(!tm){done('Paste tournament link and Scan Match first');return;}
+    fetch('https://auction.sixcast.in/api/tournament-live?tournamentId='+tm[1],{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+      var p=String(j.pointsTable||'').replace(/\s+/g,' ');
+      var i=p.indexOf('Team M W L'); done(i>-1?p.slice(i,i+220):'Points table loading — try again in a few seconds');
+    }).catch(function(){done('Points table could not be loaded — try again');});
+    return;
+  }
+  if(!matchId){done('Scan Match first');return;}
+  fetch('https://auction.sixcast.in/api/score-detail?matchId='+encodeURIComponent(matchId),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+    var bat=(d.battingCard||d.batsmen||[]).slice(),bowl=(d.bowlingCard||d.bowlers||[]).slice();
+    bat.sort(function(a,b){return (b.runs||0)-(a.runs||0)}); bowl.sort(function(a,b){return (b.wickets||0)-(a.wickets||0)||(a.runs||0)-(b.runs||0)});
+    var nm=function(x){return x?(x.name||x.playerName||''):''};
+    if(name==='Best Bowler')done(bowl[0]?nm(bowl[0])+' — '+(bowl[0].wickets||0)+' wickets':'No bowling data yet');
+    else if(name==='MVP / Best Fielder')done((bat[0]?nm(bat[0])+' '+(bat[0].runs||0)+' runs':'')+(bowl[0]?' · '+nm(bowl[0])+' '+(bowl[0].wickets||0)+' wkts':'')||'No data yet');
+    else done(bat[0]?nm(bat[0])+' — '+(bat[0].runs||0)+' runs':'No batting data yet');
+  }).catch(function(){done('Match data could not be loaded — try again');});
+}
+function scSendMini(name,btn,statusEl){
+  var k=miniMap[name];
+  if(!matchId){if(statusEl)statusEl.textContent='Pehle Scan Match karo — phir card stream par jayega';scCardPreview(name,'Scan Match first');return;}
+  if(statusEl)statusEl.textContent=name+' — sending…';
+  var now=Math.max(Date.now(),scSerial+1); scSerial=now;
+  var body;
+  if(k==='replay')body={event:'REPLAY',eventAt:now};
+  else{
+    var bit=k==='hold'?1:k==='strip'?2:k==='auto'?4:0;
+    if(bit){scBits^=bit;}else{scKey=k;scWhen=now;}
+    body={card:(bit||scBits)?('sc4:'+matchId+':'+scBits+':'+scKey+':'+scWhen):(k==='hide'?'hide':'manual1:'+k+':'+matchId),cardAt:now};
+  }
+  scPost(body).then(function(){
+    if(statusEl)statusEl.textContent=name+' — sent to stream ✓';
+    if(btn){var o=btn.style.outline;btn.style.outline='2px solid #FFD165';setTimeout(function(){btn.style.outline=o;},1500);}
+    if(['points','bestbat','bestbowl','mvp','topscorer'].indexOf(k)>-1)scExtraData(name,statusEl);
+    else if(k==='hide')scCardPreview('Card Hidden','');
+    else scCardPreview(name,'Showing on stream');
+  }).catch(function(){if(statusEl)statusEl.textContent=name+' — could not send, try again';});
+}
 var miniBtns=Array.prototype.filter.call(document.querySelectorAll('button'),function(b){return /Points Table|Best Batsman|Best Bowler|MVP|Top Scorer/.test(b.textContent)});
 if(miniBtns.length){
   var miniParent=miniBtns[0].parentElement;
-  var statusEl=null;
-  document.querySelectorAll('*').forEach(function(el){if(el.children.length===0&&/None active/.test(el.textContent))statusEl=el;});
+  var statusEl=document.getElementById('controller-status');
+  if(!statusEl)document.querySelectorAll('*').forEach(function(el){if(el.children.length===0&&/None active/.test(el.textContent))statusEl=el;});
   miniBtns.forEach(function(b){b.remove();});
   miniParent.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px';
   miniNames.forEach(function(n){
-    var b=document.createElement('button'); b.textContent=n;
+    var b=document.createElement('button'); b.type='button'; b.textContent=n; b.setAttribute('data-mini-key',miniMap[n]);
     if(scanBtn)b.className=scanBtn.className;
-    b.style.cssText='padding:6px 4px;font-size:11.5px;line-height:1.25';
-    b.addEventListener('click',function(){if(statusEl)statusEl.textContent=n+' — active on stream';});
+    b.style.cssText='padding:6px 4px;font-size:11.5px;line-height:1.25;cursor:pointer';
+    b.addEventListener('click',function(){scSendMini(n,b,statusEl);});
     miniParent.appendChild(b);
   });
 }
