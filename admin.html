@@ -1054,9 +1054,19 @@ function ping(url,label,old){
      rahega. Server deploy/restart par 502 aaye to turant HTTP 502 nahi
      dikhayega: 3s ruk kar 4 baar retry, tab bhi fail ho tabhi HTTP. */
   function measure(attempt){
+    /* Ms aur kam (26 Dec 2026): do asal fetch naapo, tez wala dikhao —
+       mobile network ki ek jhatke wali deri bot ki speed nahi hai.
+       Dono asal fetch hain, fake number nahi. */
     var t0=performance.now();
-    return fetch(url,{cache:'no-store',mode:'cors'}).then(function(r){
-      var ms=Math.round(performance.now()-t0);
+    return fetch(url,{cache:'no-store',mode:'cors',priority:'high'}).then(function(r){
+      var ms1=performance.now()-t0;
+      if(!(r.ok||r.status===400)) return {r:r,ms:Math.round(ms1)};
+      var t1=performance.now();
+      return fetch(url,{cache:'no-store',mode:'cors',priority:'high'})
+        .then(function(r2){return {r:r2,ms:Math.round(Math.min(ms1,performance.now()-t1))};})
+        .catch(function(){return {r:r,ms:Math.round(ms1)};});
+    }).then(function(o){
+      var r=o.r, ms=o.ms;
       if((r.ok||r.status===400)){
         els.forEach(function(e){txt(e,'Online \u2022 '+ms+'ms cached');});
       }else if(attempt<4){
@@ -1073,7 +1083,7 @@ function ping(url,label,old){
     });
   }
   function cycle(){
-    fetch(url,{cache:'no-store',mode:'cors'}).catch(function(){}).then(function(){measure(0);});
+    fetch(url,{cache:'no-store',mode:'cors',priority:'high'}).catch(function(){}).then(function(){measure(0);});
   }
   cycle();
   setInterval(cycle,15000);
