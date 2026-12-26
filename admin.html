@@ -1181,4 +1181,104 @@ auth.onAuthStateChanged(function(user){
 });
 })();
 </script>
+<script>
+/* YouTube Quota Bot (26 Dec 2026): VPS email-login bot se asal number.
+   Login pending ho to saaf likha aayega, fake number kabhi nahi.
+   VPS Login sirf owner login ke baad khulta hai; password yahan
+   save/log nahi hota, seedha VPS Google page par jaata hai. */
+(function(){
+var API='https://auction.sixcast.in';
+function all(s){return Array.prototype.slice.call(document.querySelectorAll(s));}
+function byText(t){return all('span,p,td,h2,button').filter(function(e){return e.children.length===0&&e.textContent.trim()===t;});}
+function setText(oldV,newV){byText(oldV).forEach(function(e){e.textContent=newV;});}
+var pctEl=null,unitsEl=null,barEl=null,msgEl=null,loginBtn=null;
+all('article').forEach(function(a){
+  if(/YouTube API Quota|YouTube Quota/.test(a.textContent)){
+    pctEl=a.querySelector('.tabular-nums');
+    all('span').forEach(function(e){if(/units|Limit 10,000/.test(e.textContent)&&a.contains(e))unitsEl=e;});
+    barEl=a.querySelector('div[style*="width"]');
+    var foot=a.lastElementChild;
+    msgEl=document.createElement('p');
+    msgEl.style.cssText='font-size:12px;opacity:.85;margin:0';
+    msgEl.textContent='Quota bot check ho raha hai…';
+    loginBtn=document.createElement('button');
+    loginBtn.type='button';loginBtn.textContent='VPS Login';
+    loginBtn.style.cssText='background:#FFD165;color:#3F2E00;border:0;padding:6px 12px;border-radius:8px;font-weight:700;cursor:pointer';
+    loginBtn.onclick=openLogin;
+    if(foot){foot.appendChild(msgEl);foot.appendChild(loginBtn);}
+  }
+});
+function fmt(n){return Number(n).toLocaleString('en-IN');}
+function show(d){
+  if(!d)return;
+  if(d.loginPending||d.parsePending||d.used==null){
+    if(pctEl)pctEl.textContent=d.loginPending?'Login pending':'Check pending';
+    if(unitsEl)unitsEl.textContent='Limit '+fmt(d.limit||10000)+' / day';
+    if(barEl)barEl.style.width='0%';
+    if(msgEl)msgEl.textContent=d.message||'VPS Login karke ek baar Google login kar do.';
+    if(loginBtn)loginBtn.style.display='';
+    return;
+  }
+  if(pctEl)pctEl.textContent=d.percent+'% used';
+  if(unitsEl)unitsEl.textContent=fmt(d.used)+' / '+fmt(d.limit)+' units • '+fmt(d.remaining)+' bacha';
+  if(barEl)barEl.style.width=Math.min(100,d.percent)+'%';
+  if(msgEl)msgEl.textContent='Asal number Google Cloud Console se • '+new Date(d.checkedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'});
+  if(loginBtn)loginBtn.style.display='none';
+}
+function refresh(force){
+  fetch(API+'/api/youtube-quota'+(force?'?force=1':''),{cache:'no-store'}).then(function(r){return r.json();}).then(show)
+  .catch(function(){if(msgEl)msgEl.textContent='Quota bot se jawab nahi aaya, thodi der me dobara check hoga.';});
+}
+refresh(false);setInterval(function(){refresh(false);},5*60*1000);
+/* --- VPS Login modal: screenshot + tap/type, password save nahi --- */
+var modal=null,img=null,statusEl=null,textIn=null;
+function buildModal(){
+  modal=document.createElement('div');
+  modal.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:12px';
+  modal.innerHTML='<div style="background:#151B2B;color:#DCE2F8;border:1px solid #FFD165;border-radius:14px;max-width:900px;width:100%;padding:14px;max-height:96vh;overflow:auto">'
+  +'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b>VPS Google Login — ek baar</b><button id="scq-close" style="background:none;border:0;color:#FFD165;font-size:22px;cursor:pointer">×</button></div>'
+  +'<p style="font-size:13px;opacity:.9">Neeche VPS ki asal Google screen hai. Screen par tap karke email/password wahi daalo. Password save/log nahi hota. Login ke baad quota number apne aap Admin Panel me aayega.</p>'
+  +'<img id="scq-img" alt="VPS Google login screen" style="width:100%;border-radius:10px;border:1px solid #444;cursor:pointer">'
+  +'<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><input id="scq-text" type="password" autocomplete="off" placeholder="Yahan type karke Send dabao (email / password / OTP)" style="flex:1;min-width:220px;padding:10px;border-radius:8px;border:1px solid #555;background:#0E1424;color:#fff">'
+  +'<button id="scq-send" style="background:#FFD165;color:#3F2E00;border:0;padding:10px 16px;border-radius:8px;font-weight:700;cursor:pointer">Send</button>'
+  +'<button id="scq-enter" style="padding:10px 14px;border-radius:8px;cursor:pointer">Enter</button>'
+  +'<button id="scq-refresh" style="padding:10px 14px;border-radius:8px;cursor:pointer">Screen Refresh</button>'
+  +'<button id="scq-done" style="background:#2E7D32;color:#fff;border:0;padding:10px 16px;border-radius:8px;font-weight:700;cursor:pointer">Login Ho Gaya — Quota Lao</button></div>'
+  +'<p id="scq-status" style="font-size:13px"></p></div>';
+  document.body.appendChild(modal);
+  img=modal.querySelector('#scq-img');statusEl=modal.querySelector('#scq-status');textIn=modal.querySelector('#scq-text');
+  modal.querySelector('#scq-close').onclick=function(){modal.style.display='none';};
+  img.onclick=function(ev){var r=img.getBoundingClientRect();var x=(ev.clientX-r.left)/r.width*1280;var y=(ev.clientY-r.top)/r.height*900;call('/api/quota-bot/input',{type:'tap',x:Math.round(x),y:Math.round(y)});};
+  modal.querySelector('#scq-send').onclick=function(){var v=textIn.value;textIn.value='';if(v)call('/api/quota-bot/input',{type:'text',text:v});};
+  modal.querySelector('#scq-enter').onclick=function(){call('/api/quota-bot/input',{type:'key',key:'Enter'});};
+  modal.querySelector('#scq-refresh').onclick=function(){call('/api/quota-bot/screen',{});};
+  modal.querySelector('#scq-done').onclick=function(){
+    statusEl.textContent='Quota number la raha hoon…';
+    token().then(function(t){return fetch(API+'/api/quota-bot/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:t})});})
+    .then(function(r){return r.json();}).then(function(d){show(d);statusEl.textContent=d.used!=null?('Ho gaya: '+fmt(d.used)+' used, '+fmt(d.remaining)+' bacha.'): (d.message||'Login abhi poora nahi hua, screen par aage badho.');refresh(true);})
+    .catch(function(){statusEl.textContent='Quota laane me gadbad, dobara try karo.';});
+  };
+}
+function token(){
+  var u=window.firebase&&firebase.auth&&firebase.auth().currentUser;
+  if(!u)return Promise.reject(new Error('owner login nahi'));
+  return u.getIdToken();
+}
+function call(path,body){
+  statusEl.textContent='Bhej raha hoon…';
+  token().then(function(t){body.idToken=t;return fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});})
+  .then(function(r){return r.json();}).then(function(d){
+    if(d.screenshot)img.src=d.screenshot;
+    statusEl.textContent=d.error?d.error:(d.loggedIn?'Login dikh raha hai — "Login Ho Gaya — Quota Lao" dabao.':'Screen par tap karke aage badho.');
+  }).catch(function(e){statusEl.textContent='Owner Login pehle karo, phir VPS Login khulega.';});
+}
+function openLogin(){
+  if(!modal)buildModal();
+  modal.style.display='flex';
+  statusEl.textContent='VPS Google screen khul rahi hai…';
+  call('/api/quota-bot/start',{});
+}
+})();
+</script>
+
 </body></html>
