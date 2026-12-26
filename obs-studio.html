@@ -253,15 +253,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <!-- Left / Center Main Column (8 cols) -->
         <div class="lg:col-span-8 flex flex-col gap-gutter-lg">
 
-          <!-- Step 1: Match Link Input -->
+          <!-- Step 1: Connect / Scan Live Match -->
           <!-- COMPONENT: card-elevated -->
-          <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-low border border-primary/30 rounded-lg p-gutter-lg flex flex-col gap-gutter-md shadow-[0_12px_32px_rgba(7,14,29,0.65)]">
+          <section id="step-connect" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-low border border-primary/30 rounded-lg p-gutter-lg flex flex-col gap-gutter-md shadow-[0_12px_32px_rgba(7,14,29,0.65)]">
             <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
               <div class="flex items-center gap-gutter-sm">
                 <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary text-on-primary font-label text-label-sm">1</span>
                 <div>
-                  <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Connect Live Match Feed</h1>
-                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Paste your CricHeroes or CricAce match link to sync live ball-by-ball scores</p>
+                  <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Connect &amp; Scan Live Match</h2>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Paste your CricHeroes or CricAce match link and scan live ball-by-ball scores</p>
                 </div>
               </div>
               <div class="flex items-center gap-gutter-xs">
@@ -276,184 +276,201 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
             <div class="flex flex-col sm:flex-row gap-gutter-sm items-stretch sm:items-end">
               <!-- COMPONENT: input-field-icon -->
-              <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs flex-1">
+              <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs flex-1 min-w-0">
                 <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Match Scorecard URL</span>
                 <div class="relative flex items-center">
                   <span class="material-symbols-outlined absolute left-3 text-primary text-headline-md pointer-events-none" aria-hidden="true">link</span>
-                  <input id="match-url-input" type="url" value="https://cricheroes.com/scorecard/14892014/mumbai-tigers-vs-delhi-royals" placeholder="https://cricheroes.com/scorecard/... or https://cricace.com/match/..." inputmode="url" class="w-full rounded bg-surface-dim border border-outline-variant pl-10 pr-gutter-md py-3 text-mono-md font-mono text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+                  <input id="match-url-input" type="url" value="https://cricheroes.com/scorecard/14892014/mumbai-tigers-vs-delhi-royals" placeholder="https://cricheroes.com/scorecard/... or https://cricace.com/match/..." inputmode="url" class="w-full min-w-0 rounded bg-surface-dim border border-outline-variant pl-10 pr-gutter-md py-3 text-mono-md font-mono text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
                 </div>
               </label>
 
               <!-- COMPONENT: button-secondary -->
-              <button id="sync-match-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded bg-surface-container-high text-on-surface border border-outline-variant hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change cursor-pointer shrink-0">
-                <span class="material-symbols-outlined text-headline-md" aria-hidden="true">sync</span>
-                <span data-design-text-token="label-lg" class="font-label text-label-lg">Sync Match</span>
+              <button id="sync-match-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded bg-surface-container-high text-on-surface border border-primary/50 hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change cursor-pointer shrink-0">
+                <span class="material-symbols-outlined text-headline-md" aria-hidden="true">radar</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Sync / Scan Match</span>
               </button>
             </div>
 
             <!-- Connected Match Status Bar -->
-            <div class="flex flex-wrap items-center justify-between gap-gutter-sm px-gutter-md py-2.5 rounded bg-surface-dim border border-outline-variant">
-              <div class="flex items-center gap-gutter-sm">
-                <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Live feed active" class="inline-block w-2.5 h-2.5 rounded-full bg-success"></span>
-                <span id="match-status-text" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Mumbai Tigers vs Delhi Royals • T20 Premier Final</span>
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm px-gutter-md py-2.5 rounded bg-surface-dim border border-success/40">
+              <div class="flex items-center gap-gutter-sm min-w-0">
+                <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Live feed active" class="inline-block w-2.5 h-2.5 rounded-full bg-success shrink-0"></span>
+                <span id="match-status-text" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Connected: Mumbai Tigers vs Delhi Royals • T20 Premier Final (168/4, 17.4 OV)</span>
               </div>
-              <span id="match-feed-provider" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-success">CricHeroes Live Sync • 450ms</span>
+              <span id="match-feed-provider" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-success shrink-0">CricHeroes Live Sync • 450ms</span>
             </div>
           </section>
 
-          <!-- Step 2: Score Strip Template Grid -->
+          <!-- Step 2: All 24 Score Strip Designs (01-24 Grid) -->
           <section id="templates" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
             <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
               <div class="flex items-center gap-gutter-sm">
                 <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary text-on-primary font-label text-label-sm">2</span>
                 <div>
-                  <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Choose a Score Strip Template</h2>
-                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Select a TV-style scoreboard overlay design for your broadcast</p>
+                  <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Choose a Score Strip Design (01–24)</h2>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Click any of the 24 broadcast strip designs below to apply it to your live overlay</p>
                 </div>
               </div>
-              <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant">
-                <span data-design-text-token="label-sm" class="font-label text-label-sm">6 Templates</span>
+              <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-high border border-primary/40 text-primary">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">24 Designs Visible</span>
               </span>
             </header>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-gutter-md items-stretch">
-              <!-- Template 1: Royal Gold (Active) -->
-              <div role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" data-template-id="royal-gold" data-template-name="Royal Gold" data-strip-bg="bg-surface-dim" data-accent-bg="bg-primary-container" data-accent-text="text-on-primary-container" class="template-card h-full bg-surface-container border-2 border-primary rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change ease-state-change">
-                <!-- Mini Scoreboard Preview -->
-                <div class="rounded-sm bg-surface-dim p-2 border border-outline-variant flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-1.5">
-                    <span class="px-1.5 py-0.5 rounded-sm bg-primary-container text-on-primary-container font-label text-label-sm">MUM</span>
-                    <span class="font-mono text-mono-sm text-on-surface tabular-nums">168/4</span>
+            <!-- 24 Numbered Score Strip Cards (Rendered via static markup container + uniform frames) -->
+            <div id="strip-grid" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md items-stretch">
+            </div>
+          </section>
+
+          <!-- Step 3: Animation Style Selection (All 5 Visible) -->
+          <section id="animations" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary text-on-primary font-label text-label-sm">3</span>
+                <div>
+                  <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Choose Animation Style</h2>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Click any of the 5 event animation styles for SIX, FOUR &amp; WICKET graphics</p>
+                </div>
+              </div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">5 Styles</span>
+              </span>
+            </header>
+
+            <div id="animation-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-gutter-md items-stretch">
+              <!-- Animation 1: Orbit (Active) -->
+              <div role="button" tabindex="0" data-anim-id="orbit" data-anim-name="Orbit" class="anim-card h-full bg-surface-container border-2 border-primary rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change">
+                <div class="h-24 rounded-sm bg-surface-dim border border-primary/40 relative overflow-hidden flex items-center justify-center px-3">
+                  <div class="w-20 h-20 rounded-full border-2 border-dashed border-primary/50 flex items-center justify-center">
+                    <div class="px-3 py-1 rounded-full bg-primary text-on-primary-container font-headline text-title-md shadow-[0_0_20px_rgba(255,209,101,0.65)]">SIX!</div>
                   </div>
-                  <span class="font-mono text-mono-sm text-primary tabular-nums">17.4</span>
+                  <span class="absolute top-1.5 right-2 font-mono text-mono-sm text-primary">ORBIT FX</span>
                 </div>
                 <div class="flex items-center justify-between gap-gutter-xs">
                   <div>
-                    <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Royal Gold</h3>
-                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-balance">Navy &amp; championship gold</p>
+                    <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Orbit</h3>
+                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-balance">Golden orbital ring &amp; halo</p>
                   </div>
-                  <span class="template-active-pill px-2 py-0.5 rounded-full bg-primary text-on-primary font-label text-label-sm">ACTIVE</span>
+                  <span class="anim-active-pill px-2 py-0.5 rounded-full bg-primary/15 border border-primary text-primary font-label text-label-sm">ACTIVE</span>
                 </div>
               </div>
 
-              <!-- Template 2: Emerald T20 -->
-              <div role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" data-template-id="emerald-t20" data-template-name="Emerald T20" data-strip-bg="bg-surface-container-low" data-accent-bg="bg-success" data-accent-text="text-on-success" class="template-card h-full bg-surface-container border border-outline-variant hover:border-primary rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change ease-state-change">
-                <div class="rounded-sm bg-surface-dim p-2 border border-outline-variant flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-1.5">
-                    <span class="px-1.5 py-0.5 rounded-sm bg-success text-on-success font-label text-label-sm">MUM</span>
-                    <span class="font-mono text-mono-sm text-on-surface tabular-nums">168/4</span>
+              <!-- Animation 2: Impact -->
+              <div role="button" tabindex="0" data-anim-id="impact" data-anim-name="Impact" class="anim-card h-full bg-surface-container border border-outline-variant hover:border-primary rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change">
+                <div class="h-24 rounded-sm bg-surface-dim border border-live/40 relative overflow-hidden flex items-center justify-center px-3">
+                  <div class="w-full flex items-center justify-center gap-2 -skew-x-12">
+                    <span class="h-8 w-2 bg-live"></span>
+                    <span class="px-4 py-1 bg-live text-on-live font-headline text-headline-md tracking-wider shadow-[0_0_18px_rgba(239,68,68,0.65)]">WICKET!</span>
+                    <span class="h-8 w-2 bg-primary"></span>
                   </div>
-                  <span class="font-mono text-mono-sm text-success tabular-nums">17.4</span>
+                  <span class="absolute top-1.5 right-2 font-mono text-mono-sm text-live">IMPACT FX</span>
                 </div>
                 <div class="flex items-center justify-between gap-gutter-xs">
                   <div>
-                    <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Emerald T20</h3>
-                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Turf green &amp; dark slate</p>
+                    <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Impact</h3>
+                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">High-energy kinetic slam</p>
                   </div>
-                  <span class="template-active-pill hidden px-2 py-0.5 rounded-full bg-primary text-on-primary font-label text-label-sm">ACTIVE</span>
+                  <span class="anim-active-pill hidden px-2 py-0.5 rounded-full bg-primary/15 border border-primary text-primary font-label text-label-sm">ACTIVE</span>
                 </div>
               </div>
 
-              <!-- Template 3: Crimson Powerplay -->
-              <div role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" data-template-id="crimson-powerplay" data-template-name="Crimson Powerplay" data-strip-bg="bg-surface-dim" data-accent-bg="bg-live" data-accent-text="text-on-live" class="template-card h-full bg-surface-container border border-outline-variant hover:border-primary rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change ease-state-change">
-                <div class="rounded-sm bg-surface-dim p-2 border border-outline-variant flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-1.5">
-                    <span class="px-1.5 py-0.5 rounded-sm bg-live text-on-live font-label text-label-sm">MUM</span>
-                    <span class="font-mono text-mono-sm text-on-surface tabular-nums">168/4</span>
+              <!-- Animation 3: Seam -->
+              <div role="button" tabindex="0" data-anim-id="seam" data-anim-name="Seam" class="anim-card h-full bg-surface-container border border-outline-variant hover:border-primary rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change">
+                <div class="h-24 rounded-sm bg-surface-dim border border-replay/40 relative overflow-hidden flex items-center justify-center px-3">
+                  <div class="w-full flex items-center justify-between gap-2 border-y border-replay/50 py-2 px-2 bg-surface-container-low">
+                    <span class="w-6 h-6 rounded-full border-2 border-replay flex items-center justify-center text-replay font-mono text-mono-sm">6</span>
+                    <span class="font-headline text-title-md text-on-surface">MAXIMUM SIX</span>
+                    <span class="font-mono text-mono-sm text-replay">98M</span>
                   </div>
-                  <span class="font-mono text-mono-sm text-error tabular-nums">17.4</span>
+                  <span class="absolute top-1.5 right-2 font-mono text-mono-sm text-replay">SEAM FX</span>
                 </div>
                 <div class="flex items-center justify-between gap-gutter-xs">
                   <div>
-                    <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Crimson Powerplay</h3>
-                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">High-energy red broadcast</p>
+                    <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Seam</h3>
+                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Ball-track trajectory sweep</p>
                   </div>
-                  <span class="template-active-pill hidden px-2 py-0.5 rounded-full bg-primary text-on-primary font-label text-label-sm">ACTIVE</span>
+                  <span class="anim-active-pill hidden px-2 py-0.5 rounded-full bg-primary/15 border border-primary text-primary font-label text-label-sm">ACTIVE</span>
                 </div>
               </div>
 
-              <!-- Template 4: Azure World Series -->
-              <div role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" data-template-id="azure-world" data-template-name="Azure World Series" data-strip-bg="bg-surface-container-low" data-accent-bg="bg-replay" data-accent-text="text-on-replay" class="template-card h-full bg-surface-container border border-outline-variant hover:border-primary rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change ease-state-change">
-                <div class="rounded-sm bg-surface-dim p-2 border border-outline-variant flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-1.5">
-                    <span class="px-1.5 py-0.5 rounded-sm bg-replay text-on-replay font-label text-label-sm">MUM</span>
-                    <span class="font-mono text-mono-sm text-on-surface tabular-nums">168/4</span>
+              <!-- Animation 4: Split -->
+              <div role="button" tabindex="0" data-anim-id="split" data-anim-name="Split" class="anim-card h-full bg-surface-container border border-outline-variant hover:border-primary rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change">
+                <div class="h-24 rounded-sm bg-surface-dim border border-success/40 relative overflow-hidden flex items-center justify-center px-3">
+                  <div class="w-full grid grid-cols-2 rounded-sm overflow-hidden border border-success/60">
+                    <div class="bg-success text-on-success py-2 text-center font-headline text-title-md">FOUR</div>
+                    <div class="bg-success-container text-on-success-container py-2 text-center font-mono text-mono-md flex items-center justify-center">+4 RUNS</div>
                   </div>
-                  <span class="font-mono text-mono-sm text-replay tabular-nums">17.4</span>
+                  <span class="absolute top-1.5 right-2 font-mono text-mono-sm text-success">SPLIT FX</span>
                 </div>
                 <div class="flex items-center justify-between gap-gutter-xs">
                   <div>
-                    <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Azure World Series</h3>
-                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Electric sky &amp; navy bar</p>
+                    <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Split</h3>
+                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Dual-panel center wipe</p>
                   </div>
-                  <span class="template-active-pill hidden px-2 py-0.5 rounded-full bg-primary text-on-primary font-label text-label-sm">ACTIVE</span>
+                  <span class="anim-active-pill hidden px-2 py-0.5 rounded-full bg-primary/15 border border-primary text-primary font-label text-label-sm">ACTIVE</span>
                 </div>
               </div>
 
-              <!-- Template 5: Ocean Prime -->
-              <div role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" data-template-id="ocean-prime" data-template-name="Ocean Prime" data-strip-bg="bg-surface-dim" data-accent-bg="bg-tertiary" data-accent-text="text-on-tertiary" class="template-card h-full bg-surface-container border border-outline-variant hover:border-primary rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change ease-state-change">
-                <div class="rounded-sm bg-surface-dim p-2 border border-outline-variant flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-1.5">
-                    <span class="px-1.5 py-0.5 rounded-sm bg-tertiary text-on-tertiary font-label text-label-sm">MUM</span>
-                    <span class="font-mono text-mono-sm text-on-surface tabular-nums">168/4</span>
+              <!-- Animation 5: Matchplay -->
+              <div role="button" tabindex="0" data-anim-id="matchplay" data-anim-name="Matchplay" class="anim-card h-full bg-surface-container border border-outline-variant hover:border-primary rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change">
+                <div class="h-24 rounded-sm bg-surface-dim border border-tertiary/40 relative overflow-hidden flex items-center justify-center px-3">
+                  <div class="w-full rounded border border-primary/60 bg-surface-container-high px-3 py-2 flex items-center justify-between">
+                    <span class="font-headline text-title-md text-on-surface">OUT!</span>
+                    <span class="font-mono text-mono-sm text-primary">CAUGHT</span>
                   </div>
-                  <span class="font-mono text-mono-sm text-tertiary tabular-nums">17.4</span>
+                  <span class="absolute top-1.5 right-2 font-mono text-mono-sm text-tertiary">MATCHPLAY</span>
                 </div>
                 <div class="flex items-center justify-between gap-gutter-xs">
                   <div>
-                    <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Ocean Prime</h3>
-                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Ice blue &amp; deep stadium</p>
+                    <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Matchplay</h3>
+                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">TV lower-third stinger bar</p>
                   </div>
-                  <span class="template-active-pill hidden px-2 py-0.5 rounded-full bg-primary text-on-primary font-label text-label-sm">ACTIVE</span>
-                </div>
-              </div>
-
-              <!-- Template 6: Amber Classic -->
-              <div role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" data-template-id="amber-classic" data-template-name="Amber Classic" data-strip-bg="bg-surface-container-low" data-accent-bg="bg-secondary" data-accent-text="text-on-secondary" class="template-card h-full bg-surface-container border border-outline-variant hover:border-primary rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change ease-state-change">
-                <div class="rounded-sm bg-surface-dim p-2 border border-outline-variant flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-1.5">
-                    <span class="px-1.5 py-0.5 rounded-sm bg-secondary text-on-secondary font-label text-label-sm">MUM</span>
-                    <span class="font-mono text-mono-sm text-on-surface tabular-nums">168/4</span>
-                  </div>
-                  <span class="font-mono text-mono-sm text-secondary tabular-nums">17.4</span>
-                </div>
-                <div class="flex items-center justify-between gap-gutter-xs">
-                  <div>
-                    <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Amber Classic</h3>
-                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Warm champagne &amp; navy</p>
-                  </div>
-                  <span class="template-active-pill hidden px-2 py-0.5 rounded-full bg-primary text-on-primary font-label text-label-sm">ACTIVE</span>
+                  <span class="anim-active-pill hidden px-2 py-0.5 rounded-full bg-primary/15 border border-primary text-primary font-label text-label-sm">ACTIVE</span>
                 </div>
               </div>
             </div>
           </section>
 
-          <!-- Step 3: Secure OBS Browser Source Link -->
+          <!-- Step 4: Prominent Start Match Action -->
+          <section id="start-match-section" class="gold-glow-card bg-surface-container-low border border-primary/40 rounded-lg p-gutter-lg flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary text-on-primary font-label text-label-sm shrink-0">4</span>
+              <div>
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Ready to Go Live?</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Lock in your match, strip design &amp; animation style to generate your OBS Browser Link</p>
+              </div>
+            </div>
+            <button id="start-match-btn" type="button" class="gold-cta-glow w-full sm:w-auto inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-4 rounded-lg bg-primary text-on-primary hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all duration-state-change cursor-pointer shrink-0">
+              <span class="material-symbols-outlined text-headline-lg" aria-hidden="true">play_circle</span>
+              <span data-design-text-token="label-lg" class="font-headline font-bold text-label-lg">Start Match</span>
+            </button>
+          </section>
+
+          <!-- Highlighted OBS / vMix Browser Link Section -->
           <!-- COMPONENT: card-action -->
-          <section id="obs-link" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+          <section id="obs-link" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container border-2 border-primary/60 rounded-lg p-gutter-lg flex flex-col gap-gutter-md shadow-[0_0_28px_rgba(255,209,101,0.16)] transition-all duration-300">
             <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
               <div class="flex items-center gap-gutter-sm">
-                <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary text-on-primary font-label text-label-sm">3</span>
+                <span class="material-symbols-outlined text-primary text-headline-lg" aria-hidden="true">cast_connected</span>
                 <div>
-                  <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Secure OBS / vMix Browser Source</h2>
-                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Add as a 1920×1080 Browser Source in OBS Studio or vMix with transparent background</p>
+                  <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Browser Link (OBS / vMix Source URL)</h2>
+                  <p id="obs-link-hint" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Paste this 1920×1080 Browser Source URL into OBS Studio, vMix, or Streamlabs</p>
                 </div>
               </div>
-              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-surface-dim border border-outline-variant text-primary font-mono text-mono-sm">
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-surface-dim border border-primary/40 text-primary font-mono text-mono-sm">
                 <span class="material-symbols-outlined text-body-sm" aria-hidden="true">lock</span>
                 <span data-design-text-token="mono-sm">TLS Tokenized</span>
               </span>
             </header>
 
             <div class="flex flex-col sm:flex-row items-stretch gap-gutter-sm">
-              <div class="flex-1 bg-surface-dim border border-outline-variant rounded px-gutter-md py-3 flex items-center justify-between gap-gutter-sm overflow-x-auto">
-                <code id="obs-url-output" data-design-text-token="mono-md" class="font-mono text-mono-md text-primary whitespace-nowrap">https://stream.sixcast.io/overlay/v2/ch_14892014?tpl=royal-gold&amp;token=sk_live_98f4a2c1</code>
+              <div id="obs-url-box" class="flex-1 min-w-0 bg-surface-dim border-2 border-primary/50 rounded px-gutter-md py-3 flex items-center justify-between gap-gutter-sm overflow-x-auto">
+                <code id="obs-url-output" data-design-text-token="mono-md" class="font-mono text-mono-md text-primary bg-primary/15 px-2 py-0.5 rounded select-all whitespace-nowrap">https://stream.sixcast.io/overlay/v2/ch_14892014?tpl=royal-gold&amp;anim=orbit&amp;token=sk_live_98f4a2c1</code>
               </div>
 
               <!-- COMPONENT: button-with-icon -->
-              <button id="copy-obs-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3.5 rounded bg-primary text-on-primary hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change cursor-pointer shrink-0">
+              <button id="copy-obs-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="gold-cta-glow inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3.5 rounded bg-primary text-on-primary hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change cursor-pointer shrink-0">
                 <span id="copy-obs-icon" class="material-symbols-outlined text-headline-md" aria-hidden="true">content_copy</span>
-                <span id="copy-obs-label" data-design-text-token="label-lg" class="font-label text-label-lg">Copy Browser Source URL</span>
+                <span id="copy-obs-label" data-design-text-token="label-lg" class="font-label text-label-lg">Copy Browser Link</span>
               </button>
             </div>
           </section>
@@ -649,16 +666,49 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
   <script>
     (function () {
+      const stripDesigns = [
+        { num: '01', id: 'royal-gold', name: 'Royal Gold', desc: 'Navy bar & championship gold', barBg: '#091020', barBorder: '#FFD165', badgeBg: '#EAB308', badgeText: '#251A00', scoreText: '#FFFFFF', accentText: '#FFD165', shape: 'rounded-sm', accentPos: 'border-b-2', ballBg: '#192236' },
+        { num: '02', id: 'emerald-t20', name: 'Emerald T20', desc: 'Turf green & dark slate', barBg: '#081812', barBorder: '#22C55E', badgeBg: '#22C55E', badgeText: '#052E16', scoreText: '#ECFDF5', accentText: '#4ADE80', shape: 'rounded', accentPos: 'border-l-4', ballBg: '#112A20' },
+        { num: '03', id: 'crimson-powerplay', name: 'Crimson Powerplay', desc: 'Angled red power broadcast', barBg: '#19090D', barBorder: '#EF4444', badgeBg: '#B91C1C', badgeText: '#FFFFFF', scoreText: '#FFF1F2', accentText: '#FCA5A5', shape: 'rounded-none skew-x-[-4deg]', accentPos: 'border-t-2', ballBg: '#2E1117' },
+        { num: '04', id: 'azure-world', name: 'Azure World Series', desc: 'Electric sky & midnight bar', barBg: '#071526', barBorder: '#38BDF8', badgeBg: '#38BDF8', badgeText: '#082F49', scoreText: '#F0F9FF', accentText: '#7DD3FC', shape: 'rounded-md', accentPos: 'border-b-2', ballBg: '#102640' },
+        { num: '05', id: 'ocean-prime', name: 'Ocean Prime', desc: 'Ice blue capsule & deep sea', barBg: '#091C24', barBorder: '#67E8F9', badgeBg: '#06B6D4', badgeText: '#042F2E', scoreText: '#ECFEFF', accentText: '#67E8F9', shape: 'rounded-xl', accentPos: 'border', ballBg: '#12303B' },
+        { num: '06', id: 'amber-classic', name: 'Amber Classic', desc: 'Warm obsidian & champagne', barBg: '#17120A', barBorder: '#F59E0B', badgeBg: '#F59E0B', badgeText: '#271700', scoreText: '#FFFBEB', accentText: '#FCD34D', shape: 'rounded-sm', accentPos: 'border-r-4', ballBg: '#292012' },
+        { num: '07', id: 'purple-premier', name: 'Purple Premier', desc: 'Royal violet & gold trim', barBg: '#150B24', barBorder: '#A855F7', badgeBg: '#9333EA', badgeText: '#FAF5FF', scoreText: '#F3E8FF', accentText: '#D8B4FE', shape: 'rounded-md', accentPos: 'border-l-4', ballBg: '#24143D' },
+        { num: '08', id: 'sunset-orange', name: 'Sunset Orange', desc: 'Fiery tangerine & charcoal', barBg: '#1C1008', barBorder: '#FB923C', badgeBg: '#F97316', badgeText: '#2A0F00', scoreText: '#FFF7ED', accentText: '#FDBA74', shape: 'rounded', accentPos: 'border-b-2', ballBg: '#301C0E' },
+        { num: '09', id: 'silver-broadcast', name: 'Silver Broadcast', desc: 'Brushed gunmetal & steel', barBg: '#181C24', barBorder: '#CBD5E1', badgeBg: '#E2E8F0', badgeText: '#0F172A', scoreText: '#F8FAFC', accentText: '#CBD5E1', shape: 'rounded-none', accentPos: 'border-y', ballBg: '#282E3A' },
+        { num: '10', id: 'neon-volt', name: 'Neon Volt', desc: 'Pitch black & electric lime', barBg: '#090D06', barBorder: '#A3E635', badgeBg: '#A3E635', badgeText: '#1A2E05', scoreText: '#F7FEE7', accentText: '#BEF264', shape: 'rounded-sm', accentPos: 'border-2', ballBg: '#18220D' },
+        { num: '11', id: 'ruby-silk', name: 'Ruby Silk', desc: 'Wine dark & rose highlight', barBg: '#1E0914', barBorder: '#F43F5E', badgeBg: '#BE123C', badgeText: '#FFF1F2', scoreText: '#FFE4E6', accentText: '#FDA4AF', shape: 'rounded-lg', accentPos: 'border-l-4', ballBg: '#331022' },
+        { num: '12', id: 'glacier-ice', name: 'Glacier Ice', desc: 'Arctic navy & crisp frost', barBg: '#0B1928', barBorder: '#BAE6FD', badgeBg: '#E0F2FE', badgeText: '#0C4A6E', scoreText: '#F0F9FF', accentText: '#BAE6FD', shape: 'rounded-sm', accentPos: 'border-t-2', ballBg: '#162B42' },
+        { num: '13', id: 'black-diamond', name: 'Black Diamond', desc: 'Carbon black & diamond edge', barBg: '#0A0B0E', barBorder: '#F8FAFC', badgeBg: '#FFFFFF', badgeText: '#09090B', scoreText: '#FFFFFF', accentText: '#FFD165', shape: 'rounded-none', accentPos: 'border', ballBg: '#1B1D24' },
+        { num: '14', id: 'teal-velocity', name: 'Teal Velocity', desc: 'Angled turbo teal speed bar', barBg: '#061A1A', barBorder: '#2DD4BF', badgeBg: '#14B8A6', badgeText: '#042F2E', scoreText: '#F0FDFA', accentText: '#5EEAD4', shape: 'rounded-sm skew-x-[-4deg]', accentPos: 'border-b-2', ballBg: '#0D2E2E' },
+        { num: '15', id: 'copper-stadium', name: 'Copper Stadium', desc: 'Espresso & burnished bronze', barBg: '#1A110C', barBorder: '#D97706', badgeBg: '#92400E', badgeText: '#FFFBEB', scoreText: '#FEF3C7', accentText: '#FBBF24', shape: 'rounded-md', accentPos: 'border-l-4', ballBg: '#2C1D14' },
+        { num: '16', id: 'cobalt-striker', name: 'Cobalt Striker', desc: 'Royal blue & white split', barBg: '#0B1533', barBorder: '#60A5FA', badgeBg: '#1D4ED8', badgeText: '#FFFFFF', scoreText: '#EFF6FF', accentText: '#93C5FD', shape: 'rounded', accentPos: 'border-t-2', ballBg: '#162552' },
+        { num: '17', id: 'magenta-flare', name: 'Magenta Flare', desc: 'Dark plum & hot magenta', barBg: '#1C091F', barBorder: '#E879F9', badgeBg: '#D946EF', badgeText: '#2E0238', scoreText: '#FAE8FF', accentText: '#F0ABFC', shape: 'rounded-lg', accentPos: 'border-b-2', ballBg: '#2F1034' },
+        { num: '18', id: 'forest-pitch', name: 'Forest Pitch', desc: 'Heritage pine & cream gold', barBg: '#0A170D', barBorder: '#86EFAC', badgeBg: '#15803D', badgeText: '#DCFCE7', scoreText: '#F0FDF4', accentText: '#FDE68A', shape: 'rounded-sm', accentPos: 'border-l-4', ballBg: '#142919' },
+        { num: '19', id: 'titanium-pro', name: 'Titanium Pro', desc: 'Slate steel & amber trim', barBg: '#151921', barBorder: '#94A3B8', badgeBg: '#475569', badgeText: '#F8FAFC', scoreText: '#F1F5F9', accentText: '#FBBF24', shape: 'rounded-none', accentPos: 'border-r-4', ballBg: '#232936' },
+        { num: '20', id: 'solaris-gold', name: 'Solaris Gold', desc: 'Indigo night & radiant sun', barBg: '#111029', barBorder: '#FACC15', badgeBg: '#FACC15', badgeText: '#272000', scoreText: '#FEFCE8', accentText: '#FDE047', shape: 'rounded-md', accentPos: 'border-b-2', ballBg: '#1E1C42' },
+        { num: '21', id: 'scarlet-night', name: 'Scarlet Night', desc: 'Obsidian & razor scarlet', barBg: '#16080A', barBorder: '#F87171', badgeBg: '#B91C1C', badgeText: '#FFFFFF', scoreText: '#FEF2F2', accentText: '#FCA5A5', shape: 'rounded-none', accentPos: 'border-t-2', ballBg: '#2B1014' },
+        { num: '22', id: 'arctic-mint', name: 'Arctic Mint', desc: 'Cool slate capsule & mint', barBg: '#091A1C', barBorder: '#5EEAD4', badgeBg: '#34D399', badgeText: '#022C22', scoreText: '#ECFDF5', accentText: '#6EE7B7', shape: 'rounded-xl', accentPos: 'border', ballBg: '#112D30' },
+        { num: '23', id: 'bronze-heritage', name: 'Bronze Heritage', desc: 'Mahogany & antique bronze', barBg: '#1A120E', barBorder: '#CD8C52', badgeBg: '#9A3412', badgeText: '#FFF8F0', scoreText: '#FDE8D7', accentText: '#E2A878', shape: 'rounded-sm', accentPos: 'border-y', ballBg: '#2B1E17' },
+        { num: '24', id: 'prism-royale', name: 'Prism Royale', desc: 'Iridescent cyan & gold edge', barBg: '#0D1326', barBorder: '#38BDF8', badgeBg: '#FFD165', badgeText: '#251A00', scoreText: '#FFFFFF', accentText: '#38BDF8', shape: 'rounded-md', accentPos: 'border-2', ballBg: '#18223D' }
+      ];
+
+      const stripGrid = document.getElementById('strip-grid');
       const matchInput = document.getElementById('match-url-input');
       const syncBtn = document.getElementById('sync-match-btn');
       const matchStatusText = document.getElementById('match-status-text');
       const matchProvider = document.getElementById('match-feed-provider');
+      const obsLinkSection = document.getElementById('obs-link');
+      const obsLinkHint = document.getElementById('obs-link-hint');
+      const obsUrlBox = document.getElementById('obs-url-box');
       const obsUrlOutput = document.getElementById('obs-url-output');
       const copyBtn = document.getElementById('copy-obs-btn');
       const copyIcon = document.getElementById('copy-obs-icon');
       const copyLabel = document.getElementById('copy-obs-label');
+      const startMatchBtn = document.getElementById('start-match-btn');
       const previewTemplateLabel = document.getElementById('preview-template-label');
       const tvTeamBadge = document.getElementById('tv-team-badge');
+      const tvScoreStrip = document.getElementById('tv-score-strip');
       const tvStinger = document.getElementById('tv-stinger');
       const tvStingerTitle = document.getElementById('tv-stinger-title');
       const tvStingerSub = document.getElementById('tv-stinger-sub');
@@ -670,12 +720,120 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       const tvRrrBlock = document.getElementById('tv-rrr-block');
 
       let currentTemplate = 'royal-gold';
+      let currentAnim = 'orbit';
       let currentSourceCode = 'ch_14892014';
 
       function updateObsUrl() {
-        obsUrlOutput.textContent = 'https://stream.sixcast.io/overlay/v2/' + currentSourceCode + '?tpl=' + currentTemplate + '&token=sk_live_98f4a2c1';
+        obsUrlOutput.textContent = 'https://stream.sixcast.io/overlay/v2/' + currentSourceCode + '?tpl=' + currentTemplate + '&anim=' + currentAnim + '&token=sk_live_98f4a2c1';
       }
 
+      // Render all 24 numbered score strip cards with uniform frame size & unique TV strip previews
+      stripDesigns.forEach(function (tpl, idx) {
+        const isFirst = idx === 0;
+        const card = document.createElement('div');
+        card.setAttribute('role', 'button');
+        card.setAttribute('tabindex', '0');
+        card.setAttribute('data-template-id', tpl.id);
+        card.setAttribute('data-template-name', tpl.name);
+        card.className = 'template-card h-full bg-surface-container ' + (isFirst ? 'border-2 border-primary' : 'border border-outline-variant hover:border-primary') + ' rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change ease-state-change';
+
+        card.innerHTML =
+          '<div class="h-[108px] w-full rounded-sm bg-surface-container-lowest border border-outline-variant/80 p-2 flex flex-col justify-center overflow-hidden">' +
+            '<div class="w-full px-2.5 py-2 ' + tpl.shape + ' ' + tpl.accentPos + ' flex flex-col gap-1.5" style="background:' + tpl.barBg + ';border-color:' + tpl.barBorder + ';">' +
+              '<div class="flex items-center justify-between gap-1.5">' +
+                '<div class="flex items-center gap-1.5 min-w-0">' +
+                  '<span class="px-1.5 py-0.5 rounded-sm font-headline text-[11px] font-bold leading-none shrink-0" style="background:' + tpl.badgeBg + ';color:' + tpl.badgeText + ';">MUM</span>' +
+                  '<span class="font-mono text-[13px] font-bold tabular-nums leading-none" style="color:' + tpl.scoreText + ';">168/4</span>' +
+                  '<span class="font-mono text-[11px] tabular-nums leading-none" style="color:' + tpl.accentText + ';">17.4</span>' +
+                '</div>' +
+                '<div class="flex items-center gap-1 shrink-0">' +
+                  '<span class="w-3.5 h-3.5 rounded-full text-[9px] font-mono flex items-center justify-center" style="background:' + tpl.ballBg + ';color:' + tpl.scoreText + ';">1</span>' +
+                  '<span class="w-3.5 h-3.5 rounded-full text-[9px] font-mono font-bold flex items-center justify-center bg-success text-on-success">4</span>' +
+                  '<span class="w-3.5 h-3.5 rounded-full text-[9px] font-mono flex items-center justify-center" style="background:' + tpl.ballBg + ';color:' + tpl.scoreText + ';">0</span>' +
+                  '<span class="w-3.5 h-3.5 rounded-full text-[9px] font-mono font-bold flex items-center justify-center bg-primary text-on-primary-container">6</span>' +
+                  '<span class="w-3.5 h-3.5 rounded-full text-[9px] font-mono font-bold flex items-center justify-center bg-[#B91C1C] text-white">W</span>' +
+                  '<span class="w-3.5 h-3.5 rounded-full text-[9px] font-mono flex items-center justify-center" style="background:' + tpl.ballBg + ';color:' + tpl.scoreText + ';">2</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="flex items-center justify-between gap-2 pt-1 border-t border-white/10 text-[10px] font-mono tabular-nums leading-none">' +
+                '<span class="truncate" style="color:' + tpl.scoreText + ';">Sharma* 74 <span style="color:' + tpl.accentText + ';">&bull;</span> Yadav 38</span>' +
+                '<span class="shrink-0" style="color:' + tpl.accentText + ';">Starc 2-31</span>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="flex items-center justify-between gap-gutter-xs">' +
+            '<div class="flex items-center gap-2 min-w-0">' +
+              '<span class="px-1.5 py-0.5 rounded bg-surface-dim border border-outline-variant font-mono text-mono-sm text-primary shrink-0">' + tpl.num + '</span>' +
+              '<div class="min-w-0">' +
+                '<h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">' + tpl.name + '</h3>' +
+                '<p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant truncate">' + tpl.desc + '</p>' +
+              '</div>' +
+            '</div>' +
+            '<span class="template-active-pill ' + (isFirst ? '' : 'hidden ') + 'px-2 py-0.5 rounded-full bg-primary/15 border border-primary text-primary font-label text-label-sm shrink-0">ACTIVE</span>' +
+          '</div>';
+
+        function selectStrip() {
+          document.querySelectorAll('.template-card').forEach(function (c) {
+            c.classList.remove('border-2', 'border-primary');
+            c.classList.add('border', 'border-outline-variant');
+            const badge = c.querySelector('.template-active-pill');
+            if (badge) badge.classList.add('hidden');
+          });
+          card.classList.remove('border', 'border-outline-variant');
+          card.classList.add('border-2', 'border-primary');
+          const activeBadge = card.querySelector('.template-active-pill');
+          if (activeBadge) activeBadge.classList.remove('hidden');
+
+          currentTemplate = tpl.id;
+          previewTemplateLabel.textContent = '\u2022 ' + tpl.num + ' ' + tpl.name + ' (' + currentAnim.charAt(0).toUpperCase() + currentAnim.slice(1) + ' FX)';
+          tvTeamBadge.style.background = tpl.badgeBg;
+          tvTeamBadge.style.color = tpl.badgeText;
+          tvScoreStrip.style.background = tpl.barBg;
+          tvScoreStrip.style.borderColor = tpl.barBorder;
+          updateObsUrl();
+        }
+
+        card.addEventListener('click', selectStrip);
+        card.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectStrip();
+          }
+        });
+
+        stripGrid.appendChild(card);
+      });
+
+      // Wire Animation Style Cards
+      document.querySelectorAll('.anim-card').forEach(function (card) {
+        function selectAnim() {
+          document.querySelectorAll('.anim-card').forEach(function (c) {
+            c.classList.remove('border-2', 'border-primary');
+            c.classList.add('border', 'border-outline-variant');
+            const pill = c.querySelector('.anim-active-pill');
+            if (pill) pill.classList.add('hidden');
+          });
+          card.classList.remove('border', 'border-outline-variant');
+          card.classList.add('border-2', 'border-primary');
+          const activePill = card.querySelector('.anim-active-pill');
+          if (activePill) activePill.classList.remove('hidden');
+
+          currentAnim = card.getAttribute('data-anim-id');
+          const animName = card.getAttribute('data-anim-name');
+          const activeTpl = stripDesigns.find(function (t) { return t.id === currentTemplate; }) || stripDesigns[0];
+          previewTemplateLabel.textContent = '\u2022 ' + activeTpl.num + ' ' + activeTpl.name + ' (' + animName + ' FX)';
+          updateObsUrl();
+        }
+        card.addEventListener('click', selectAnim);
+        card.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectAnim();
+          }
+        });
+      });
+
+      // Wire Source Presets & Sync/Scan Match
       document.querySelectorAll('.source-pill').forEach(function (pill) {
         pill.addEventListener('click', function () {
           const preset = pill.getAttribute('data-source-preset');
@@ -689,12 +847,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           if (preset === 'cricace') {
             matchInput.value = 'https://cricace.com/match/ca_882104/super-kings-vs-warriors';
             currentSourceCode = 'ca_882104';
-            matchStatusText.textContent = 'Super Kings vs Warriors \u2022 T20 Knockout';
+            matchStatusText.textContent = 'Connected: Super Kings vs Warriors \u2022 T20 Knockout (142/2, 15.1 OV)';
             matchProvider.textContent = 'CricAce Live Sync \u2022 420ms';
           } else {
             matchInput.value = 'https://cricheroes.com/scorecard/14892014/mumbai-tigers-vs-delhi-royals';
             currentSourceCode = 'ch_14892014';
-            matchStatusText.textContent = 'Mumbai Tigers vs Delhi Royals \u2022 T20 Premier Final';
+            matchStatusText.textContent = 'Connected: Mumbai Tigers vs Delhi Royals \u2022 T20 Premier Final (168/4, 17.4 OV)';
             matchProvider.textContent = 'CricHeroes Live Sync \u2022 450ms';
           }
           updateObsUrl();
@@ -706,39 +864,25 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         if (!val) return;
         const isCricAce = val.toLowerCase().indexOf('cricace') !== -1;
         currentSourceCode = isCricAce ? 'ca_882104' : 'ch_14892014';
-        matchProvider.textContent = (isCricAce ? 'CricAce' : 'CricHeroes') + ' Live Sync \u2022 Connected';
+        matchProvider.textContent = (isCricAce ? 'CricAce' : 'CricHeroes') + ' Live Sync \u2022 Scanned & Connected';
         updateObsUrl();
       });
 
-      document.querySelectorAll('.template-card').forEach(function (card) {
-        function selectCard() {
-          document.querySelectorAll('.template-card').forEach(function (c) {
-            c.classList.remove('border-2', 'border-primary');
-            c.classList.add('border', 'border-outline-variant');
-            const badge = c.querySelector('.template-active-pill');
-            if (badge) badge.classList.add('hidden');
-          });
-          card.classList.remove('border', 'border-outline-variant');
-          card.classList.add('border-2', 'border-primary');
-          const activeBadge = card.querySelector('.template-active-pill');
-          if (activeBadge) activeBadge.classList.remove('hidden');
+      // Start Match button -> scroll to & highlight Browser Link ready to copy
+      startMatchBtn.addEventListener('click', function () {
+        updateObsUrl();
+        obsLinkSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        obsLinkSection.classList.add('ring-2', 'ring-primary', 'shadow-[0_0_40px_rgba(255,209,101,0.45)]');
+        obsUrlBox.classList.add('border-primary', 'bg-primary/10');
+        obsLinkHint.textContent = 'Match ready! Your Browser Link is highlighted below \u2014 click Copy Browser Link.';
 
-          currentTemplate = card.getAttribute('data-template-id');
-          const tplName = card.getAttribute('data-template-name');
-          const accentBg = card.getAttribute('data-accent-bg');
-          const accentText = card.getAttribute('data-accent-text');
-
-          previewTemplateLabel.textContent = '\u2022 ' + tplName + ' Template';
-          tvTeamBadge.className = 'px-3 py-1.5 rounded-sm font-headline text-headline-md ' + accentBg + ' ' + accentText;
-          updateObsUrl();
+        if (window.getSelection && document.createRange) {
+          const range = document.createRange();
+          range.selectNodeContents(obsUrlOutput);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
         }
-        card.addEventListener('click', selectCard);
-        card.addEventListener('keydown', function (e) {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            selectCard();
-          }
-        });
       });
 
       copyBtn.addEventListener('click', function () {
@@ -747,10 +891,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           navigator.clipboard.writeText(url).catch(function () {});
         }
         copyIcon.textContent = 'check';
-        copyLabel.textContent = 'Copied OBS Source URL!';
+        copyLabel.textContent = 'Copied Browser Link!';
         setTimeout(function () {
           copyIcon.textContent = 'content_copy';
-          copyLabel.textContent = 'Copy Browser Source URL';
+          copyLabel.textContent = 'Copy Browser Link';
         }, 2000);
       });
 
@@ -825,10 +969,10 @@ if(location.pathname.endsWith('obs-studio.html')&&innerWidth<768&&!sessionStorag
 var input=document.getElementById('match-url-input')||document.querySelector('input[type=url]');
 if(!input) return;
 var tpl='obs-ispl-01-gold', anim='D02', matchId='';
-var tplMap={'Royal Gold':'obs-ispl-01-gold','Emerald T20':'obs-emerald','Crimson Powerplay':'obs-crimson','Azure World Series':'obs-ispl-02-blue','Ocean Prime':'obs-blue-orbit','Amber Classic':'obs-aurum'};
+var tplMap={'Royal Gold':'obs-ispl-01-gold','Emerald T20':'obs-emerald','Crimson Powerplay':'obs-crimson','Azure World Series':'obs-ispl-02-blue','Ocean Prime':'obs-blue-orbit','Amber Classic':'obs-aurum','Purple Premier':'amethyst-frost-pro','Sunset Orange':'sunset-pulse','Silver Broadcast':'platinum-aurora-pro','Neon Volt':'volt-carbon','Ruby Silk':'royal-garnet','Glacier Ice':'tidal-blue','Black Diamond':'obsidian-ember-pro','Teal Velocity':'tidal-blue','Copper Stadium':'copper-dial','Cobalt Striker':'orbit-blue','Magenta Flare':'prism-flare','Forest Pitch':'emerald-crown','Titanium Pro':'platinum-aurora-pro','Solaris Gold':'obs-ispl-01-gold','Scarlet Night':'royal-garnet','Arctic Mint':'emerald-crown','Bronze Heritage':'copper-dial','Prism Royale':'prism-flare'};
 function findBtn(re){return Array.prototype.find.call(document.querySelectorAll('button'),function(b){return re.test(b.textContent)});}
-var scanBtn=findBtn(/Sync Match/); if(scanBtn) scanBtn.innerHTML=scanBtn.innerHTML.replace('Sync Match','Scan Match');
-var copyBtn=findBtn(/Copy Browser Source URL/); if(copyBtn) copyBtn.innerHTML=copyBtn.innerHTML.replace('Copy Browser Source URL','Copy Browser Link');
+var scanBtn=document.getElementById('sync-match-btn')||findBtn(/Sync/); if(scanBtn) scanBtn.innerHTML=scanBtn.innerHTML.replace('Sync / Scan Match','Scan Match').replace('Sync Match','Scan Match');
+var copyBtn=document.getElementById('copy-obs-btn')||findBtn(/Copy Browser/); if(copyBtn) copyBtn.innerHTML=copyBtn.innerHTML.replace('Copy Browser Source URL','Copy Browser Link');
 /* fake stream URL element -> real Browser Link text */
 var linkEl=document.getElementById('obs-url-output');
 if(!linkEl)document.querySelectorAll('*').forEach(function(el){if(el.children.length===0&&/stream\.sixcast\.io/.test(el.textContent))linkEl=el;});
@@ -847,15 +991,15 @@ function showDetail(team,score,need){
   if(detailEl)detailEl.innerHTML=team+(score?' &nbsp;·&nbsp; '+esc(score):'');
   if(syncEl)syncEl.textContent=need||'Match scanned';
 }
-/* Start Now bar: reuse scan button style, inserted after detail row */
-var startBtn=document.createElement('button');
-startBtn.textContent='Start Match · Go to Secure Link — Start Now';
-if(scanBtn)startBtn.className=scanBtn.className;
-startBtn.style.cssText='display:none;margin-top:12px;width:100%';
-var anchor=(detailEl&&detailEl.closest('div'))||input;
-anchor.parentNode.insertBefore(startBtn,anchor.nextSibling);
+/* Start Match: design wala button, click par Browser Link highlight */
+var startBtn=document.getElementById('start-match-btn');
+if(!startBtn){startBtn=document.createElement('button');startBtn.textContent='Start Match';if(scanBtn)startBtn.className=scanBtn.className;startBtn.style.cssText='display:none;margin-top:12px;width:100%';var anchor0=(detailEl&&detailEl.closest('div'))||input;anchor0.parentNode.insertBefore(startBtn,anchor0.nextSibling);}
 startBtn.addEventListener('click',function(){
-  var target=copyBtn||linkEl; if(target)target.scrollIntoView({behavior:'smooth',block:'center'});
+  buildLink();
+  var box=document.getElementById('obs-url-box')||linkEl;
+  var target=box||copyBtn; if(target)target.scrollIntoView({behavior:'smooth',block:'center'});
+  if(box){box.style.outline='3px solid #FFD165';box.style.boxShadow='0 0 24px rgba(255,209,101,.65)';setTimeout(function(){box.style.outline='';box.style.boxShadow='';},4000);}
+  if(linkEl&&window.getSelection){var r=document.createRange();r.selectNodeContents(linkEl);var sel=window.getSelection();sel.removeAllRanges();sel.addRange(r);}
 });
 /* tournament note */
 var note=document.createElement('p');
@@ -882,7 +1026,7 @@ function fetchScore(id,fallback){
 if(scanBtn)scanBtn.addEventListener('click',function(){
   var v=input.value.trim(); if(!v){showDetail('Please paste your match / tournament link first.','','');return;}
   var m=v.match(/(\d{5,})/); matchId=m?m[1]:''; buildLink();
-  startBtn.style.display='block'; note.style.display='block';
+  note.style.display='block';
   showDetail('Scanning match…','','');
   var tm=v.match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);
   if(tm){
@@ -904,14 +1048,12 @@ if(copyBtn)copyBtn.addEventListener('click',function(){
 });
 /* Design choose -> menu band (collapse), Change se dobara khule */
 var tplCards=[];
-document.querySelectorAll('.template-card').forEach(function(card){
-  var n=card.getAttribute('data-template-name'); if(n&&tplMap[n])tplCards.push({name:n,card:card});
+var stripGrid=document.getElementById('strip-grid');
+if(stripGrid)Array.prototype.forEach.call(stripGrid.children,function(card){
+  for(var n in tplMap){if(card.textContent.indexOf(n)>-1){tplCards.push({name:n,card:card});break;}}
 });
-if(!tplCards.length)document.querySelectorAll('*').forEach(function(el){
-  if(el.children.length===0&&tplMap[el.textContent.trim()]){
-    var card=el; for(var i=0;i<5&&card.parentElement;i++){card=card.parentElement; if(card.querySelectorAll('*').length>4)break;}
-    tplCards.push({name:el.textContent.trim(),card:card});
-  }
+if(!tplCards.length)document.querySelectorAll('.template-card').forEach(function(card){
+  var n=card.getAttribute('data-template-name'); if(n&&tplMap[n])tplCards.push({name:n,card:card});
 });
 if(tplCards.length){
   var grid=tplCards[0].card.parentElement;
@@ -929,26 +1071,22 @@ if(tplCards.length){
       grid.style.display='none'; fold.style.display='block';
     });
   });
-  /* Animation section (backend) — same card style as design cards */
-  var animSec=document.createElement('div');
-  var animNames=[['Orbit','D02'],['Impact','D03'],['Seam','D05'],['Split','SPLIT'],['Matchplay','MATCHPLAY']];
-  animSec.innerHTML='<h3 style="margin:20px 0 10px">Choose Animation</h3>';
-  var animGrid=document.createElement('div'); animGrid.style.cssText='display:flex;flex-wrap:wrap;gap:10px';
-  var animFold=document.createElement('button');
-  animFold.textContent='Selected Animation: Orbit — Change Animation';
-  if(scanBtn)animFold.className=scanBtn.className;
-  animFold.style.cssText='display:none;margin-top:12px';
-  animFold.addEventListener('click',function(){animGrid.style.display='flex';animFold.style.display='none';});
-  animNames.forEach(function(a){
-    var b=document.createElement('button'); b.textContent=a[0];
-    if(scanBtn)b.className=scanBtn.className;
-    b.addEventListener('click',function(){anim=a[1];buildLink();
-      animFold.textContent='Selected Animation: '+a[0]+' — Change Animation';
-      animGrid.style.display='none'; animFold.style.display='block';});
-    animGrid.appendChild(b);
-  });
-  animSec.appendChild(animGrid); animSec.appendChild(animFold);
-  fold.parentNode.insertBefore(animSec,fold.nextSibling);
+  /* Animation: design wale 5 preview card choose -> menu band */
+  var animMap={'Orbit':'D02','Impact':'D03','Seam':'D05','Split':'SPLIT','Matchplay':'MATCHPLAY'};
+  var animGridEl=document.getElementById('animation-grid');
+  if(animGridEl){
+    var animFold2=document.createElement('button');
+    animFold2.textContent='Selected Animation: Orbit — Change Animation';
+    if(scanBtn)animFold2.className=scanBtn.className;
+    animFold2.style.cssText='display:none;margin-top:12px';
+    animGridEl.parentNode.insertBefore(animFold2,animGridEl.nextSibling);
+    animFold2.addEventListener('click',function(){animGridEl.style.display='';animFold2.style.display='none';});
+    Array.prototype.forEach.call(animGridEl.children,function(card){
+      for(var an in animMap){if(card.textContent.indexOf(an)>-1){
+        (function(name,c){c.style.cursor='pointer';c.addEventListener('click',function(){anim=animMap[name];buildLink();animFold2.textContent='Selected Animation: '+name+' — Change Animation';animGridEl.style.display='none';animFold2.style.display='block';});})(an,card);
+        break;}}
+    });
+  }
 }
 /* Mini Controller: asal 32 button, design wale button style me compact */
 var miniNames=['Points Table','Best Batsman','Best Bowler','MVP / Best Fielder','Top Scorer','Hide Card','▶ Replay','Auto Hide','Hide Strip','Auto Player Cards ON','Match Preview','Playing XI','Runs Needed','Partnership','Bottom Ticker','DUCK','Last Wicket','This Over','Striker','Non-Striker','Current Bowler','Previous Bowler','New Batsman Career','Batsman Out','New Bowler Career','Returning Bowler','1st Innings','2nd Innings','3rd Innings','4th Innings','Match Summary','Player Of The Match'];

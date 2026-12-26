@@ -491,10 +491,10 @@ if(location.pathname.endsWith('obs-studio.html')&&innerWidth<768&&!sessionStorag
 var input=document.getElementById('match-url-input')||document.querySelector('input[type=url]');
 if(!input) return;
 var tpl='obs-ispl-01-gold', anim='D02', matchId='';
-var tplMap={'Royal Gold':'obs-ispl-01-gold','Emerald T20':'obs-emerald','Crimson Powerplay':'obs-crimson','Azure World Series':'obs-ispl-02-blue','Ocean Prime':'obs-blue-orbit','Amber Classic':'obs-aurum'};
+var tplMap={'Royal Gold':'obs-ispl-01-gold','Emerald T20':'obs-emerald','Crimson Powerplay':'obs-crimson','Azure World Series':'obs-ispl-02-blue','Ocean Prime':'obs-blue-orbit','Amber Classic':'obs-aurum','Purple Premier':'amethyst-frost-pro','Sunset Orange':'sunset-pulse','Silver Broadcast':'platinum-aurora-pro','Neon Volt':'volt-carbon','Ruby Silk':'royal-garnet','Glacier Ice':'tidal-blue','Black Diamond':'obsidian-ember-pro','Teal Velocity':'tidal-blue','Copper Stadium':'copper-dial','Cobalt Striker':'orbit-blue','Magenta Flare':'prism-flare','Forest Pitch':'emerald-crown','Titanium Pro':'platinum-aurora-pro','Solaris Gold':'obs-ispl-01-gold','Scarlet Night':'royal-garnet','Arctic Mint':'emerald-crown','Bronze Heritage':'copper-dial','Prism Royale':'prism-flare'};
 function findBtn(re){return Array.prototype.find.call(document.querySelectorAll('button'),function(b){return re.test(b.textContent)});}
-var scanBtn=findBtn(/Sync Match/); if(scanBtn) scanBtn.innerHTML=scanBtn.innerHTML.replace('Sync Match','Scan Match');
-var copyBtn=findBtn(/Copy Browser Source URL/); if(copyBtn) copyBtn.innerHTML=copyBtn.innerHTML.replace('Copy Browser Source URL','Copy Browser Link');
+var scanBtn=document.getElementById('sync-match-btn')||findBtn(/Sync/); if(scanBtn) scanBtn.innerHTML=scanBtn.innerHTML.replace('Sync / Scan Match','Scan Match').replace('Sync Match','Scan Match');
+var copyBtn=document.getElementById('copy-obs-btn')||findBtn(/Copy Browser/); if(copyBtn) copyBtn.innerHTML=copyBtn.innerHTML.replace('Copy Browser Source URL','Copy Browser Link');
 /* fake stream URL element -> real Browser Link text */
 var linkEl=document.getElementById('obs-url-output');
 if(!linkEl)document.querySelectorAll('*').forEach(function(el){if(el.children.length===0&&/stream\.sixcast\.io/.test(el.textContent))linkEl=el;});
@@ -513,15 +513,15 @@ function showDetail(team,score,need){
   if(detailEl)detailEl.innerHTML=team+(score?' &nbsp;·&nbsp; '+esc(score):'');
   if(syncEl)syncEl.textContent=need||'Match scanned';
 }
-/* Start Now bar: reuse scan button style, inserted after detail row */
-var startBtn=document.createElement('button');
-startBtn.textContent='Start Match · Go to Secure Link — Start Now';
-if(scanBtn)startBtn.className=scanBtn.className;
-startBtn.style.cssText='display:none;margin-top:12px;width:100%';
-var anchor=(detailEl&&detailEl.closest('div'))||input;
-anchor.parentNode.insertBefore(startBtn,anchor.nextSibling);
+/* Start Match: design wala button, click par Browser Link highlight */
+var startBtn=document.getElementById('start-match-btn');
+if(!startBtn){startBtn=document.createElement('button');startBtn.textContent='Start Match';if(scanBtn)startBtn.className=scanBtn.className;startBtn.style.cssText='display:none;margin-top:12px;width:100%';var anchor0=(detailEl&&detailEl.closest('div'))||input;anchor0.parentNode.insertBefore(startBtn,anchor0.nextSibling);}
 startBtn.addEventListener('click',function(){
-  var target=copyBtn||linkEl; if(target)target.scrollIntoView({behavior:'smooth',block:'center'});
+  buildLink();
+  var box=document.getElementById('obs-url-box')||linkEl;
+  var target=box||copyBtn; if(target)target.scrollIntoView({behavior:'smooth',block:'center'});
+  if(box){box.style.outline='3px solid #FFD165';box.style.boxShadow='0 0 24px rgba(255,209,101,.65)';setTimeout(function(){box.style.outline='';box.style.boxShadow='';},4000);}
+  if(linkEl&&window.getSelection){var r=document.createRange();r.selectNodeContents(linkEl);var sel=window.getSelection();sel.removeAllRanges();sel.addRange(r);}
 });
 /* tournament note */
 var note=document.createElement('p');
@@ -548,7 +548,7 @@ function fetchScore(id,fallback){
 if(scanBtn)scanBtn.addEventListener('click',function(){
   var v=input.value.trim(); if(!v){showDetail('Please paste your match / tournament link first.','','');return;}
   var m=v.match(/(\d{5,})/); matchId=m?m[1]:''; buildLink();
-  startBtn.style.display='block'; note.style.display='block';
+  note.style.display='block';
   showDetail('Scanning match…','','');
   var tm=v.match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);
   if(tm){
@@ -570,14 +570,12 @@ if(copyBtn)copyBtn.addEventListener('click',function(){
 });
 /* Design choose -> menu band (collapse), Change se dobara khule */
 var tplCards=[];
-document.querySelectorAll('.template-card').forEach(function(card){
-  var n=card.getAttribute('data-template-name'); if(n&&tplMap[n])tplCards.push({name:n,card:card});
+var stripGrid=document.getElementById('strip-grid');
+if(stripGrid)Array.prototype.forEach.call(stripGrid.children,function(card){
+  for(var n in tplMap){if(card.textContent.indexOf(n)>-1){tplCards.push({name:n,card:card});break;}}
 });
-if(!tplCards.length)document.querySelectorAll('*').forEach(function(el){
-  if(el.children.length===0&&tplMap[el.textContent.trim()]){
-    var card=el; for(var i=0;i<5&&card.parentElement;i++){card=card.parentElement; if(card.querySelectorAll('*').length>4)break;}
-    tplCards.push({name:el.textContent.trim(),card:card});
-  }
+if(!tplCards.length)document.querySelectorAll('.template-card').forEach(function(card){
+  var n=card.getAttribute('data-template-name'); if(n&&tplMap[n])tplCards.push({name:n,card:card});
 });
 if(tplCards.length){
   var grid=tplCards[0].card.parentElement;
@@ -595,26 +593,22 @@ if(tplCards.length){
       grid.style.display='none'; fold.style.display='block';
     });
   });
-  /* Animation section (backend) — same card style as design cards */
-  var animSec=document.createElement('div');
-  var animNames=[['Orbit','D02'],['Impact','D03'],['Seam','D05'],['Split','SPLIT'],['Matchplay','MATCHPLAY']];
-  animSec.innerHTML='<h3 style="margin:20px 0 10px">Choose Animation</h3>';
-  var animGrid=document.createElement('div'); animGrid.style.cssText='display:flex;flex-wrap:wrap;gap:10px';
-  var animFold=document.createElement('button');
-  animFold.textContent='Selected Animation: Orbit — Change Animation';
-  if(scanBtn)animFold.className=scanBtn.className;
-  animFold.style.cssText='display:none;margin-top:12px';
-  animFold.addEventListener('click',function(){animGrid.style.display='flex';animFold.style.display='none';});
-  animNames.forEach(function(a){
-    var b=document.createElement('button'); b.textContent=a[0];
-    if(scanBtn)b.className=scanBtn.className;
-    b.addEventListener('click',function(){anim=a[1];buildLink();
-      animFold.textContent='Selected Animation: '+a[0]+' — Change Animation';
-      animGrid.style.display='none'; animFold.style.display='block';});
-    animGrid.appendChild(b);
-  });
-  animSec.appendChild(animGrid); animSec.appendChild(animFold);
-  fold.parentNode.insertBefore(animSec,fold.nextSibling);
+  /* Animation: design wale 5 preview card choose -> menu band */
+  var animMap={'Orbit':'D02','Impact':'D03','Seam':'D05','Split':'SPLIT','Matchplay':'MATCHPLAY'};
+  var animGridEl=document.getElementById('animation-grid');
+  if(animGridEl){
+    var animFold2=document.createElement('button');
+    animFold2.textContent='Selected Animation: Orbit — Change Animation';
+    if(scanBtn)animFold2.className=scanBtn.className;
+    animFold2.style.cssText='display:none;margin-top:12px';
+    animGridEl.parentNode.insertBefore(animFold2,animGridEl.nextSibling);
+    animFold2.addEventListener('click',function(){animGridEl.style.display='';animFold2.style.display='none';});
+    Array.prototype.forEach.call(animGridEl.children,function(card){
+      for(var an in animMap){if(card.textContent.indexOf(an)>-1){
+        (function(name,c){c.style.cursor='pointer';c.addEventListener('click',function(){anim=animMap[name];buildLink();animFold2.textContent='Selected Animation: '+name+' — Change Animation';animGridEl.style.display='none';animFold2.style.display='block';});})(an,card);
+        break;}}
+    });
+  }
 }
 /* Mini Controller: asal 32 button, design wale button style me compact */
 var miniNames=['Points Table','Best Batsman','Best Bowler','MVP / Best Fielder','Top Scorer','Hide Card','▶ Replay','Auto Hide','Hide Strip','Auto Player Cards ON','Match Preview','Playing XI','Runs Needed','Partnership','Bottom Ticker','DUCK','Last Wicket','This Over','Striker','Non-Striker','Current Bowler','Previous Bowler','New Batsman Career','Batsman Out','New Bowler Career','Returning Bowler','1st Innings','2nd Innings','3rd Innings','4th Innings','Match Summary','Player Of The Match'];

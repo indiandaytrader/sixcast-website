@@ -307,6 +307,22 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
       </section>
 
+      <!-- All Score Strip Designs (01-24) -->
+      <section id="all-score-strips" class="bg-surface-container-low border border-primary/30 rounded-lg p-gutter-lg flex flex-col gap-gutter-md shadow-[0_12px_32px_rgba(7,14,29,0.55)]">
+        <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div>
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">All Score Strip Designs (01–24)</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">All 24 live TV scoreboard strips included free in SixCast Studio • Ready for OBS &amp; vMix</p>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high border border-primary/40 text-primary font-label text-label-sm">
+            <span data-design-text-token="label-sm">24 Designs Included</span>
+          </span>
+        </header>
+
+        <div id="catalogue-strip-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md items-stretch">
+        </div>
+      </section>
+
       <!-- Everything In One OBS Link -->
       <section class="bg-surface-container border border-outline-variant rounded-lg p-gutter-lg grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
         <div class="flex flex-col gap-gutter-xs">
@@ -346,6 +362,80 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
   </div>
 
+  <script>
+    (function () {
+      const stripDesigns = [
+        { num: '01', id: 'royal-gold', name: 'Royal Gold', desc: 'Navy bar & championship gold', barBg: '#091020', barBorder: '#FFD165', badgeBg: '#EAB308', badgeText: '#251A00', scoreText: '#FFFFFF', accentText: '#FFD165', shape: 'rounded-sm', accentPos: 'border-b-2', ballBg: '#192236' },
+        { num: '02', id: 'emerald-t20', name: 'Emerald T20', desc: 'Turf green & dark slate', barBg: '#081812', barBorder: '#22C55E', badgeBg: '#22C55E', badgeText: '#052E16', scoreText: '#ECFDF5', accentText: '#4ADE80', shape: 'rounded', accentPos: 'border-l-4', ballBg: '#112A20' },
+        { num: '03', id: 'crimson-powerplay', name: 'Crimson Powerplay', desc: 'Angled red power broadcast', barBg: '#19090D', barBorder: '#EF4444', badgeBg: '#B91C1C', badgeText: '#FFFFFF', scoreText: '#FFF1F2', accentText: '#FCA5A5', shape: 'rounded-none skew-x-[-4deg]', accentPos: 'border-t-2', ballBg: '#2E1117' },
+        { num: '04', id: 'azure-world', name: 'Azure World Series', desc: 'Electric sky & midnight bar', barBg: '#071526', barBorder: '#38BDF8', badgeBg: '#38BDF8', badgeText: '#082F49', scoreText: '#F0F9FF', accentText: '#7DD3FC', shape: 'rounded-md', accentPos: 'border-b-2', ballBg: '#102640' },
+        { num: '05', id: 'ocean-prime', name: 'Ocean Prime', desc: 'Ice blue capsule & deep sea', barBg: '#091C24', barBorder: '#67E8F9', badgeBg: '#06B6D4', badgeText: '#042F2E', scoreText: '#ECFEFF', accentText: '#67E8F9', shape: 'rounded-xl', accentPos: 'border', ballBg: '#12303B' },
+        { num: '06', id: 'amber-classic', name: 'Amber Classic', desc: 'Warm obsidian & champagne', barBg: '#17120A', barBorder: '#F59E0B', badgeBg: '#F59E0B', badgeText: '#271700', scoreText: '#FFFBEB', accentText: '#FCD34D', shape: 'rounded-sm', accentPos: 'border-r-4', ballBg: '#292012' },
+        { num: '07', id: 'purple-premier', name: 'Purple Premier', desc: 'Royal violet & gold trim', barBg: '#150B24', barBorder: '#A855F7', badgeBg: '#9333EA', badgeText: '#FAF5FF', scoreText: '#F3E8FF', accentText: '#D8B4FE', shape: 'rounded-md', accentPos: 'border-l-4', ballBg: '#24143D' },
+        { num: '08', id: 'sunset-orange', name: 'Sunset Orange', desc: 'Fiery tangerine & charcoal', barBg: '#1C1008', barBorder: '#FB923C', badgeBg: '#F97316', badgeText: '#2A0F00', scoreText: '#FFF7ED', accentText: '#FDBA74', shape: 'rounded', accentPos: 'border-b-2', ballBg: '#301C0E' },
+        { num: '09', id: 'silver-broadcast', name: 'Silver Broadcast', desc: 'Brushed gunmetal & steel', barBg: '#181C24', barBorder: '#CBD5E1', badgeBg: '#E2E8F0', badgeText: '#0F172A', scoreText: '#F8FAFC', accentText: '#CBD5E1', shape: 'rounded-none', accentPos: 'border-y', ballBg: '#282E3A' },
+        { num: '10', id: 'neon-volt', name: 'Neon Volt', desc: 'Pitch black & electric lime', barBg: '#090D06', barBorder: '#A3E635', badgeBg: '#A3E635', badgeText: '#1A2E05', scoreText: '#F7FEE7', accentText: '#BEF264', shape: 'rounded-sm', accentPos: 'border-2', ballBg: '#18220D' },
+        { num: '11', id: 'ruby-silk', name: 'Ruby Silk', desc: 'Wine dark & rose highlight', barBg: '#1E0914', barBorder: '#F43F5E', badgeBg: '#BE123C', badgeText: '#FFF1F2', scoreText: '#FFE4E6', accentText: '#FDA4AF', shape: 'rounded-lg', accentPos: 'border-l-4', ballBg: '#331022' },
+        { num: '12', id: 'glacier-ice', name: 'Glacier Ice', desc: 'Arctic navy & crisp frost', barBg: '#0B1928', barBorder: '#BAE6FD', badgeBg: '#E0F2FE', badgeText: '#0C4A6E', scoreText: '#F0F9FF', accentText: '#BAE6FD', shape: 'rounded-sm', accentPos: 'border-t-2', ballBg: '#162B42' },
+        { num: '13', id: 'black-diamond', name: 'Black Diamond', desc: 'Carbon black & diamond edge', barBg: '#0A0B0E', barBorder: '#F8FAFC', badgeBg: '#FFFFFF', badgeText: '#09090B', scoreText: '#FFFFFF', accentText: '#FFD165', shape: 'rounded-none', accentPos: 'border', ballBg: '#1B1D24' },
+        { num: '14', id: 'teal-velocity', name: 'Teal Velocity', desc: 'Angled turbo teal speed bar', barBg: '#061A1A', barBorder: '#2DD4BF', badgeBg: '#14B8A6', badgeText: '#042F2E', scoreText: '#F0FDFA', accentText: '#5EEAD4', shape: 'rounded-sm skew-x-[-4deg]', accentPos: 'border-b-2', ballBg: '#0D2E2E' },
+        { num: '15', id: 'copper-stadium', name: 'Copper Stadium', desc: 'Espresso & burnished bronze', barBg: '#1A110C', barBorder: '#D97706', badgeBg: '#92400E', badgeText: '#FFFBEB', scoreText: '#FEF3C7', accentText: '#FBBF24', shape: 'rounded-md', accentPos: 'border-l-4', ballBg: '#2C1D14' },
+        { num: '16', id: 'cobalt-striker', name: 'Cobalt Striker', desc: 'Royal blue & white split', barBg: '#0B1533', barBorder: '#60A5FA', badgeBg: '#1D4ED8', badgeText: '#FFFFFF', scoreText: '#EFF6FF', accentText: '#93C5FD', shape: 'rounded', accentPos: 'border-t-2', ballBg: '#162552' },
+        { num: '17', id: 'magenta-flare', name: 'Magenta Flare', desc: 'Dark plum & hot magenta', barBg: '#1C091F', barBorder: '#E879F9', badgeBg: '#D946EF', badgeText: '#2E0238', scoreText: '#FAE8FF', accentText: '#F0ABFC', shape: 'rounded-lg', accentPos: 'border-b-2', ballBg: '#2F1034' },
+        { num: '18', id: 'forest-pitch', name: 'Forest Pitch', desc: 'Heritage pine & cream gold', barBg: '#0A170D', barBorder: '#86EFAC', badgeBg: '#15803D', badgeText: '#DCFCE7', scoreText: '#F0FDF4', accentText: '#FDE68A', shape: 'rounded-sm', accentPos: 'border-l-4', ballBg: '#142919' },
+        { num: '19', id: 'titanium-pro', name: 'Titanium Pro', desc: 'Slate steel & amber trim', barBg: '#151921', barBorder: '#94A3B8', badgeBg: '#475569', badgeText: '#F8FAFC', scoreText: '#F1F5F9', accentText: '#FBBF24', shape: 'rounded-none', accentPos: 'border-r-4', ballBg: '#232936' },
+        { num: '20', id: 'solaris-gold', name: 'Solaris Gold', desc: 'Indigo night & radiant sun', barBg: '#111029', barBorder: '#FACC15', badgeBg: '#FACC15', badgeText: '#272000', scoreText: '#FEFCE8', accentText: '#FDE047', shape: 'rounded-md', accentPos: 'border-b-2', ballBg: '#1E1C42' },
+        { num: '21', id: 'scarlet-night', name: 'Scarlet Night', desc: 'Obsidian & razor scarlet', barBg: '#16080A', barBorder: '#F87171', badgeBg: '#B91C1C', badgeText: '#FFFFFF', scoreText: '#FEF2F2', accentText: '#FCA5A5', shape: 'rounded-none', accentPos: 'border-t-2', ballBg: '#2B1014' },
+        { num: '22', id: 'arctic-mint', name: 'Arctic Mint', desc: 'Cool slate capsule & mint', barBg: '#091A1C', barBorder: '#5EEAD4', badgeBg: '#34D399', badgeText: '#022C22', scoreText: '#ECFDF5', accentText: '#6EE7B7', shape: 'rounded-xl', accentPos: 'border', ballBg: '#112D30' },
+        { num: '23', id: 'bronze-heritage', name: 'Bronze Heritage', desc: 'Mahogany & antique bronze', barBg: '#1A120E', barBorder: '#CD8C52', badgeBg: '#9A3412', badgeText: '#FFF8F0', scoreText: '#FDE8D7', accentText: '#E2A878', shape: 'rounded-sm', accentPos: 'border-y', ballBg: '#2B1E17' },
+        { num: '24', id: 'prism-royale', name: 'Prism Royale', desc: 'Iridescent cyan & gold edge', barBg: '#0D1326', barBorder: '#38BDF8', badgeBg: '#FFD165', badgeText: '#251A00', scoreText: '#FFFFFF', accentText: '#38BDF8', shape: 'rounded-md', accentPos: 'border-2', ballBg: '#18223D' }
+      ];
+
+      const grid = document.getElementById('catalogue-strip-grid');
+      stripDesigns.forEach(function (tpl) {
+        const card = document.createElement('article');
+        card.className = 'h-full bg-surface-container border border-outline-variant hover:border-primary/60 rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm shadow-[0_8px_24px_rgba(7,14,29,0.5)] transition-colors duration-state-change';
+
+        card.innerHTML =
+          '<div class="h-[108px] w-full rounded-sm bg-surface-container-lowest border border-outline-variant/80 p-2 flex flex-col justify-center overflow-hidden">' +
+            '<div class="w-full px-2.5 py-2 ' + tpl.shape + ' ' + tpl.accentPos + ' flex flex-col gap-1.5" style="background:' + tpl.barBg + ';border-color:' + tpl.barBorder + ';">' +
+              '<div class="flex items-center justify-between gap-1.5">' +
+                '<div class="flex items-center gap-1.5 min-w-0">' +
+                  '<span class="px-1.5 py-0.5 rounded-sm font-headline text-[11px] font-bold leading-none shrink-0" style="background:' + tpl.badgeBg + ';color:' + tpl.badgeText + ';">MUM</span>' +
+                  '<span class="font-mono text-[13px] font-bold tabular-nums leading-none" style="color:' + tpl.scoreText + ';">168/4</span>' +
+                  '<span class="font-mono text-[11px] tabular-nums leading-none" style="color:' + tpl.accentText + ';">17.4</span>' +
+                '</div>' +
+                '<div class="flex items-center gap-1 shrink-0">' +
+                  '<span class="w-3.5 h-3.5 rounded-full text-[9px] font-mono flex items-center justify-center" style="background:' + tpl.ballBg + ';color:' + tpl.scoreText + ';">1</span>' +
+                  '<span class="w-3.5 h-3.5 rounded-full text-[9px] font-mono font-bold flex items-center justify-center bg-success text-on-success">4</span>' +
+                  '<span class="w-3.5 h-3.5 rounded-full text-[9px] font-mono flex items-center justify-center" style="background:' + tpl.ballBg + ';color:' + tpl.scoreText + ';">0</span>' +
+                  '<span class="w-3.5 h-3.5 rounded-full text-[9px] font-mono font-bold flex items-center justify-center bg-primary text-on-primary-container">6</span>' +
+                  '<span class="w-3.5 h-3.5 rounded-full text-[9px] font-mono font-bold flex items-center justify-center bg-[#B91C1C] text-white">W</span>' +
+                  '<span class="w-3.5 h-3.5 rounded-full text-[9px] font-mono flex items-center justify-center" style="background:' + tpl.ballBg + ';color:' + tpl.scoreText + ';">2</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="flex items-center justify-between gap-2 pt-1 border-t border-white/10 text-[10px] font-mono tabular-nums leading-none">' +
+                '<span class="truncate" style="color:' + tpl.scoreText + ';">Sharma* 74 <span style="color:' + tpl.accentText + ';">&bull;</span> Yadav 38</span>' +
+                '<span class="shrink-0" style="color:' + tpl.accentText + ';">Starc 2-31</span>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="flex items-center justify-between gap-gutter-xs">' +
+            '<div class="flex items-center gap-2 min-w-0">' +
+              '<span class="px-1.5 py-0.5 rounded bg-surface-dim border border-outline-variant font-mono text-mono-sm text-primary shrink-0">' + tpl.num + '</span>' +
+              '<div class="min-w-0">' +
+                '<h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">' + tpl.name + '</h3>' +
+                '<p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant truncate">' + tpl.desc + '</p>' +
+              '</div>' +
+            '</div>' +
+            '<a href="obs-studio.html" class="px-2 py-0.5 rounded-full bg-surface-container-high border border-outline-variant hover:border-primary text-primary font-label text-label-sm shrink-0">Use</a>' +
+          '</div>';
+
+        grid.appendChild(card);
+      });
+    })();
+  </script>
+
 
 
 <script>
@@ -367,10 +457,10 @@ if(location.pathname.endsWith('obs-studio.html')&&innerWidth<768&&!sessionStorag
 var input=document.getElementById('match-url-input')||document.querySelector('input[type=url]');
 if(!input) return;
 var tpl='obs-ispl-01-gold', anim='D02', matchId='';
-var tplMap={'Royal Gold':'obs-ispl-01-gold','Emerald T20':'obs-emerald','Crimson Powerplay':'obs-crimson','Azure World Series':'obs-ispl-02-blue','Ocean Prime':'obs-blue-orbit','Amber Classic':'obs-aurum'};
+var tplMap={'Royal Gold':'obs-ispl-01-gold','Emerald T20':'obs-emerald','Crimson Powerplay':'obs-crimson','Azure World Series':'obs-ispl-02-blue','Ocean Prime':'obs-blue-orbit','Amber Classic':'obs-aurum','Purple Premier':'amethyst-frost-pro','Sunset Orange':'sunset-pulse','Silver Broadcast':'platinum-aurora-pro','Neon Volt':'volt-carbon','Ruby Silk':'royal-garnet','Glacier Ice':'tidal-blue','Black Diamond':'obsidian-ember-pro','Teal Velocity':'tidal-blue','Copper Stadium':'copper-dial','Cobalt Striker':'orbit-blue','Magenta Flare':'prism-flare','Forest Pitch':'emerald-crown','Titanium Pro':'platinum-aurora-pro','Solaris Gold':'obs-ispl-01-gold','Scarlet Night':'royal-garnet','Arctic Mint':'emerald-crown','Bronze Heritage':'copper-dial','Prism Royale':'prism-flare'};
 function findBtn(re){return Array.prototype.find.call(document.querySelectorAll('button'),function(b){return re.test(b.textContent)});}
-var scanBtn=findBtn(/Sync Match/); if(scanBtn) scanBtn.innerHTML=scanBtn.innerHTML.replace('Sync Match','Scan Match');
-var copyBtn=findBtn(/Copy Browser Source URL/); if(copyBtn) copyBtn.innerHTML=copyBtn.innerHTML.replace('Copy Browser Source URL','Copy Browser Link');
+var scanBtn=document.getElementById('sync-match-btn')||findBtn(/Sync/); if(scanBtn) scanBtn.innerHTML=scanBtn.innerHTML.replace('Sync / Scan Match','Scan Match').replace('Sync Match','Scan Match');
+var copyBtn=document.getElementById('copy-obs-btn')||findBtn(/Copy Browser/); if(copyBtn) copyBtn.innerHTML=copyBtn.innerHTML.replace('Copy Browser Source URL','Copy Browser Link');
 /* fake stream URL element -> real Browser Link text */
 var linkEl=document.getElementById('obs-url-output');
 if(!linkEl)document.querySelectorAll('*').forEach(function(el){if(el.children.length===0&&/stream\.sixcast\.io/.test(el.textContent))linkEl=el;});
@@ -389,15 +479,15 @@ function showDetail(team,score,need){
   if(detailEl)detailEl.innerHTML=team+(score?' &nbsp;·&nbsp; '+esc(score):'');
   if(syncEl)syncEl.textContent=need||'Match scanned';
 }
-/* Start Now bar: reuse scan button style, inserted after detail row */
-var startBtn=document.createElement('button');
-startBtn.textContent='Start Match · Go to Secure Link — Start Now';
-if(scanBtn)startBtn.className=scanBtn.className;
-startBtn.style.cssText='display:none;margin-top:12px;width:100%';
-var anchor=(detailEl&&detailEl.closest('div'))||input;
-anchor.parentNode.insertBefore(startBtn,anchor.nextSibling);
+/* Start Match: design wala button, click par Browser Link highlight */
+var startBtn=document.getElementById('start-match-btn');
+if(!startBtn){startBtn=document.createElement('button');startBtn.textContent='Start Match';if(scanBtn)startBtn.className=scanBtn.className;startBtn.style.cssText='display:none;margin-top:12px;width:100%';var anchor0=(detailEl&&detailEl.closest('div'))||input;anchor0.parentNode.insertBefore(startBtn,anchor0.nextSibling);}
 startBtn.addEventListener('click',function(){
-  var target=copyBtn||linkEl; if(target)target.scrollIntoView({behavior:'smooth',block:'center'});
+  buildLink();
+  var box=document.getElementById('obs-url-box')||linkEl;
+  var target=box||copyBtn; if(target)target.scrollIntoView({behavior:'smooth',block:'center'});
+  if(box){box.style.outline='3px solid #FFD165';box.style.boxShadow='0 0 24px rgba(255,209,101,.65)';setTimeout(function(){box.style.outline='';box.style.boxShadow='';},4000);}
+  if(linkEl&&window.getSelection){var r=document.createRange();r.selectNodeContents(linkEl);var sel=window.getSelection();sel.removeAllRanges();sel.addRange(r);}
 });
 /* tournament note */
 var note=document.createElement('p');
@@ -424,7 +514,7 @@ function fetchScore(id,fallback){
 if(scanBtn)scanBtn.addEventListener('click',function(){
   var v=input.value.trim(); if(!v){showDetail('Please paste your match / tournament link first.','','');return;}
   var m=v.match(/(\d{5,})/); matchId=m?m[1]:''; buildLink();
-  startBtn.style.display='block'; note.style.display='block';
+  note.style.display='block';
   showDetail('Scanning match…','','');
   var tm=v.match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);
   if(tm){
@@ -446,14 +536,12 @@ if(copyBtn)copyBtn.addEventListener('click',function(){
 });
 /* Design choose -> menu band (collapse), Change se dobara khule */
 var tplCards=[];
-document.querySelectorAll('.template-card').forEach(function(card){
-  var n=card.getAttribute('data-template-name'); if(n&&tplMap[n])tplCards.push({name:n,card:card});
+var stripGrid=document.getElementById('strip-grid');
+if(stripGrid)Array.prototype.forEach.call(stripGrid.children,function(card){
+  for(var n in tplMap){if(card.textContent.indexOf(n)>-1){tplCards.push({name:n,card:card});break;}}
 });
-if(!tplCards.length)document.querySelectorAll('*').forEach(function(el){
-  if(el.children.length===0&&tplMap[el.textContent.trim()]){
-    var card=el; for(var i=0;i<5&&card.parentElement;i++){card=card.parentElement; if(card.querySelectorAll('*').length>4)break;}
-    tplCards.push({name:el.textContent.trim(),card:card});
-  }
+if(!tplCards.length)document.querySelectorAll('.template-card').forEach(function(card){
+  var n=card.getAttribute('data-template-name'); if(n&&tplMap[n])tplCards.push({name:n,card:card});
 });
 if(tplCards.length){
   var grid=tplCards[0].card.parentElement;
@@ -471,26 +559,22 @@ if(tplCards.length){
       grid.style.display='none'; fold.style.display='block';
     });
   });
-  /* Animation section (backend) — same card style as design cards */
-  var animSec=document.createElement('div');
-  var animNames=[['Orbit','D02'],['Impact','D03'],['Seam','D05'],['Split','SPLIT'],['Matchplay','MATCHPLAY']];
-  animSec.innerHTML='<h3 style="margin:20px 0 10px">Choose Animation</h3>';
-  var animGrid=document.createElement('div'); animGrid.style.cssText='display:flex;flex-wrap:wrap;gap:10px';
-  var animFold=document.createElement('button');
-  animFold.textContent='Selected Animation: Orbit — Change Animation';
-  if(scanBtn)animFold.className=scanBtn.className;
-  animFold.style.cssText='display:none;margin-top:12px';
-  animFold.addEventListener('click',function(){animGrid.style.display='flex';animFold.style.display='none';});
-  animNames.forEach(function(a){
-    var b=document.createElement('button'); b.textContent=a[0];
-    if(scanBtn)b.className=scanBtn.className;
-    b.addEventListener('click',function(){anim=a[1];buildLink();
-      animFold.textContent='Selected Animation: '+a[0]+' — Change Animation';
-      animGrid.style.display='none'; animFold.style.display='block';});
-    animGrid.appendChild(b);
-  });
-  animSec.appendChild(animGrid); animSec.appendChild(animFold);
-  fold.parentNode.insertBefore(animSec,fold.nextSibling);
+  /* Animation: design wale 5 preview card choose -> menu band */
+  var animMap={'Orbit':'D02','Impact':'D03','Seam':'D05','Split':'SPLIT','Matchplay':'MATCHPLAY'};
+  var animGridEl=document.getElementById('animation-grid');
+  if(animGridEl){
+    var animFold2=document.createElement('button');
+    animFold2.textContent='Selected Animation: Orbit — Change Animation';
+    if(scanBtn)animFold2.className=scanBtn.className;
+    animFold2.style.cssText='display:none;margin-top:12px';
+    animGridEl.parentNode.insertBefore(animFold2,animGridEl.nextSibling);
+    animFold2.addEventListener('click',function(){animGridEl.style.display='';animFold2.style.display='none';});
+    Array.prototype.forEach.call(animGridEl.children,function(card){
+      for(var an in animMap){if(card.textContent.indexOf(an)>-1){
+        (function(name,c){c.style.cursor='pointer';c.addEventListener('click',function(){anim=animMap[name];buildLink();animFold2.textContent='Selected Animation: '+name+' — Change Animation';animGridEl.style.display='none';animFold2.style.display='block';});})(an,card);
+        break;}}
+    });
+  }
 }
 /* Mini Controller: asal 32 button, design wale button style me compact */
 var miniNames=['Points Table','Best Batsman','Best Bowler','MVP / Best Fielder','Top Scorer','Hide Card','▶ Replay','Auto Hide','Hide Strip','Auto Player Cards ON','Match Preview','Playing XI','Runs Needed','Partnership','Bottom Ticker','DUCK','Last Wicket','This Over','Striker','Non-Striker','Current Bowler','Previous Bowler','New Batsman Career','Batsman Out','New Bowler Career','Returning Bowler','1st Innings','2nd Innings','3rd Innings','4th Innings','Match Summary','Player Of The Match'];
