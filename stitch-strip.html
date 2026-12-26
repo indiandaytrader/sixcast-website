@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+  <title>Live Cricket Score Strip — 1920x1080 Broadcast Overlay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=Fragment+Mono:ital@0;1&family=Mona+Sans:ital,wdth,wght@0,75..125,500..900;1,75..125,700..900&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --navy-deep: #060b1a;
+      --navy-mid: #0c1633;
+      --navy-elevated: #12214a;
+      --navy-glass: rgba(9, 17, 40, 0.92);
+      --gold: #f5b727;
+      --gold-bright: #ffd966;
+      --gold-dim: rgba(245, 183, 39, 0.22);
+      --electric: #00a3ff;
+      --electric-bright: #5ce1ff;
+      --electric-dim: rgba(0, 163, 255, 0.2);
+      --india-blue: #0066ff;
+      --india-saffron: #ff9933;
+      --aus-gold: #fbbf24;
+      --aus-green: #009954;
+      --wicket-red: #ef4444;
+      --wicket-crimson: #b91c1c;
+      --text-primary: #ffffff;
+      --text-secondary: #b8c7e8;
+      --text-muted: #788bb5;
+      --font-display: 'Mona Sans', sans-serif;
+      --font-body: 'Commissioner', sans-serif;
+      --font-mono: 'Fragment Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html,
+    body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #040814;
+      font-family: var(--font-body);
+      color: var(--text-primary);
+    }
+
+    /* =========================================
+       STAGE & BROADCAST BACKDROP MODES
+       ========================================= */
+    .stage {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      transition: background 0.35s ease;
+    }
+
+    .stage.bg-stadium {
+      background:
+        radial-gradient(ellipse 70% 45% at 50% 18%, rgba(0, 163, 255, 0.16), transparent 70%),
+        radial-gradient(ellipse 45% 35% at 20% 25%, rgba(255, 255, 255, 0.06), transparent 65%),
+        radial-gradient(ellipse 45% 35% at 80% 25%, rgba(245, 183, 39, 0.08), transparent 65%),
+        radial-gradient(ellipse 90% 45% at 50% 95%, rgba(16, 65, 42, 0.35), transparent 70%),
+        linear-gradient(180deg, #040815 0%, #071026 55%, #061419 100%);
+    }
+
+    .stage.bg-stadium::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: radial-gradient(ellipse 85% 75% at 50% 55%, black 20%, transparent 85%);
+      pointer-events: none;
+    }
+
+    .stage.bg-chroma {
+      background: #00b140;
+    }
+
+    .stage.bg-alpha {
+      background-color: #111827;
+      background-image:
+        linear-gradient(45deg, #1a2234 25%, transparent 25%),
+        linear-gradient(-45deg, #1a2234 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1a2234 75%),
+        linear-gradient(-45deg, transparent 75%, #1a2234 75%);
+      background-size: 32px 32px;
+      background-position: 0 0, 0 16px, 16px -16px, -16px 0;
+    }
+
+    /* Subtle Broadcast Safe-Area Guides */
+    .safe-guides {
+      position: absolute;
+      inset: 54px 96px;
+      border: 1px dashed rgba(255, 255, 255, 0.14);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      z-index: 5;
+    }
+
+    .safe-guides.visible {
+      opacity: 1;
+    }
+
+    .safe-guides::after {
+      content: 'TITLE SAFE 90% • 1920×1080 BROADCAST OVERLAY';
+      position: absolute;
+      top: -22px;
+      left: 0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    /* Subtle Match Context Watermark in Stadium Mode */
+    .broadcast-bug-top {
+      position: absolute;
+      top: 36px;
+      right: 64px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 16px;
+      background: rgba(7, 13, 31, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+      z-index: 20;
+    }
+
+    .broadcast-bug-top .channel-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--electric);
+      box-shadow: 0 0 10px var(--electric);
+    }
+
+    .broadcast-bug-top span {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    .broadcast-bug-top strong {
+      color: var(--gold);
+    }
+
+    /* =========================================
+       DIRECTOR CONTROL BAR (TOP)
+       ========================================= */
+    .director-bar {
+      position: absolute;
+      top: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: rgba(8, 14, 33, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(16px);
+      z-index: 100;
+    }
+
+    .director-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 0 10px 0 6px;
+      border-right: 1px solid rgba(255, 255, 255, 0.12);
+      white-space: nowrap;
+    }
+
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(0, 163, 255, 0.18);
+      border-color: rgba(0, 163, 255, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .ctrl-btn:active {
+      transform: translateY(0);
+    }
+
+    .ctrl-btn.active {
+      background: rgba(0, 163, 255, 0.25);
+      border-color: var(--electric);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(0, 163, 255, 0.3);
+    }
+
+    .ctrl-btn.btn-gold:hover,
+    .ctrl-btn.btn-gold.active {
+      background: rgba(245, 183, 39, 0.22);
+      border-color: var(--gold);
+      color: var(--gold-bright);
+    }
+
+    .ctrl-btn.btn-red:hover,
+    .ctrl-btn.btn-red.active {
+      background: rgba(239, 68, 68, 0.24);
+      border-color: var(--wicket-red);
+      color: #fecaca;
+    }
+
+    .ctrl-sep {
+      width: 1px;
+      height: 22px;
+      background: rgba(255, 255, 255, 0.12);
+      margin: 0 2px;
+    }
+
+    .ctrl-pill-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-secondary);
+    }
+
+    /* =========================================
+       LOWER-THIRD BROADCAST SCORE STRIP WRAPPER
+       ========================================= */
+    .overlay-anchor {
+      position: absolute;
+      bottom: 52px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 1744px;
+      height: 112px;
+      z-index: 50;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-start;
+      transition: all 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* State 5: Minimised Compact Score Bug */
+    .overlay-anchor.is-bug {
+      width: 470px;
+      left: 88px;
+      transform: translateX(0);
+    }
+
+    /* Main Animated Strip Shell */
+    .score-strip {
+      position: relative;
+      width: 100%;
+      height: 98px;
+      display: flex;
+      align-items: stretch;
+      filter: drop-shadow(0 18px 36px rgba(0, 0, 0, 0.65));
+      transform-origin: left center;
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* State 1: Wipe In from Left */
+    .score-strip.wipe-hidden {
+      clip-path: inset(0 100% 0 0);
+      transform: translateX(-70px);
+      opacity: 0;
+    }
+
+    .score-strip.wipe-enter {
+      animation: stripWipeIn 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes stripWipeIn {
+      0% {
+        clip-path: inset(0 100% 0 0);
+        transform: translateX(-60px);
+        opacity: 0.4;
+      }
+      100% {
+        clip-path: inset(0 -4% 0 -2%);
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    /* Leading Laser Wipe Edge */
+    .wipe-beam {
+      position: absolute;
+      top: -6px;
+      bottom: -6px;
+      left: 0;
+      width: 6px;
+      background: linear-gradient(180deg, var(--electric-bright), var(--gold-bright), var(--electric));
+      box-shadow: 0 0 24px var(--electric), 0 0 40px var(--gold);
+      transform: skewX(-12deg);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 80;
+    }
+
+    .score-strip.wipe-enter .wipe-beam {
+      animation: beamSweep 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes beamSweep {
+      0% {
+        left: 0%;
+        opacity: 1;
+      }
+      85% {
+        left: 100%;
+        opacity: 1;
+      }
+      100% {
+        left: 102%;
+        opacity: 0;
+      }
+    }
+
+    /* =========================================
+       SLANTED BROADCAST MODULES
+       ========================================= */
+    /* Shared outer angled frame */
+    .strip-surface {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: stretch;
+      background: linear-gradient(180deg, #101d42 0%, #09122b 48%, #060b1c 100%);
+      clip-path: polygon(18px 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
+      border-top: 2px solid rgba(255, 255, 255, 0.18);
+      overflow: hidden;
+    }
+
+    /* Top metallic specular line */
+    .strip-surface::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(
+        90deg,
+        var(--electric) 0%,
+        var(--gold) 22%,
+        rgba(255, 255, 255, 0.35) 50%,
+        var(--electric) 78%,
+        var(--gold) 100%
+      );
+      z-index: 15;
+    }
+
+    /* Bottom subtle gold/blue accent line */
+    .strip-surface::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(
+        90deg,
+        var(--india-blue) 0%,
+        var(--electric) 32%,
+        var(--gold) 68%,
+        var(--aus-gold) 100%
+      );
+      z-index: 15;
+    }
+
+    /* 1. LIVE + TEAM MATCHUP WING */
+    .mod-matchup {
+      position: relative;
+      flex: 0 0 162px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0 22px 0 28px;
+      background: linear-gradient(135deg, #0b1c48 0%, #07102a 100%);
+      clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+      z-index: 4;
+    }
+
+    /* India Tricolor / Electric Blue Vertical Accent */
+    .mod-matchup::before {
+      content: '';
+      position: absolute;
+      left: 10px;
+      top: 10px;
+      bottom: 10px;
+      width: 5px;
+      transform: skewX(-12deg);
+      background: linear-gradient(180deg, var(--india-saffron) 0%, #ffffff 50%, var(--electric) 100%);
+      border-radius: 2px;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      width: fit-content;
+      padding: 3px 9px 3px 7px;
+      margin-bottom: 6px;
+      background: linear-gradient(90deg, #dc2626 0%, #ef4444 100%);
+      clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.55);
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ffffff;
+      animation: livePulse 1.3s ease-in-out infinite;
+    }
+
+    @keyframes livePulse {
+      0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+      50% {
+        opacity: 0.35;
+        transform: scale(0.75);
+      }
+    }
+
+    .live-badge span {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: #ffffff;
+    }
+
+    .vs-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 19px;
+      letter-spacing: 0.04em;
+    }
+
+    .vs-row .team-ind {
+      color: #ffffff;
+    }
+
+    .vs-row .vs-text {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+    }
+
+    .vs-row .team-aus {
+      color: var(--aus-gold);
+    }
+
+    /* 2. MAIN SCORE BLOCK */
+    .mod-score {
+      position: relative;
+      flex: 0 0 302px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 26px 0 18px;
+      margin-left: -10px;
+      background: linear-gradient(135deg, #0038a8 0%, #0a1f5c 58%, #091538 100%);
+      clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+      z-index: 3;
+    }
+
+    .score-left {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .score-team-code {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 20px;
+      letter-spacing: 0.06em;
+      color: var(--electric-bright);
+    }
+
+    .score-figure {
+      display: inline-flex;
+      align-items: baseline;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 46px;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .score-slash {
+      color: var(--gold);
+      margin: 0 2px;
+      font-weight: 800;
+    }
+
+    /* 3D Flip Number Container */
+    .flip-wrap {
+      display: inline-block;
+      position: relative;
+      perspective: 400px;
+    }
+
+    .flip-val {
+      display: inline-block;
+      transform-origin: center center;
+    }
+
+    .flip-val.is-flipping {
+      animation: numberFlipUp 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes numberFlipUp {
+      0% {
+        transform: translateY(0) rotateX(0deg);
+        opacity: 1;
+      }
+      40% {
+        transform: translateY(-18px) rotateX(75deg);
+        opacity: 0;
+      }
+      45% {
+        transform: translateY(18px) rotateX(-75deg);
+        opacity: 0;
+      }
+      100% {
+        transform: translateY(0) rotateX(0deg);
+        opacity: 1;
+      }
+    }
+
+    .score-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .overs-pill {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 5px;
+      padding: 3px 10px;
+      background: rgba(6, 11, 26, 0.65);
+      border: 1px solid rgba(92, 225, 255, 0.3);
+      clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+    }
+
+    .overs-num {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 16px;
+      color: #ffffff;
+    }
+
+    .overs-lbl {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--electric-bright);
+    }
+
+    .target-tag {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--gold-bright);
+    }
+
+    /* 3. BATSMEN MODULE */
+    .mod-batsmen {
+      position: relative;
+      flex: 0 0 386px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 26px 0 24px;
+      margin-left: -10px;
+      border-right: 1px solid rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      transition: opacity 0.25s ease, flex 0.4s ease;
+    }
+
+    .batsman-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 4px;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    }
+
+    .batsman-row.is-striker {
+      background: linear-gradient(90deg, rgba(245, 183, 39, 0.16) 0%, rgba(245, 183, 39, 0.02) 100%);
+      border-left: 3px solid var(--gold);
+    }
+
+    .batsman-row.is-nonstriker {
+      border-left: 3px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .batsman-name-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .striker-caret {
+      font-size: 12px;
+      color: var(--gold);
+      line-height: 1;
+    }
+
+    .batsman-name {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+
+    .batsman-row.is-nonstriker .batsman-name {
+      color: var(--text-secondary);
+    }
+
+    .batsman-stats {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bat-runs {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 19px;
+      color: #ffffff;
+    }
+
+    .bat-balls {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Wicket slide-out / slide-in animations */
+    .batsman-row.slide-out-left {
+      animation: batSlideOut 0.45s cubic-bezier(0.55, 0, 1, 0.45) forwards;
+    }
+
+    .batsman-row.slide-in-right {
+      animation: batSlideIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes batSlideOut {
+      0% {
+        transform: translateX(0);
+        opacity: 1;
+        background: rgba(239, 68, 68, 0.35);
+      }
+      100% {
+        transform: translateX(-110%);
+        opacity: 0;
+        background: rgba(239, 68, 68, 0.4);
+      }
+    }
+
+    @keyframes batSlideIn {
+      0% {
+        transform: translateX(110%);
+        opacity: 0;
+      }
+      100% {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    /* 4. BOWLER & THIS-OVER BALLS MODULE */
+    .mod-bowler {
+      position: relative;
+      flex: 0 0 436px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 26px;
+      border-right: 1px solid rgba(255, 255, 255, 0.1);
+      transition: opacity 0.25s ease;
+    }
+
+    .bowler-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .bowler-id {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .aus-pip {
+      width: 4px;
+      height: 16px;
+      background: linear-gradient(180deg, var(--aus-gold), var(--aus-green));
+      transform: skewX(-12deg);
+    }
+
+    .bowler-name {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+
+    .bowler-fig {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--aus-gold);
+      letter-spacing: 0.02em;
+    }
+
+    .this-over-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .over-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .ball-dots {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .ball-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 13px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      transition: transform 0.25s ease, background 0.25s ease;
+    }
+
+    .ball-dot.ball-four {
+      background: linear-gradient(135deg, #00a3ff, #0284c7);
+      border-color: var(--electric-bright);
+      box-shadow: 0 0 12px rgba(0, 163, 255, 0.5);
+    }
+
+    .ball-dot.ball-six {
+      background: linear-gradient(135deg, #f5b727, #d97706);
+      border-color: var(--gold-bright);
+      color: #060b1a;
+      box-shadow: 0 0 14px rgba(245, 183, 39, 0.6);
+    }
+
+    .ball-dot.ball-wicket {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      border-color: #fca5a5;
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.65);
+    }
+
+    .ball-dot.ball-empty {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px dashed rgba(255, 255, 255, 0.22);
+      color: rgba(255, 255, 255, 0.28);
+    }
+
+    .ball-dot.ball-pop {
+      animation: ballPop 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes ballPop {
+      0% { transform: scale(0.4); opacity: 0; }
+      65% { transform: scale(1.22); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* 5. CHASE & RUN RATES WING (RIGHTMOST) */
+    .mod-chase {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0 32px 0 24px;
+      gap: 6px;
+      background: linear-gradient(135deg, rgba(16, 32, 74, 0.7) 0%, rgba(7, 13, 31, 0.95) 100%);
+    }
+
+    .rates-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .rate-item {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .rate-lbl {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .rate-val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text-primary);
+    }
+
+    .rate-val.is-rrr {
+      color: var(--electric-bright);
+    }
+
+    .need-banner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 32px;
+      padding: 0 14px;
+      background: linear-gradient(90deg, var(--gold) 0%, var(--gold-bright) 50%, var(--gold) 100%);
+      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+      color: #060b1a;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 16px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      box-shadow: 0 4px 18px rgba(245, 183, 39, 0.3);
+    }
+
+    .need-banner .need-num {
+      font-size: 19px;
+      font-weight: 900;
+    }
+
+    /* =========================================
+       COMPACT SCORE BUG MODE OVERRIDES (STATE 5)
+       ========================================= */
+    .overlay-anchor.is-bug .mod-matchup {
+      flex: 0 0 112px;
+      padding: 0 14px 0 22px;
+    }
+
+    .overlay-anchor.is-bug .vs-row .vs-text,
+    .overlay-anchor.is-bug .vs-row .team-aus {
+      display: none;
+    }
+
+    .overlay-anchor.is-bug .mod-score {
+      flex: 1;
+      padding: 0 22px 0 16px;
+    }
+
+    .overlay-anchor.is-bug .score-team-code {
+      display: none;
+    }
+
+    .overlay-anchor.is-bug .score-figure {
+      font-size: 36px;
+    }
+
+    .overlay-anchor.is-bug .mod-batsmen,
+    .overlay-anchor.is-bug .mod-bowler,
+    .overlay-anchor.is-bug .mod-chase {
+      display: none;
+    }
+
+    /* =========================================
+       STATE 3: FOUR & SIX CELEBRATION FLASH
+       ========================================= */
+    .celebration-layer {
+      position: absolute;
+      inset: -14px -18px;
+      pointer-events: none;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scaleX(0.35) scaleY(0.8);
+      clip-path: polygon(24px 0, 100% 0, calc(100% - 24px) 100%, 0 100%);
+    }
+
+    .celebration-layer.show-four {
+      background: linear-gradient(
+        90deg,
+        rgba(0, 102, 255, 0.96) 0%,
+        #00a3ff 35%,
+        #ffd966 50%,
+        #00a3ff 65%,
+        rgba(0, 102, 255, 0.96) 100%
+      );
+      box-shadow: 0 0 70px rgba(0, 163, 255, 0.85);
+      animation: boundaryExpand 1.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .celebration-layer.show-six {
+      background: linear-gradient(
+        90deg,
+        #09122b 0%,
+        #f5b727 28%,
+        #fff3b0 50%,
+        #f5b727 72%,
+        #09122b 100%
+      );
+      box-shadow: 0 0 90px rgba(245, 183, 39, 0.95);
+      animation: boundaryExpand 1.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes boundaryExpand {
+      0% {
+        opacity: 0;
+        transform: scaleX(0.25) scaleY(0.75);
+      }
+      18% {
+        opacity: 1;
+        transform: scaleX(1.03) scaleY(1.08);
+      }
+      76% {
+        opacity: 1;
+        transform: scaleX(1) scaleY(1);
+      }
+      100% {
+        opacity: 0;
+        transform: scaleX(1.06) scaleY(0.85);
+      }
+    }
+
+    .celebration-text {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-style: italic;
+      font-size: 62px;
+      letter-spacing: 0.14em;
+      color: #060b1a;
+      text-shadow: 0 2px 0 rgba(255, 255, 255, 0.55);
+      text-transform: uppercase;
+    }
+
+    .celebration-sub {
+      font-style: normal;
+      font-size: 20px;
+      letter-spacing: 0.18em;
+      padding: 6px 16px;
+      background: #060b1a;
+      color: var(--gold-bright);
+      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    }
+
+    /* =========================================
+       STATE 4: WICKET RED FLASH OVERLAY
+       ========================================= */
+    .wicket-flash {
+      position: absolute;
+      inset: -10px -14px;
+      pointer-events: none;
+      z-index: 65;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      background: linear-gradient(
+        90deg,
+        rgba(127, 29, 29, 0.96) 0%,
+        #ef4444 50%,
+        rgba(127, 29, 29, 0.96) 100%
+      );
+      clip-path: polygon(22px 0, 100% 0, calc(100% - 22px) 100%, 0 100%);
+      box-shadow: 0 0 80px rgba(239, 68, 68, 0.9);
+      opacity: 0;
+    }
+
+    .wicket-flash.is-active {
+      animation: wicketStinger 1.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes wicketStinger {
+      0% {
+        opacity: 0;
+        transform: scaleY(0.7);
+      }
+      15% {
+        opacity: 1;
+        transform: scaleY(1.06);
+      }
+      32% {
+        opacity: 0.82;
+      }
+      45% {
+        opacity: 1;
+        transform: scaleY(1);
+      }
+      78% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+        transform: scaleY(0.9);
+      }
+    }
+
+    .wicket-title {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-style: italic;
+      font-size: 58px;
+      letter-spacing: 0.16em;
+      color: #ffffff;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .wicket-out-tag {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: 0.1em;
+      padding: 6px 16px;
+      background: #060b1a;
+      color: #fecaca;
+      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+      text-transform: uppercase;
+    }
+
+    /* Subtle Score Pulse on Run Update */
+    .mod-score.score-pulse {
+      animation: scoreGlow 0.65s ease;
+    }
+
+    @keyframes scoreGlow {
+      0% {
+        box-shadow: inset 0 0 0 rgba(245, 183, 39, 0);
+      }
+      35% {
+        box-shadow: inset 0 0 40px rgba(245, 183, 39, 0.55);
+      }
+      100% {
+        box-shadow: inset 0 0 0 rgba(245, 183, 39, 0);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage bg-stadium" id="stage">
+    <!-- Broadcast Title-Safe Guide -->
+    <div class="safe-guides" id="safeGuides"></div>
+
+    <!-- Top-Right Broadcast Channel Watermark -->
+    <div class="broadcast-bug-top">
+      <div class="channel-dot"></div>
+      <span>WORLD FEED <strong>4K UHD</strong></span>
+    </div>
+
+    <!-- Interactive Director Controls -->
+    <div class="director-bar" role="toolbar" aria-label="Broadcast Animation Controls">
+      <span class="director-label">GFX Director</span>
+      <button class="ctrl-btn" onclick="triggerWipeIn()">
+        <span class="ctrl-pill-num">1</span> Wipe In
+      </button>
+      <button class="ctrl-btn" onclick="triggerRun(1)">
+        <span class="ctrl-pill-num">2</span> +1 Run
+      </button>
+      <button class="ctrl-btn btn-gold" onclick="triggerBoundary(4)">
+        <span class="ctrl-pill-num">3</span> FOUR
+      </button>
+      <button class="ctrl-btn btn-gold" onclick="triggerBoundary(6)">
+        <span class="ctrl-pill-num">3</span> SIX
+      </button>
+      <button class="ctrl-btn btn-red" onclick="triggerWicket()">
+        <span class="ctrl-pill-num">4</span> WICKET
+      </button>
+      <button class="ctrl-btn" id="bugBtn" onclick="toggleScoreBug()">
+        <span class="ctrl-pill-num">5</span> Score Bug
+      </button>
+      <div class="ctrl-sep"></div>
+      <button class="ctrl-btn" onclick="cycleBackdrop()" id="bgBtn">BG: Stadium</button>
+      <button class="ctrl-btn" onclick="toggleGuides()" id="guideBtn">Guides</button>
+      <button class="ctrl-btn" onclick="resetMatch()">Reset</button>
+    </div>
+
+    <!-- Lower-Third Broadcast Score Strip -->
+    <div class="overlay-anchor" id="overlayAnchor">
+      <div class="score-strip wipe-enter" id="scoreStrip">
+        <div class="wipe-beam"></div>
+
+        <!-- State 3: FOUR / SIX Celebration Flash -->
+        <div class="celebration-layer" id="celebrationLayer">
+          <div class="celebration-text" id="celebrationText">
+            <span>FOUR!</span>
+            <span class="celebration-sub">BOUNDARY</span>
+          </div>
+        </div>
+
+        <!-- State 4: WICKET Red Flash -->
+        <div class="wicket-flash" id="wicketFlash">
+          <span class="wicket-title">WICKET!</span>
+          <span class="wicket-out-tag" id="wicketOutTag">H. PANDYA OUT</span>
+        </div>
+
+        <div class="strip-surface">
+          <!-- Module 1: LIVE & Matchup -->
+          <div class="mod-matchup">
+            <div class="live-badge">
+              <span class="live-dot"></span>
+              <span>LIVE</span>
+            </div>
+            <div class="vs-row">
+              <span class="team-ind">IND</span>
+              <span class="vs-text">VS</span>
+              <span class="team-aus">AUS</span>
+            </div>
+          </div>
+
+          <!-- Module 2: Main Score -->
+          <div class="mod-score" id="modScore">
+            <div class="score-left">
+              <span class="score-team-code">IND</span>
+              <div class="score-figure">
+                <span class="flip-wrap"><span class="flip-val" id="runsVal">186</span></span>
+                <span class="score-slash">/</span>
+                <span class="flip-wrap"><span class="flip-val" id="wktsVal">4</span></span>
+              </div>
+            </div>
+            <div class="score-right">
+              <div class="overs-pill">
+                <span class="overs-num" id="oversVal">17.3</span>
+                <span class="overs-lbl">OV</span>
+              </div>
+              <div class="target-tag">TARGET 205</div>
+            </div>
+          </div>
+
+          <!-- Module 3: Batsmen -->
+          <div class="mod-batsmen">
+            <div class="batsman-row is-striker" id="batRow1">
+              <div class="batsman-name-group">
+                <span class="striker-caret">▸</span>
+                <span class="batsman-name" id="bat1Name">R. Sharma</span>
+              </div>
+              <div class="batsman-stats">
+                <span class="bat-runs" id="bat1Runs">72*</span>
+                <span class="bat-balls" id="bat1Balls">(41)</span>
+              </div>
+            </div>
+            <div class="batsman-row is-nonstriker" id="batRow2">
+              <div class="batsman-name-group">
+                <span class="batsman-name" id="bat2Name">H. Pandya</span>
+              </div>
+              <div class="batsman-stats">
+                <span class="bat-runs" id="bat2Runs">18*</span>
+                <span class="bat-balls" id="bat2Balls">(9)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Module 4: Bowler & This Over -->
+          <div class="mod-bowler">
+            <div class="bowler-top">
+              <div class="bowler-id">
+                <span class="aus-pip"></span>
+                <span class="bowler-name">P. Cummins</span>
+              </div>
+              <span class="bowler-fig" id="bowlerFig">3.3-0-38-2</span>
+            </div>
+            <div class="this-over-row">
+              <span class="over-label">This Over</span>
+              <div class="ball-dots" id="ballDots">
+                <span class="ball-dot">1</span>
+                <span class="ball-dot ball-four">4</span>
+                <span class="ball-dot ball-wicket">W</span>
+                <span class="ball-dot ball-six">6</span>
+                <span class="ball-dot">1</span>
+                <span class="ball-dot ball-empty">•</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Module 5: Chase & Run Rates -->
+          <div class="mod-chase">
+            <div class="rates-row">
+              <div class="rate-item">
+                <span class="rate-lbl">CRR</span>
+                <span class="rate-val" id="crrVal">10.63</span>
+              </div>
+              <div class="rate-item">
+                <span class="rate-lbl">RRR</span>
+                <span class="rate-val is-rrr" id="rrrVal">7.60</span>
+              </div>
+            </div>
+            <div class="need-banner" id="needBanner">
+              <span>NEED</span>
+              <span class="need-num" id="needRuns">19</span>
+              <span>OFF</span>
+              <span class="need-num" id="needBalls">15</span>
+              <span>BALLS</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const INITIAL_STATE = {
+      runs: 186,
+      wickets: 4,
+      oversMajor: 17,
+      oversMinor: 3,
+      bat1Name: 'R. Sharma',
+      bat1Runs: 72,
+      bat1Balls: 41,
+      bat2Name: 'H. Pandya',
+      bat2Runs: 18,
+      bat2Balls: 9,
+      bowlerRuns: 38,
+      bowlerWickets: 2,
+      ballsInOver: ['1', '4', 'W', '6', '1'],
+      needRuns: 19,
+      needBalls: 15,
+      isBug: false,
+    };
+
+    let state = { ...INITIAL_STATE, ballsInOver: [...INITIAL_STATE.ballsInOver] };
+    let bgIndex = 0;
+    const BG_MODES = [
+      { cls: 'bg-stadium', label: 'BG: Stadium' },
+      { cls: 'bg-alpha', label: 'BG: Alpha' },
+      { cls: 'bg-chroma', label: 'BG: Chroma' },
+    ];
+
+    function flipElement(el, newText) {
+      el.classList.remove('is-flipping');
+      void el.offsetWidth;
+      el.textContent = newText;
+      el.classList.add('is-flipping');
+    }
+
+    function renderBalls(animateLast = false) {
+      const container = document.getElementById('ballDots');
+      container.innerHTML = '';
+      for (let i = 0; i < 6; i++) {
+        const val = state.ballsInOver[i];
+        const dot = document.createElement('span');
+        dot.className = 'ball-dot';
+        if (!val) {
+          dot.classList.add('ball-empty');
+          dot.textContent = '•';
+        } else {
+          dot.textContent = val;
+          if (val === '4') dot.classList.add('ball-four');
+          if (val === '6') dot.classList.add('ball-six');
+          if (val === 'W') dot.classList.add('ball-wicket');
+          if (animateLast && i === state.ballsInOver.length - 1) {
+            dot.classList.add('ball-pop');
+          }
+        }
+        container.appendChild(dot);
+      }
+    }
+
+    function updateRatesAndChase() {
+      const totalBallsBowled = state.oversMajor * 6 + state.oversMinor;
+      const crr = (state.runs / (totalBallsBowled / 6)).toFixed(2);
+      const rrr = state.needBalls > 0 ? (state.needRuns / (state.needBalls / 6)).toFixed(2) : '0.00';
+
+      document.getElementById('crrVal').textContent = crr;
+      document.getElementById('rrrVal').textContent = rrr;
+      document.getElementById('needRuns').textContent = Math.max(0, state.needRuns);
+      document.getElementById('needBalls').textContent = Math.max(0, state.needBalls);
+      document.getElementById('oversVal').textContent = `${state.oversMajor}.${state.oversMinor}`;
+      document.getElementById('bowlerFig').textContent =
+        `${state.oversMajor - 14}.${state.oversMinor}-0-${state.bowlerRuns}-${state.bowlerWickets}`;
+    }
+
+    function advanceBall(outcomeLabel) {
+      if (state.oversMinor < 5) {
+        state.oversMinor += 1;
+      } else {
+        state.oversMajor += 1;
+        state.oversMinor = 0;
+        state.ballsInOver = [];
+      }
+      if (state.ballsInOver.length < 6) {
+        state.ballsInOver.push(outcomeLabel);
+      }
+      state.needBalls = Math.max(0, state.needBalls - 1);
+      renderBalls(true);
+    }
+
+    // State 1: Wipe In
+    function triggerWipeIn() {
+      const strip = document.getElementById('scoreStrip');
+      strip.classList.remove('wipe-enter');
+      strip.classList.add('wipe-hidden');
+      void strip.offsetWidth;
+      strip.classList.remove('wipe-hidden');
+      strip.classList.add('wipe-enter');
+    }
+
+    // State 2: Score Flip-Up on Run
+    function triggerRun(runsScored) {
+      state.runs += runsScored;
+      state.bat1Runs += runsScored;
+      state.bat1Balls += 1;
+      state.bowlerRuns += runsScored;
+      state.needRuns = Math.max(0, state.needRuns - runsScored);
+
+      advanceBall(String(runsScored));
+      flipElement(document.getElementById('runsVal'), state.runs);
+      document.getElementById('bat1Runs').textContent = `${state.bat1Runs}*`;
+      document.getElementById('bat1Balls').textContent = `(${state.bat1Balls})`;
+      updateRatesAndChase();
+
+      const modScore = document.getElementById('modScore');
+      modScore.classList.remove('score-pulse');
+      void modScore.offsetWidth;
+      modScore.classList.add('score-pulse');
+    }
+
+    // State 3: FOUR / SIX Celebration Flash
+    function triggerBoundary(runsScored) {
+      const layer = document.getElementById('celebrationLayer');
+      const text = document.getElementById('celebrationText');
+      layer.classList.remove('show-four', 'show-six');
+      void layer.offsetWidth;
+
+      if (runsScored === 4) {
+        text.innerHTML = `<span>FOUR!</span><span class="celebration-sub">R. SHARMA • CRACKING DRIVE</span>`;
+        layer.classList.add('show-four');
+      } else {
+        text.innerHTML = `<span>MAXIMUM SIX!</span><span class="celebration-sub">88M OVER LONG-ON</span>`;
+        layer.classList.add('show-six');
+      }
+
+      setTimeout(() => {
+        triggerRun(runsScored);
+      }, 420);
+    }
+
+    // State 4: WICKET Red Flash & Batsman Slide-Out/In
+    function triggerWicket() {
+      if (state.wickets >= 10) return;
+
+      const flash = document.getElementById('wicketFlash');
+      const batRow2 = document.getElementById('batRow2');
+      const outTag = document.getElementById('wicketOutTag');
+
+      outTag.textContent = `${state.bat2Name.toUpperCase()} OUT • ${state.bat2Runs} (${state.bat2Balls})`;
+      flash.classList.remove('is-active');
+      void flash.offsetWidth;
+      flash.classList.add('is-active');
+
+      state.wickets += 1;
+      state.bowlerWickets += 1;
+      advanceBall('W');
+      flipElement(document.getElementById('wktsVal'), state.wickets);
+      updateRatesAndChase();
+
+      setTimeout(() => {
+        batRow2.classList.remove('slide-in-right');
+        batRow2.classList.add('slide-out-left');
+      }, 280);
+
+      setTimeout(() => {
+        const replacements = ['R. Jadeja', 'A. Patel', 'K. Yadav', 'J. Bumrah'];
+        const nextBat = replacements[(state.wickets - 5) % replacements.length] || 'R. Jadeja';
+        state.bat2Name = nextBat;
+        state.bat2Runs = 0;
+        state.bat2Balls = 0;
+        document.getElementById('bat2Name').textContent = nextBat;
+        document.getElementById('bat2Runs').textContent = '0*';
+        document.getElementById('bat2Balls').textContent = '(0)';
+
+        batRow2.classList.remove('slide-out-left');
+        batRow2.classList.add('slide-in-right');
+      }, 760);
+    }
+
+    // State 5: Compact Score Bug
+    function toggleScoreBug() {
+      state.isBug = !state.isBug;
+      const anchor = document.getElementById('overlayAnchor');
+      const btn = document.getElementById('bugBtn');
+      anchor.classList.toggle('is-bug', state.isBug);
+      btn.classList.toggle('active', state.isBug);
+    }
+
+    function cycleBackdrop() {
+      const stage = document.getElementById('stage');
+      stage.classList.remove(BG_MODES[bgIndex].cls);
+      bgIndex = (bgIndex + 1) % BG_MODES.length;
+      stage.classList.add(BG_MODES[bgIndex].cls);
+      document.getElementById('bgBtn').textContent = BG_MODES[bgIndex].label;
+    }
+
+    function toggleGuides() {
+      const g = document.getElementById('safeGuides');
+      const btn = document.getElementById('guideBtn');
+      const visible = g.classList.toggle('visible');
+      btn.classList.toggle('active', visible);
+    }
+
+    function resetMatch() {
+      state = { ...INITIAL_STATE, ballsInOver: [...INITIAL_STATE.ballsInOver] };
+      document.getElementById('runsVal').textContent = state.runs;
+      document.getElementById('wktsVal').textContent = state.wickets;
+      document.getElementById('bat1Name').textContent = state.bat1Name;
+      document.getElementById('bat1Runs').textContent = `${state.bat1Runs}*`;
+      document.getElementById('bat1Balls').textContent = `(${state.bat1Balls})`;
+      document.getElementById('bat2Name').textContent = state.bat2Name;
+      document.getElementById('bat2Runs').textContent = `${state.bat2Runs}*`;
+      document.getElementById('bat2Balls').textContent = `(${state.bat2Balls})`;
+      document.getElementById('batRow2').classList.remove('slide-out-left', 'slide-in-right');
+      document.getElementById('overlayAnchor').classList.remove('is-bug');
+      document.getElementById('bugBtn').classList.remove('active');
+      renderBalls(false);
+      updateRatesAndChase();
+      triggerWipeIn();
+    }
+  </script>
+  <script>
+  // Demo fit + animation autoplay only (design unchanged): scale 1920x1080 stage to screen, cycle existing animations.
+  (function(){
+    var stage=document.getElementById('stage');
+    function fit(){var k=Math.min(window.innerWidth/1920,window.innerHeight/1080);stage.style.transformOrigin='top left';stage.style.transform='scale('+k+')';document.body.style.width='100vw';document.body.style.height='100vh';}
+    window.addEventListener('resize',fit);fit();
+    var seq=[function(){triggerWipeIn();},function(){triggerBoundary(4);},function(){triggerBoundary(6);},function(){triggerWicket();},function(){resetMatch();}],i=0;
+    setTimeout(function tick(){try{seq[i%seq.length]();}catch(e){} i++; setTimeout(tick,3500);},1200);
+  })();
+  </script>
+</body>
+</html>
