@@ -1049,15 +1049,34 @@ quotaReset();
 });
 function ping(url,label,old){
   var els=byText(old);
-  function measure(){
+  /* Pakka fix (26 Dec 2026): har cycle pehle warm, phir measure —
+     tab so jaye/cache thanda pade to bhi dikhne wala ms cached wala hi
+     rahega. Server deploy/restart par 502 aaye to turant HTTP 502 nahi
+     dikhayega: 3s ruk kar 4 baar retry, tab bhi fail ho tabhi HTTP. */
+  function measure(attempt){
     var t0=performance.now();
     return fetch(url,{cache:'no-store',mode:'cors'}).then(function(r){
       var ms=Math.round(performance.now()-t0);
-      els.forEach(function(e){txt(e,(r.ok||r.status===400?'Online':'HTTP '+r.status)+' \u2022 '+ms+'ms cached');});
-    }).catch(function(){els.forEach(function(e){txt(e,'Offline / blocked');});});
+      if((r.ok||r.status===400)){
+        els.forEach(function(e){txt(e,'Online \u2022 '+ms+'ms cached');});
+      }else if(attempt<4){
+        els.forEach(function(e){txt(e,'Checking\u2026');});
+        setTimeout(function(){measure(attempt+1);},3000);
+      }else{
+        els.forEach(function(e){txt(e,'HTTP '+r.status+' \u2022 '+ms+'ms cached');});
+      }
+    }).catch(function(){
+      if(attempt<4){
+        els.forEach(function(e){txt(e,'Checking\u2026');});
+        setTimeout(function(){measure(attempt+1);},3000);
+      }else els.forEach(function(e){txt(e,'Offline / blocked');});
+    });
   }
-  fetch(url,{cache:'no-store',mode:'cors'}).catch(function(){}).then(measure);
-  setInterval(measure,25000);
+  function cycle(){
+    fetch(url,{cache:'no-store',mode:'cors'}).catch(function(){}).then(function(){measure(0);});
+  }
+  cycle();
+  setInterval(cycle,15000);
 }
 ping('https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId=2328219','Tournament','99.98% \u2022 18ms');
 ping('https://sixcast-obs-score.sixcast.workers.dev/api/obs-score','Score','99.4% \u2022 34ms');
