@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SixCast App — Design Demo</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#071426;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+#bar{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#0a1d38;border-bottom:2px solid #d4a017}
+#bar b{color:#f5c542;font-size:15px;white-space:nowrap}
+#name{flex:1;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#count{font-size:13px;color:#cfe0f5;white-space:nowrap}
+select{background:#12294d;color:#fff;border:1px solid #d4a017;border-radius:8px;padding:7px;max-width:38vw}
+#frame{width:100%;height:calc(100dvh - 118px);border:0;display:block;background:#071426}
+#nav{display:flex;gap:10px;padding:10px 12px;background:#0a1d38;border-top:2px solid #d4a017}
+button{flex:1;padding:14px;border-radius:12px;border:0;font-size:16px;font-weight:700;cursor:pointer}
+#prev{background:#22385e;color:#fff}#next{background:linear-gradient(180deg,#ffd95e,#d4a017);color:#201600}
+button:disabled{opacity:.35}
+</style></head><body>
+<div id="bar"><b>SixCast App Demo</b><span id="name"></span><span id="count"></span><select id="jump" aria-label="Choose screen"></select></div>
+<iframe id="frame" title="SixCast app screen"></iframe>
+<div id="nav"><button id="prev">&#8592; Previous</button><button id="next">Next Screen &#8594;</button></div>
+<script>
+var S=[{f:'app-demo/01-login.html',n:'Google Login'},
+{f:'app-demo/02-home.html',n:'Home'},
+{f:'app-demo/03-match-sync.html',n:'Match Sync'},
+{f:'app-demo/04-score-strips.html',n:'All 24 Score Strips'},
+{f:'app-demo/05-strip-overlay.html',n:'Score Strip Overlay'},
+{f:'app-demo/06-animations.html',n:'Match Animations'},
+{f:'app-demo/07-go-live-camera.html',n:'Go Live Camera (Landscape)'},
+{f:'app-demo/08-mini-controller.html',n:'Mini Controller'},
+{f:'app-demo/09-youtube-live.html',n:'YouTube Live'},
+{f:'app-demo/10-prism-obs-link.html',n:'Prism & OBS Link'},
+{f:'app-demo/11-instant-replay.html',n:'Instant Replay'},
+{f:'app-demo/12-highlights.html',n:'Match Highlights'},
+{f:'app-demo/13-settings.html',n:'Settings'},
+{f:'app-demo/14-guide-help.html',n:'Guide & Help'}];
+var i=0,frame=document.getElementById('frame'),nameEl=document.getElementById('name'),count=document.getElementById('count'),jump=document.getElementById('jump');
+S.forEach(function(s,k){var o=document.createElement('option');o.value=k;o.textContent=(k+1)+'. '+s.n;jump.appendChild(o);});
+function show(k){i=Math.max(0,Math.min(S.length-1,k));frame.src=S[i].f;nameEl.textContent=S[i].n;count.textContent=(i+1)+' / '+S.length;jump.value=i;
+document.getElementById('prev').disabled=i===0;document.getElementById('next').disabled=i===S.length-1;
+try{history.replaceState(null,'','#'+(i+1));}catch(e){}}
+document.getElementById('next').onclick=function(){show(i+1);};
+document.getElementById('prev').onclick=function(){show(i-1);};
+jump.onchange=function(){show(+jump.value);};
+var h=parseInt((location.hash||'').slice(1),10);show(isNaN(h)?0:h-1);
+</script></body></html>

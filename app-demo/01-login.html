@@ -1,0 +1,214 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SixCast App — Google Login</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFD165',
+        'on-primary': '#3F2E00',
+        'primary-container': '#EAB308',
+        'on-primary-container': '#251A00',
+        'secondary': '#E2C380',
+        'on-secondary': '#3F2E00',
+        'secondary-container': '#59440C',
+        'on-secondary-container': '#FFDF9A',
+        'tertiary': '#ADDDFF',
+        'on-tertiary': '#00344C',
+        'tertiary-container': '#00658E',
+        'on-tertiary-container': '#E4F3FF',
+        'background': '#0C1322',
+        'on-background': '#DCE2F8',
+        'surface': '#0C1322',
+        'surface-dim': '#070E1D',
+        'surface-bright': '#32394A',
+        'surface-container-lowest': '#070E1D',
+        'surface-container-low': '#151B2B',
+        'surface-container': '#191F2F',
+        'surface-container-high': '#232A3A',
+        'surface-container-highest': '#2E3545',
+        'on-surface': '#DCE2F8',
+        'surface-variant': '#293041',
+        'on-surface-variant': '#A4ABBF',
+        'outline': '#575E70',
+        'outline-variant': '#293041',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'success': '#4ADE80',
+        'on-success': '#052E16',
+        'success-container': '#14532D',
+        'on-success-container': '#DCFCE7',
+        'live': '#EF4444',
+        'on-live': '#1C1C1C',
+        'replay': '#38BDF8',
+        'on-replay': '#082F49',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'broadcast-trigger': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'broadcast-trigger': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'broadcast-trigger': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .stadium-bg {
+      background:
+        radial-gradient(ellipse 85% 55% at 50% 0%, rgba(255, 209, 101, 0.24), transparent 65%),
+        radial-gradient(ellipse 70% 45% at 50% 100%, rgba(56, 189, 248, 0.10), transparent 60%),
+        #0C1322;
+    }
+    .gold-glow { box-shadow: 0 10px 28px -6px rgba(255, 209, 101, 0.48); }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[884px] stadium-bg flex flex-col justify-between px-gutter-md py-gutter-lg" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Brand & 100% Free Pill -->
+    <header class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded bg-primary flex items-center justify-center text-on-primary shadow-[0_0_16px_rgba(255,209,101,0.38)] shrink-0">
+          <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M8.5 5.5c2 3.5 2 9.5 0 13"></path>
+            <path d="M15.5 5.5c-2 3.5-2 9.5 0 13"></path>
+          </svg>
+        </div>
+        <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">SixCast</span>
+      </div>
+      <span data-design-text-token="label-sm" class="px-3 py-1 rounded-full bg-primary/15 border border-primary text-primary font-label text-label-sm">100% FREE</span>
+    </header>
+
+    <!-- Main Login Card -->
+    <main class="flex-1 flex flex-col justify-center gap-gutter-lg py-gutter-lg">
+      <div class="flex flex-col gap-2 text-center items-center">
+        <span data-design-text-token="label-sm" class="px-3 py-1 rounded-full bg-surface-container-high border border-outline-variant text-primary font-label text-label-sm">CRICKET BROADCAST STUDIO</span>
+        <h1 data-design-text-token="display-lg-mobile" class="font-headline text-display-lg-mobile text-on-surface text-balance">Go Live Like TV From Your Phone</h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant text-pretty">Sign in once with Google to sync your CricHeroes matches, YouTube Live channel, and 24 pro score strips.</p>
+      </div>
+
+      <!-- Broadcast Preview Strip -->
+      <div class="bg-surface-container-low border border-primary/30 rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-live"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">LIVE OVERLAY PREVIEW</span>
+          </div>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary">1080p 60fps</span>
+        </div>
+        <div class="rounded bg-surface-dim border border-outline-variant px-3 py-2 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span data-design-text-token="label-sm" class="px-2 py-0.5 rounded bg-primary text-on-primary font-label text-label-sm">MUM</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface">168/4</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">(17.4)</span>
+          </div>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-primary">ROHIT 74* (42)</span>
+        </div>
+      </div>
+
+      <!-- Sign In Box -->
+      <section class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-1 text-center">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Sign In to SixCast</h2>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">No credit card. No subscription. 100% free forever.</p>
+        </div>
+
+        <a href="02-home.html" class="w-full py-3.5 px-4 rounded bg-on-surface text-surface-dim hover:bg-primary hover:text-on-primary font-label text-label-lg flex items-center justify-center gap-3 transition-colors gold-glow">
+          <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0" aria-hidden="true">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"></path>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"></path>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"></path>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"></path>
+          </svg>
+          <span data-design-text-token="label-lg">Continue with Google</span>
+        </a>
+
+        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-outline-variant text-center">
+          <div class="flex flex-col items-center gap-1">
+            <span class="material-symbols-outlined text-primary text-title-md" aria-hidden="true">videocam</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Pro Camera</span>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <span class="material-symbols-outlined text-primary text-title-md" aria-hidden="true">sync</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">1s Score Sync</span>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <span class="material-symbols-outlined text-primary text-title-md" aria-hidden="true">live_tv</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">YouTube Live</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer Help -->
+    <footer class="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant">
+      <a href="14-guide-help.html" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant hover:text-primary">Setup Guide &amp; Help</a>
+      <a href="https://wa.me/918003146070" target="_blank" rel="noopener" data-design-text-token="label-sm" class="font-label text-label-sm text-success">WhatsApp Support</a>
+    </footer>
+
+  </div>
+
+
+</body></html>
