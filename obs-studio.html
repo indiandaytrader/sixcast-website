@@ -248,10 +248,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
       </section>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-lg items-start">
 
         <!-- Left / Center Main Column (8 cols) -->
-        <div class="lg:col-span-8 flex flex-col gap-gutter-lg">
+        <div class="md:col-span-8 flex flex-col gap-gutter-lg min-w-0">
 
           <!-- Step 1: Connect / Scan Live Match -->
           <!-- COMPONENT: card-elevated -->
@@ -321,88 +321,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </div>
           </section>
 
-          <!-- Step 3: Animation Style Selection (All 5 Visible) -->
-          <section id="animations" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
-            <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
-              <div class="flex items-center gap-gutter-sm">
-                <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary text-on-primary font-label text-label-sm">3</span>
-                <div>
-                  <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Choose Animation Style</h2>
-                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Click any of the 5 event animation styles for SIX, FOUR &amp; WICKET graphics</p>
-                </div>
-              </div>
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant">
-                <span data-design-text-token="label-sm" class="font-label text-label-sm">5 Styles</span>
-              </span>
-            </header>
-
-            <div id="animation-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-gutter-md items-stretch">
-              <!-- Animation 1: Orbit (Active) -->
-              <div role="button" tabindex="0" data-anim-id="orbit" data-anim-name="Orbit" class="anim-card h-full bg-surface-container border-2 border-primary rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change">
-                <div class="h-24 rounded-sm bg-surface-dim border border-outline-variant relative overflow-hidden flex items-center justify-center"><img loading="lazy" src="https://sixcast-obs-assets.sixcast.workers.dev/previews/anim-orbit.webp" alt="Orbit animation preview" style="width:100%;height:100%;object-fit:cover;display:block"></div>
-                 gap-gutter-xs">
-                  <div>
-                    <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Orbit</h3>
-                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-balance">Golden orbital ring &amp; halo</p>
-                  </div>
-                  <span class="anim-active-pill px-2 py-0.5 rounded-full bg-primary/15 border border-primary text-primary font-label text-label-sm">ACTIVE</span>
-                </div>
-              </div>
-
-              <!-- Animation 2: Impact -->
-              <div role="button" tabindex="0" data-anim-id="impact" data-anim-name="Impact" class="anim-card h-full bg-surface-container border border-outline-variant hover:border-primary rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change">
-                <div class="h-24 rounded-sm bg-surface-dim border border-outline-variant relative overflow-hidden flex items-center justify-center"><img loading="lazy" src="https://sixcast-obs-assets.sixcast.workers.dev/previews/anim-impact.webp" alt="Impact animation preview" style="width:100%;height:100%;object-fit:cover;display:block"></div>
-                 gap-gutter-xs">
-                  <div>
-                    <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Impact</h3>
-                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">High-energy kinetic slam</p>
-                  </div>
-                  <span class="anim-active-pill hidden px-2 py-0.5 rounded-full bg-primary/15 border border-primary text-primary font-label text-label-sm">ACTIVE</span>
-                </div>
-              </div>
-
-              <!-- Animation 3: Seam -->
-              <div role="button" tabindex="0" data-anim-id="seam" data-anim-name="Seam" class="anim-card h-full bg-surface-container border border-outline-variant hover:border-primary rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change">
-                <div class="h-24 rounded-sm bg-surface-dim border border-outline-variant relative overflow-hidden flex items-center justify-center"><img loading="lazy" src="https://sixcast-obs-assets.sixcast.workers.dev/previews/anim-seam.webp" alt="Seam animation preview" style="width:100%;height:100%;object-fit:cover;display:block"></div>
-                 gap-gutter-xs">
-                  <div>
-                    <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Seam</h3>
-                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Ball-track trajectory sweep</p>
-                  </div>
-                  <span class="anim-active-pill hidden px-2 py-0.5 rounded-full bg-primary/15 border border-primary text-primary font-label text-label-sm">ACTIVE</span>
-                </div>
-              </div>
-
-              <!-- Animation 4: Split -->
-              <div role="button" tabindex="0" data-anim-id="split" data-anim-name="Split" class="anim-card h-full bg-surface-container border border-outline-variant hover:border-primary rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change">
-                <div class="h-24 rounded-sm bg-surface-dim border border-outline-variant relative overflow-hidden flex items-center justify-center"><img loading="lazy" src="https://sixcast-obs-assets.sixcast.workers.dev/previews/anim-split.webp" alt="Split animation preview" style="width:100%;height:100%;object-fit:cover;display:block"></div>
-                 gap-gutter-xs">
-                  <div>
-                    <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Split</h3>
-                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Dual-panel center wipe</p>
-                  </div>
-                  <span class="anim-active-pill hidden px-2 py-0.5 rounded-full bg-primary/15 border border-primary text-primary font-label text-label-sm">ACTIVE</span>
-                </div>
-              </div>
-
-              <!-- Animation 5: Matchplay -->
-              <div role="button" tabindex="0" data-anim-id="matchplay" data-anim-name="Matchplay" class="anim-card h-full bg-surface-container border border-outline-variant hover:border-primary rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change">
-                <div class="h-24 rounded-sm bg-surface-dim border border-outline-variant relative overflow-hidden flex items-center justify-center"><img loading="lazy" src="https://sixcast-obs-assets.sixcast.workers.dev/previews/anim-matchplay.webp" alt="Matchplay animation preview" style="width:100%;height:100%;object-fit:cover;display:block"></div>
-                 gap-gutter-xs">
-                  <div>
-                    <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Matchplay</h3>
-                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">TV lower-third stinger bar</p>
-                  </div>
-                  <span class="anim-active-pill hidden px-2 py-0.5 rounded-full bg-primary/15 border border-primary text-primary font-label text-label-sm">ACTIVE</span>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <!-- Step 4: Prominent Start Match Action -->
-          <section id="start-match-section" class="gold-glow-card bg-surface-container-low border border-primary/40 rounded-lg p-gutter-lg flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
+          <!-- Step 3: Prominent Start Match Action -->
+          <section id="start-match-section" class="gold-glow-card bg-surface-container-low border border-primary/40 rounded-lg p-4 flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
             <div class="flex items-center gap-gutter-sm">
-              <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary text-on-primary font-label text-label-sm shrink-0">4</span>
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary text-on-primary font-label text-label-sm shrink-0">3</span>
               <div>
                 <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Ready to Go Live?</h2>
                 <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Lock in your match, strip design &amp; animation style to generate your OBS Browser Link</p>
@@ -416,7 +338,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
           <!-- Highlighted OBS / vMix Browser Link Section -->
           <!-- COMPONENT: card-action -->
-          <section id="obs-link" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container border-2 border-primary/60 rounded-lg p-gutter-lg flex flex-col gap-gutter-md shadow-[0_0_28px_rgba(255,209,101,0.16)] transition-all duration-300">
+          <section id="obs-link" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container border-2 border-primary/60 rounded-lg p-4 flex flex-col gap-3 shadow-[0_0_28px_rgba(255,209,101,0.16)] transition-all duration-300">
             <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
               <div class="flex items-center gap-gutter-sm">
                 <span class="material-symbols-outlined text-primary text-headline-lg" aria-hidden="true">cast_connected</span>
@@ -432,12 +354,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </header>
 
             <div class="flex flex-col sm:flex-row items-stretch gap-gutter-sm">
-              <div id="obs-url-box" class="flex-1 min-w-0 bg-surface-dim border-2 border-primary/50 rounded px-gutter-md py-3 flex items-center justify-between gap-gutter-sm overflow-x-auto">
-                <code id="obs-url-output" data-design-text-token="mono-md" class="font-mono text-mono-md text-primary bg-primary/15 px-2 py-0.5 rounded select-all whitespace-nowrap">https://stream.sixcast.io/overlay/v2/ch_14892014?tpl=royal-gold&amp;anim=orbit&amp;token=sk_live_98f4a2c1</code>
+              <div id="obs-url-box" class="flex-1 min-w-0 bg-surface-dim border border-primary/50 rounded px-3 py-2 flex items-center overflow-hidden">
+                <code id="obs-url-output" data-design-text-token="mono-md" class="font-mono text-primary select-all whitespace-nowrap overflow-hidden text-ellipsis block max-w-full" style="font-size:12px;line-height:1.4">https://stream.sixcast.io/overlay/v2/ch_14892014?tpl=royal-gold&amp;anim=orbit&amp;token=sk_live_98f4a2c1</code>
               </div>
 
               <!-- COMPONENT: button-with-icon -->
-              <button id="copy-obs-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="gold-cta-glow inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3.5 rounded bg-primary text-on-primary hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change cursor-pointer shrink-0">
+              <button id="copy-obs-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="gold-cta-glow inline-flex items-center justify-center gap-2 px-4 py-2 rounded bg-primary text-on-primary hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change cursor-pointer shrink-0">
                 <span id="copy-obs-icon" class="material-symbols-outlined text-headline-md" aria-hidden="true">content_copy</span>
                 <span id="copy-obs-label" data-design-text-token="label-lg" class="font-label text-label-lg">Copy Browser Link</span>
               </button>
@@ -447,8 +369,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
 
         <!-- Right Side Panel: Mini Controller (4 cols) -->
-        <aside class="lg:col-span-4 flex flex-col gap-gutter-lg">
-          <section class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+        <aside class="md:col-span-4 flex flex-col gap-4 md:sticky md:top-4 min-w-0">
+          <section class="bg-surface-container-low border border-outline-variant rounded-lg p-4 flex flex-col gap-gutter-md">
             <header class="flex items-center justify-between gap-gutter-sm">
               <div class="flex items-center gap-gutter-sm">
                 <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">tune</span>
@@ -1018,11 +940,11 @@ if(miniBtns.length){
   var statusEl=null;
   document.querySelectorAll('*').forEach(function(el){if(el.children.length===0&&/None active/.test(el.textContent))statusEl=el;});
   miniBtns.forEach(function(b){b.remove();});
-  miniParent.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px';
+  miniParent.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px';
   miniNames.forEach(function(n){
     var b=document.createElement('button'); b.textContent=n;
     if(scanBtn)b.className=scanBtn.className;
-    b.style.cssText='padding:8px 6px;font-size:12px';
+    b.style.cssText='padding:6px 4px;font-size:11.5px;line-height:1.25';
     b.addEventListener('click',function(){if(statusEl)statusEl.textContent=n+' — active on stream';});
     miniParent.appendChild(b);
   });
