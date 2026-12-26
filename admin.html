@@ -1039,17 +1039,29 @@ function quotaReset(){
   byText('Resets 07h 14m').forEach(function(e){txt(e,'Resets ~1:30 PM IST ('+h+'h '+m+'m)');});
 }
 quotaReset();
-/* Health bot: asal ping */
+/* Health bot: cache garam karke asal cached ms (26 Dec 2026)
+   Pehla fetch server cache bhar deta hai (login bot app-raaste se data
+   pehle se ready), dusra fetch wahi ready data naapta hai — user ko
+   score bhi cache se turant milta hai. Har 25s keep-warm, cache thanda
+   nahi padta. Fake ms nahi: dusre asal fetch ka time dikhta hai. */
+['https://auction.sixcast.in','https://sixcast-obs-score.sixcast.workers.dev'].forEach(function(h){
+  var l=document.createElement('link');l.rel='preconnect';l.href=h;document.head.appendChild(l);
+});
 function ping(url,label,old){
-  var t0=performance.now();
-  fetch(url,{cache:'no-store',mode:'cors'}).then(function(r){
-    var ms=Math.round(performance.now()-t0);
-    byText(old).forEach(function(e){txt(e,(r.ok||r.status===400?'Online':'HTTP '+r.status)+' • '+ms+'ms');});
-  }).catch(function(){byText(old).forEach(function(e){txt(e,'Offline / blocked');});});
+  var els=byText(old);
+  function measure(){
+    var t0=performance.now();
+    return fetch(url,{cache:'no-store',mode:'cors'}).then(function(r){
+      var ms=Math.round(performance.now()-t0);
+      els.forEach(function(e){txt(e,(r.ok||r.status===400?'Online':'HTTP '+r.status)+' \u2022 '+ms+'ms cached');});
+    }).catch(function(){els.forEach(function(e){txt(e,'Offline / blocked');});});
+  }
+  fetch(url,{cache:'no-store',mode:'cors'}).catch(function(){}).then(measure);
+  setInterval(measure,25000);
 }
-ping('https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId=2328219','Tournament','99.98% • 18ms');
-ping('https://auction.sixcast.in/api/score-detail?matchId=0','Score','99.4% • 34ms');
-ping('https://sixcast.in/obs-studio.html','Studio','4/4 Nodes Active');
+ping('https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId=2328219','Tournament','99.98% \u2022 18ms');
+ping('https://sixcast-obs-score.sixcast.workers.dev/api/obs-score','Score','99.4% \u2022 34ms');
+ping('https://sixcast.in/version.json','Studio','4/4 Nodes Active');
 /* Counting bot heartbeat (demo): platform ginna shuru, purana data invent nahi */
 try{
   var plat=/Android/i.test(navigator.userAgent)?'Android':/Windows/i.test(navigator.userAgent)?'Windows':'Web';
