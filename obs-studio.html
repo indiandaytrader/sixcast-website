@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SixCast Studio — OBS / vMix Control Room</title><meta name="description" content="Paste your match link, pick a score design, copy your OBS link. 100% free.">
+<title>SixCast Studio — OBS / vMix Control Room</title><meta name="description" content="Paste your match link, pick a score design, copy your Browser Link. 100% free.">
 <link rel="icon" href="https://sixcast.in/brand/favicon.svg"><script async src="https://www.googletagmanager.com/gtag/js?id=G-GQFSDSXNHH"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-GQFSDSXNHH');</script>
 <style>
@@ -84,7 +84,7 @@ input[type=url],input[type=text]{flex:1;min-width:240px;background:#060f2b;borde
 
 <div class="wrap hero" style="padding-bottom:6px"><span class="onair"><i></i>ON AIR · LIVE</span>
 <h1>SixCast <span class="g">Studio</span></h1>
-<p class="sub">Your broadcast control room. Paste the match link, pick a TV-style score design, copy your OBS link — live in seconds.</p>
+<p class="sub">Your broadcast control room. Paste the match link, pick a TV-style score design, copy your Browser Link — live in seconds.</p>
 <div class="btns"><a class="btn gold" href="login.html">Login with Google<small>Register &amp; work — 100% FREE</small></a><a class="btn" href="windows.html"><span><span class="winicon"><i></i><i></i><i></i><i></i></span>Download for Windows</span><small>Easy Setup with Mini Controller</small></a>
 <a class="btn wa" href="https://wa.me/918003146070">Chat on WhatsApp<small>Direct support</small></a></div></div>
 
@@ -96,7 +96,8 @@ input[type=url],input[type=text]{flex:1;min-width:240px;background:#060f2b;borde
 <p id="syncMsg" style="margin-top:12px;color:var(--mut)"></p>
 <div class="strip matchdetail" id="matchDetail"><span id="mdTeam">—</span><span class="score" id="mdScore">—</span><span id="mdNeed"></span><span class="gold" id="mdTpl">ISPL 01 Gold</span></div>
 <p id="mdTitle" style="margin-top:10px;color:var(--mut)"></p>
-<div class="note" id="tournamentNote" style="display:none"><b>Note:</b> When the next match of your tournament starts, come here once and click Scan Match.</div></section>
+<div class="note" id="tournamentNote" style="display:none"><b>Note:</b> When the next match of your tournament starts, come here once and click Scan Match.</div>
+<div class="strip" id="startBar" style="display:none;margin-top:18px"><span>🏏 <b>Start Match</b> · Go to Secure Link</span><span style="color:var(--mut);font-weight:600">Pick your design and animation below, then start.</span><button type="button" class="foldbtn" id="startNowBtn">Start Now ▶</button></div></section>
 
 <section class="panel"><h2><b>Step 2</b> · Pick your score design</h2>
 <p style="color:var(--mut)">41 broadcast designs. Tap a design to select it — this section will fold away.</p>
@@ -155,10 +156,10 @@ input[type=url],input[type=text]{flex:1;min-width:240px;background:#060f2b;borde
 <button type="button" class="anim" data-anim="MATCHPLAY" data-name="Matchplay"><img loading="lazy" src="https://sixcast-obs-assets.sixcast.workers.dev/previews/anim-matchplay.webp" alt="Matchplay Animation"><span class="tn">Matchplay Animation</span></button>
 </div></section>
 
-<section class="panel"><h2>Copy your <b>secure OBS link</b></h2>
+<section class="panel" id="browserLinkSection"><h2>Copy your <b>secure Browser Link</b></h2>
 <p style="color:var(--mut)">Paste this link in OBS / vMix Browser Source or Prism Web widget. Your score strip goes live on stream.</p>
-<div class="row"><input type="text" id="obsLink" readonly value="Scan your match link first — your OBS link will appear here">
-<button class="btn gold" type="button" id="copyBtn">Copy OBS Link</button></div>
+<div class="row"><input type="text" id="obsLink" readonly value="Scan your match link first — your Browser Link will appear here">
+<button class="btn gold" type="button" id="copyBtn">Copy Browser Link</button></div>
 <p id="copyMsg" style="margin-top:12px"></p>
 <div class="note"><b>Demo note:</b> This is the new Studio design under test. Your permanent secure link is created after Google login in the live Studio — login opens only on sixcast.in right now.
 <div class="row"><a class="btn gold" href="https://sixcast.in/obs-studio.html">Open Live Studio &amp; Login</a></div></div></section>
@@ -261,6 +262,7 @@ document.getElementById("syncBtn").addEventListener("click",function(){
   matchId=m?m[1]:"";
   buildLink();
   document.getElementById("tournamentNote").style.display="block";
+  document.getElementById("startBar").style.display="flex";
   msg.innerHTML='<span class="ok">✓ Match scanned.</span> Loading match details…';
   var detail=document.getElementById("matchDetail");
   function showDetail(team,score,need,title){
@@ -269,7 +271,7 @@ document.getElementById("syncBtn").addEventListener("click",function(){
     document.getElementById("mdNeed").textContent=need||"";
     document.getElementById("mdTitle").textContent=title||"";
     detail.style.display="flex";
-    msg.innerHTML='<span class="ok">✓ Match scanned.</span> Now pick your design and copy your OBS link below.';
+    msg.innerHTML='<span class="ok">✓ Match scanned.</span> Now pick your design and copy your Browser Link below.';
   }
   if(!matchId){showDetail("Match link scanned","","","");return}
   var tm=v.match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);
@@ -300,11 +302,14 @@ document.getElementById("syncBtn").addEventListener("click",function(){
     })
     .catch(function(){showDetail("Match link scanned","","","Live score will appear here when the match starts.");});
 });
+document.getElementById("startNowBtn").addEventListener("click",function(){
+  document.getElementById("browserLinkSection").scrollIntoView({behavior:"smooth",block:"start"});
+});
 document.getElementById("copyBtn").addEventListener("click",function(){
   var inp=document.getElementById("obsLink"), msg=document.getElementById("copyMsg");
   if(inp.value.indexOf("http")!==0){msg.innerHTML='<span style="color:#ff8b96;font-weight:800">Please scan your match link first.</span>';return}
   inp.select();
-  function done(){msg.innerHTML='<span class="ok">✓ OBS link copied.</span> Paste it in your OBS / vMix Browser Source.'}
+  function done(){msg.innerHTML='<span class="ok">✓ Browser Link copied.</span> Paste it in your OBS / vMix Browser Source.'}
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(inp.value).then(done,function(){document.execCommand("copy");done()})}
   else{document.execCommand("copy");done()}
 });
