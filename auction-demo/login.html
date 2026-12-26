@@ -1,0 +1,299 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Role Switcher &amp; PIN Login — SixCast Cricket Auction Arena</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFE088',
+        'on-primary': '#3C2F00',
+        'primary-container': '#E9C349',
+        'on-primary-container': '#231A00',
+        'secondary': '#DAC58D',
+        'on-secondary': '#3B2F05',
+        'secondary-container': '#56481B',
+        'on-secondary-container': '#F7E1A6',
+        'tertiary': '#C4E7FF',
+        'on-tertiary': '#00354A',
+        'tertiary-container': '#7BD0FF',
+        'on-tertiary-container': '#001E2C',
+        'success': '#4ADE80',
+        'on-success': '#052E16',
+        'success-container': '#14532D',
+        'on-success-container': '#BBF7D0',
+        'warning': '#FBBF24',
+        'on-warning': '#451A03',
+        'warning-container': '#78350F',
+        'on-warning-container': '#FEF3C7',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'background': '#0D1322',
+        'on-background': '#DDE2F8',
+        'surface': '#0D1322',
+        'surface-dim': '#080E1D',
+        'surface-bright': '#33394A',
+        'surface-container-lowest': '#080E1D',
+        'surface-container-low': '#151B2B',
+        'surface-container': '#191F2F',
+        'surface-container-high': '#242A3A',
+        'surface-container-highest': '#2F3445',
+        'on-surface': '#DDE2F8',
+        'surface-variant': '#2A3040',
+        'on-surface-variant': '#A5ABBF',
+        'outline': '#8B90A4',
+        'outline-variant': '#2F3445',
+        'inverse-surface': '#DDE2F8',
+        'inverse-on-surface': '#151B2B',
+        'inverse-primary': '#735C00',
+        'team-royals': '#F59E0B',
+        'team-strikers': '#38BDF8',
+        'team-titans': '#A855F7',
+        'team-emerald': '#10B981',
+        'team-hawks': '#EF4444',
+        'team-kings': '#3B82F6',
+        'team-blasters': '#FB923C',
+        'team-panthers': '#EC4899',
+        'shadow': '#000000',
+        'scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Barlow Condensed"', 'sans-serif'],
+        'headline': ['"Barlow Condensed"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Fragment Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-xl': ['64px', { lineHeight: '68px', letterSpacing: '-1px', fontWeight: '800' }],
+        'display-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg': ['48px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['30px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['34px', { lineHeight: '38px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '28px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fragment+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[884px] flex flex-col justify-between p-5 max-w-md mx-auto" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <header class="flex items-center justify-between pt-2">
+    <a href="index.html" class="inline-flex items-center gap-1.5 text-on-surface-variant hover:text-on-surface font-label text-label-md">
+      <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+      <span>Home</span>
+    </a>
+    <div class="flex items-center gap-2">
+      <div class="w-7 h-7 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center font-headline text-title-md">6C</div>
+      <span class="font-title text-title-md text-on-surface">SixCast Arena</span>
+    </div>
+  </header>
+
+  <main class="flex-1 flex flex-col justify-center gap-5 py-6">
+    <div>
+      <div class="font-label text-label-sm text-primary uppercase">Sunday Cricket Marudi · S2026</div>
+      <h1 data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-on-surface uppercase mt-1">Select Role &amp; Sign In</h1>
+    </div>
+
+    <!-- Role Switcher Tabs -->
+    <div class="grid grid-cols-3 gap-2 rounded-lg bg-surface-container-low border border-outline-variant p-1.5">
+      <button type="button" onclick="selectRole(&#39;captain&#39;)" id="tab-captain" class="rounded-md bg-primary-container text-on-primary-container py-2 font-label text-label-md">Captain</button>
+      <button type="button" onclick="selectRole(&#39;admin&#39;)" id="tab-admin" class="rounded-md text-on-surface-variant py-2 font-label text-label-md">Admin</button>
+      <button type="button" onclick="selectRole(&#39;viewer&#39;)" id="tab-viewer" class="rounded-md text-on-surface-variant py-2 font-label text-label-md">Viewer</button>
+    </div>
+
+    <!-- Team Selector (Captain) -->
+    <div id="team-select-wrap" class="flex flex-col gap-1.5">
+      <label for="team-select" class="font-label text-label-md text-on-surface-variant">Select Franchise</label>
+      <select id="team-select" class="rounded-md bg-surface-container border border-outline-variant px-3.5 py-2.5 font-body text-body-md text-on-surface focus:border-primary focus:ring-0">
+        <option>Marudi Royals (MR) — Siddharth Naik</option>
+        <option>Coastal Strikers (CS) — Pranav Kulkarni</option>
+        <option>Gold Titans (GT) — Omkar Deshmukh</option>
+        <option>Emerald XI (EX) — Sameer Fernandes</option>
+        <option>Crimson Hawks (CH) — Rahul Vernekar</option>
+        <option>Cobalt Kings (CK) — Nikhil Shirodkar</option>
+        <option>Amber Blasters (AB) — Kunal Gaonkar</option>
+        <option>Violet Panthers (VP) — Aditya Parab</option>
+      </select>
+    </div>
+
+    <!-- 4-Digit PIN Display -->
+    <div id="pin-wrap" class="flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <span class="font-label text-label-md text-on-surface-variant">4-Digit Access PIN</span>
+        <span class="font-mono text-mono-md text-primary">Demo: 2026</span>
+      </div>
+      <div class="grid grid-cols-4 gap-3">
+        <div id="d1" class="h-14 rounded-lg bg-surface-container border border-outline-variant flex items-center justify-center font-mono text-headline-lg text-primary">2</div>
+        <div id="d2" class="h-14 rounded-lg bg-surface-container border border-outline-variant flex items-center justify-center font-mono text-headline-lg text-primary">0</div>
+        <div id="d3" class="h-14 rounded-lg bg-surface-container border border-outline-variant flex items-center justify-center font-mono text-headline-lg text-primary">2</div>
+        <div id="d4" class="h-14 rounded-lg bg-surface-container border border-outline-variant flex items-center justify-center font-mono text-headline-lg text-primary">6</div>
+      </div>
+
+      <!-- Keypad -->
+      <div class="grid grid-cols-3 gap-2 pt-1">
+        <button type="button" onclick="tapKey(&#39;1&#39;)" class="h-12 rounded-md bg-surface-container border border-outline-variant font-headline text-headline-md text-on-surface active:bg-surface-container-high">1</button>
+        <button type="button" onclick="tapKey(&#39;2&#39;)" class="h-12 rounded-md bg-surface-container border border-outline-variant font-headline text-headline-md text-on-surface active:bg-surface-container-high">2</button>
+        <button type="button" onclick="tapKey(&#39;3&#39;)" class="h-12 rounded-md bg-surface-container border border-outline-variant font-headline text-headline-md text-on-surface active:bg-surface-container-high">3</button>
+        <button type="button" onclick="tapKey(&#39;4&#39;)" class="h-12 rounded-md bg-surface-container border border-outline-variant font-headline text-headline-md text-on-surface active:bg-surface-container-high">4</button>
+        <button type="button" onclick="tapKey(&#39;5&#39;)" class="h-12 rounded-md bg-surface-container border border-outline-variant font-headline text-headline-md text-on-surface active:bg-surface-container-high">5</button>
+        <button type="button" onclick="tapKey(&#39;6&#39;)" class="h-12 rounded-md bg-surface-container border border-outline-variant font-headline text-headline-md text-on-surface active:bg-surface-container-high">6</button>
+        <button type="button" onclick="tapKey(&#39;7&#39;)" class="h-12 rounded-md bg-surface-container border border-outline-variant font-headline text-headline-md text-on-surface active:bg-surface-container-high">7</button>
+        <button type="button" onclick="tapKey(&#39;8&#39;)" class="h-12 rounded-md bg-surface-container border border-outline-variant font-headline text-headline-md text-on-surface active:bg-surface-container-high">8</button>
+        <button type="button" onclick="tapKey(&#39;9&#39;)" class="h-12 rounded-md bg-surface-container border border-outline-variant font-headline text-headline-md text-on-surface active:bg-surface-container-high">9</button>
+        <button type="button" onclick="clearPin()" class="h-12 rounded-md bg-surface-container-low border border-outline-variant font-label text-label-md text-on-surface-variant">Clear</button>
+        <button type="button" onclick="tapKey(&#39;0&#39;)" class="h-12 rounded-md bg-surface-container border border-outline-variant font-headline text-headline-md text-on-surface active:bg-surface-container-high">0</button>
+        <button type="button" onclick="backspacePin()" class="h-12 rounded-md bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant" aria-label="Backspace"><span class="material-symbols-outlined">backspace</span></button>
+      </div>
+    </div>
+
+    <a id="enter-btn" href="captain.html" class="w-full rounded-lg bg-primary-container text-on-primary-container py-3.5 font-headline text-headline-md uppercase tracking-wide text-center hover:bg-primary">
+      Enter Captain Bidding Room
+    </a>
+  </main>
+
+  <footer class="text-center font-body text-body-md text-on-surface-variant pb-2">
+    Need a PIN? Contact Tournament Admin.
+  </footer>
+
+  <script>
+    let pin = ['2', '0', '2', '6'];
+    function renderPin() {
+      for (let i = 0; i < 4; i++) {
+        document.getElementById('d' + (i + 1)).textContent = pin[i] || '•';
+      }
+    }
+    function tapKey(k) { if (pin.length < 4) { pin.push(k); renderPin(); } }
+    function clearPin() { pin = []; renderPin(); }
+    function backspacePin() { pin.pop(); renderPin(); }
+
+    function selectRole(role) {
+      ['captain', 'admin', 'viewer'].forEach(r => {
+        const el = document.getElementById('tab-' + r);
+        el.className = r === role
+          ? 'rounded-md bg-primary-container text-on-primary-container py-2 font-label text-label-md'
+          : 'rounded-md text-on-surface-variant py-2 font-label text-label-md';
+      });
+      const teamWrap = document.getElementById('team-select-wrap');
+      const pinWrap = document.getElementById('pin-wrap');
+      const enter = document.getElementById('enter-btn');
+
+      if (role === 'captain') {
+        teamWrap.hidden = false; pinWrap.hidden = false;
+        enter.href = '../captain-live-bidding/CaptainLiveBidding.html';
+        enter.textContent = 'Enter Captain Bidding Room';
+      } else if (role === 'admin') {
+        teamWrap.hidden = true; pinWrap.hidden = false;
+        enter.href = '../admin-dashboard/AdminDashboard.html';
+        enter.textContent = 'Enter Admin Control Room';
+      } else {
+        teamWrap.hidden = true; pinWrap.hidden = true;
+        enter.href = '../broadcast-obs/BroadcastOBS.html';
+        enter.textContent = 'Watch Live Broadcast';
+      }
+    }
+  </script>
+
+
+
+<script>
+/* SixCast Auction backend engine (demo): apna Marudi wala niyam.
+   Admin bid nahi kar sakta, unsold automatic timer par.
+   Celebration: Fire 1000+, Mega 2000+, Big Mega 3000+. */
+(function(){
+var KEY='sixcast-auction-demo-v1';
+function seed(){return{phase:'idle',paused:false,round:1,current:null,bid:0,leader:null,deadline:null,
+teams:[{id:'t1',name:'Jakab 11',purse:10000},{id:'t2',name:'Dashrath XI',purse:10000},{id:'t3',name:'Pratap XI',purse:10000},{id:'t4',name:'Prabhu XI',purse:10000}],
+players:['Player One','Player Two','Player Three','Player Four','Player Five','Player Six','Player Seven','Player Eight','Player Nine','Player Ten','Player Eleven','Player Twelve'].map(function(n,i){return{id:'p'+(i+1),name:n,status:'pool',team:null,price:0}}),queue:[],log:[]};}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){return seed()}}
+function save(s){localStorage.setItem(KEY,JSON.stringify(s))}
+var S=load();
+function pool(){return S.players.filter(function(p){return p.status==='pool'})}
+function next(){var q=pool();if(!q.length){var u=S.players.filter(function(p){return p.status==='unsold'});if(u.length&&S.round===1){S.round=2;u.forEach(function(p){p.status='pool'});q=pool()}else{S.phase='done';S.current=null;save(S);render();return}}
+ var p=q[Math.floor(Math.random()*q.length)];S.current=p.id;S.bid=0;S.leader=null;S.deadline=Date.now()+30000;S.paused=false;save(S);render()}
+function cur(){return S.players.find(function(p){return p.id===S.current})}
+function tier(b){return b>=3000?'👑 BIG MEGA SELL':b>=2000?'⚡ MEGA SELL':b>=1000?'🔥 FIRE':''}
+function celebrate(txt){if(!txt)return;var d=document.createElement('div');d.textContent=txt;d.style.cssText='position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:900;color:#ffd54a;text-shadow:0 0 40px #ff6d00;z-index:99999;pointer-events:none;background:rgba(0,0,0,.35)';document.body.appendChild(d);setTimeout(function(){d.remove()},2200)}
+function finalize(){var p=cur();if(!p)return;if(S.leader&&S.bid>0){var t=S.teams.find(function(x){return x.id===S.leader});t.purse-=S.bid;p.status='sold';p.team=t.name;p.price=S.bid;S.log.push(p.name+' SOLD '+S.bid+' to '+t.name);celebrate(tier(S.bid)||'SOLD')}else{p.status=S.round===1?'unsold':'pool-done';S.log.push(p.name+' UNSOLD (automatic)')}S.current=null;save(S);setTimeout(next,600)}
+setInterval(function(){S=load();if(S.phase==='live'&&!S.paused&&S.deadline&&Date.now()>=S.deadline)finalize();render()},1000);
+function render(){var p=cur();var el=document.getElementById('sc-auction-state');if(!el)return;
+ var secs=S.deadline?Math.max(0,Math.ceil((S.deadline-Date.now())/1000)):30;
+ el.textContent=(S.phase==='done'?'Auction Done':p?('LIVE: '+p.name+' • Bid '+(S.bid||100)+' pts'+(S.leader?' • '+S.teams.find(function(t){return t.id===S.leader}).name:'')+' • '+secs+'s'+(S.paused?' • PAUSED':'')+(tier(S.bid)?' • '+tier(S.bid):'')):'Auction Ready')+' | '+S.teams.map(function(t){return t.name+' '+t.purse}).join(' • ');}
+var bar=document.createElement('div');bar.id='sc-auction-state';
+bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99998;background:#0b1226;color:#ffd54a;font:700 14px system-ui;padding:10px 14px;text-align:center;border-top:2px solid #ffd54a';
+document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(bar);render();
+ document.querySelectorAll('button,a').forEach(function(b){var t=(b.textContent||'').trim().toLowerCase();
+  if(/unsold/.test(t)&&!/automatic/.test(t)){b.style.display='none';return}
+  b.addEventListener('click',function(e){S=load();
+   if(/start auction|start live|^start$/.test(t)){S.phase='live';save(S);if(!S.current)next();else{S.paused=false;S.deadline=Date.now()+30000;save(S);render()}}
+   else if(/pause/.test(t)){S.paused=true;save(S);render()}
+   else if(/resume/.test(t)){S.paused=false;S.deadline=Date.now()+30000;save(S);render()}
+   else if(/stop|end auction/.test(t)){S.phase='idle';S.paused=true;save(S);render()}
+   else if(/sold/.test(t)&&!/mega|fire/.test(t)){if(S.current)finalize()}
+   else if(/place bid|bid \+|bid now/.test(t)){ /* sirf captain page par bid button hai; admin page par nahi */
+     if(!/captain/.test(location.pathname)){e.preventDefault();alert('Admin cannot bid. Only captains can bid.');return}
+     if(S.phase!=='live'||S.paused||!S.current){alert('Auction is not live right now.');return}
+     var team=S.teams[0];var nb=S.bid?S.bid+100:100;if(nb>team.purse){alert('Purse kam hai');return}
+     S.bid=nb;S.leader=team.id;S.deadline=Date.now()+30000;save(S);render();celebrate(tier(nb));}
+   else if(/reset/.test(t)){S=seed();save(S);render()}
+  });});
+});
+window.SixCastAuction={state:function(){return load()},reset:function(){localStorage.removeItem(KEY);S=seed();save(S);render()}};
+})();
+</script>
+</body></html>

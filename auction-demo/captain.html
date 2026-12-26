@@ -1,0 +1,414 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Captain Live Bidding — SixCast Cricket Auction Arena</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFE088',
+        'on-primary': '#3C2F00',
+        'primary-container': '#E9C349',
+        'on-primary-container': '#231A00',
+        'secondary': '#DAC58D',
+        'on-secondary': '#3B2F05',
+        'secondary-container': '#56481B',
+        'on-secondary-container': '#F7E1A6',
+        'tertiary': '#C4E7FF',
+        'on-tertiary': '#00354A',
+        'tertiary-container': '#7BD0FF',
+        'on-tertiary-container': '#001E2C',
+        'success': '#4ADE80',
+        'on-success': '#052E16',
+        'success-container': '#14532D',
+        'on-success-container': '#BBF7D0',
+        'warning': '#FBBF24',
+        'on-warning': '#451A03',
+        'warning-container': '#78350F',
+        'on-warning-container': '#FEF3C7',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'background': '#0D1322',
+        'on-background': '#DDE2F8',
+        'surface': '#0D1322',
+        'surface-dim': '#080E1D',
+        'surface-bright': '#33394A',
+        'surface-container-lowest': '#080E1D',
+        'surface-container-low': '#151B2B',
+        'surface-container': '#191F2F',
+        'surface-container-high': '#242A3A',
+        'surface-container-highest': '#2F3445',
+        'on-surface': '#DDE2F8',
+        'surface-variant': '#2A3040',
+        'on-surface-variant': '#A5ABBF',
+        'outline': '#8B90A4',
+        'outline-variant': '#2F3445',
+        'inverse-surface': '#DDE2F8',
+        'inverse-on-surface': '#151B2B',
+        'inverse-primary': '#735C00',
+        'team-royals': '#F59E0B',
+        'team-strikers': '#38BDF8',
+        'team-titans': '#A855F7',
+        'team-emerald': '#10B981',
+        'team-hawks': '#EF4444',
+        'team-kings': '#3B82F6',
+        'team-blasters': '#FB923C',
+        'team-panthers': '#EC4899',
+        'shadow': '#000000',
+        'scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Barlow Condensed"', 'sans-serif'],
+        'headline': ['"Barlow Condensed"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Fragment Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-xl': ['64px', { lineHeight: '68px', letterSpacing: '-1px', fontWeight: '800' }],
+        'display-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg': ['48px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['30px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['34px', { lineHeight: '38px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '28px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fragment+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[884px] flex flex-col pb-44" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <!-- Captain Top Bar -->
+  <header class="px-4 py-3 bg-surface-container-low/95 backdrop-blur-md border-b border-outline-variant flex items-center justify-between gap-2 sticky top-0 z-30">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-9 h-9 rounded-md bg-team-royals/20 border border-team-royals text-team-royals flex items-center justify-center font-headline text-headline-md shrink-0">MR</div>
+      <div class="min-w-0">
+        <div data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Marudi Royals</div>
+        <div data-design-text-token="label-sm" class="font-label text-label-sm text-primary">CAPTAIN · SIDDHARTH</div>
+      </div>
+    </div>
+    <a href="login.html" class="inline-flex items-center gap-1 rounded-full bg-surface-container-high border border-outline-variant px-3 py-1.5 font-label text-label-sm text-on-surface shrink-0">
+      <span class="material-symbols-outlined text-body-md" aria-hidden="true">swap_horiz</span>
+      <span>Role</span>
+    </a>
+  </header>
+
+  <main class="flex-1 p-4 flex flex-col gap-4 max-w-md w-full mx-auto">
+
+    <!-- My Purse & Squad Summary -->
+    <section class="grid grid-cols-2 gap-3">
+      <div class="rounded-lg bg-surface-container border border-outline-variant p-3.5">
+        <div data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">My Purse Left</div>
+        <div id="my-purse" data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-primary tabular-nums">8,400 pts</div>
+      </div>
+      <div class="rounded-lg bg-surface-container border border-outline-variant p-3.5">
+        <div data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">My Squad</div>
+        <div data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-on-surface tabular-nums">5 / 8 <span class="text-body-md text-on-surface-variant font-body">(3 left)</span></div>
+      </div>
+    </section>
+
+    <!-- State Preview Switcher -->
+    <div class="flex items-center gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Captain state preview">
+      <button type="button" onclick="setCaptainState(&#39;outbid&#39;)" class="px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label text-label-sm shrink-0">Outbid</button>
+      <button type="button" onclick="setCaptainState(&#39;leading&#39;)" class="px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm shrink-0">Leading</button>
+      <button type="button" onclick="setCaptainState(&#39;fire&#39;)" class="px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm shrink-0">🔥 Fire 1k+</button>
+      <button type="button" onclick="setCaptainState(&#39;mega&#39;)" class="px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm shrink-0">⚡ Mega 2k+</button>
+      <button type="button" onclick="setCaptainState(&#39;bigmega&#39;)" class="px-2.5 py-1 rounded-full bg-surface-container-highest text-primary font-label text-label-sm shrink-0">👑 Big Mega 3k+</button>
+      <button type="button" onclick="setCaptainState(&#39;unsold&#39;)" class="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm shrink-0">Unsold</button>
+      <button type="button" onclick="setCaptainState(&#39;low_purse&#39;)" class="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm shrink-0">Low Purse</button>
+      <button type="button" onclick="setCaptainState(&#39;squad_full&#39;)" class="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm shrink-0">Squad Full</button>
+      <button type="button" onclick="setCaptainState(&#39;paused&#39;)" class="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm shrink-0">Paused</button>
+    </div>
+
+    <!-- Outbid / Status Alert Banner -->
+    <div id="captain-alert" class="rounded-lg bg-error-container border border-error px-4 py-3 flex items-center gap-3">
+      <span class="material-symbols-outlined text-on-error-container text-title-lg shrink-0" aria-hidden="true">notifications_active</span>
+      <div>
+        <div id="alert-title" data-design-text-token="label-lg" class="font-label text-label-lg text-on-error-container">You were outbid!</div>
+        <div id="alert-sub" data-design-text-token="body-md" class="font-body text-body-md text-on-error-container">Coastal Strikers bid 1,400 pts. Tap BID +100 to retake lead.</div>
+      </div>
+    </div>
+
+    <!-- Current Player Card -->
+    <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-surface-container border border-outline-variant p-4 flex flex-col gap-3">
+      <div class="flex items-center gap-3.5">
+        <img src="images/image_1.png" alt="Arjun Naik" class="w-20 h-20 rounded-md object-cover border border-primary/40 shrink-0">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2 mb-0.5">
+            <span class="rounded-full bg-tertiary-container/20 text-tertiary px-2 py-0.5 font-label text-label-sm uppercase">All-Rounder</span>
+            <span class="font-mono text-mono-md text-on-surface-variant">Lot #19</span>
+          </div>
+          <h1 data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-on-surface uppercase">Arjun Naik</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Base 300 pts · 42M · 1,180R · 38W</p>
+        </div>
+      </div>
+
+      <!-- Current Bid + Timer -->
+      <div class="rounded-md bg-surface-container-lowest border border-outline-variant p-3.5 flex items-center justify-between gap-3">
+        <div>
+          <div data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">Current Bid</div>
+          <div id="cap-current-bid" data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-primary tabular-nums">1,400 pts</div>
+          <div id="cap-leading-team" data-design-text-token="label-md" class="font-label text-label-md text-team-strikers">Leading: Coastal Strikers</div>
+        </div>
+        <div class="relative w-16 h-16 shrink-0 flex items-center justify-center">
+          <svg class="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="26" stroke="currentColor" stroke-width="5" fill="transparent" class="text-surface-container-highest"></circle>
+            <circle cx="32" cy="32" r="26" stroke="currentColor" stroke-width="5" fill="transparent" stroke-dasharray="163.3" stroke-dashoffset="45" stroke-linecap="round" class="text-primary"></circle>
+          </svg>
+          <span class="absolute font-headline text-headline-md text-on-surface tabular-nums">18s</span>
+        </div>
+      </div>
+    </article>
+
+    <!-- My Recent Bids -->
+    <section class="rounded-lg bg-surface-container border border-outline-variant p-4 flex flex-col gap-2.5">
+      <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">My Recent Bids</h2>
+      <ul class="flex flex-col gap-2">
+        <li class="flex items-center justify-between text-body-md">
+          <span class="text-on-surface-variant">Arjun Naik (Lot #19)</span>
+          <span class="font-headline text-headline-md text-on-surface tabular-nums">1,300 pts</span>
+        </li>
+        <li class="flex items-center justify-between text-body-md">
+          <span class="text-on-surface-variant">Rohan Sawant (Lot #18)</span>
+          <span class="font-headline text-headline-md text-success tabular-nums">1,600 pts · WON</span>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <!-- Sticky One-Thumb Bid Bar (above Bottom Nav) -->
+  <div class="fixed bottom-14 inset-x-0 bg-surface-container-low/95 backdrop-blur-md border-t border-outline-variant p-3 z-30">
+    <div class="max-w-md mx-auto flex flex-col gap-2">
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="placeBid(200)" class="flex-1 rounded-md bg-surface-container-high border border-outline-variant py-2 font-label text-label-md text-on-surface tabular-nums">+200</button>
+        <button type="button" onclick="placeBid(500)" class="flex-1 rounded-md bg-surface-container-high border border-outline-variant py-2 font-label text-label-md text-on-surface tabular-nums">+500</button>
+        <input id="custom-bid-input" type="number" placeholder="Custom pts" class="w-28 rounded-md bg-surface-container-lowest border border-outline-variant px-2.5 py-1.5 font-mono text-mono-md text-on-surface focus:border-primary focus:ring-0">
+      </div>
+      <button id="main-bid-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="placeBid(100)" class="w-full rounded-lg bg-primary-container text-on-primary-container py-4 font-headline text-headline-md uppercase tracking-wide flex items-center justify-center gap-2 active:scale-95 transition-transform duration-state-change">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">gavel</span>
+        <span id="main-bid-label" class="tabular-nums">BID 1,500 PTS (+100)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav aria-label="Captain navigation" class="fixed bottom-0 inset-x-0 h-14 bg-surface-container-lowest border-t border-outline-variant px-2 grid grid-cols-4 gap-1 z-40">
+    <a href="captain.html" class="flex flex-col items-center justify-center text-primary">
+      <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">gavel</span>
+      <span class="font-label text-label-sm">Live Bid</span>
+    </a>
+    <a href="#my-squad" class="flex flex-col items-center justify-center text-on-surface-variant">
+      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">shield</span>
+      <span class="font-label text-label-sm">Squad</span>
+    </a>
+    <a href="#purses" class="flex flex-col items-center justify-center text-on-surface-variant">
+      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">account_balance_wallet</span>
+      <span class="font-label text-label-sm">Purses</span>
+    </a>
+    <a href="#pool" class="flex flex-col items-center justify-center text-on-surface-variant">
+      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">groups</span>
+      <span class="font-label text-label-sm">Pool</span>
+    </a>
+  </nav>
+
+  <script>
+    let bid = 1400;
+    function placeBid(inc) {
+      bid += inc;
+      document.getElementById('cap-current-bid').textContent = bid.toLocaleString() + ' pts';
+      document.getElementById('main-bid-label').textContent = 'BID ' + (bid + 100).toLocaleString() + ' PTS (+100)';
+      setCaptainState('leading');
+    }
+
+    function setCaptainState(state) {
+      const alertBox = document.getElementById('captain-alert');
+      const aTitle = document.getElementById('alert-title');
+      const aSub = document.getElementById('alert-sub');
+      const btn = document.getElementById('main-bid-btn');
+      const btnLabel = document.getElementById('main-bid-label');
+      const lead = document.getElementById('cap-leading-team');
+
+      btn.disabled = false;
+      btn.className = 'w-full rounded-lg bg-primary-container text-on-primary-container py-4 font-headline text-headline-md uppercase tracking-wide flex items-center justify-center gap-2 active:scale-95 transition-transform duration-state-change';
+
+      if (state === 'outbid') {
+        alertBox.className = 'rounded-lg bg-error-container border border-error px-4 py-3 flex items-center gap-3 text-on-error-container';
+        aTitle.textContent = 'You were outbid!';
+        aSub.textContent = 'Coastal Strikers bid ' + bid.toLocaleString() + ' pts. Tap BID +100 to retake lead.';
+        lead.textContent = 'Leading: Coastal Strikers';
+        lead.className = 'font-label text-label-md text-team-strikers';
+        btnLabel.textContent = 'BID ' + (bid + 100).toLocaleString() + ' PTS (+100)';
+      } else if (state === 'leading') {
+        alertBox.className = 'rounded-lg bg-success-container border border-success px-4 py-3 flex items-center gap-3 text-on-success-container';
+        aTitle.textContent = 'You hold the highest bid!';
+        aSub.textContent = 'Marudi Royals leading at ' + bid.toLocaleString() + ' pts.';
+        lead.textContent = 'Leading: Marudi Royals (You)';
+        lead.className = 'font-label text-label-md text-team-royals';
+        btnLabel.textContent = 'BID ' + (bid + 100).toLocaleString() + ' PTS (+100)';
+      } else if (state === 'low_purse') {
+        alertBox.className = 'rounded-lg bg-warning-container border border-warning px-4 py-3 flex items-center gap-3 text-on-warning-container';
+        aTitle.textContent = 'Insufficient Purse';
+        aSub.textContent = 'Must reserve 200 pts for remaining 2 open squad slots.';
+        btn.disabled = true;
+        btn.className = 'w-full rounded-lg bg-surface-container-highest text-on-surface-variant opacity-50 cursor-not-allowed py-4 font-headline text-headline-md uppercase tracking-wide flex items-center justify-center gap-2';
+        btnLabel.textContent = 'INSUFFICIENT PURSE';
+      } else if (state === 'squad_full') {
+        alertBox.className = 'rounded-lg bg-surface-container-high border border-outline px-4 py-3 flex items-center gap-3 text-on-surface';
+        aTitle.textContent = 'Squad Complete (8/8)';
+        aSub.textContent = 'Your roster is locked. You can watch the remaining lots live.';
+        btn.disabled = true;
+        btn.className = 'w-full rounded-lg bg-surface-container-highest text-on-surface-variant opacity-50 cursor-not-allowed py-4 font-headline text-headline-md uppercase tracking-wide flex items-center justify-center gap-2';
+        btnLabel.textContent = 'SQUAD FULL (8/8)';
+      } else if (state === 'paused') {
+        alertBox.className = 'rounded-lg bg-warning-container border border-warning px-4 py-3 flex items-center gap-3 text-on-warning-container';
+        aTitle.textContent = 'Auction Paused by Admin';
+        aSub.textContent = 'Bidding is temporarily locked.';
+        btn.disabled = true;
+        btn.className = 'w-full rounded-lg bg-surface-container-highest text-on-surface-variant opacity-50 cursor-not-allowed py-4 font-headline text-headline-md uppercase tracking-wide flex items-center justify-center gap-2';
+        btnLabel.textContent = 'AUCTION PAUSED';
+      } else if (state === 'fire') {
+        alertBox.className = 'rounded-lg bg-warning-container border border-warning px-4 py-3 flex items-center gap-3 text-on-warning-container shadow-lg';
+        aTitle.textContent = '🔥 FIRE SELL · 1,000+ PTS!';
+        aSub.textContent = 'Arjun Naik hammered SOLD to Marudi Royals for 1,400 pts!';
+        lead.textContent = 'SOLD TO: Marudi Royals';
+        lead.className = 'font-label text-label-md text-primary';
+        btn.disabled = true;
+        btn.className = 'w-full rounded-lg bg-warning-container text-on-warning-container border border-warning py-4 font-headline text-headline-md uppercase tracking-wide flex items-center justify-center gap-2';
+        btnLabel.textContent = '🔥 SOLD · 1,400 PTS';
+      } else if (state === 'mega') {
+        alertBox.className = 'rounded-lg bg-primary-container text-on-primary-container border border-primary px-4 py-3 flex items-center gap-3 shadow-xl';
+        aTitle.textContent = '⚡ MEGA SELL · 2,000+ PTS!';
+        aSub.textContent = 'Explosive bidding! Arjun Naik SOLD to Marudi Royals for 2,300 pts!';
+        lead.textContent = 'MEGA SELL: Marudi Royals';
+        lead.className = 'font-label text-label-md text-primary';
+        btn.disabled = true;
+        btn.className = 'w-full rounded-lg bg-primary-container text-on-primary-container py-4 font-headline text-headline-md uppercase tracking-wide flex items-center justify-center gap-2';
+        btnLabel.textContent = '⚡ MEGA SELL · 2,300 PTS';
+      } else if (state === 'bigmega') {
+        alertBox.className = 'rounded-lg bg-gradient-to-r from-primary-container via-warning-container to-primary-container text-on-primary-container border-2 border-primary px-4 py-3 flex items-center gap-3 shadow-2xl';
+        aTitle.textContent = '👑 BIG MEGA SELL · 3,000+ PTS!';
+        aSub.textContent = 'RECORD BREAKER! Arjun Naik SOLD to Marudi Royals for 3,400 pts!';
+        lead.textContent = 'RECORD SIGNING: Marudi Royals';
+        lead.className = 'font-label text-label-md text-primary';
+        btn.disabled = true;
+        btn.className = 'w-full rounded-lg bg-primary text-on-primary py-4 font-headline text-headline-md uppercase tracking-wide flex items-center justify-center gap-2';
+        btnLabel.textContent = '👑 BIG MEGA SELL · 3,400 PTS';
+      } else if (state === 'unsold') {
+        alertBox.className = 'rounded-lg bg-surface-container-high border border-outline-variant px-4 py-3 flex items-center gap-3 text-on-surface-variant';
+        aTitle.textContent = 'PLAYER UNSOLD (0 BIDS)';
+        aSub.textContent = 'Timer expired with no captain bids. Auto-queued for Round 2.';
+        lead.textContent = 'Status: Unsold · Round 2';
+        lead.className = 'font-label text-label-md text-on-surface-variant';
+        btn.disabled = true;
+        btn.className = 'w-full rounded-lg bg-surface-container-highest text-on-surface-variant opacity-50 cursor-not-allowed py-4 font-headline text-headline-md uppercase tracking-wide flex items-center justify-center gap-2';
+        btnLabel.textContent = 'UNSOLD · NEXT LOT';
+      }
+    }
+  </script>
+
+
+
+<script>
+/* SixCast Auction backend engine (demo): apna Marudi wala niyam.
+   Admin bid nahi kar sakta, unsold automatic timer par.
+   Celebration: Fire 1000+, Mega 2000+, Big Mega 3000+. */
+(function(){
+var KEY='sixcast-auction-demo-v1';
+function seed(){return{phase:'idle',paused:false,round:1,current:null,bid:0,leader:null,deadline:null,
+teams:[{id:'t1',name:'Jakab 11',purse:10000},{id:'t2',name:'Dashrath XI',purse:10000},{id:'t3',name:'Pratap XI',purse:10000},{id:'t4',name:'Prabhu XI',purse:10000}],
+players:['Player One','Player Two','Player Three','Player Four','Player Five','Player Six','Player Seven','Player Eight','Player Nine','Player Ten','Player Eleven','Player Twelve'].map(function(n,i){return{id:'p'+(i+1),name:n,status:'pool',team:null,price:0}}),queue:[],log:[]};}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){return seed()}}
+function save(s){localStorage.setItem(KEY,JSON.stringify(s))}
+var S=load();
+function pool(){return S.players.filter(function(p){return p.status==='pool'})}
+function next(){var q=pool();if(!q.length){var u=S.players.filter(function(p){return p.status==='unsold'});if(u.length&&S.round===1){S.round=2;u.forEach(function(p){p.status='pool'});q=pool()}else{S.phase='done';S.current=null;save(S);render();return}}
+ var p=q[Math.floor(Math.random()*q.length)];S.current=p.id;S.bid=0;S.leader=null;S.deadline=Date.now()+30000;S.paused=false;save(S);render()}
+function cur(){return S.players.find(function(p){return p.id===S.current})}
+function tier(b){return b>=3000?'👑 BIG MEGA SELL':b>=2000?'⚡ MEGA SELL':b>=1000?'🔥 FIRE':''}
+function celebrate(txt){if(!txt)return;var d=document.createElement('div');d.textContent=txt;d.style.cssText='position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:900;color:#ffd54a;text-shadow:0 0 40px #ff6d00;z-index:99999;pointer-events:none;background:rgba(0,0,0,.35)';document.body.appendChild(d);setTimeout(function(){d.remove()},2200)}
+function finalize(){var p=cur();if(!p)return;if(S.leader&&S.bid>0){var t=S.teams.find(function(x){return x.id===S.leader});t.purse-=S.bid;p.status='sold';p.team=t.name;p.price=S.bid;S.log.push(p.name+' SOLD '+S.bid+' to '+t.name);celebrate(tier(S.bid)||'SOLD')}else{p.status=S.round===1?'unsold':'pool-done';S.log.push(p.name+' UNSOLD (automatic)')}S.current=null;save(S);setTimeout(next,600)}
+setInterval(function(){S=load();if(S.phase==='live'&&!S.paused&&S.deadline&&Date.now()>=S.deadline)finalize();render()},1000);
+function render(){var p=cur();var el=document.getElementById('sc-auction-state');if(!el)return;
+ var secs=S.deadline?Math.max(0,Math.ceil((S.deadline-Date.now())/1000)):30;
+ el.textContent=(S.phase==='done'?'Auction Done':p?('LIVE: '+p.name+' • Bid '+(S.bid||100)+' pts'+(S.leader?' • '+S.teams.find(function(t){return t.id===S.leader}).name:'')+' • '+secs+'s'+(S.paused?' • PAUSED':'')+(tier(S.bid)?' • '+tier(S.bid):'')):'Auction Ready')+' | '+S.teams.map(function(t){return t.name+' '+t.purse}).join(' • ');}
+var bar=document.createElement('div');bar.id='sc-auction-state';
+bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99998;background:#0b1226;color:#ffd54a;font:700 14px system-ui;padding:10px 14px;text-align:center;border-top:2px solid #ffd54a';
+document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(bar);render();
+ document.querySelectorAll('button,a').forEach(function(b){var t=(b.textContent||'').trim().toLowerCase();
+  if(/unsold/.test(t)&&!/automatic/.test(t)){b.style.display='none';return}
+  b.addEventListener('click',function(e){S=load();
+   if(/start auction|start live|^start$/.test(t)){S.phase='live';save(S);if(!S.current)next();else{S.paused=false;S.deadline=Date.now()+30000;save(S);render()}}
+   else if(/pause/.test(t)){S.paused=true;save(S);render()}
+   else if(/resume/.test(t)){S.paused=false;S.deadline=Date.now()+30000;save(S);render()}
+   else if(/stop|end auction/.test(t)){S.phase='idle';S.paused=true;save(S);render()}
+   else if(/sold/.test(t)&&!/mega|fire/.test(t)){if(S.current)finalize()}
+   else if(/place bid|bid \+|bid now/.test(t)){ /* sirf captain page par bid button hai; admin page par nahi */
+     if(!/captain/.test(location.pathname)){e.preventDefault();alert('Admin cannot bid. Only captains can bid.');return}
+     if(S.phase!=='live'||S.paused||!S.current){alert('Auction is not live right now.');return}
+     var team=S.teams[0];var nb=S.bid?S.bid+100:100;if(nb>team.purse){alert('Purse kam hai');return}
+     S.bid=nb;S.leader=team.id;S.deadline=Date.now()+30000;save(S);render();celebrate(tier(nb));}
+   else if(/reset/.test(t)){S=seed();save(S);render()}
+  });});
+});
+window.SixCastAuction={state:function(){return load()},reset:function(){localStorage.removeItem(KEY);S=seed();save(S);render()}};
+})();
+</script>
+</body></html>

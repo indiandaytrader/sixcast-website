@@ -1,0 +1,670 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Auction Control (Admin) — SixCast Cricket Auction Arena</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFE088',
+        'on-primary': '#3C2F00',
+        'primary-container': '#E9C349',
+        'on-primary-container': '#231A00',
+        'secondary': '#DAC58D',
+        'on-secondary': '#3B2F05',
+        'secondary-container': '#56481B',
+        'on-secondary-container': '#F7E1A6',
+        'tertiary': '#C4E7FF',
+        'on-tertiary': '#00354A',
+        'tertiary-container': '#7BD0FF',
+        'on-tertiary-container': '#001E2C',
+        'success': '#4ADE80',
+        'on-success': '#052E16',
+        'success-container': '#14532D',
+        'on-success-container': '#BBF7D0',
+        'warning': '#FBBF24',
+        'on-warning': '#451A03',
+        'warning-container': '#78350F',
+        'on-warning-container': '#FEF3C7',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'background': '#0D1322',
+        'on-background': '#DDE2F8',
+        'surface': '#0D1322',
+        'surface-dim': '#080E1D',
+        'surface-bright': '#33394A',
+        'surface-container-lowest': '#080E1D',
+        'surface-container-low': '#151B2B',
+        'surface-container': '#191F2F',
+        'surface-container-high': '#242A3A',
+        'surface-container-highest': '#2F3445',
+        'on-surface': '#DDE2F8',
+        'surface-variant': '#2A3040',
+        'on-surface-variant': '#A5ABBF',
+        'outline': '#8B90A4',
+        'outline-variant': '#2F3445',
+        'inverse-surface': '#DDE2F8',
+        'inverse-on-surface': '#151B2B',
+        'inverse-primary': '#735C00',
+        'team-royals': '#F59E0B',
+        'team-strikers': '#38BDF8',
+        'team-titans': '#A855F7',
+        'team-emerald': '#10B981',
+        'team-hawks': '#EF4444',
+        'team-kings': '#3B82F6',
+        'team-blasters': '#FB923C',
+        'team-panthers': '#EC4899',
+        'shadow': '#000000',
+        'scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Barlow Condensed"', 'sans-serif'],
+        'headline': ['"Barlow Condensed"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Fragment Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-xl': ['64px', { lineHeight: '68px', letterSpacing: '-1px', fontWeight: '800' }],
+        'display-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg': ['48px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['30px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['34px', { lineHeight: '38px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '28px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fragment+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    @keyframes pulseGlow { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
+    .animate-glow { animation: pulseGlow 2s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { .animate-glow { animation: none; } }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Persistent Desktop Sidebar -->
+  <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-surface-container-lowest border-r border-outline-variant min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="h-16 px-5 flex items-center gap-3 border-b border-outline-variant">
+      <div class="w-9 h-9 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center font-headline text-headline-md">6C</div>
+      <div>
+        <div data-design-text-token="title-md" class="font-title text-title-md text-on-surface leading-none">SixCast Arena</div>
+        <div data-design-text-token="label-sm" class="font-label text-label-sm text-primary">CRICKET AUCTION</div>
+      </div>
+    </div>
+
+    <nav aria-label="Primary navigation" class="flex-1 overflow-y-auto px-3 py-4 flex flex-col gap-6">
+      <div>
+        <div data-design-text-token="label-sm" class="px-3 mb-2 font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Auction</div>
+        <ul class="flex flex-col gap-1">
+          <li>
+            <a href="live-admin.html" class="flex items-center gap-3 px-3 py-2.5 rounded-md bg-primary-container/15 text-primary border border-primary/30">
+              <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">gavel</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Live Auction</span>
+            </a>
+          </li>
+          <li>
+            <a href="#player-pool" class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">groups</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Player Pool</span>
+            </a>
+          </li>
+          <li>
+            <a href="#team-purses" class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">account_balance_wallet</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Team Purses</span>
+            </a>
+          </li>
+          <li>
+            <a href="#captain-accounts" class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">badge</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Captain Accounts</span>
+            </a>
+          </li>
+          <li>
+            <a href="#team-squads" class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">shield</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Team Squads</span>
+            </a>
+          </li>
+          <li>
+            <a href="#registration" class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">how_to_reg</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Registration</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div>
+        <div data-design-text-token="label-sm" class="px-3 mb-2 font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Tournament</div>
+        <ul class="flex flex-col gap-1">
+          <li><a href="#matches" class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">scoreboard</span><span data-design-text-token="label-lg" class="font-label text-label-lg">Matches &amp; Scores</span></a></li>
+          <li><a href="#points" class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">leaderboard</span><span data-design-text-token="label-lg" class="font-label text-label-lg">Points Table</span></a></li>
+          <li><a href="#evening-import" class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">cloud_download</span><span data-design-text-token="label-lg" class="font-label text-label-lg">Evening Import</span></a></li>
+          <li><a href="#rankings" class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">trending_up</span><span data-design-text-token="label-lg" class="font-label text-label-lg">Player Rankings</span></a></li>
+          <li><a href="#awards" class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">emoji_events</span><span data-design-text-token="label-lg" class="font-label text-label-lg">Tournament Awards</span></a></li>
+          <li><a href="#records" class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">history</span><span data-design-text-token="label-lg" class="font-label text-label-lg">Previous Records</span></a></li>
+        </ul>
+      </div>
+
+      <div>
+        <div data-design-text-token="label-sm" class="px-3 mb-2 font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Management</div>
+        <ul class="flex flex-col gap-1">
+          <li><a href="admin.html" class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">dashboard</span><span data-design-text-token="label-lg" class="font-label text-label-lg">My Tournament</span></a></li>
+          <li><a href="#settings" class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">settings</span><span data-design-text-token="label-lg" class="font-label text-label-lg">Auction Settings</span></a></li>
+          <li><a href="#rules" class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">gavel</span><span data-design-text-token="label-lg" class="font-label text-label-lg">Rules &amp; Terms</span></a></li>
+          <li><a href="#committee" class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">diversity_3</span><span data-design-text-token="label-lg" class="font-label text-label-lg">Committee &amp; Guests</span></a></li>
+        </ul>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- Main Column -->
+  <div class="flex-1 flex flex-col min-w-0 pb-24 lg:pb-0">
+    <!-- Top Bar -->
+    <header class="h-16 px-4 lg:px-6 bg-surface-container-low/90 backdrop-blur-md border-b border-outline-variant flex items-center justify-between gap-3 sticky top-0 z-30">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="lg:hidden w-8 h-8 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center font-headline text-headline-md shrink-0">6C</div>
+        <div class="flex items-center gap-2 bg-surface-container border border-outline-variant rounded-md px-3 py-1.5 min-w-0">
+          <span class="material-symbols-outlined text-primary text-title-md shrink-0" aria-hidden="true">stadium</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface truncate">Sunday Cricket Marudi · S2026</span>
+          <span class="material-symbols-outlined text-on-surface-variant text-title-md shrink-0" aria-hidden="true">expand_more</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <a href="broadcast.html" class="inline-flex items-center gap-2 rounded-md bg-surface-container-high border border-outline-variant px-3 py-2 text-on-surface hover:border-primary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-tertiary-container text-title-md" aria-hidden="true">cast</span>
+          <span data-design-text-token="label-md" class="hidden sm:inline font-label text-label-md">Broadcast</span>
+        </a>
+        <a href="login.html" class="inline-flex items-center gap-2 rounded-md bg-primary-container/15 border border-primary/40 px-3 py-2 text-primary">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">admin_panel_settings</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Super Admin</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto flex flex-col gap-5">
+
+      <!-- State Switcher & Lot Selector Header -->
+      <section class="flex flex-wrap items-center justify-between gap-3 bg-surface-container-low border border-outline-variant rounded-lg px-4 py-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="live-status-pill" data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 rounded-full bg-error-container text-on-error-container px-3 py-1 font-label text-label-sm uppercase">
+            <span class="w-2 h-2 rounded-full bg-error animate-glow"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">LIVE</span>
+          </span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Set 2 · Marquee All-Rounders · Lot #19 / 64</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Preview auction states">
+          <button type="button" onclick="setAuctionState(&#39;live&#39;)" class="state-tab px-2.5 py-1 rounded-sm bg-primary-container text-on-primary-container font-label text-label-sm">Live</button>
+          <button type="button" onclick="setAuctionState(&#39;not_started&#39;)" class="state-tab px-2.5 py-1 rounded-sm bg-surface-container-high text-on-surface-variant font-label text-label-sm hover:text-on-surface">Not Started</button>
+          <button type="button" onclick="setAuctionState(&#39;paused&#39;)" class="state-tab px-2.5 py-1 rounded-sm bg-surface-container-high text-on-surface-variant font-label text-label-sm hover:text-on-surface">Paused</button>
+          <button type="button" onclick="setAuctionState(&#39;sold&#39;)" class="state-tab px-2.5 py-1 rounded-sm bg-surface-container-high text-on-surface-variant font-label text-label-sm hover:text-on-surface">Sold</button>
+          <button type="button" onclick="setAuctionState(&#39;unsold&#39;)" class="state-tab px-2.5 py-1 rounded-sm bg-surface-container-high text-on-surface-variant font-label text-label-sm hover:text-on-surface">Unsold</button>
+          <button type="button" onclick="setAuctionState(&#39;ended&#39;)" class="state-tab px-2.5 py-1 rounded-sm bg-surface-container-high text-on-surface-variant font-label text-label-sm hover:text-on-surface">Ended</button>
+        </div>
+      </section>
+
+      <!-- State Banner (Hidden in Live, shown in Paused / Sold / Unsold / Not Started / Ended) -->
+      <div id="state-banner" hidden class="rounded-lg border px-5 py-4 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <span id="state-banner-icon" class="material-symbols-outlined text-headline-md" aria-hidden="true">gavel</span>
+          <div>
+            <div id="state-banner-title" data-design-text-token="headline-md" class="font-headline text-headline-md uppercase">HAMMER SOLD!</div>
+            <div id="state-banner-sub" data-design-text-token="body-md" class="font-body text-body-md">Arjun Naik sold to Marudi Royals for 1,400 pts</div>
+          </div>
+        </div>
+        <button type="button" onclick="setAuctionState(&#39;live&#39;)" class="rounded-md bg-surface-container-highest text-on-surface px-4 py-2 font-label text-label-md">Next Lot</button>
+      </div>
+
+      <!-- Primary Stage Grid: Player Card + Bid/Timer Center + Bid History -->
+      <section class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+
+        <!-- Left: Current Player Card (4 cols) -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="xl:col-span-4 rounded-lg bg-surface-container border border-outline-variant p-5 flex flex-col gap-4">
+          <div class="flex items-start gap-4">
+            <img src="images/image_1.png" alt="Arjun Naik" class="w-24 h-24 rounded-md object-cover border border-primary/40 shrink-0">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="rounded-full bg-tertiary-container/20 text-tertiary px-2.5 py-0.5 font-label text-label-sm uppercase">All-Rounder</span>
+                <span class="font-mono text-mono-md text-on-surface-variant">#19</span>
+              </div>
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface uppercase tracking-tight">Arjun Naik</h1>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">RHB · Right-Arm Medium</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="rounded-md bg-surface-container-low border border-outline-variant p-3">
+              <div data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">Base Price</div>
+              <div data-design-text-token="headline-md" class="font-headline text-headline-md text-primary tabular-nums">300 pts</div>
+            </div>
+            <div class="rounded-md bg-surface-container-low border border-outline-variant p-3">
+              <div data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">Set / Round</div>
+              <div data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Set 2 · R1</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2 text-center rounded-md bg-surface-container-lowest border border-outline-variant p-3">
+            <div>
+              <div class="font-headline text-headline-md text-on-surface tabular-nums">42</div>
+              <div class="font-label text-label-sm text-on-surface-variant">MAT</div>
+            </div>
+            <div>
+              <div class="font-headline text-headline-md text-on-surface tabular-nums">1,180</div>
+              <div class="font-label text-label-sm text-on-surface-variant">RUNS</div>
+            </div>
+            <div>
+              <div class="font-headline text-headline-md text-on-surface tabular-nums">38</div>
+              <div class="font-label text-label-sm text-on-surface-variant">WKTS</div>
+            </div>
+            <div>
+              <div class="font-headline text-headline-md text-primary tabular-nums">144.2</div>
+              <div class="font-label text-label-sm text-on-surface-variant">SR</div>
+            </div>
+          </div>
+
+          <!-- Player Selection Mode -->
+          <div class="mt-auto pt-3 border-t border-outline-variant flex items-center justify-between gap-2">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Next Pick Mode:</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="showToast(&#39;Loaded next player by Set 2 order&#39;)" class="px-2.5 py-1 rounded-sm bg-surface-container-high text-on-surface font-label text-label-sm hover:border-primary border border-outline-variant">By Set</button>
+              <button type="button" onclick="showToast(&#39;Random player drawn from Set 2&#39;)" class="px-2.5 py-1 rounded-sm bg-surface-container-high text-on-surface font-label text-label-sm hover:border-primary border border-outline-variant">Random</button>
+              <button type="button" onclick="showToast(&#39;Manual player picker opened&#39;)" class="px-2.5 py-1 rounded-sm bg-surface-container-high text-on-surface font-label text-label-sm hover:border-primary border border-outline-variant">Manual</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Center: Current Bid, Leading Team & 25s Timer Ring (5 cols) -->
+        <section class="xl:col-span-5 rounded-lg bg-surface-container border border-primary/40 p-5 flex flex-col justify-between gap-5 relative overflow-hidden">
+          <div class="flex items-center justify-between gap-4">
+            <div>
+              <div data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant uppercase tracking-wider">Current Highest Bid</div>
+              <div id="current-bid-display" data-design-text-token="display-xl" class="font-display text-display-xl-mobile lg:text-display-xl text-primary tabular-nums">1,400 pts</div>
+            </div>
+
+            <!-- 25s Countdown Ring -->
+            <div class="relative w-24 h-24 shrink-0 flex items-center justify-center">
+              <svg class="w-24 h-24 -rotate-90" viewBox="0 0 96 96">
+                <circle cx="48" cy="48" r="40" stroke="currentColor" stroke-width="6" fill="transparent" class="text-surface-container-highest"></circle>
+                <circle id="timer-ring" cx="48" cy="48" r="40" stroke="currentColor" stroke-width="6" fill="transparent" stroke-dasharray="251.2" stroke-dashoffset="70" stroke-linecap="round" class="text-primary transition-all duration-state-change"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="timer-seconds" class="font-display text-headline-lg text-on-surface tabular-nums">18s</span>
+                <span class="font-label text-label-sm text-on-surface-variant">/ 25s</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Leading Team Spotlight -->
+          <div class="rounded-lg bg-surface-container-lowest border border-team-royals/60 p-4 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-md bg-team-royals/20 border border-team-royals text-team-royals flex items-center justify-center font-headline text-headline-md">MR</div>
+              <div>
+                <div data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">Leading Team</div>
+                <div data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Marudi Royals</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Purse After Bid</div>
+              <div data-design-text-token="title-lg" class="font-title text-title-lg text-team-royals tabular-nums">7,000 pts</div>
+            </div>
+          </div>
+
+          <!-- Admin Permission Rule Note -->
+          <div class="rounded-md bg-surface-container-low border border-outline-variant px-3.5 py-2.5 flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-primary text-title-md shrink-0" aria-hidden="true">info</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Admin cannot bid. Unsold is automatic if no captain bids.</span>
+          </div>
+
+          <!-- Primary Hammer & Flow Controls (No Bid / No Mark Unsold) -->
+          <div class="flex flex-col gap-3">
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" onclick="openConfirm(&#39;sold&#39;)" class="w-full inline-flex items-center justify-center gap-2 rounded-md bg-success-container text-on-success-container border border-success px-4 py-3.5 font-label text-label-lg hover:opacity-95 active:scale-95 transition-transform duration-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">gavel</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg whitespace-nowrap">HAMMER SOLD</span>
+            </button>
+
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="resetTimer()" class="rounded-md bg-surface-container-high border border-outline-variant px-3 py-2 font-label text-label-md text-on-surface hover:border-primary">Reset 25s</button>
+              <button type="button" onclick="extendTimer()" class="rounded-md bg-surface-container-high border border-outline-variant px-3 py-2 font-label text-label-md text-on-surface hover:border-primary">Extend +10s</button>
+              <button type="button" onclick="showToast(&#39;Player skipped to end of Set 2&#39;)" class="rounded-md bg-surface-container-high border border-outline-variant px-3 py-2 font-label text-label-md text-on-surface hover:border-primary">Skip Player</button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-outline-variant">
+              <button type="button" onclick="showToast(&#39;Next player brought to stage&#39;)" class="rounded-md bg-primary-container text-on-primary-container px-3 py-2 font-label text-label-md">Next Player</button>
+              <button type="button" onclick="openConfirm(&#39;pause&#39;)" class="rounded-md bg-warning-container text-on-warning-container border border-warning/50 px-3 py-2 font-label text-label-md">Pause</button>
+              <button type="button" onclick="openConfirm(&#39;stop&#39;)" class="rounded-md bg-surface-container-highest text-error border border-error/40 px-3 py-2 font-label text-label-md">Stop Auction</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right: Bid History Feed (3 cols) -->
+        <aside class="xl:col-span-3 rounded-lg bg-surface-container border border-outline-variant p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Bid History</h2>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">7 bids</span>
+          </div>
+          <ul id="bid-feed" class="flex-1 flex flex-col gap-2 overflow-y-auto max-h-[320px]">
+            <li class="flex items-center justify-between rounded-md bg-surface-container-high border border-team-royals/50 px-3 py-2">
+              <div>
+                <div class="font-label text-label-md text-on-surface">Marudi Royals</div>
+                <div class="font-mono text-mono-md text-on-surface-variant">19:42:18</div>
+              </div>
+              <span class="font-headline text-headline-md text-primary tabular-nums">1,400</span>
+            </li>
+            <li class="flex items-center justify-between rounded-md bg-surface-container-low border border-outline-variant px-3 py-2">
+              <div>
+                <div class="font-label text-label-md text-on-surface">Coastal Strikers</div>
+                <div class="font-mono text-mono-md text-on-surface-variant">19:42:11</div>
+              </div>
+              <span class="font-headline text-headline-md text-on-surface tabular-nums">1,300</span>
+            </li>
+            <li class="flex items-center justify-between rounded-md bg-surface-container-low border border-outline-variant px-3 py-2">
+              <div>
+                <div class="font-label text-label-md text-on-surface">Marudi Royals</div>
+                <div class="font-mono text-mono-md text-on-surface-variant">19:42:05</div>
+              </div>
+              <span class="font-headline text-headline-md text-on-surface tabular-nums">1,200</span>
+            </li>
+            <li class="flex items-center justify-between rounded-md bg-surface-container-low border border-outline-variant px-3 py-2">
+              <div>
+                <div class="font-label text-label-md text-on-surface">Gold Titans</div>
+                <div class="font-mono text-mono-md text-on-surface-variant">19:41:58</div>
+              </div>
+              <span class="font-headline text-headline-md text-on-surface tabular-nums">1,000</span>
+            </li>
+          </ul>
+        </aside>
+      </section>
+
+      <!-- Bottom: All 8 Teams Purse Strip -->
+      <section aria-label="Team purse strip" class="flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">All 8 Team Purses</h2>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Starting Purse: 10,000 pts</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3">
+          <div class="rounded-md bg-surface-container border-2 border-team-royals p-3 flex flex-col gap-1">
+            <div class="flex items-center justify-between"><span class="font-headline text-headline-md text-team-royals">MR</span><span class="font-label text-label-sm text-on-surface-variant">5/8</span></div>
+            <div class="font-label text-label-sm text-on-surface truncate">Marudi Royals</div>
+            <div class="font-headline text-headline-md text-primary tabular-nums">8,400</div>
+          </div>
+          <div class="rounded-md bg-surface-container border border-outline-variant p-3 flex flex-col gap-1">
+            <div class="flex items-center justify-between"><span class="font-headline text-headline-md text-team-strikers">CS</span><span class="font-label text-label-sm text-on-surface-variant">6/8</span></div>
+            <div class="font-label text-label-sm text-on-surface truncate">Coastal Strikers</div>
+            <div class="font-headline text-headline-md text-on-surface tabular-nums">7,900</div>
+          </div>
+          <div class="rounded-md bg-surface-container border border-outline-variant p-3 flex flex-col gap-1">
+            <div class="flex items-center justify-between"><span class="font-headline text-headline-md text-team-titans">GT</span><span class="font-label text-label-sm text-on-surface-variant">4/8</span></div>
+            <div class="font-label text-label-sm text-on-surface truncate">Gold Titans</div>
+            <div class="font-headline text-headline-md text-on-surface tabular-nums">9,100</div>
+          </div>
+          <div class="rounded-md bg-surface-container border border-outline-variant p-3 flex flex-col gap-1">
+            <div class="flex items-center justify-between"><span class="font-headline text-headline-md text-team-emerald">EX</span><span class="font-label text-label-sm text-on-surface-variant">6/8</span></div>
+            <div class="font-label text-label-sm text-on-surface truncate">Emerald XI</div>
+            <div class="font-headline text-headline-md text-on-surface tabular-nums">6,800</div>
+          </div>
+          <div class="rounded-md bg-surface-container border border-outline-variant p-3 flex flex-col gap-1">
+            <div class="flex items-center justify-between"><span class="font-headline text-headline-md text-team-hawks">CH</span><span class="font-label text-label-sm text-on-surface-variant">5/8</span></div>
+            <div class="font-label text-label-sm text-on-surface truncate">Crimson Hawks</div>
+            <div class="font-headline text-headline-md text-on-surface tabular-nums">8,600</div>
+          </div>
+          <div class="rounded-md bg-surface-container border border-outline-variant p-3 flex flex-col gap-1">
+            <div class="flex items-center justify-between"><span class="font-headline text-headline-md text-team-kings">CK</span><span class="font-label text-label-sm text-on-surface-variant">5/8</span></div>
+            <div class="font-label text-label-sm text-on-surface truncate">Cobalt Kings</div>
+            <div class="font-headline text-headline-md text-on-surface tabular-nums">7,200</div>
+          </div>
+          <div class="rounded-md bg-surface-container border border-outline-variant p-3 flex flex-col gap-1">
+            <div class="flex items-center justify-between"><span class="font-headline text-headline-md text-team-blasters">AB</span><span class="font-label text-label-sm text-on-surface-variant">3/8</span></div>
+            <div class="font-label text-label-sm text-on-surface truncate">Amber Blasters</div>
+            <div class="font-headline text-headline-md text-on-surface tabular-nums">9,400</div>
+          </div>
+          <div class="rounded-md bg-surface-container border border-outline-variant p-3 flex flex-col gap-1">
+            <div class="flex items-center justify-between"><span class="font-headline text-headline-md text-team-panthers">VP</span><span class="font-label text-label-sm text-on-surface-variant">5/8</span></div>
+            <div class="font-label text-label-sm text-on-surface truncate">Violet Panthers</div>
+            <div class="font-headline text-headline-md text-on-surface tabular-nums">8,100</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav aria-label="Mobile navigation" class="lg:hidden fixed bottom-0 inset-x-0 bg-surface-container-lowest/95 backdrop-blur-md border-t border-outline-variant px-2 py-2 grid grid-cols-4 gap-1 z-40">
+    <a href="live-admin.html" class="flex flex-col items-center justify-center gap-0.5 text-primary py-1">
+      <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">gavel</span>
+      <span class="font-label text-label-sm">Live</span>
+    </a>
+    <a href="admin.html" class="flex flex-col items-center justify-center gap-0.5 text-on-surface-variant py-1">
+      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">dashboard</span>
+      <span class="font-label text-label-sm">Dashboard</span>
+    </a>
+    <a href="broadcast.html" class="flex flex-col items-center justify-center gap-0.5 text-on-surface-variant py-1">
+      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">cast</span>
+      <span class="font-label text-label-sm">Broadcast</span>
+    </a>
+    <a href="login.html" class="flex flex-col items-center justify-center gap-0.5 text-on-surface-variant py-1">
+      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">switch_account</span>
+      <span class="font-label text-label-sm">Role</span>
+    </a>
+  </nav>
+
+  <!-- Confirmation Modal -->
+  <dialog id="confirm-modal" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="confirm-title" class="rounded-xl bg-surface-container border border-outline-variant text-on-surface p-6 max-w-md w-full backdrop:bg-scrim/75">
+    <header class="flex items-start justify-between gap-4 mb-4">
+      <div>
+        <h2 id="confirm-title" data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Confirm Action</h2>
+        <p id="confirm-desc" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Confirm live auction update.</p>
+      </div>
+      <button type="button" onclick="document.getElementById(&#39;confirm-modal&#39;).close()" aria-label="Close dialog" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface-container-high text-on-surface">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+      </button>
+    </header>
+    <footer class="flex items-center justify-end gap-3">
+      <button type="button" onclick="document.getElementById(&#39;confirm-modal&#39;).close()" class="rounded-md bg-surface-container-high text-on-surface px-4 py-2 font-label text-label-lg">Cancel</button>
+      <button id="confirm-action-btn" type="button" class="rounded-md bg-primary-container text-on-primary-container px-4 py-2 font-label text-label-lg">Confirm</button>
+    </footer>
+  </dialog>
+
+  <!-- Toast -->
+  <div id="toast" hidden role="status" class="fixed bottom-20 lg:bottom-6 right-6 z-50 rounded-md bg-surface-container-highest border border-primary/50 text-on-surface px-4 py-3 font-label text-label-md"></div>
+
+  <script>
+    let currentBid = 1400;
+    let timerVal = 18;
+    let pendingAction = null;
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.hidden = false;
+      setTimeout(() => { t.hidden = true; }, 2600);
+    }
+
+    function updateTimerUI() {
+      document.getElementById('timer-seconds').textContent = timerVal + 's';
+      const offset = 251.2 * (1 - Math.min(timerVal, 25) / 25);
+      document.getElementById('timer-ring').style.strokeDashoffset = offset;
+    }
+
+    function resetTimer() { timerVal = 25; updateTimerUI(); showToast('Timer reset to 25s'); }
+    function extendTimer() { timerVal = Math.min(25, timerVal + 10); updateTimerUI(); showToast('Extended timer by +10s'); }
+
+    function openConfirm(type) {
+      pendingAction = type;
+      const title = document.getElementById('confirm-title');
+      const desc = document.getElementById('confirm-desc');
+      const btn = document.getElementById('confirm-action-btn');
+      if (type === 'sold') {
+        title.textContent = 'Confirm Hammer Sold';
+        desc.textContent = 'Assign Arjun Naik to Marudi Royals for ' + currentBid.toLocaleString() + ' pts?';
+        btn.textContent = 'Confirm Sold';
+      } else if (type === 'pause') {
+        title.textContent = 'Pause Live Auction';
+        desc.textContent = 'Freeze countdown timer and lock captain bidding?';
+        btn.textContent = 'Pause Auction';
+      } else {
+        title.textContent = 'Stop / End Auction';
+        desc.textContent = 'End the live auction session for Sunday Cricket Marudi?';
+        btn.textContent = 'End Auction';
+      }
+      btn.onclick = () => {
+        document.getElementById('confirm-modal').close();
+        if (type === 'sold') setAuctionState('sold');
+        else if (type === 'pause') setAuctionState('paused');
+        else setAuctionState('ended');
+      };
+      document.getElementById('confirm-modal').showModal();
+    }
+
+    function setAuctionState(state) {
+      const banner = document.getElementById('state-banner');
+      const bTitle = document.getElementById('state-banner-title');
+      const bSub = document.getElementById('state-banner-sub');
+      const pill = document.getElementById('live-status-pill');
+      banner.className = 'rounded-lg border px-5 py-4 flex items-center justify-between gap-4';
+
+      if (state === 'live') {
+        banner.hidden = true;
+        pill.innerHTML = '<span class="w-2 h-2 rounded-full bg-error animate-glow"></span><span data-design-text-token="label-sm">LIVE</span>';
+        pill.className = 'inline-flex items-center gap-1.5 rounded-full bg-error-container text-on-error-container px-3 py-1 font-label uppercase';
+      } else if (state === 'sold') {
+        banner.hidden = false;
+        banner.classList.add('bg-success-container', 'border-success', 'text-on-success-container');
+        bTitle.textContent = 'HAMMER SOLD!';
+        bSub.textContent = 'Arjun Naik sold to Marudi Royals for ' + currentBid.toLocaleString() + ' pts';
+        pill.innerHTML = '<span data-design-text-token="label-sm">SOLD</span>';
+        pill.className = 'inline-flex items-center gap-1.5 rounded-full bg-success-container text-on-success-container px-3 py-1 font-label uppercase';
+      } else if (state === 'unsold') {
+        banner.hidden = false;
+        banner.classList.add('bg-surface-container-high', 'border-outline', 'text-on-surface');
+        bTitle.textContent = 'AUTO UNSOLD · ROUND 2 QUEUED';
+        bSub.textContent = 'Timer expired with 0 captain bids. Arjun Naik auto-queued for Round 2.';
+        pill.innerHTML = '<span data-design-text-token="label-sm">UNSOLD</span>';
+        pill.className = 'inline-flex items-center gap-1.5 rounded-full bg-surface-container-high text-on-surface-variant px-3 py-1 font-label uppercase';
+      } else if (state === 'paused') {
+        banner.hidden = false;
+        banner.classList.add('bg-warning-container', 'border-warning', 'text-on-warning-container');
+        bTitle.textContent = 'AUCTION PAUSED';
+        bSub.textContent = 'Bidding locked by Super Admin. Timer frozen at ' + timerVal + 's.';
+      } else if (state === 'not_started') {
+        banner.hidden = false;
+        banner.classList.add('bg-surface-container-high', 'border-outline', 'text-on-surface');
+        bTitle.textContent = 'AUCTION NOT STARTED';
+        bSub.textContent = '8 teams & 64 players ready. Press Next Player to begin Set 1.';
+      } else if (state === 'ended') {
+        banner.hidden = false;
+        banner.classList.add('bg-primary-container/20', 'border-primary', 'text-primary');
+        bTitle.textContent = 'AUCTION ENDED';
+        bSub.textContent = 'All 64 lots completed. View final squads & export auction report.';
+      }
+    }
+  </script>
+
+
+
+<script>
+/* SixCast Auction backend engine (demo): apna Marudi wala niyam.
+   Admin bid nahi kar sakta, unsold automatic timer par.
+   Celebration: Fire 1000+, Mega 2000+, Big Mega 3000+. */
+(function(){
+var KEY='sixcast-auction-demo-v1';
+function seed(){return{phase:'idle',paused:false,round:1,current:null,bid:0,leader:null,deadline:null,
+teams:[{id:'t1',name:'Jakab 11',purse:10000},{id:'t2',name:'Dashrath XI',purse:10000},{id:'t3',name:'Pratap XI',purse:10000},{id:'t4',name:'Prabhu XI',purse:10000}],
+players:['Player One','Player Two','Player Three','Player Four','Player Five','Player Six','Player Seven','Player Eight','Player Nine','Player Ten','Player Eleven','Player Twelve'].map(function(n,i){return{id:'p'+(i+1),name:n,status:'pool',team:null,price:0}}),queue:[],log:[]};}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){return seed()}}
+function save(s){localStorage.setItem(KEY,JSON.stringify(s))}
+var S=load();
+function pool(){return S.players.filter(function(p){return p.status==='pool'})}
+function next(){var q=pool();if(!q.length){var u=S.players.filter(function(p){return p.status==='unsold'});if(u.length&&S.round===1){S.round=2;u.forEach(function(p){p.status='pool'});q=pool()}else{S.phase='done';S.current=null;save(S);render();return}}
+ var p=q[Math.floor(Math.random()*q.length)];S.current=p.id;S.bid=0;S.leader=null;S.deadline=Date.now()+30000;S.paused=false;save(S);render()}
+function cur(){return S.players.find(function(p){return p.id===S.current})}
+function tier(b){return b>=3000?'👑 BIG MEGA SELL':b>=2000?'⚡ MEGA SELL':b>=1000?'🔥 FIRE':''}
+function celebrate(txt){if(!txt)return;var d=document.createElement('div');d.textContent=txt;d.style.cssText='position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:900;color:#ffd54a;text-shadow:0 0 40px #ff6d00;z-index:99999;pointer-events:none;background:rgba(0,0,0,.35)';document.body.appendChild(d);setTimeout(function(){d.remove()},2200)}
+function finalize(){var p=cur();if(!p)return;if(S.leader&&S.bid>0){var t=S.teams.find(function(x){return x.id===S.leader});t.purse-=S.bid;p.status='sold';p.team=t.name;p.price=S.bid;S.log.push(p.name+' SOLD '+S.bid+' to '+t.name);celebrate(tier(S.bid)||'SOLD')}else{p.status=S.round===1?'unsold':'pool-done';S.log.push(p.name+' UNSOLD (automatic)')}S.current=null;save(S);setTimeout(next,600)}
+setInterval(function(){S=load();if(S.phase==='live'&&!S.paused&&S.deadline&&Date.now()>=S.deadline)finalize();render()},1000);
+function render(){var p=cur();var el=document.getElementById('sc-auction-state');if(!el)return;
+ var secs=S.deadline?Math.max(0,Math.ceil((S.deadline-Date.now())/1000)):30;
+ el.textContent=(S.phase==='done'?'Auction Done':p?('LIVE: '+p.name+' • Bid '+(S.bid||100)+' pts'+(S.leader?' • '+S.teams.find(function(t){return t.id===S.leader}).name:'')+' • '+secs+'s'+(S.paused?' • PAUSED':'')+(tier(S.bid)?' • '+tier(S.bid):'')):'Auction Ready')+' | '+S.teams.map(function(t){return t.name+' '+t.purse}).join(' • ');}
+var bar=document.createElement('div');bar.id='sc-auction-state';
+bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99998;background:#0b1226;color:#ffd54a;font:700 14px system-ui;padding:10px 14px;text-align:center;border-top:2px solid #ffd54a';
+document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(bar);render();
+ document.querySelectorAll('button,a').forEach(function(b){var t=(b.textContent||'').trim().toLowerCase();
+  if(/unsold/.test(t)&&!/automatic/.test(t)){b.style.display='none';return}
+  b.addEventListener('click',function(e){S=load();
+   if(/start auction|start live|^start$/.test(t)){S.phase='live';save(S);if(!S.current)next();else{S.paused=false;S.deadline=Date.now()+30000;save(S);render()}}
+   else if(/pause/.test(t)){S.paused=true;save(S);render()}
+   else if(/resume/.test(t)){S.paused=false;S.deadline=Date.now()+30000;save(S);render()}
+   else if(/stop|end auction/.test(t)){S.phase='idle';S.paused=true;save(S);render()}
+   else if(/sold/.test(t)&&!/mega|fire/.test(t)){if(S.current)finalize()}
+   else if(/place bid|bid \+|bid now/.test(t)){ /* sirf captain page par bid button hai; admin page par nahi */
+     if(!/captain/.test(location.pathname)){e.preventDefault();alert('Admin cannot bid. Only captains can bid.');return}
+     if(S.phase!=='live'||S.paused||!S.current){alert('Auction is not live right now.');return}
+     var team=S.teams[0];var nb=S.bid?S.bid+100:100;if(nb>team.purse){alert('Purse kam hai');return}
+     S.bid=nb;S.leader=team.id;S.deadline=Date.now()+30000;save(S);render();celebrate(tier(nb));}
+   else if(/reset/.test(t)){S=seed();save(S);render()}
+  });});
+});
+window.SixCastAuction={state:function(){return load()},reset:function(){localStorage.removeItem(KEY);S=seed();save(S);render()}};
+})();
+</script>
+</body></html>

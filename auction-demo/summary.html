@@ -1,0 +1,310 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auction Summary &amp; Results Report — SixCast Cricket Auction Arena</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFE088',
+        'on-primary': '#3C2F00',
+        'primary-container': '#E9C349',
+        'on-primary-container': '#231A00',
+        'secondary': '#DAC58D',
+        'on-secondary': '#3B2F05',
+        'secondary-container': '#56481B',
+        'on-secondary-container': '#F7E1A6',
+        'tertiary': '#C4E7FF',
+        'on-tertiary': '#00354A',
+        'tertiary-container': '#7BD0FF',
+        'on-tertiary-container': '#001E2C',
+        'success': '#4ADE80',
+        'on-success': '#052E16',
+        'success-container': '#14532D',
+        'on-success-container': '#BBF7D0',
+        'warning': '#FBBF24',
+        'on-warning': '#451A03',
+        'warning-container': '#78350F',
+        'on-warning-container': '#FEF3C7',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'background': '#0D1322',
+        'on-background': '#DDE2F8',
+        'surface': '#0D1322',
+        'surface-dim': '#080E1D',
+        'surface-bright': '#33394A',
+        'surface-container-lowest': '#080E1D',
+        'surface-container-low': '#151B2B',
+        'surface-container': '#191F2F',
+        'surface-container-high': '#242A3A',
+        'surface-container-highest': '#2F3445',
+        'on-surface': '#DDE2F8',
+        'surface-variant': '#2A3040',
+        'on-surface-variant': '#A5ABBF',
+        'outline': '#8B90A4',
+        'outline-variant': '#2F3445',
+        'inverse-surface': '#DDE2F8',
+        'inverse-on-surface': '#151B2B',
+        'inverse-primary': '#735C00',
+        'team-royals': '#F59E0B',
+        'team-strikers': '#38BDF8',
+        'team-titans': '#A855F7',
+        'team-emerald': '#10B981',
+        'team-hawks': '#EF4444',
+        'team-kings': '#3B82F6',
+        'team-blasters': '#FB923C',
+        'team-panthers': '#EC4899',
+        'shadow': '#000000',
+        'scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Barlow Condensed"', 'sans-serif'],
+        'headline': ['"Barlow Condensed"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Fragment Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-xl': ['64px', { lineHeight: '68px', letterSpacing: '-1px', fontWeight: '800' }],
+        'display-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg': ['48px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['30px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['34px', { lineHeight: '38px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '28px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fragment+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Persistent Desktop Sidebar -->
+  <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-surface-container-lowest border-r border-outline-variant min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="h-16 px-5 flex items-center gap-3 border-b border-outline-variant">
+      <div class="w-9 h-9 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center font-headline text-headline-md">6C</div>
+      <div>
+        <div data-design-text-token="title-md" class="font-title text-title-md text-on-surface leading-none">SixCast Arena</div>
+        <div data-design-text-token="label-sm" class="font-label text-label-sm text-primary">CRICKET AUCTION</div>
+      </div>
+    </div>
+    <nav aria-label="Primary navigation" class="flex-1 overflow-y-auto px-3 py-4 flex flex-col gap-6">
+      <div>
+        <div data-design-text-token="label-sm" class="px-3 mb-2 font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Auction</div>
+        <ul class="flex flex-col gap-1">
+          <li><a href="live-admin.html" class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">gavel</span><span data-design-text-token="label-lg" class="font-label text-label-lg">Live Auction</span></a></li>
+          <li><a href="player-pool.html" class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">groups</span><span data-design-text-token="label-lg" class="font-label text-label-lg">Player Pool</span></a></li>
+          <li><a href="purses.html" class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">account_balance_wallet</span><span data-design-text-token="label-lg" class="font-label text-label-lg">Team Purses</span></a></li>
+          <li><a href="captains.html" class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">badge</span><span data-design-text-token="label-lg" class="font-label text-label-lg">Captain Accounts</span></a></li>
+          <li><a href="squads.html" class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">shield</span><span data-design-text-token="label-lg" class="font-label text-label-lg">Team Squads</span></a></li>
+          <li><a href="registration.html" class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">how_to_reg</span><span data-design-text-token="label-lg" class="font-label text-label-lg">Registration</span></a></li>
+        </ul>
+      </div>
+      <div>
+        <div data-design-text-token="label-sm" class="px-3 mb-2 font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Tournament</div>
+        <ul class="flex flex-col gap-1">
+          <li><a href="tournament.html" class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">scoreboard</span><span data-design-text-token="label-lg" class="font-label text-label-lg">Matches &amp; Scores</span></a></li>
+          <li><a href="teams-sync.html" class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">cloud_download</span><span data-design-text-token="label-lg" class="font-label text-label-lg">Evening Import</span></a></li>
+          <li><a href="summary.html" class="flex items-center gap-3 px-3 py-2.5 rounded-md bg-primary-container/15 text-primary border border-primary/30"><span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">history</span><span data-design-text-token="label-lg" class="font-label text-label-lg">Auction Report</span></a></li>
+        </ul>
+      </div>
+      <div>
+        <div data-design-text-token="label-sm" class="px-3 mb-2 font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Management</div>
+        <ul class="flex flex-col gap-1">
+          <li><a href="admin.html" class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">dashboard</span><span data-design-text-token="label-lg" class="font-label text-label-lg">My Tournament</span></a></li>
+          <li><a href="settings.html" class="flex items-center gap-3 px-3 py-2 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">settings</span><span data-design-text-token="label-lg" class="font-label text-label-lg">Auction Settings</span></a></li>
+        </ul>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- Main Column -->
+  <div class="flex-1 flex flex-col min-w-0 pb-24 lg:pb-0">
+    <header class="h-16 px-4 lg:px-6 bg-surface-container-low/90 backdrop-blur-md border-b border-outline-variant flex items-center justify-between gap-3 sticky top-0 z-30">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="lg:hidden w-8 h-8 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center font-headline text-headline-md shrink-0">6C</div>
+        <div class="flex items-center gap-2 bg-surface-container border border-outline-variant rounded-md px-3 py-1.5 min-w-0">
+          <span class="material-symbols-outlined text-primary text-title-md shrink-0" aria-hidden="true">stadium</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface truncate">Sunday Cricket Marudi · S2026</span>
+          <span class="material-symbols-outlined text-on-surface-variant text-title-md shrink-0" aria-hidden="true">expand_more</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <a href="broadcast.html" class="inline-flex items-center gap-2 rounded-md bg-surface-container-high border border-outline-variant px-3 py-2 text-on-surface hover:border-primary"><span class="material-symbols-outlined text-tertiary-container text-title-md" aria-hidden="true">cast</span><span data-design-text-token="label-md" class="hidden sm:inline font-label text-label-md">Broadcast</span></a>
+        <a href="login.html" class="inline-flex items-center gap-2 rounded-md bg-primary-container/15 border border-primary/40 px-3 py-2 text-primary"><span class="material-symbols-outlined text-title-md" aria-hidden="true">admin_panel_settings</span><span data-design-text-token="label-md" class="font-label text-label-md">Super Admin</span></a>
+      </div>
+    </header>
+
+    <main class="flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto flex flex-col gap-6">
+      <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface uppercase">Auction Summary &amp; Results Report</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Final spend analytics, record-breaker signings, and team-by-team purse breakdown.</p>
+        </div>
+        <button type="button" onclick="showToast(&#39;Shareable summary link copied&#39;)" class="inline-flex items-center gap-2 rounded-md bg-primary-container text-on-primary-container px-4 py-2.5 font-label text-label-lg hover:bg-primary">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">share</span>
+          <span>Share Report</span>
+        </button>
+      </section>
+
+      <!-- Top KPIs + Most Expensive Player -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div class="rounded-xl bg-surface-container border border-outline-variant p-4"><div class="font-label text-label-sm text-on-surface-variant uppercase">Total Spent</div><div class="font-headline text-headline-lg-mobile text-primary tabular-nums mt-1">18,600 pts</div></div>
+          <div class="rounded-xl bg-surface-container border border-outline-variant p-4"><div class="font-label text-label-sm text-on-surface-variant uppercase">Players Sold</div><div class="font-headline text-headline-lg-mobile text-success tabular-nums mt-1">18 / 64</div></div>
+          <div class="rounded-xl bg-surface-container border border-outline-variant p-4"><div class="font-label text-label-sm text-on-surface-variant uppercase">Retained</div><div class="font-headline text-headline-lg-mobile text-tertiary-container tabular-nums mt-1">8 Icons</div></div>
+          <div class="rounded-xl bg-surface-container border border-outline-variant p-4"><div class="font-label text-label-sm text-on-surface-variant uppercase">Unsold (R2)</div><div class="font-headline text-headline-lg-mobile text-warning tabular-nums mt-1">2 Lots</div></div>
+        </div>
+
+        <!-- Most Expensive Player Card -->
+        <div class="rounded-xl bg-gradient-to-br from-primary-container/25 via-surface-container to-surface-container-low border border-primary p-5 flex items-center gap-4">
+          <img src="images/image_1.png" alt="Vikram Desai" class="w-16 h-16 rounded-full object-cover border-2 border-primary shrink-0">
+          <div>
+            <div class="font-label text-label-sm text-primary uppercase">👑 Most Expensive Player</div>
+            <div class="font-headline text-headline-md text-on-surface uppercase">Vikram Desai</div>
+            <div class="font-mono text-mono-md text-primary tabular-nums">2,300 pts · Coastal Strikers</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Team-Wise Summary Table -->
+      <section class="rounded-xl bg-surface-container border border-outline-variant overflow-hidden">
+        <div class="px-5 py-4 border-b border-outline-variant"><h2 data-design-text-token="headline-md" class="font-headline text-headline-md uppercase">Team-Wise Spend Summary</h2></div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-outline-variant bg-surface-container-low">
+                <th class="px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase">Team</th>
+                <th class="px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase">Squad Size</th>
+                <th class="px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase">Total Spent</th>
+                <th class="px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase">Purse Remaining</th>
+                <th class="px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase">Top Signing</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant">
+              <tr><td class="px-4 py-3 font-title text-title-md">Marudi Royals</td><td class="px-4 py-3 font-mono text-mono-md">5 / 8</td><td class="px-4 py-3 font-mono text-mono-md text-on-surface tabular-nums">1,600 pts</td><td class="px-4 py-3 font-mono text-mono-md text-primary tabular-nums">8,400 pts</td><td class="px-4 py-3 text-body-md">Arjun Naik (1,400 pts)</td></tr>
+              <tr><td class="px-4 py-3 font-title text-title-md">Coastal Strikers</td><td class="px-4 py-3 font-mono text-mono-md">6 / 8</td><td class="px-4 py-3 font-mono text-mono-md text-on-surface tabular-nums">2,100 pts</td><td class="px-4 py-3 font-mono text-mono-md text-primary tabular-nums">7,900 pts</td><td class="px-4 py-3 text-body-md">Vikram Desai (2,300 pts)</td></tr>
+              <tr><td class="px-4 py-3 font-title text-title-md">Gold Titans</td><td class="px-4 py-3 font-mono text-mono-md">4 / 8</td><td class="px-4 py-3 font-mono text-mono-md text-on-surface tabular-nums">900 pts</td><td class="px-4 py-3 font-mono text-mono-md text-primary tabular-nums">9,100 pts</td><td class="px-4 py-3 text-body-md">Omkar Deshmukh (1,000 pts)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Nav -->
+  <nav aria-label="Mobile navigation" class="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface-container-lowest/95 backdrop-blur-md border-t border-outline-variant px-2 py-2 grid grid-cols-4 gap-1">
+    <a href="live-admin.html" class="flex flex-col items-center justify-center py-1.5 rounded-md text-on-surface-variant"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">gavel</span><span class="font-label text-label-sm">Live</span></a>
+    <a href="summary.html" class="flex flex-col items-center justify-center py-1.5 rounded-md text-primary"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">history</span><span class="font-label text-label-sm">Report</span></a>
+    <a href="squads.html" class="flex flex-col items-center justify-center py-1.5 rounded-md text-on-surface-variant"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">shield</span><span class="font-label text-label-sm">Squads</span></a>
+    <a href="admin.html" class="flex flex-col items-center justify-center py-1.5 rounded-md text-on-surface-variant"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">dashboard</span><span class="font-label text-label-sm">Home</span></a>
+  </nav>
+
+  <div id="toast" hidden class="fixed bottom-20 lg:bottom-6 right-6 z-50 rounded-md bg-surface-container-highest border border-primary/40 px-4 py-3 text-body-md text-on-surface shadow-xl"></div>
+  <script>function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.hidden = false; setTimeout(() => { t.hidden = true; }, 2500); }</script>
+
+
+
+<script>
+/* SixCast Auction backend engine (demo): apna Marudi wala niyam.
+   Admin bid nahi kar sakta, unsold automatic timer par.
+   Celebration: Fire 1000+, Mega 2000+, Big Mega 3000+. */
+(function(){
+var KEY='sixcast-auction-demo-v1';
+function seed(){return{phase:'idle',paused:false,round:1,current:null,bid:0,leader:null,deadline:null,
+teams:[{id:'t1',name:'Jakab 11',purse:10000},{id:'t2',name:'Dashrath XI',purse:10000},{id:'t3',name:'Pratap XI',purse:10000},{id:'t4',name:'Prabhu XI',purse:10000}],
+players:['Player One','Player Two','Player Three','Player Four','Player Five','Player Six','Player Seven','Player Eight','Player Nine','Player Ten','Player Eleven','Player Twelve'].map(function(n,i){return{id:'p'+(i+1),name:n,status:'pool',team:null,price:0}}),queue:[],log:[]};}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){return seed()}}
+function save(s){localStorage.setItem(KEY,JSON.stringify(s))}
+var S=load();
+function pool(){return S.players.filter(function(p){return p.status==='pool'})}
+function next(){var q=pool();if(!q.length){var u=S.players.filter(function(p){return p.status==='unsold'});if(u.length&&S.round===1){S.round=2;u.forEach(function(p){p.status='pool'});q=pool()}else{S.phase='done';S.current=null;save(S);render();return}}
+ var p=q[Math.floor(Math.random()*q.length)];S.current=p.id;S.bid=0;S.leader=null;S.deadline=Date.now()+30000;S.paused=false;save(S);render()}
+function cur(){return S.players.find(function(p){return p.id===S.current})}
+function tier(b){return b>=3000?'👑 BIG MEGA SELL':b>=2000?'⚡ MEGA SELL':b>=1000?'🔥 FIRE':''}
+function celebrate(txt){if(!txt)return;var d=document.createElement('div');d.textContent=txt;d.style.cssText='position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:900;color:#ffd54a;text-shadow:0 0 40px #ff6d00;z-index:99999;pointer-events:none;background:rgba(0,0,0,.35)';document.body.appendChild(d);setTimeout(function(){d.remove()},2200)}
+function finalize(){var p=cur();if(!p)return;if(S.leader&&S.bid>0){var t=S.teams.find(function(x){return x.id===S.leader});t.purse-=S.bid;p.status='sold';p.team=t.name;p.price=S.bid;S.log.push(p.name+' SOLD '+S.bid+' to '+t.name);celebrate(tier(S.bid)||'SOLD')}else{p.status=S.round===1?'unsold':'pool-done';S.log.push(p.name+' UNSOLD (automatic)')}S.current=null;save(S);setTimeout(next,600)}
+setInterval(function(){S=load();if(S.phase==='live'&&!S.paused&&S.deadline&&Date.now()>=S.deadline)finalize();render()},1000);
+function render(){var p=cur();var el=document.getElementById('sc-auction-state');if(!el)return;
+ var secs=S.deadline?Math.max(0,Math.ceil((S.deadline-Date.now())/1000)):30;
+ el.textContent=(S.phase==='done'?'Auction Done':p?('LIVE: '+p.name+' • Bid '+(S.bid||100)+' pts'+(S.leader?' • '+S.teams.find(function(t){return t.id===S.leader}).name:'')+' • '+secs+'s'+(S.paused?' • PAUSED':'')+(tier(S.bid)?' • '+tier(S.bid):'')):'Auction Ready')+' | '+S.teams.map(function(t){return t.name+' '+t.purse}).join(' • ');}
+var bar=document.createElement('div');bar.id='sc-auction-state';
+bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99998;background:#0b1226;color:#ffd54a;font:700 14px system-ui;padding:10px 14px;text-align:center;border-top:2px solid #ffd54a';
+document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(bar);render();
+ document.querySelectorAll('button,a').forEach(function(b){var t=(b.textContent||'').trim().toLowerCase();
+  if(/unsold/.test(t)&&!/automatic/.test(t)){b.style.display='none';return}
+  b.addEventListener('click',function(e){S=load();
+   if(/start auction|start live|^start$/.test(t)){S.phase='live';save(S);if(!S.current)next();else{S.paused=false;S.deadline=Date.now()+30000;save(S);render()}}
+   else if(/pause/.test(t)){S.paused=true;save(S);render()}
+   else if(/resume/.test(t)){S.paused=false;S.deadline=Date.now()+30000;save(S);render()}
+   else if(/stop|end auction/.test(t)){S.phase='idle';S.paused=true;save(S);render()}
+   else if(/sold/.test(t)&&!/mega|fire/.test(t)){if(S.current)finalize()}
+   else if(/place bid|bid \+|bid now/.test(t)){ /* sirf captain page par bid button hai; admin page par nahi */
+     if(!/captain/.test(location.pathname)){e.preventDefault();alert('Admin cannot bid. Only captains can bid.');return}
+     if(S.phase!=='live'||S.paused||!S.current){alert('Auction is not live right now.');return}
+     var team=S.teams[0];var nb=S.bid?S.bid+100:100;if(nb>team.purse){alert('Purse kam hai');return}
+     S.bid=nb;S.leader=team.id;S.deadline=Date.now()+30000;save(S);render();celebrate(tier(nb));}
+   else if(/reset/.test(t)){S=seed();save(S);render()}
+  });});
+});
+window.SixCastAuction={state:function(){return load()},reset:function(){localStorage.removeItem(KEY);S=seed();save(S);render()}};
+})();
+</script>
+</body></html>
