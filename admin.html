@@ -1085,4 +1085,91 @@ fetch('https://auction.sixcast.in/api/admin-live-links',{cache:'no-store'}).then
 }).catch(function(){});
 })();
 </script>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+/* Real data: purane Admin Panel ke source — Firestore users (mobile/Android),
+   obsUsers (OBS/Windows/Web Studio), presence heartbeat (live links). */
+(function(){
+firebase.initializeApp({
+  apiKey: "AIzaSyCVtq6aTuVakcI5E_IIiEpsKHABxqWh2XU",
+  authDomain: "sixcast-b9af2.firebaseapp.com",
+  projectId: "sixcast-b9af2",
+  appId: "1:484046537114:web:admin"
+});
+var auth=firebase.auth(),db=firebase.firestore();
+var OWNERS=["pubgbhabhutsingh@gmail.com","selgoyt@gmail.com"];
+function all(s){return Array.prototype.slice.call(document.querySelectorAll(s));}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function kpi(label){var a=all("article").filter(function(x){return x.textContent.indexOf(label)>-1;})[0];return a;}
+function setKpi(label,val,sub){
+ var a=kpi(label);if(!a)return;
+ var big=a.querySelector(".text-display-lg");if(big)big.textContent=val;
+ if(sub){var p=a.querySelector("p");if(p)p.textContent=sub;}
+}
+var bar=document.createElement("div");
+bar.style.cssText="position:fixed;right:16px;bottom:16px;z-index:9999;background:#151B2B;border:1px solid #FFD165;color:#DCE2F8;padding:10px 14px;border-radius:12px;font:14px sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.5)";
+bar.innerHTML='<span id="sc-admin-status">Loading real users…</span> <button id="sc-admin-login" style="display:none;background:#FFD165;color:#3F2E00;border:0;padding:6px 12px;border-radius:8px;font-weight:700;cursor:pointer">Owner Login</button>';
+document.body.appendChild(bar);
+document.getElementById("sc-admin-login").onclick=function(){auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function(e){document.getElementById("sc-admin-status").textContent="Login failed: "+e.message;});};
+async function presence(token){
+ try{
+  var buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token+":sixcast-presence-v1"));
+  var pt=Array.from(new Uint8Array(buf),function(b){return b.toString(16).padStart(2,"0");}).join("");
+  var r=await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+pt,{cache:"no-store"});
+  if(!r.ok)return null;var d=await r.json().catch(function(){return null;});
+  return d&&d.updatedAt?d:null;
+ }catch(e){return null;}
+}
+async function load(){
+ var st=document.getElementById("sc-admin-status");
+ try{
+  var us=await db.collection("users").get();
+  var os=await db.collection("obsUsers").get();
+  var users=us.docs.map(function(d){return Object.assign({id:d.id},d.data());});
+  var obs=os.docs.map(function(d){return Object.assign({id:d.id},d.data());});
+  var banned=users.concat(obs).filter(function(u){return u.banned===true;}).length;
+  var total=users.length+obs.length;
+  setKpi("Total Users",total.toLocaleString("en-IN"),"Android App "+users.length+" • OBS Studio "+obs.length+" (Windows/Web)");
+  setKpi("Banned Users",String(banned),"Mobile + OBS banned accounts");
+  var banEl=document.getElementById("kpi-banned-count");if(banEl)banEl.textContent=banned;
+  /* Users table real rows */
+  var tbody=document.querySelector("#users-section tbody");
+  if(tbody){
+   var rows=obs.map(function(u){return{name:u.name||"OBS Customer",email:u.email||"",ch:u.channelName||u.channel||"",type:"OBS Studio",banned:u.banned===true};})
+     .concat(users.map(function(u){return{name:u.name||"Mobile User",email:u.email||"",ch:u.channelTitle||u.adminChannel||"",type:"Android App",banned:u.banned===true};}));
+   tbody.innerHTML=rows.slice(0,50).map(function(u){
+    return "<tr><td class=\"px-3 py-2.5\">"+esc(u.name)+"<br><span style=\"opacity:.7\">"+esc(u.email)+"</span></td><td class=\"px-3 py-2.5\">"+esc(u.type)+"</td><td class=\"px-3 py-2.5\">"+esc(u.ch||"—")+"</td><td class=\"px-3 py-2.5\">"+(u.banned?"Banned":"Active")+"</td></tr>";
+   }).join("");
+  }
+  /* Live now: mobile heartbeat + OBS presence */
+  var now=Date.now();
+  var mobileLive=users.filter(function(u){return u.liveActive===true&&u.liveHeartbeatMs&&now-Number(u.liveHeartbeatMs)<=90000;}).length;
+  var tokens=new Map();
+  obs.forEach(function(u){if(u.token)tokens.set(u.token,u);(u.streams||[]).forEach(function(s){if(s&&s.token)tokens.set(s.token,u);});});
+  users.forEach(function(u){if(u.overlayToken)tokens.set(u.overlayToken,u);});
+  var entries=Array.from(tokens.entries()),liveObs=0;
+  for(var i=0;i<entries.length;i+=25){
+   var got=await Promise.all(entries.slice(i,i+25).map(function(e){return presence(e[0]);}));
+   got.forEach(function(d){if(d&&now-Number(d.updatedAt)<=30000&&String(d.card||"").split("|")[1]==="live")liveObs++;});
+  }
+  var liveEl=document.getElementById("kpi-live-count");if(liveEl)liveEl.textContent=String(mobileLive+liveObs);
+  setKpi("Live Streams Now",String(mobileLive+liveObs),"OBS/Web live "+liveObs+" • Android live "+mobileLive);
+  st.textContent="Real data loaded: "+total+" users (OBS "+obs.length+", Android "+users.length+")";
+ }catch(e){st.textContent="Data load failed: "+e.message;}
+}
+auth.onAuthStateChanged(function(user){
+ var email=(user&&user.email||"").toLowerCase();
+ var btn=document.getElementById("sc-admin-login");
+ if(user&&OWNERS.indexOf(email)>-1){btn.style.display="none";load();setInterval(load,60000);}
+ else{
+  btn.style.display="inline-block";
+  document.getElementById("sc-admin-status").textContent=user?"This account is not owner.":"Owner login karo, real users dikhenge:";
+  setKpi("Total Users","Login","Owner login ke baad real total dikhega");
+ }
+});
+})();
+</script>
 </body></html>
