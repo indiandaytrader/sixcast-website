@@ -1000,4 +1000,70 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   </script>
 
 
+
+<script>
+/* SixCast Admin data bots — design exact, sirf data.
+   Bot1 Version: version.json | Bot2 Health: asal ping+ms
+   Bot3 Quota: limit/reset, fake number nahi | Bot4 Counting: heartbeat registry shuru
+   Bot5 Revenue/Templates/Auction: asal sthiti */
+(function(){
+function txt(el,v){if(el)el.textContent=v;}
+function all(sel){return Array.prototype.slice.call(document.querySelectorAll(sel));}
+function byText(t){return all('span,p,td,h2').filter(function(e){return e.children.length===0&&e.textContent.trim()===t;});}
+/* KPI: fake hatao, counting shuru */
+var live=document.getElementById('kpi-live-count'); txt(live,'—');
+var ban=document.getElementById('kpi-banned-count'); txt(ban,'—');
+byText('Peak: 68 today').forEach(function(e){txt(e,'Counting bot started');});
+byText('3 today').forEach(function(e){txt(e,'Collecting');});
+byText('+412 wk').forEach(function(e){txt(e,'Collecting');});
+byText('99.2%').forEach(function(e){txt(e,'100% FREE');});
+all('article').forEach(function(a){
+  var t=a.textContent;
+  if(/Total Users/.test(t)&&/18,420/.test(t)){a.innerHTML=a.innerHTML.replace('18,420','—');}
+  if(/Revenue/.test(t)&&/1,48,500/.test(t)){a.innerHTML=a.innerHTML.replace(/₹?1,48,500/,'₹0');}
+});
+/* Platform counting subtext */
+all('p').forEach(function(p){
+  if(/Android.*Windows.*Web|registered/i.test(p.textContent)&&p.closest('article'))txt(p,'Android / Windows / Web — counting bot collecting');
+});
+/* Version bot */
+fetch('https://sixcast.in/version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
+  byText('v4.8.2 (Live)').forEach(function(e){txt(e,'v'+d.versionName+' / '+d.versionCode+' (Live)');});
+}).catch(function(){byText('v4.8.2 (Live)').forEach(function(e){txt(e,'Check failed');});});
+byText('v2.4.0 (Live)').forEach(function(e){txt(e,'v1.0.4 (Live)');});
+byText('v1.9.1 (Beta)').forEach(function(e){txt(e,'Prism route');});
+/* Quota bot: asal limit 10,000/day, reset ~1:30 PM IST, fresh number source nahi */
+byText('68.4%').forEach(function(e){txt(e,'Check pending');});
+byText('684,200 / 1,000,000 units').forEach(function(e){txt(e,'Limit 10,000 / day');});
+byText('YT-PROD-01').forEach(function(e){txt(e,'SixCast project');});
+byText('3 Keys Ready').forEach(function(e){txt(e,'Extension under review');});
+all('div').forEach(function(d){if(d.style&&d.style.width==='68.4%')d.style.width='0%';});
+function quotaReset(){
+  var now=new Date(),ist=new Date(now.getTime()+(5.5*60+now.getTimezoneOffset())*60000);
+  var reset=new Date(ist);reset.setHours(13,30,0,0);if(reset<=ist)reset.setDate(reset.getDate()+1);
+  var ms=reset-ist,h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000);
+  byText('Resets 07h 14m').forEach(function(e){txt(e,'Resets ~1:30 PM IST ('+h+'h '+m+'m)');});
+}
+quotaReset();
+/* Health bot: asal ping */
+function ping(url,label,old){
+  var t0=performance.now();
+  fetch(url,{cache:'no-store',mode:'cors'}).then(function(r){
+    var ms=Math.round(performance.now()-t0);
+    byText(old).forEach(function(e){txt(e,(r.ok||r.status===400?'Online':'HTTP '+r.status)+' • '+ms+'ms');});
+  }).catch(function(){byText(old).forEach(function(e){txt(e,'Offline / blocked');});});
+}
+ping('https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId=2328219','Tournament','99.98% • 18ms');
+ping('https://auction.sixcast.in/api/score-detail?matchId=0','Score','99.4% • 34ms');
+ping('https://sixcast.in/obs-studio.html','Studio','4/4 Nodes Active');
+/* Counting bot heartbeat (demo): platform ginna shuru, purana data invent nahi */
+try{
+  var plat=/Android/i.test(navigator.userAgent)?'Android':/Windows/i.test(navigator.userAgent)?'Windows':'Web';
+  var key='sc-admin-count-'+plat,seen=JSON.parse(localStorage.getItem(key)||'[]');
+  seen.push(Date.now());localStorage.setItem(key,JSON.stringify(seen.slice(-100)));
+}catch(e){}
+/* Live links / users sample rows: design rakho, fake saaf karo */
+byText('Showing 5 of 42 live').forEach(function(e){txt(e,'Counting bot collecting');});
+})();
+</script>
 </body></html>
