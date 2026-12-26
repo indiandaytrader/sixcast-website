@@ -1222,11 +1222,16 @@ if(miniBtns.length){
   var statusEl=document.getElementById('controller-status');
   if(!statusEl)document.querySelectorAll('*').forEach(function(el){if(el.children.length===0&&/None active/.test(el.textContent))statusEl=el;});
   miniBtns.forEach(function(b){b.remove();});
-  miniParent.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px';
-  miniNames.forEach(function(n){
+  /* Compact Mini: main cheezein upar (2 col, thodi badi), baaki chhote (3 col) —
+     PC side panel me poora controller chhota dikhe, scroll kam pade */
+  var scMain=['Points Table','Playing XI','Best Batsman','Best Bowler','MVP / Best Fielder','Top Scorer','▶ Replay','Hide Card'];
+  var scOrdered=scMain.concat(miniNames.filter(function(n){return scMain.indexOf(n)<0;}));
+  miniParent.style.cssText='display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px';
+  scOrdered.forEach(function(n,i){
+    var main=i<scMain.length;
     var b=document.createElement('button'); b.type='button'; b.textContent=n; b.setAttribute('data-mini-key',miniMap[n]); b.setAttribute('data-mini-name',n);
     if(scanBtn)b.className=scanBtn.className;
-    b.style.cssText='padding:6px 4px;font-size:11.5px;line-height:1.25;cursor:pointer';
+    b.style.cssText='grid-column:span '+(main?3:2)+';padding:'+(main?'8px 4px':'5px 2px')+';font-size:'+(main?'12px':'10.5px')+';line-height:1.2;cursor:pointer;min-height:'+(main?'34px':'28px');
     b.addEventListener('click',function(){scSendMini(n,b,statusEl);});
     miniParent.appendChild(b);
   });
