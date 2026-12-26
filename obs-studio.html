@@ -65,6 +65,17 @@ input[type=url],input[type=text]{flex:1;min-width:240px;background:#060f2b;borde
 #cardPreview .big{font-size:clamp(26px,5vw,44px);font-weight:900;color:var(--gold2)}
 .winicon{display:inline-grid;grid-template-columns:1fr 1fr;gap:3px;width:26px;height:26px;vertical-align:-6px;margin-right:10px}
 .winicon i{background:#1a1200;border-radius:3px}
+.foldbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+.foldbar .selbox{flex:1;min-width:220px;background:#060f2b;border:1px solid var(--gold);border-radius:14px;padding:14px 16px;font-weight:800}
+.foldbar .selbox span{color:var(--gold2)}
+.foldbtn{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1200;border:0;border-radius:14px;padding:14px 20px;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit}
+.matchdetail{display:none;margin-top:16px}
+.animgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-top:18px}
+.anim{text-align:left;background:#0a1533;border:2px solid var(--line);border-radius:16px;padding:12px;color:var(--txt);cursor:pointer;font-family:inherit}
+.anim img{width:100%;height:90px;object-fit:cover;border-radius:9px;display:block;margin-bottom:10px;background:#060f2b}
+.anim .tn{display:block;font-weight:800;font-size:15px}
+.anim.sel{border-color:var(--gold);box-shadow:0 0 20px rgba(245,185,33,.4)}
+@media(max-width:640px){.animgrid{grid-template-columns:1fr 1fr}}
 @media(max-width:640px){.panel{padding:18px}.tplgrid{grid-template-columns:1fr 1fr}.mini{grid-template-columns:1fr 1fr}.mini button{padding:14px 8px;font-size:14px}}
 </style></head><body>
 <div class="demo">DEMO — New SixCast Studio design under test. Live website: sixcast.in</div>
@@ -81,12 +92,16 @@ input[type=url],input[type=text]{flex:1;min-width:240px;background:#060f2b;borde
 <section class="panel"><h2><b>Step 1</b> · Paste your match / tournament link</h2>
 <p style="color:var(--mut)">CricHeroes or CricAce — match link or full tournament link, SixCast picks the live match automatically.</p>
 <div class="row"><input type="url" id="matchLink" placeholder="Paste Your Match / Tournament Link" autocomplete="off">
-<button class="btn gold" type="button" id="syncBtn">Sync Match</button></div>
-<p id="syncMsg" style="margin-top:12px;color:var(--mut)"></p></section>
+<button class="btn gold" type="button" id="syncBtn">Scan Match</button></div>
+<p id="syncMsg" style="margin-top:12px;color:var(--mut)"></p>
+<div class="strip matchdetail" id="matchDetail"><span id="mdTeam">—</span><span class="score" id="mdScore">—</span><span id="mdNeed"></span><span class="gold" id="mdTpl">ISPL 01 Gold</span></div>
+<p id="mdTitle" style="margin-top:10px;color:var(--mut)"></p>
+<div class="note" id="tournamentNote" style="display:none"><b>Note:</b> When the next match of your tournament starts, come here once and click Scan Match.</div></section>
 
 <section class="panel"><h2><b>Step 2</b> · Pick your score design</h2>
-<p style="color:var(--mut)">41 broadcast designs. Selected: <b id="selName" style="color:var(--gold2)">ISPL 01 Gold</b></p>
-<div class="tplgrid"><button type="button" class="tpl" data-tpl="obs-five-royal-garnet" data-name="Royal Garnet"><span class="sw" style="background:linear-gradient(90deg,hsl(350,75%,22%),hsl(350,90%,45%),hsl(30,90%,60%))"></span><span class="tn">Royal Garnet</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
+<p style="color:var(--mut)">41 broadcast designs. Tap a design to select it — this section will fold away.</p>
+<div class="foldbar" id="tplFoldBar" style="display:none"><div class="selbox">Selected design: <span id="selName">ISPL 01 Gold</span></div><button type="button" class="foldbtn" id="tplOpenBtn">Change Design ▾</button></div>
+<div class="tplgrid" id="tplGrid"><button type="button" class="tpl" data-tpl="obs-five-royal-garnet" data-name="Royal Garnet"><span class="sw" style="background:linear-gradient(90deg,hsl(350,75%,22%),hsl(350,90%,45%),hsl(30,90%,60%))"></span><span class="tn">Royal Garnet</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
 <button type="button" class="tpl" data-tpl="obs-five-volt-carbon" data-name="Volt Carbon"><span class="sw" style="background:linear-gradient(90deg,hsl(80,75%,22%),hsl(80,90%,45%),hsl(120,90%,60%))"></span><span class="tn">Volt Carbon</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
 <button type="button" class="tpl" data-tpl="obs-five-tidal-blue" data-name="Tidal Blue"><span class="sw" style="background:linear-gradient(90deg,hsl(200,75%,22%),hsl(200,90%,45%),hsl(240,90%,60%))"></span><span class="tn">Tidal Blue</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
 <button type="button" class="tpl" data-tpl="obs-five-prism-flare" data-name="Prism Flare"><span class="sw" style="background:linear-gradient(90deg,hsl(280,75%,22%),hsl(280,90%,45%),hsl(320,90%,60%))"></span><span class="tn">Prism Flare</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
@@ -129,12 +144,22 @@ input[type=url],input[type=text]{flex:1;min-width:240px;background:#060f2b;borde
 <button type="button" class="tpl" data-tpl="obs-apex-solar-flare" data-name="Solar Flare"><span class="sw" style="background:linear-gradient(90deg,hsl(50,75%,22%),hsl(50,90%,45%),hsl(90,90%,60%))"></span><span class="tn">Solar Flare</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
 </div></section>
 
-<section class="panel"><h2><b>Step 3</b> · Copy your secure OBS link</h2>
+<section class="panel"><h2>Pick your <b>animation</b></h2>
+<p style="color:var(--mut)">Match animations for FOUR, SIX and WICKET moments. Tap an animation to select it — this section will fold away.</p>
+<div class="foldbar" id="animFoldBar" style="display:none"><div class="selbox">Selected animation: <span id="animSelName">Orbit</span></div><button type="button" class="foldbtn" id="animOpenBtn">Change Animation ▾</button></div>
+<div class="animgrid" id="animGrid">
+<button type="button" class="anim sel" data-anim="D02" data-name="Orbit"><img loading="lazy" src="https://sixcast-obs-assets.sixcast.workers.dev/previews/anim-orbit.webp" alt="Orbit Animation"><span class="tn">Orbit Animation</span></button>
+<button type="button" class="anim" data-anim="D03" data-name="Impact"><img loading="lazy" src="https://sixcast-obs-assets.sixcast.workers.dev/previews/anim-impact.webp" alt="Impact Animation"><span class="tn">Impact Animation</span></button>
+<button type="button" class="anim" data-anim="D05" data-name="Seam"><img loading="lazy" src="https://sixcast-obs-assets.sixcast.workers.dev/previews/anim-seam.webp" alt="Seam Animation"><span class="tn">Seam Animation</span></button>
+<button type="button" class="anim" data-anim="SPLIT" data-name="Split"><img loading="lazy" src="https://sixcast-obs-assets.sixcast.workers.dev/previews/anim-split.webp" alt="Split Animation"><span class="tn">Split Animation</span></button>
+<button type="button" class="anim" data-anim="MATCHPLAY" data-name="Matchplay"><img loading="lazy" src="https://sixcast-obs-assets.sixcast.workers.dev/previews/anim-matchplay.webp" alt="Matchplay Animation"><span class="tn">Matchplay Animation</span></button>
+</div></section>
+
+<section class="panel"><h2>Copy your <b>secure OBS link</b></h2>
 <p style="color:var(--mut)">Paste this link in OBS / vMix Browser Source or Prism Web widget. Your score strip goes live on stream.</p>
-<div class="row"><input type="text" id="obsLink" readonly value="Sync your match link first — your OBS link will appear here">
+<div class="row"><input type="text" id="obsLink" readonly value="Scan your match link first — your OBS link will appear here">
 <button class="btn gold" type="button" id="copyBtn">Copy OBS Link</button></div>
 <p id="copyMsg" style="margin-top:12px"></p>
-<div class="strip"><span>🏏 MUMBAI <span class="gold">168/4</span></span><span class="score">18.2 OV</span><span>TARGET 187 · NEED 19 OFF 10</span><span class="gold" id="stripTpl">ISPL 01 Gold</span></div>
 <div class="note"><b>Demo note:</b> This is the new Studio design under test. Your permanent secure link is created after Google login in the live Studio — login opens only on sixcast.in right now.
 <div class="row"><a class="btn gold" href="https://sixcast.in/obs-studio.html">Open Live Studio &amp; Login</a></div></div></section>
 
@@ -198,9 +223,9 @@ input[type=url],input[type=text]{flex:1;min-width:240px;background:#060f2b;borde
 <p style="margin-top:10px"><a href="index.html">Home</a> · <a href="obs-studio.html">OBS Studio</a> · <a href="windows.html">Windows</a> · <a href="auction.html">Auction</a> · <a href="https://wa.me/918003146070">WhatsApp</a> · <a href="mailto:email@sixcast.in">email@sixcast.in</a></p></div></footer>
 <a class="wafloat" href="https://wa.me/918003146070">💬 WhatsApp</a>
 <script>
-var tpl="obs-ispl-01-gold", matchId="";
+var tpl="obs-ispl-01-gold", matchId="", anim="D02";
 function buildLink(){
-  var base="https://sixcast.in/obs-live.html?tpl="+encodeURIComponent(tpl)+"&animOn=1&sv=2&prism=1";
+  var base="https://sixcast.in/obs-live.html?tpl="+encodeURIComponent(tpl)+"&animOn=1&anim="+encodeURIComponent(anim)+"&sv=2&prism=1";
   if(matchId) base+="&m="+encodeURIComponent(matchId);
   document.getElementById("obsLink").value=base;
 }
@@ -208,22 +233,78 @@ document.querySelectorAll(".tpl").forEach(function(b){b.addEventListener("click"
   document.querySelectorAll(".tpl").forEach(function(x){x.classList.remove("sel")});
   b.classList.add("sel"); tpl=b.dataset.tpl;
   document.getElementById("selName").textContent=b.dataset.name;
-  document.getElementById("stripTpl").textContent=b.dataset.name;
+  document.getElementById("mdTpl").textContent=b.dataset.name;
+  document.getElementById("tplGrid").style.display="none";
+  document.getElementById("tplFoldBar").style.display="flex";
   if(matchId) buildLink();
 })});
+document.getElementById("tplOpenBtn").addEventListener("click",function(){
+  document.getElementById("tplGrid").style.display="grid";
+  document.getElementById("tplFoldBar").style.display="none";
+});
+document.querySelectorAll(".anim").forEach(function(b){b.addEventListener("click",function(){
+  document.querySelectorAll(".anim").forEach(function(x){x.classList.remove("sel")});
+  b.classList.add("sel"); anim=b.dataset.anim;
+  document.getElementById("animSelName").textContent=b.dataset.name;
+  document.getElementById("animGrid").style.display="none";
+  document.getElementById("animFoldBar").style.display="flex";
+  if(matchId) buildLink();
+})});
+document.getElementById("animOpenBtn").addEventListener("click",function(){
+  document.getElementById("animGrid").style.display="grid";
+  document.getElementById("animFoldBar").style.display="none";
+});
 document.getElementById("syncBtn").addEventListener("click",function(){
   var v=document.getElementById("matchLink").value.trim(), msg=document.getElementById("syncMsg");
-  if(!v){msg.innerHTML="Pehle match / tournament link paste karo.";return}
+  if(!v){msg.innerHTML="Please paste your match / tournament link first.";return}
   var m=v.match(/(\d{5,})/);
   matchId=m?m[1]:"";
   buildLink();
-  msg.innerHTML='<span class="ok">✓ Match synced.</span> Ab Step 3 se OBS link copy karo.';
+  document.getElementById("tournamentNote").style.display="block";
+  msg.innerHTML='<span class="ok">✓ Match scanned.</span> Loading match details…';
+  var detail=document.getElementById("matchDetail");
+  function showDetail(team,score,need,title){
+    document.getElementById("mdTeam").innerHTML=team;
+    document.getElementById("mdScore").textContent=score;
+    document.getElementById("mdNeed").textContent=need||"";
+    document.getElementById("mdTitle").textContent=title||"";
+    detail.style.display="flex";
+    msg.innerHTML='<span class="ok">✓ Match scanned.</span> Now pick your design and copy your OBS link below.';
+  }
+  if(!matchId){showDetail("Match link scanned","","","");return}
+  var tm=v.match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);
+  if(tm){
+    fetch("https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId="+encodeURIComponent(tm[1])+"&tournamentUrl="+encodeURIComponent(v),{cache:"no-store"})
+      .then(function(r){return r.json()})
+      .then(function(j){
+        if(j&&j.live&&j.live.length){
+          matchId=String(j.live[0].matchId||matchId); buildLink();
+          showDetail("🏏 Live match found","","",j.live[0].title||"");
+        }else{
+          showDetail("Tournament link scanned","","","No live match right now. When the next match of your tournament starts, come here once and click Scan Match.");
+        }
+      })
+      .catch(function(){showDetail("Tournament link scanned","","","");});
+    return;
+  }
+  fetch("https://sixcast-obs-score.sixcast.workers.dev/api/obs-score?matchId="+encodeURIComponent(matchId),{cache:"no-store"})
+    .then(function(r){return r.json()})
+    .then(function(d){
+      if(d&&d.loaded){
+        var team=(d.battingTeam||"Team")+' <span class="gold">'+d.score+"/"+d.wickets+"</span>";
+        var need=d.needLine||(d.target?("TARGET "+d.target):"");
+        showDetail(team,(d.overs||"0")+" OV",need,d.matchTitle||"");
+      }else{
+        showDetail("Match link scanned","","","Live score will appear here when the match starts.");
+      }
+    })
+    .catch(function(){showDetail("Match link scanned","","","Live score will appear here when the match starts.");});
 });
 document.getElementById("copyBtn").addEventListener("click",function(){
   var inp=document.getElementById("obsLink"), msg=document.getElementById("copyMsg");
-  if(inp.value.indexOf("http")!==0){msg.innerHTML='<span style="color:#ff8b96;font-weight:800">Pehle Step 1 me match link Sync karo.</span>';return}
+  if(inp.value.indexOf("http")!==0){msg.innerHTML='<span style="color:#ff8b96;font-weight:800">Please scan your match link first.</span>';return}
   inp.select();
-  function done(){msg.innerHTML='<span class="ok">✓ OBS link copied.</span> OBS / vMix Browser Source me paste karo.'}
+  function done(){msg.innerHTML='<span class="ok">✓ OBS link copied.</span> Paste it in your OBS / vMix Browser Source.'}
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(inp.value).then(done,function(){document.execCommand("copy");done()})}
   else{document.execCommand("copy");done()}
 });
