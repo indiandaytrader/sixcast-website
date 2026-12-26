@@ -23,10 +23,11 @@ var token=q.get('t')||'', tid=q.get('tid')||'', mid=q.get('m')||'';
 var liveParams=new URLSearchParams(q); liveParams.delete('tid');
 var stripEl=document.getElementById('strip');
 var curTpl=q.get('tpl')||'',curAnim=q.get('anim')||'',curAnimOn=q.get('animOn')||'1',curMid=mid;
-function stripSrc(){var p=new URLSearchParams(q);p.delete('tid');
+function stripSrc(){var p=new URLSearchParams(q);
+  if(curTpl!=='obs-club-t10')p.delete('tid');
   if(curTpl)p.set('tpl',curTpl); if(curAnim)p.set('anim',curAnim);
   p.set('animOn',curAnimOn); if(curMid)p.set('m',curMid);
-  return 'https://sixcast.in/obs-live.html?'+p.toString();}
+  return (curTpl==='obs-club-t10'?'obs-live-club.html?':'https://sixcast.in/obs-live.html?')+p.toString();}
 stripEl.src=stripSrc();
 /* Studio me patti/animation/match badal kar Start dabaye to stream par wahi
    patti aaye — OBS me purana Browser Link laga ho, dobara copy na karna pade */
@@ -120,7 +121,7 @@ function poll(){
      else if(parts[0]==='sc4')key=parts[3];
      else if(parts[0]==='hide')key='hide';
      if(at&&at!==lastAt){lastAt=at;
-       if(TITLES[key])showCard(key); else hideCard();}
+       if(curTpl==='obs-club-t10')hideCard(); else if(curTpl==='obs-club-t10')hideCard(); else if(TITLES[key])showCard(key); else hideCard();}
    }).catch(function(){});
 }
 poll(); setInterval(poll,1000);
