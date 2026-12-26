@@ -1,0 +1,444 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SixCast Studio (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFD165',
+        'on-primary': '#3F2E00',
+        'primary-container': '#EAB308',
+        'on-primary-container': '#251A00',
+        'secondary': '#E2C380',
+        'on-secondary': '#3F2E00',
+        'secondary-container': '#59440C',
+        'on-secondary-container': '#FFDF9A',
+        'tertiary': '#ADDDFF',
+        'on-tertiary': '#00344C',
+        'tertiary-container': '#00658E',
+        'on-tertiary-container': '#E4F3FF',
+        'background': '#0C1322',
+        'on-background': '#DCE2F8',
+        'surface': '#0C1322',
+        'surface-dim': '#070E1D',
+        'surface-bright': '#32394A',
+        'surface-container-lowest': '#070E1D',
+        'surface-container-low': '#151B2B',
+        'surface-container': '#191F2F',
+        'surface-container-high': '#232A3A',
+        'surface-container-highest': '#2E3545',
+        'on-surface': '#DCE2F8',
+        'surface-variant': '#293041',
+        'on-surface-variant': '#A4ABBF',
+        'outline': '#575E70',
+        'outline-variant': '#293041',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'success': '#4ADE80',
+        'on-success': '#052E16',
+        'success-container': '#14532D',
+        'on-success-container': '#DCFCE7',
+        'live': '#EF4444',
+        'on-live': '#1C1C1C',
+        'replay': '#38BDF8',
+        'on-replay': '#082F49',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'broadcast-trigger': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'broadcast-trigger': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'broadcast-trigger': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .stadium-hero {
+      background:
+        radial-gradient(ellipse 90% 50% at 50% -10%, rgba(255, 209, 101, 0.22), transparent 65%),
+        linear-gradient(180deg, #151B2B 0%, #0C1322 100%);
+    }
+    .gold-glow-card {
+      box-shadow: 0 0 0 1px rgba(255, 209, 101, 0.26), 0 16px 36px -12px rgba(7, 14, 29, 0.9);
+    }
+    .gold-cta-glow { box-shadow: 0 8px 24px -6px rgba(255, 209, 101, 0.5); }
+    .gold-text-glow { color: #FFD165; text-shadow: 0 0 20px rgba(255, 209, 101, 0.35); }
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .live-dot { animation: livePulse 1.4s ease-in-out infinite; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased overflow-x-hidden selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[884px] flex flex-col justify-between bg-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Mobile Studio Header -->
+    <header class="sticky top-0 z-30 bg-surface-dim/95 backdrop-blur-md border-b border-outline-variant px-gutter-md py-3">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <a href="index.html" class="flex items-center gap-gutter-sm shrink-0">
+          <div class="w-8 h-8 rounded bg-primary flex items-center justify-center text-on-primary shadow-[0_0_14px_rgba(255,209,101,0.38)]">
+            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M8.5 5.5c2 3.5 2 9.5 0 13"></path>
+              <path d="M15.5 5.5c-2 3.5-2 9.5 0 13"></path>
+            </svg>
+          </div>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">SixCast</span>
+        </a>
+
+        <a href="https://wa.me/918003146070" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-success-container text-on-success-container border border-success/60 whitespace-nowrap">
+          <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 shrink-0" fill="#25D366" aria-hidden="true">
+            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.01c-.24.68-1.41 1.3-1.95 1.38-.49.08-1.12.11-1.81-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.17-4.94-4.36-.14-.19-1.18-1.57-1.18-2.99 0-1.42.74-2.12 1.01-2.41.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2.01.89 2.15.07.15.12.32.02.51-.1.19-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.12.59.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.65-.14.26.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.69-.17 1.37z"></path>
+          </svg>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Chat on WhatsApp</span>
+        </a>
+      </div>
+      <div class="mt-2 flex items-center justify-between">
+        <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container border border-primary">
+          <span class="material-symbols-outlined text-body-sm text-primary" aria-hidden="true">verified</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">100% FREE - No Payment Needed</span>
+        </span>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full px-gutter-md py-gutter-lg flex flex-col gap-gutter-lg">
+
+      <!-- Broadcast Header + Windows CTA -->
+      <section class="stadium-hero gold-glow-card rounded-xl p-gutter-md flex flex-col gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-live text-on-live font-label text-label-sm">
+            <span class="w-1.5 h-1.5 rounded-full bg-on-live live-dot" aria-hidden="true"></span>
+            <span>ON AIR</span>
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">OBS &amp; vMix Control</span>
+        </div>
+
+        <h1 data-design-text-token="display-lg-mobile" class="font-headline text-display-lg-mobile text-on-surface">
+          SixCast <span class="gold-text-glow">Studio</span>
+        </h1>
+
+        <a href="windows.html" class="gold-cta-glow w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-3 rounded-lg bg-primary text-on-primary">
+          <svg viewBox="0 0 24 24" class="w-6 h-6 shrink-0" fill="currentColor" aria-hidden="true">
+            <path d="M3 5.45L10.94 4.36v7.15H3V5.45zm8.86-1.22L21 3v8.51h-9.14V4.23zM3 12.49h7.94v7.15L3 18.55v-6.06zm8.86 0H21V21l-9.14-1.27v-7.24z"></path>
+          </svg>
+          <div class="flex flex-col text-left leading-tight">
+            <span data-design-text-token="label-lg" class="font-headline font-bold text-label-lg">Download for Windows</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm opacity-90">Easy Setup with Mini Controller</span>
+          </div>
+        </a>
+      </section>
+
+      <!-- Step 1: Match Feed -->
+      <section class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">1. Connect Match Feed</span>
+          <span class="px-2 py-0.5 rounded bg-surface-container-high border border-primary/40 font-label text-label-sm text-primary">CricHeroes</span>
+        </div>
+        <input type="url" value="https://cricheroes.com/scorecard/14892014/" aria-label="Match URL" class="w-full rounded bg-surface-dim border border-outline text-on-surface font-mono text-mono-sm px-3 py-2.5">
+        <button type="button" class="w-full py-3 rounded bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-lg cursor-pointer">Sync Match</button>
+      </section>
+
+      <!-- Step 2: Score Strip Template -->
+      <section class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+        <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">2. Score Strip Template</span>
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <div class="p-3 rounded-md bg-surface-container border-2 border-primary">
+            <span class="block font-title text-body-md text-on-surface">Royal Gold</span>
+            <span class="block font-body text-body-sm text-primary">Active</span>
+          </div>
+          <div class="p-3 rounded-md bg-surface-container border border-outline-variant">
+            <span class="block font-title text-body-md text-on-surface">Emerald T20</span>
+            <span class="block font-body text-body-sm text-on-surface-variant">Turf green</span>
+          </div>
+          <div class="p-3 rounded-md bg-surface-container border border-outline-variant">
+            <span class="block font-title text-body-md text-on-surface">Crimson Power</span>
+            <span class="block font-body text-body-sm text-on-surface-variant">Red broadcast</span>
+          </div>
+          <div class="p-3 rounded-md bg-surface-container border border-outline-variant">
+            <span class="block font-title text-body-md text-on-surface">Azure Series</span>
+            <span class="block font-body text-body-sm text-on-surface-variant">Electric sky</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 3: OBS Browser Source -->
+      <section class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+        <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">3. Secure OBS Browser Source</span>
+        <div class="bg-surface-dim border border-outline-variant rounded px-3 py-2.5 overflow-hidden">
+          <code data-design-text-token="mono-sm" class="block font-mono text-mono-sm text-primary truncate">https://stream.sixcast.io/overlay/v2/ch_14892014?tpl=royal-gold</code>
+        </div>
+        <button type="button" class="gold-cta-glow w-full py-3.5 rounded-lg bg-primary text-on-primary font-label text-label-lg cursor-pointer">Copy Browser Source URL</button>
+      </section>
+
+      <!-- Mini Controller: Extra Cards ONLY -->
+      <section class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <div>
+            <span data-design-text-token="title-md" class="block font-title text-title-md text-on-surface">Mini Controller</span>
+            <span data-design-text-token="body-sm" class="block font-body text-body-sm text-on-surface-variant">Show extra cards on stream</span>
+          </div>
+          <span class="px-2 py-0.5 rounded bg-surface-container-high border border-primary/35 font-label text-label-sm text-primary">EXTRA CARDS</span>
+        </div>
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <button type="button" class="p-3 rounded-md bg-surface-container border border-outline-variant text-left font-title text-body-md text-on-surface cursor-pointer">Points Table</button>
+          <button type="button" class="p-3 rounded-md bg-surface-container border border-outline-variant text-left font-title text-body-md text-on-surface cursor-pointer">Best Batsman</button>
+          <button type="button" class="p-3 rounded-md bg-surface-container border border-outline-variant text-left font-title text-body-md text-on-surface cursor-pointer">Best Bowler</button>
+          <button type="button" class="p-3 rounded-md bg-surface-container border border-outline-variant text-left font-title text-body-md text-on-surface cursor-pointer">MVP / Fielder</button>
+          <button type="button" class="col-span-2 p-3 rounded-md bg-surface-container border border-outline-variant text-left font-title text-body-md text-on-surface cursor-pointer">Top Scorer</button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Mobile TV Score Strip Preview -->
+    <footer class="bg-surface-dim border-t border-outline-variant px-gutter-md py-gutter-md flex flex-col gap-gutter-xs">
+      <div class="flex items-center justify-between">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Live TV Score Strip</span>
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-live text-on-live font-label text-label-sm">
+          <span class="live-dot w-1.5 h-1.5 rounded-full bg-on-live"></span>
+          <span>LIVE</span>
+        </span>
+      </div>
+      <div class="rounded bg-surface-container-lowest border border-outline-variant p-3 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-1 rounded bg-primary-container text-on-primary-container font-headline font-bold text-title-md">MUM</span>
+          <span class="font-headline font-bold text-headline-md text-on-surface tabular-nums">168/4</span>
+        </div>
+        <span class="font-mono text-mono-sm text-primary tabular-nums">17.4 OV • NEED 26</span>
+      </div>
+    </footer>
+
+  </div>
+
+
+
+<script>
+/* Backend wiring only — Stitch design unchanged */
+(function(){
+var APK="https://github.com/indiandaytrader/sixcast-website/releases/download/v1.5.138/SixCast.apk", WIN="https://sixcast.in/download/sixcast-studio/SixCast-Studio-Setup-1.0.4.exe?v=2";
+document.querySelectorAll('a,button').forEach(function(el){
+  var t=(el.textContent||'').trim();
+  if(/Download Android App|Download SixCast\.apk|Download App \(APK\)|Download SixCast Android App/.test(t)){el.addEventListener('click',function(e){e.preventDefault();location.href=APK;});}
+  if(/Download for Windows/.test(t)){el.addEventListener('click',function(e){e.preventDefault();location.href=WIN;});}
+  if(/Explore Auction Arena/.test(t)){el.addEventListener('click',function(e){e.preventDefault();location.href='https://auction.sixcast.in/';});}
+  if(/Login with Google|Register FREE with Google|Register & Sign In With Google/.test(t)){el.addEventListener('click',function(e){e.preventDefault();location.href='https://sixcast.in/obs-studio.html';});}
+});
+/* Mobile Stitch screens on small screens */
+if(location.pathname.endsWith('index.html')&&innerWidth<768&&!sessionStorage.scDesk){location.replace('index-mobile.html');return;}
+if(location.pathname.endsWith('obs-studio.html')&&innerWidth<768&&!sessionStorage.scDesk){location.replace('obs-studio-mobile.html');return;}
+
+/* ---- Studio backend ---- */
+var input=document.getElementById('match-url-input')||document.querySelector('input[type=url]');
+if(!input) return;
+var tpl='obs-ispl-01-gold', anim='D02', matchId='';
+var tplMap={'Royal Gold':'obs-ispl-01-gold','Emerald T20':'obs-emerald','Crimson Powerplay':'obs-crimson','Azure World Series':'obs-ispl-02-blue','Ocean Prime':'obs-blue-orbit','Amber Classic':'obs-aurum'};
+function findBtn(re){return Array.prototype.find.call(document.querySelectorAll('button'),function(b){return re.test(b.textContent)});}
+var scanBtn=findBtn(/Sync Match/); if(scanBtn) scanBtn.innerHTML=scanBtn.innerHTML.replace('Sync Match','Scan Match');
+var copyBtn=findBtn(/Copy Browser Source URL/); if(copyBtn) copyBtn.innerHTML=copyBtn.innerHTML.replace('Copy Browser Source URL','Copy Browser Link');
+/* fake stream URL element -> real Browser Link text */
+var linkEl=document.getElementById('obs-url-output');
+if(!linkEl)document.querySelectorAll('*').forEach(function(el){if(el.children.length===0&&/stream\.sixcast\.io/.test(el.textContent))linkEl=el;});
+function buildLink(){
+  var u='https://sixcast.in/obs-live.html?tpl='+encodeURIComponent(tpl)+'&animOn=1&anim='+encodeURIComponent(anim)+'&sv=2&prism=1';
+  if(matchId)u+='&m='+encodeURIComponent(matchId);
+  if(linkEl)linkEl.textContent=u; return u;
+}
+buildLink();
+/* match detail line under Scan (design element reused) */
+var detailEl=document.getElementById('match-status-text');
+var syncEl=document.getElementById('match-feed-provider');
+if(!detailEl)document.querySelectorAll('*').forEach(function(el){if(el.children.length===0&&/Mumbai Tigers vs Delhi Royals/.test(el.textContent))detailEl=el;});
+function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function showDetail(team,score,need){
+  if(detailEl)detailEl.innerHTML=team+(score?' &nbsp;·&nbsp; '+esc(score):'');
+  if(syncEl)syncEl.textContent=need||'Match scanned';
+}
+/* Start Now bar: reuse scan button style, inserted after detail row */
+var startBtn=document.createElement('button');
+startBtn.textContent='Start Match · Go to Secure Link — Start Now';
+if(scanBtn)startBtn.className=scanBtn.className;
+startBtn.style.cssText='display:none;margin-top:12px;width:100%';
+var anchor=(detailEl&&detailEl.closest('div'))||input;
+anchor.parentNode.insertBefore(startBtn,anchor.nextSibling);
+startBtn.addEventListener('click',function(){
+  var target=copyBtn||linkEl; if(target)target.scrollIntoView({behavior:'smooth',block:'center'});
+});
+/* tournament note */
+var note=document.createElement('p');
+note.textContent='When the next match of your tournament starts, come here once and click Scan Match.';
+note.style.cssText='display:none;margin-top:8px;font-size:13px;opacity:.85';
+startBtn.parentNode.insertBefore(note,startBtn.nextSibling);
+
+function scoreDetail(d){
+  var inn=(d.inningsList&&d.inningsList.length)?d.inningsList:null, team, score;
+  if(inn&&inn.length>1){
+    team=esc(inn[0].battingTeam)+' '+inn[0].score+'/'+inn[0].wickets+' ('+esc(inn[0].overs)+' OV) vs '+esc(inn[1].battingTeam)+' '+inn[1].score+'/'+inn[1].wickets;
+    score=esc(d.overs||inn[1].overs||'0')+' OV';
+  }else{
+    team=esc(d.battingTeam||'Team')+' '+d.score+'/'+d.wickets+' vs '+esc(d.bowlingTeam||'');
+    score=esc(d.overs||'0')+' OV';
+  }
+  showDetail(team,score,d.needLine||(d.target?('TARGET '+d.target):'Match scanned'));
+}
+function fetchScore(id,fallback){
+  fetch('https://auction.sixcast.in/api/score-detail?matchId='+encodeURIComponent(id),{cache:'no-store'})
+   .then(function(r){return r.json()}).then(function(d){if(d&&d.loaded){scoreDetail(d)}else throw 0})
+   .catch(function(){ if(fallback)fallback(); else showDetail('Match details could not be loaded.','','Please click Scan Match again.'); });
+}
+if(scanBtn)scanBtn.addEventListener('click',function(){
+  var v=input.value.trim(); if(!v){showDetail('Please paste your match / tournament link first.','','');return;}
+  var m=v.match(/(\d{5,})/); matchId=m?m[1]:''; buildLink();
+  startBtn.style.display='block'; note.style.display='block';
+  showDetail('Scanning match…','','');
+  var tm=v.match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);
+  if(tm){
+    fetch('https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId='+encodeURIComponent(tm[1])+'&tournamentUrl='+encodeURIComponent(v),{cache:'no-store'})
+     .then(function(r){return r.json()}).then(function(j){
+       if(j&&j.live&&j.live.length){var lv=j.live[0];matchId=String(lv.matchId||matchId);buildLink();
+         fetchScore(matchId,function(){showDetail(esc(lv.title||'Live match'),'','Live match found in your tournament.');});
+       }else showDetail('No live match right now.','','When the next match of your tournament starts, come here once and click Scan Match.');
+     }).catch(function(){showDetail('Match details could not be loaded.','','Please click Scan Match again.');});
+    return;
+  }
+  if(matchId)fetchScore(matchId,null); else showDetail('Match details could not be loaded.','','Please click Scan Match again.');
+});
+if(copyBtn)copyBtn.addEventListener('click',function(){
+  var u=buildLink();
+  if(navigator.clipboard)navigator.clipboard.writeText(u);
+  copyBtn.innerHTML=copyBtn.innerHTML.replace('Copy Browser Link','Browser Link Copied ✓');
+  setTimeout(function(){copyBtn.innerHTML=copyBtn.innerHTML.replace('Browser Link Copied ✓','Copy Browser Link')},2000);
+});
+/* Design choose -> menu band (collapse), Change se dobara khule */
+var tplCards=[];
+document.querySelectorAll('.template-card').forEach(function(card){
+  var n=card.getAttribute('data-template-name'); if(n&&tplMap[n])tplCards.push({name:n,card:card});
+});
+if(!tplCards.length)document.querySelectorAll('*').forEach(function(el){
+  if(el.children.length===0&&tplMap[el.textContent.trim()]){
+    var card=el; for(var i=0;i<5&&card.parentElement;i++){card=card.parentElement; if(card.querySelectorAll('*').length>4)break;}
+    tplCards.push({name:el.textContent.trim(),card:card});
+  }
+});
+if(tplCards.length){
+  var grid=tplCards[0].card.parentElement;
+  var fold=document.createElement('button');
+  fold.textContent='Selected Design: Royal Gold — Change Design';
+  if(scanBtn)fold.className=scanBtn.className;
+  fold.style.cssText='display:none;margin-top:12px';
+  grid.parentNode.insertBefore(fold,grid.nextSibling);
+  fold.addEventListener('click',function(){grid.style.display='';fold.style.display='none';});
+  tplCards.forEach(function(o){
+    o.card.style.cursor='pointer';
+    o.card.addEventListener('click',function(){
+      tpl=tplMap[o.name]; buildLink();
+      fold.textContent='Selected Design: '+o.name+' — Change Design';
+      grid.style.display='none'; fold.style.display='block';
+    });
+  });
+  /* Animation section (backend) — same card style as design cards */
+  var animSec=document.createElement('div');
+  var animNames=[['Orbit','D02'],['Impact','D03'],['Seam','D05'],['Split','SPLIT'],['Matchplay','MATCHPLAY']];
+  animSec.innerHTML='<h3 style="margin:20px 0 10px">Choose Animation</h3>';
+  var animGrid=document.createElement('div'); animGrid.style.cssText='display:flex;flex-wrap:wrap;gap:10px';
+  var animFold=document.createElement('button');
+  animFold.textContent='Selected Animation: Orbit — Change Animation';
+  if(scanBtn)animFold.className=scanBtn.className;
+  animFold.style.cssText='display:none;margin-top:12px';
+  animFold.addEventListener('click',function(){animGrid.style.display='flex';animFold.style.display='none';});
+  animNames.forEach(function(a){
+    var b=document.createElement('button'); b.textContent=a[0];
+    if(scanBtn)b.className=scanBtn.className;
+    b.addEventListener('click',function(){anim=a[1];buildLink();
+      animFold.textContent='Selected Animation: '+a[0]+' — Change Animation';
+      animGrid.style.display='none'; animFold.style.display='block';});
+    animGrid.appendChild(b);
+  });
+  animSec.appendChild(animGrid); animSec.appendChild(animFold);
+  fold.parentNode.insertBefore(animSec,fold.nextSibling);
+}
+/* Mini Controller: asal 32 button, design wale button style me compact */
+var miniNames=['Points Table','Best Batsman','Best Bowler','MVP / Best Fielder','Top Scorer','Hide Card','▶ Replay','Auto Hide','Hide Strip','Auto Player Cards ON','Match Preview','Playing XI','Runs Needed','Partnership','Bottom Ticker','DUCK','Last Wicket','This Over','Striker','Non-Striker','Current Bowler','Previous Bowler','New Batsman Career','Batsman Out','New Bowler Career','Returning Bowler','1st Innings','2nd Innings','3rd Innings','4th Innings','Match Summary','Player Of The Match'];
+var miniBtns=Array.prototype.filter.call(document.querySelectorAll('button'),function(b){return /Points Table|Best Batsman|Best Bowler|MVP|Top Scorer/.test(b.textContent)});
+if(miniBtns.length){
+  var miniParent=miniBtns[0].parentElement;
+  var statusEl=null;
+  document.querySelectorAll('*').forEach(function(el){if(el.children.length===0&&/None active/.test(el.textContent))statusEl=el;});
+  miniBtns.forEach(function(b){b.remove();});
+  miniParent.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px';
+  miniNames.forEach(function(n){
+    var b=document.createElement('button'); b.textContent=n;
+    if(scanBtn)b.className=scanBtn.className;
+    b.style.cssText='padding:8px 6px;font-size:12px';
+    b.addEventListener('click',function(){if(statusEl)statusEl.textContent=n+' — active on stream';});
+    miniParent.appendChild(b);
+  });
+}
+})();
+</script>
+</body></html>

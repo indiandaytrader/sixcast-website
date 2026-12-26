@@ -1,78 +1,520 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Login — SixCast Studio</title><meta name="description" content="Login with Google and start your free cricket live stream.">
-<link rel="icon" href="https://sixcast.in/brand/favicon.svg"><script async src="https://www.googletagmanager.com/gtag/js?id=G-GQFSDSXNHH"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-GQFSDSXNHH');</script>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-:root{--navy:#050b1f;--navy2:#0a1533;--gold:#f5b921;--gold2:#ffd75e;--txt:#f4f6ff;--mut:#a9b4d6;--card:#0d1a3f;--line:#22336b}
-body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:radial-gradient(1100px 600px at 80% -10%,#1b2f6e 0,transparent 60%),radial-gradient(900px 500px at 0 20%,#12245c 0,transparent 55%),var(--navy);color:var(--txt);line-height:1.55}
-a{color:inherit;text-decoration:none}
-.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
-header{position:sticky;top:0;z-index:50;background:rgba(5,11,31,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.nav{display:flex;align-items:center;gap:18px;padding:12px 0;flex-wrap:wrap}
-.nav img.logo{height:38px}
-.nav nav{display:flex;gap:16px;flex-wrap:wrap;font-weight:600;font-size:15px}
-.nav nav a{color:var(--mut)} .nav nav a:hover,.nav nav a.on{color:var(--gold2)}
-.free{margin-left:auto;background:linear-gradient(90deg,var(--gold),var(--gold2));color:#1a1200;font-weight:800;padding:7px 14px;border-radius:999px;font-size:13px;box-shadow:0 0 18px rgba(245,185,33,.45)}
-.hero{padding:72px 0 46px;text-align:center}
-.onair{display:inline-flex;gap:8px;align-items:center;border:1px solid #ff4757;color:#ff8b96;padding:6px 14px;border-radius:999px;font-weight:800;letter-spacing:2px;font-size:12px}
-.onair i{width:9px;height:9px;border-radius:50%;background:#ff4757;box-shadow:0 0 12px #ff4757;animation:blink 1.2s infinite}
-@keyframes blink{50%{opacity:.25}}
-h1{font-size:clamp(38px,7vw,76px);line-height:1.05;font-weight:900;margin:20px 0 14px}
-h1 .g{background:linear-gradient(90deg,var(--gold),var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
-h2{font-size:clamp(28px,4.5vw,44px);font-weight:900;margin:0 0 12px}
-.sub{color:var(--mut);font-size:clamp(16px,2.4vw,20px);max-width:760px;margin:0 auto 28px}
-.btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
-.btn{display:inline-flex;flex-direction:column;align-items:center;gap:1px;padding:14px 26px;border-radius:16px;font-weight:800;font-size:17px;border:1px solid var(--line);background:var(--card)}
-.btn small{font-size:12px;font-weight:600;opacity:.85}
-.btn.gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1200;border:0;box-shadow:0 10px 30px rgba(245,185,33,.35)}
-.btn.wa{background:#128c4a;color:#fff;border:0}
-.btn:hover{transform:translateY(-2px)}
-section{padding:44px 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:24px}
-.card{background:linear-gradient(180deg,#101f4d,#0a1533);border:1px solid var(--line);border-radius:20px;padding:24px}
-.card h3{font-size:20px;margin-bottom:8px}.card p{color:var(--mut)}
-.card .tag{color:var(--gold2);font-weight:800;font-size:12px;letter-spacing:1.5px}
-.strip{margin:34px auto 0;max-width:920px;background:linear-gradient(90deg,#0a1533,#16296b 55%,#0a1533);border:1px solid var(--gold);border-radius:14px;padding:16px 22px;display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;box-shadow:0 0 34px rgba(245,185,33,.25);font-weight:800}
-.strip .score{font-size:30px}.strip .gold{color:var(--gold2)}
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:24px}
-.step{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
-.step img{width:100%;display:block;background:#fff}
-.step .in{padding:16px 18px}.step b{color:var(--gold2)}
-.mega{text-align:center;background:radial-gradient(600px 300px at 50% 0,rgba(245,185,33,.35),transparent),var(--card);border:1px solid var(--gold);border-radius:24px;padding:40px 20px}
-.mega .big{font-size:clamp(36px,7vw,68px);font-weight:900;color:var(--gold2);text-shadow:0 0 30px rgba(245,185,33,.6)}
-footer{border-top:1px solid var(--line);padding:34px 0 90px;color:var(--mut);text-align:center}
-.wafloat{position:fixed;right:18px;bottom:18px;z-index:60;background:#25d366;color:#06351a;font-weight:900;padding:14px 20px;border-radius:999px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
-.demo{background:var(--gold);color:#1a1200;text-align:center;font-weight:800;padding:8px 12px;font-size:14px}
-@media(max-width:640px){.free{margin-left:0}.hero{padding:44px 0 30px}.btn{width:100%}.strip{justify-content:center;text-align:center}}
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SixCast — Login</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFD165',
+        'on-primary': '#3F2E00',
+        'primary-container': '#EAB308',
+        'on-primary-container': '#251A00',
+        'secondary': '#E2C380',
+        'on-secondary': '#3F2E00',
+        'secondary-container': '#59440C',
+        'on-secondary-container': '#FFDF9A',
+        'tertiary': '#ADDDFF',
+        'on-tertiary': '#00344C',
+        'tertiary-container': '#00658E',
+        'on-tertiary-container': '#E4F3FF',
+        'background': '#0C1322',
+        'on-background': '#DCE2F8',
+        'surface': '#0C1322',
+        'surface-dim': '#070E1D',
+        'surface-bright': '#32394A',
+        'surface-container-lowest': '#070E1D',
+        'surface-container-low': '#151B2B',
+        'surface-container': '#191F2F',
+        'surface-container-high': '#232A3A',
+        'surface-container-highest': '#2E3545',
+        'on-surface': '#DCE2F8',
+        'surface-variant': '#293041',
+        'on-surface-variant': '#A4ABBF',
+        'outline': '#575E70',
+        'outline-variant': '#293041',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'success': '#4ADE80',
+        'on-success': '#052E16',
+        'success-container': '#14532D',
+        'on-success-container': '#DCFCE7',
+        'live': '#EF4444',
+        'on-live': '#1C1C1C',
+        'replay': '#38BDF8',
+        'on-replay': '#082F49',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'broadcast-trigger': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'broadcast-trigger': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'broadcast-trigger': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .stadium-hero {
+      background:
+        radial-gradient(ellipse 75% 55% at 50% -12%, rgba(255, 209, 101, 0.22), transparent 65%),
+        radial-gradient(ellipse 45% 45% at 92% 15%, rgba(56, 189, 248, 0.12), transparent 60%),
+        linear-gradient(180deg, #151B2B 0%, #0C1322 100%);
+    }
+    .gold-glow-card {
+      box-shadow: 0 0 0 1px rgba(255, 209, 101, 0.28), 0 20px 45px -15px rgba(7, 14, 29, 0.9), 0 0 36px -10px rgba(255, 209, 101, 0.22);
+    }
+    .gold-cta-glow { box-shadow: 0 8px 26px -6px rgba(255, 209, 101, 0.5); }
+    .gold-text-gradient { color: #FFD165; text-shadow: 0 0 24px rgba(255, 209, 101, 0.35); }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased overflow-x-hidden selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] flex flex-col justify-between bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
 
-.loginbox{max-width:520px;margin:30px auto;background:linear-gradient(180deg,#101f4d,#0a1533);border:1px solid var(--gold);border-radius:26px;padding:38px 30px;text-align:center;box-shadow:0 0 44px rgba(245,185,33,.25)}
-.loginbox img{height:54px;margin-bottom:16px}
-.gbtn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;background:#fff;color:#1a1200;font-weight:900;font-size:18px;padding:17px;border-radius:16px;border:0;cursor:pointer;font-family:inherit;margin-top:22px}
-.gbtn:hover{transform:translateY(-2px)} .gmark{font-size:24px;font-weight:900}
-.note{border:1px dashed var(--gold);border-radius:16px;padding:14px 16px;color:var(--mut);margin-top:18px;font-size:14px;text-align:left}
-.note b{color:var(--gold2)}
-</style></head><body>
-<div class="demo">DEMO — New SixCast design under test. Live website: sixcast.in</div>
-<header><div class="wrap nav"><a href="index.html"><img class="logo" src="https://sixcast.in/brand/Logo_on_dark.svg" alt="SixCast"></a>
-<nav><a href="index.html">Home</a><a href="mobile.html">Mobile App</a><a href="iphone-invite.html">iPhone</a><a href="obs.html">OBS Catalogue</a><a href="obs-studio.html">OBS Studio</a><a href="windows.html">Windows</a><a href="auction.html">Auction</a><a href="login.html" class=on>Login</a></nav><span class="free">100% FREE — No Payment Needed</span></div></header>
+    <!-- Shared Header Shell -->
+    <header class="sticky top-0 z-30 bg-surface-dim/95 backdrop-blur-md border-b border-outline-variant px-gutter-md sm:px-gutter-lg py-3">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-gutter-sm sm:gap-gutter-md">
+        <div class="flex items-center gap-gutter-lg">
+          <a href="index.html" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm shrink-0">
+            <div class="w-9 h-9 rounded bg-primary flex items-center justify-center text-on-primary shadow-[0_0_16px_rgba(255,209,101,0.38)]">
+              <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M8.5 5.5c2 3.5 2 9.5 0 13"></path>
+                <path d="M15.5 5.5c-2 3.5-2 9.5 0 13"></path>
+              </svg>
+            </div>
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">SixCast</span>
+          </a>
 
-<div class="wrap hero" style="padding-bottom:10px"><span class="onair"><i></i>ON AIR · LIVE</span>
-<h1>Welcome to <span class="g">SixCast</span></h1>
-<p class="sub">Login with Google and your TV-style cricket broadcast is ready in seconds.</p></div>
+          <nav aria-label="Primary navigation" class="hidden lg:flex items-center gap-gutter-xs">
+            <a href="index.html" class="px-2.5 py-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">
+              <span data-design-text-token="label-sm">Home</span>
+            </a>
+            <a href="mobile.html" class="px-2.5 py-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">
+              <span data-design-text-token="label-sm">Mobile App</span>
+            </a>
+            <a href="iphone-invite.html" class="px-2.5 py-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">
+              <span data-design-text-token="label-sm">iPhone</span>
+            </a>
+            <a href="obs.html" class="px-2.5 py-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">
+              <span data-design-text-token="label-sm">OBS Catalogue</span>
+            </a>
+            <a href="obs-studio.html" class="px-2.5 py-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">
+              <span data-design-text-token="label-sm">OBS Studio</span>
+            </a>
+            <a href="windows.html" class="px-2.5 py-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">
+              <span data-design-text-token="label-sm">Windows</span>
+            </a>
+            <a href="auction.html" class="px-2.5 py-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">
+              <span data-design-text-token="label-sm">Auction</span>
+            </a>
+          </nav>
+        </div>
 
-<div class="wrap"><div class="loginbox">
-<img src="https://sixcast.in/brand/Logo_on_dark.svg" alt="SixCast">
-<h2 style="font-size:30px">Login / Register</h2>
-<p style="color:var(--mut)">New here? Same button registers you — no form, no payment, register and work.</p>
-<a class="gbtn" href="https://sixcast.in/obs-studio.html"><span class="gmark"><span style="color:#4285f4">G</span></span> Login with Google</a>
-<a class="btn wa" style="width:100%;margin-top:14px" href="https://wa.me/918003146070">Chat on WhatsApp<small>Direct support</small></a>
-<div class="note"><b>Demo note:</b> Google login opens on the live sixcast.in Studio right now, because this demo address is not yet added in Google login settings. Design yahi naya wala rahega, launch par login isi page se chalega.</div>
-<p style="margin-top:18px;color:var(--mut)"><a href="obs-studio.html" style="color:var(--gold2);font-weight:800">← Back to Studio design</a></p>
-</div></div>
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <a href="https://wa.me/918003146070" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-success-container text-on-success-container border border-success/60 hover:border-success transition-colors duration-state-change whitespace-nowrap">
+            <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="#25D366" aria-hidden="true">
+              <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.01c-.24.68-1.41 1.3-1.95 1.38-.49.08-1.12.11-1.81-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.17-4.94-4.36-.14-.19-1.18-1.57-1.18-2.99 0-1.42.74-2.12 1.01-2.41.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2.01.89 2.15.07.15.12.32.02.51-.1.19-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.12.59.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.65-.14.26.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.69-.17 1.37z"></path>
+            </svg>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Chat on WhatsApp</span>
+          </a>
+          <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-3 py-1.5 rounded-full bg-secondary-container text-on-secondary-container border border-primary shadow-[0_0_16px_rgba(255,209,101,0.2)]">
+            <span class="material-symbols-outlined text-body-sm text-primary" aria-hidden="true">verified</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">100% FREE - No Payment Needed</span>
+          </span>
+        </div>
+      </div>
+    </header>
 
-<footer><div class="wrap"><p><b>SixCast</b> — Every match, live like TV. 100% FREE.</p>
-<p style="margin-top:10px"><a href="index.html">Home</a> · <a href="obs-studio.html">OBS Studio</a> · <a href="login.html">Login</a> · <a href="windows.html">Windows</a> · <a href="auction.html">Auction</a> · <a href="https://wa.me/918003146070">WhatsApp</a> · <a href="mailto:email@sixcast.in">email@sixcast.in</a></p></div></footer>
-<a class="wafloat" href="https://wa.me/918003146070">💬 WhatsApp</a>
+    <!-- Main Centered Login / Register Stage -->
+    <main class="flex-1 w-full max-w-5xl mx-auto px-gutter-md sm:px-gutter-lg py-gutter-xl flex items-center justify-center">
+      <div class="w-full stadium-hero gold-glow-card rounded-xl p-gutter-md sm:p-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+
+        <!-- Left Brand Value Column -->
+        <div class="lg:col-span-6 flex flex-col gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-11 h-11 rounded-lg bg-primary flex items-center justify-center text-on-primary shadow-[0_0_20px_rgba(255,209,101,0.45)]">
+              <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M8.5 5.5c2 3.5 2 9.5 0 13"></path>
+                <path d="M15.5 5.5c-2 3.5-2 9.5 0 13"></path>
+              </svg>
+            </div>
+            <div>
+              <span data-design-text-token="headline-md" class="block font-headline text-headline-md text-on-surface">SixCast Account</span>
+              <span data-design-text-token="body-sm" class="block font-body text-body-sm text-primary">One Login • Studio, Mobile &amp; Mini Panel</span>
+            </div>
+          </div>
+
+          <h1 data-design-text-token="display-lg" class="font-headline text-display-lg text-on-surface text-balance">
+            Stream Cricket <span class="gold-text-gradient">100% Free.</span>
+          </h1>
+
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant text-pretty">
+            Sign in once with Google to unlock SixCast Studio, 24 broadcast score strips, the Windows Mini Controller, and live CricHeroes match sync — no payment needed, ever.
+          </p>
+
+          <div class="flex flex-col gap-gutter-sm pt-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-success text-title-md" aria-hidden="true">check_circle</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Instant OBS Studio &amp; Mini Panel session sync</span>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-success text-title-md" aria-hidden="true">check_circle</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">24 TV-grade score strips &amp; tournament extra cards</span>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-success text-title-md" aria-hidden="true">check_circle</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">No subscriptions, no watermarks, no credit card</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Auth Card -->
+        <div class="lg:col-span-6 bg-surface-dim/95 border border-primary/40 rounded-xl p-gutter-lg flex flex-col gap-gutter-md shadow-[0_16px_40px_rgba(7,14,29,0.9)]">
+          <!-- Mode Switcher: Login / Register -->
+          <div class="grid grid-cols-2 gap-gutter-xs bg-surface-container rounded-lg p-1 border border-outline-variant">
+            <button id="tab-login" type="button" class="py-2.5 rounded-md bg-primary text-on-primary font-label text-label-lg cursor-pointer">Login</button>
+            <button id="tab-register" type="button" class="py-2.5 rounded-md text-on-surface-variant hover:text-on-surface font-label text-label-lg cursor-pointer">Register Free</button>
+          </div>
+
+          <!-- Login Panel -->
+          <div id="panel-login" class="flex flex-col gap-gutter-md">
+            <div>
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Welcome Back</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Continue with your Google account to open SixCast Studio.</p>
+            </div>
+
+            <button type="button" class="gold-cta-glow w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-4 rounded-lg bg-primary text-on-primary hover:bg-primary-container font-headline font-bold text-title-md transition-colors duration-state-change cursor-pointer">
+              <span class="w-7 h-7 rounded-full bg-surface-dim flex items-center justify-center shrink-0">
+                <svg viewBox="0 0 24 24" class="w-4 h-4" aria-hidden="true">
+                  <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"></path>
+                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"></path>
+                  <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"></path>
+                  <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"></path>
+                </svg>
+              </span>
+              <span>Login with Google</span>
+            </button>
+
+            <div class="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex items-center justify-between gap-gutter-sm">
+              <div>
+                <span data-design-text-token="body-sm" class="block font-body text-body-sm text-on-surface-variant">New to SixCast?</span>
+                <span data-design-text-token="title-md" class="block font-title text-title-md text-primary">Create your free account in 1 click</span>
+              </div>
+              <button id="switch-to-register" type="button" class="px-3 py-2 rounded bg-surface-container-high border border-primary/40 text-primary font-label text-label-sm cursor-pointer">Register</button>
+            </div>
+          </div>
+
+          <!-- Register Panel -->
+          <div id="panel-register" hidden class="flex flex-col gap-gutter-md">
+            <div>
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Register Free Account</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Start broadcasting cricket for free — no payment needed.</p>
+            </div>
+
+            <div class="flex flex-col gap-gutter-sm">
+              <label class="flex flex-col gap-1">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">YouTube Channel / Streamer Name</span>
+                <input type="text" placeholder="e.g. Rajasthan Cricket Live" class="w-full rounded bg-surface-container border border-outline text-on-surface font-body text-body-md px-3 py-2.5">
+              </label>
+              <label class="flex flex-col gap-1">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Google Email Address</span>
+                <input type="email" placeholder="you@gmail.com" class="w-full rounded bg-surface-container border border-outline text-on-surface font-body text-body-md px-3 py-2.5">
+              </label>
+            </div>
+
+            <button type="button" class="gold-cta-glow w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-4 rounded-lg bg-primary text-on-primary hover:bg-primary-container font-headline font-bold text-title-md transition-colors duration-state-change cursor-pointer">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">person_add</span>
+              <span>Register FREE with Google</span>
+            </button>
+          </div>
+
+          <div class="pt-gutter-sm border-t border-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Need help logging in?</span>
+            <a href="https://wa.me/918003146070" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 font-label text-label-sm text-success hover:underline">
+              <span>Chat on WhatsApp</span>
+              <span class="material-symbols-outlined text-body-sm" aria-hidden="true">open_in_new</span>
+            </a>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- Shared Footer -->
+    <footer class="bg-surface-dim border-t border-outline-variant px-gutter-md sm:px-gutter-lg py-gutter-lg">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">SixCast</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">© 2026 SixCast • Barmer, Rajasthan, India • email@sixcast.in</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-gutter-md">
+          <a href="windows.html" class="text-on-surface-variant hover:text-primary font-body text-body-sm">Windows App</a>
+          <a href="obs-studio.html" class="text-on-surface-variant hover:text-primary font-body text-body-sm">OBS Studio</a>
+          <a href="auction.html" class="text-on-surface-variant hover:text-primary font-body text-body-sm">Auction Arena</a>
+          <a href="https://wa.me/918003146070" target="_blank" rel="noopener noreferrer" class="font-mono text-mono-sm text-primary hover:underline">WhatsApp: 8003146070</a>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+  <script>
+    (function () {
+      var tabLogin = document.getElementById('tab-login');
+      var tabRegister = document.getElementById('tab-register');
+      var panelLogin = document.getElementById('panel-login');
+      var panelRegister = document.getElementById('panel-register');
+      var switchBtn = document.getElementById('switch-to-register');
+
+      function showLogin() {
+        panelLogin.hidden = false;
+        panelRegister.hidden = true;
+        tabLogin.className = 'py-2.5 rounded-md bg-primary text-on-primary font-label text-label-lg cursor-pointer';
+        tabRegister.className = 'py-2.5 rounded-md text-on-surface-variant hover:text-on-surface font-label text-label-lg cursor-pointer';
+      }
+      function showRegister() {
+        panelLogin.hidden = true;
+        panelRegister.hidden = false;
+        tabRegister.className = 'py-2.5 rounded-md bg-primary text-on-primary font-label text-label-lg cursor-pointer';
+        tabLogin.className = 'py-2.5 rounded-md text-on-surface-variant hover:text-on-surface font-label text-label-lg cursor-pointer';
+      }
+      if (tabLogin && tabRegister) {
+        tabLogin.addEventListener('click', showLogin);
+        tabRegister.addEventListener('click', showRegister);
+      }
+      if (switchBtn) {
+        switchBtn.addEventListener('click', showRegister);
+      }
+    })();
+  </script>
+
+
+
+<script>
+/* Backend wiring only — Stitch design unchanged */
+(function(){
+var APK="https://github.com/indiandaytrader/sixcast-website/releases/download/v1.5.138/SixCast.apk", WIN="https://sixcast.in/download/sixcast-studio/SixCast-Studio-Setup-1.0.4.exe?v=2";
+document.querySelectorAll('a,button').forEach(function(el){
+  var t=(el.textContent||'').trim();
+  if(/Download Android App|Download SixCast\.apk|Download App \(APK\)|Download SixCast Android App/.test(t)){el.addEventListener('click',function(e){e.preventDefault();location.href=APK;});}
+  if(/Download for Windows/.test(t)){el.addEventListener('click',function(e){e.preventDefault();location.href=WIN;});}
+  if(/Explore Auction Arena/.test(t)){el.addEventListener('click',function(e){e.preventDefault();location.href='https://auction.sixcast.in/';});}
+  if(/Login with Google|Register FREE with Google|Register & Sign In With Google/.test(t)){el.addEventListener('click',function(e){e.preventDefault();location.href='https://sixcast.in/obs-studio.html';});}
+});
+/* Mobile Stitch screens on small screens */
+if(location.pathname.endsWith('index.html')&&innerWidth<768&&!sessionStorage.scDesk){location.replace('index-mobile.html');return;}
+if(location.pathname.endsWith('obs-studio.html')&&innerWidth<768&&!sessionStorage.scDesk){location.replace('obs-studio-mobile.html');return;}
+
+/* ---- Studio backend ---- */
+var input=document.getElementById('match-url-input')||document.querySelector('input[type=url]');
+if(!input) return;
+var tpl='obs-ispl-01-gold', anim='D02', matchId='';
+var tplMap={'Royal Gold':'obs-ispl-01-gold','Emerald T20':'obs-emerald','Crimson Powerplay':'obs-crimson','Azure World Series':'obs-ispl-02-blue','Ocean Prime':'obs-blue-orbit','Amber Classic':'obs-aurum'};
+function findBtn(re){return Array.prototype.find.call(document.querySelectorAll('button'),function(b){return re.test(b.textContent)});}
+var scanBtn=findBtn(/Sync Match/); if(scanBtn) scanBtn.innerHTML=scanBtn.innerHTML.replace('Sync Match','Scan Match');
+var copyBtn=findBtn(/Copy Browser Source URL/); if(copyBtn) copyBtn.innerHTML=copyBtn.innerHTML.replace('Copy Browser Source URL','Copy Browser Link');
+/* fake stream URL element -> real Browser Link text */
+var linkEl=document.getElementById('obs-url-output');
+if(!linkEl)document.querySelectorAll('*').forEach(function(el){if(el.children.length===0&&/stream\.sixcast\.io/.test(el.textContent))linkEl=el;});
+function buildLink(){
+  var u='https://sixcast.in/obs-live.html?tpl='+encodeURIComponent(tpl)+'&animOn=1&anim='+encodeURIComponent(anim)+'&sv=2&prism=1';
+  if(matchId)u+='&m='+encodeURIComponent(matchId);
+  if(linkEl)linkEl.textContent=u; return u;
+}
+buildLink();
+/* match detail line under Scan (design element reused) */
+var detailEl=document.getElementById('match-status-text');
+var syncEl=document.getElementById('match-feed-provider');
+if(!detailEl)document.querySelectorAll('*').forEach(function(el){if(el.children.length===0&&/Mumbai Tigers vs Delhi Royals/.test(el.textContent))detailEl=el;});
+function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function showDetail(team,score,need){
+  if(detailEl)detailEl.innerHTML=team+(score?' &nbsp;·&nbsp; '+esc(score):'');
+  if(syncEl)syncEl.textContent=need||'Match scanned';
+}
+/* Start Now bar: reuse scan button style, inserted after detail row */
+var startBtn=document.createElement('button');
+startBtn.textContent='Start Match · Go to Secure Link — Start Now';
+if(scanBtn)startBtn.className=scanBtn.className;
+startBtn.style.cssText='display:none;margin-top:12px;width:100%';
+var anchor=(detailEl&&detailEl.closest('div'))||input;
+anchor.parentNode.insertBefore(startBtn,anchor.nextSibling);
+startBtn.addEventListener('click',function(){
+  var target=copyBtn||linkEl; if(target)target.scrollIntoView({behavior:'smooth',block:'center'});
+});
+/* tournament note */
+var note=document.createElement('p');
+note.textContent='When the next match of your tournament starts, come here once and click Scan Match.';
+note.style.cssText='display:none;margin-top:8px;font-size:13px;opacity:.85';
+startBtn.parentNode.insertBefore(note,startBtn.nextSibling);
+
+function scoreDetail(d){
+  var inn=(d.inningsList&&d.inningsList.length)?d.inningsList:null, team, score;
+  if(inn&&inn.length>1){
+    team=esc(inn[0].battingTeam)+' '+inn[0].score+'/'+inn[0].wickets+' ('+esc(inn[0].overs)+' OV) vs '+esc(inn[1].battingTeam)+' '+inn[1].score+'/'+inn[1].wickets;
+    score=esc(d.overs||inn[1].overs||'0')+' OV';
+  }else{
+    team=esc(d.battingTeam||'Team')+' '+d.score+'/'+d.wickets+' vs '+esc(d.bowlingTeam||'');
+    score=esc(d.overs||'0')+' OV';
+  }
+  showDetail(team,score,d.needLine||(d.target?('TARGET '+d.target):'Match scanned'));
+}
+function fetchScore(id,fallback){
+  fetch('https://auction.sixcast.in/api/score-detail?matchId='+encodeURIComponent(id),{cache:'no-store'})
+   .then(function(r){return r.json()}).then(function(d){if(d&&d.loaded){scoreDetail(d)}else throw 0})
+   .catch(function(){ if(fallback)fallback(); else showDetail('Match details could not be loaded.','','Please click Scan Match again.'); });
+}
+if(scanBtn)scanBtn.addEventListener('click',function(){
+  var v=input.value.trim(); if(!v){showDetail('Please paste your match / tournament link first.','','');return;}
+  var m=v.match(/(\d{5,})/); matchId=m?m[1]:''; buildLink();
+  startBtn.style.display='block'; note.style.display='block';
+  showDetail('Scanning match…','','');
+  var tm=v.match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);
+  if(tm){
+    fetch('https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId='+encodeURIComponent(tm[1])+'&tournamentUrl='+encodeURIComponent(v),{cache:'no-store'})
+     .then(function(r){return r.json()}).then(function(j){
+       if(j&&j.live&&j.live.length){var lv=j.live[0];matchId=String(lv.matchId||matchId);buildLink();
+         fetchScore(matchId,function(){showDetail(esc(lv.title||'Live match'),'','Live match found in your tournament.');});
+       }else showDetail('No live match right now.','','When the next match of your tournament starts, come here once and click Scan Match.');
+     }).catch(function(){showDetail('Match details could not be loaded.','','Please click Scan Match again.');});
+    return;
+  }
+  if(matchId)fetchScore(matchId,null); else showDetail('Match details could not be loaded.','','Please click Scan Match again.');
+});
+if(copyBtn)copyBtn.addEventListener('click',function(){
+  var u=buildLink();
+  if(navigator.clipboard)navigator.clipboard.writeText(u);
+  copyBtn.innerHTML=copyBtn.innerHTML.replace('Copy Browser Link','Browser Link Copied ✓');
+  setTimeout(function(){copyBtn.innerHTML=copyBtn.innerHTML.replace('Browser Link Copied ✓','Copy Browser Link')},2000);
+});
+/* Design choose -> menu band (collapse), Change se dobara khule */
+var tplCards=[];
+document.querySelectorAll('.template-card').forEach(function(card){
+  var n=card.getAttribute('data-template-name'); if(n&&tplMap[n])tplCards.push({name:n,card:card});
+});
+if(!tplCards.length)document.querySelectorAll('*').forEach(function(el){
+  if(el.children.length===0&&tplMap[el.textContent.trim()]){
+    var card=el; for(var i=0;i<5&&card.parentElement;i++){card=card.parentElement; if(card.querySelectorAll('*').length>4)break;}
+    tplCards.push({name:el.textContent.trim(),card:card});
+  }
+});
+if(tplCards.length){
+  var grid=tplCards[0].card.parentElement;
+  var fold=document.createElement('button');
+  fold.textContent='Selected Design: Royal Gold — Change Design';
+  if(scanBtn)fold.className=scanBtn.className;
+  fold.style.cssText='display:none;margin-top:12px';
+  grid.parentNode.insertBefore(fold,grid.nextSibling);
+  fold.addEventListener('click',function(){grid.style.display='';fold.style.display='none';});
+  tplCards.forEach(function(o){
+    o.card.style.cursor='pointer';
+    o.card.addEventListener('click',function(){
+      tpl=tplMap[o.name]; buildLink();
+      fold.textContent='Selected Design: '+o.name+' — Change Design';
+      grid.style.display='none'; fold.style.display='block';
+    });
+  });
+  /* Animation section (backend) — same card style as design cards */
+  var animSec=document.createElement('div');
+  var animNames=[['Orbit','D02'],['Impact','D03'],['Seam','D05'],['Split','SPLIT'],['Matchplay','MATCHPLAY']];
+  animSec.innerHTML='<h3 style="margin:20px 0 10px">Choose Animation</h3>';
+  var animGrid=document.createElement('div'); animGrid.style.cssText='display:flex;flex-wrap:wrap;gap:10px';
+  var animFold=document.createElement('button');
+  animFold.textContent='Selected Animation: Orbit — Change Animation';
+  if(scanBtn)animFold.className=scanBtn.className;
+  animFold.style.cssText='display:none;margin-top:12px';
+  animFold.addEventListener('click',function(){animGrid.style.display='flex';animFold.style.display='none';});
+  animNames.forEach(function(a){
+    var b=document.createElement('button'); b.textContent=a[0];
+    if(scanBtn)b.className=scanBtn.className;
+    b.addEventListener('click',function(){anim=a[1];buildLink();
+      animFold.textContent='Selected Animation: '+a[0]+' — Change Animation';
+      animGrid.style.display='none'; animFold.style.display='block';});
+    animGrid.appendChild(b);
+  });
+  animSec.appendChild(animGrid); animSec.appendChild(animFold);
+  fold.parentNode.insertBefore(animSec,fold.nextSibling);
+}
+/* Mini Controller: asal 32 button, design wale button style me compact */
+var miniNames=['Points Table','Best Batsman','Best Bowler','MVP / Best Fielder','Top Scorer','Hide Card','▶ Replay','Auto Hide','Hide Strip','Auto Player Cards ON','Match Preview','Playing XI','Runs Needed','Partnership','Bottom Ticker','DUCK','Last Wicket','This Over','Striker','Non-Striker','Current Bowler','Previous Bowler','New Batsman Career','Batsman Out','New Bowler Career','Returning Bowler','1st Innings','2nd Innings','3rd Innings','4th Innings','Match Summary','Player Of The Match'];
+var miniBtns=Array.prototype.filter.call(document.querySelectorAll('button'),function(b){return /Points Table|Best Batsman|Best Bowler|MVP|Top Scorer/.test(b.textContent)});
+if(miniBtns.length){
+  var miniParent=miniBtns[0].parentElement;
+  var statusEl=null;
+  document.querySelectorAll('*').forEach(function(el){if(el.children.length===0&&/None active/.test(el.textContent))statusEl=el;});
+  miniBtns.forEach(function(b){b.remove();});
+  miniParent.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px';
+  miniNames.forEach(function(n){
+    var b=document.createElement('button'); b.textContent=n;
+    if(scanBtn)b.className=scanBtn.className;
+    b.style.cssText='padding:8px 6px;font-size:12px';
+    b.addEventListener('click',function(){if(statusEl)statusEl.textContent=n+' — active on stream';});
+    miniParent.appendChild(b);
+  });
+}
+})();
+</script>
 </body></html>

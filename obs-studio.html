@@ -1,362 +1,972 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SixCast Studio — OBS / vMix Control Room</title><meta name="description" content="Paste your match link, pick a score design, copy your Browser Link. 100% free.">
-<link rel="icon" href="https://sixcast.in/brand/favicon.svg"><script async src="https://www.googletagmanager.com/gtag/js?id=G-GQFSDSXNHH"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-GQFSDSXNHH');</script>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-:root{--navy:#050b1f;--navy2:#0a1533;--gold:#f5b921;--gold2:#ffd75e;--txt:#f4f6ff;--mut:#a9b4d6;--card:#0d1a3f;--line:#22336b}
-body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:radial-gradient(1100px 600px at 80% -10%,#1b2f6e 0,transparent 60%),radial-gradient(900px 500px at 0 20%,#12245c 0,transparent 55%),var(--navy);color:var(--txt);line-height:1.55}
-a{color:inherit;text-decoration:none}
-.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
-header{position:sticky;top:0;z-index:50;background:rgba(5,11,31,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.nav{display:flex;align-items:center;gap:18px;padding:12px 0;flex-wrap:wrap}
-.nav img.logo{height:38px}
-.nav nav{display:flex;gap:16px;flex-wrap:wrap;font-weight:600;font-size:15px}
-.nav nav a{color:var(--mut)} .nav nav a:hover,.nav nav a.on{color:var(--gold2)}
-.free{margin-left:auto;background:linear-gradient(90deg,var(--gold),var(--gold2));color:#1a1200;font-weight:800;padding:7px 14px;border-radius:999px;font-size:13px;box-shadow:0 0 18px rgba(245,185,33,.45)}
-.hero{padding:72px 0 46px;text-align:center}
-.onair{display:inline-flex;gap:8px;align-items:center;border:1px solid #ff4757;color:#ff8b96;padding:6px 14px;border-radius:999px;font-weight:800;letter-spacing:2px;font-size:12px}
-.onair i{width:9px;height:9px;border-radius:50%;background:#ff4757;box-shadow:0 0 12px #ff4757;animation:blink 1.2s infinite}
-@keyframes blink{50%{opacity:.25}}
-h1{font-size:clamp(38px,7vw,76px);line-height:1.05;font-weight:900;margin:20px 0 14px}
-h1 .g{background:linear-gradient(90deg,var(--gold),var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
-h2{font-size:clamp(28px,4.5vw,44px);font-weight:900;margin:0 0 12px}
-.sub{color:var(--mut);font-size:clamp(16px,2.4vw,20px);max-width:760px;margin:0 auto 28px}
-.btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
-.btn{display:inline-flex;flex-direction:column;align-items:center;gap:1px;padding:14px 26px;border-radius:16px;font-weight:800;font-size:17px;border:1px solid var(--line);background:var(--card)}
-.btn small{font-size:12px;font-weight:600;opacity:.85}
-.btn.gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1200;border:0;box-shadow:0 10px 30px rgba(245,185,33,.35)}
-.btn.wa{background:#128c4a;color:#fff;border:0}
-.btn:hover{transform:translateY(-2px)}
-section{padding:44px 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:24px}
-.card{background:linear-gradient(180deg,#101f4d,#0a1533);border:1px solid var(--line);border-radius:20px;padding:24px}
-.card h3{font-size:20px;margin-bottom:8px}.card p{color:var(--mut)}
-.card .tag{color:var(--gold2);font-weight:800;font-size:12px;letter-spacing:1.5px}
-.strip{margin:34px auto 0;max-width:920px;background:linear-gradient(90deg,#0a1533,#16296b 55%,#0a1533);border:1px solid var(--gold);border-radius:14px;padding:16px 22px;display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;box-shadow:0 0 34px rgba(245,185,33,.25);font-weight:800}
-.strip .score{font-size:30px}.strip .gold{color:var(--gold2)}
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:24px}
-.step{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
-.step img{width:100%;display:block;background:#fff}
-.step .in{padding:16px 18px}.step b{color:var(--gold2)}
-.mega{text-align:center;background:radial-gradient(600px 300px at 50% 0,rgba(245,185,33,.35),transparent),var(--card);border:1px solid var(--gold);border-radius:24px;padding:40px 20px}
-.mega .big{font-size:clamp(36px,7vw,68px);font-weight:900;color:var(--gold2);text-shadow:0 0 30px rgba(245,185,33,.6)}
-footer{border-top:1px solid var(--line);padding:34px 0 90px;color:var(--mut);text-align:center}
-.wafloat{position:fixed;right:18px;bottom:18px;z-index:60;background:#25d366;color:#06351a;font-weight:900;padding:14px 20px;border-radius:999px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
-.demo{background:var(--gold);color:#1a1200;text-align:center;font-weight:800;padding:8px 12px;font-size:14px}
-@media(max-width:640px){.free{margin-left:0}.hero{padding:44px 0 30px}.btn{width:100%}.strip{justify-content:center;text-align:center}}
-
-.panel{background:linear-gradient(180deg,#101f4d,#0a1533);border:1px solid var(--line);border-radius:22px;padding:26px;margin:22px 0}
-.panel h2{font-size:clamp(22px,3.5vw,32px)} .panel h2 b{color:var(--gold2)}
-.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
-input[type=url],input[type=text]{flex:1;min-width:240px;background:#060f2b;border:1px solid var(--line);border-radius:14px;color:var(--txt);padding:16px;font-size:16px}
-.tplgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-top:18px}
-.tpl{text-align:left;background:#0a1533;border:2px solid var(--line);border-radius:16px;padding:12px;color:var(--txt);cursor:pointer;font-family:inherit}
-.tpl .sw{display:block;height:34px;border-radius:9px;margin-bottom:10px}
-.tpl .tn{display:block;font-weight:800;font-size:15px}.tpl .ts{display:block;color:var(--mut);font-size:12px;margin-top:3px;letter-spacing:.5px}
-.tpl.sel{border-color:var(--gold);box-shadow:0 0 20px rgba(245,185,33,.4)}
-.mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px;margin-top:6px}
-.mini button{background:linear-gradient(180deg,#16296b,#0d1a3f);border:1px solid var(--gold);color:var(--txt);border-radius:9px;padding:7px 6px;font-weight:700;font-size:12.5px;line-height:1.25;cursor:pointer;font-family:inherit;min-height:34px}
-.mini button:active,.mini button.on{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1200}
-.note{border:1px dashed var(--gold);border-radius:16px;padding:16px 18px;color:var(--mut);margin-top:16px}
-.note b{color:var(--gold2)} .ok{color:#3ddc84;font-weight:800}
-#cardPreview{display:none;margin-top:16px;text-align:center;background:radial-gradient(500px 220px at 50% 0,rgba(245,185,33,.35),transparent),#0a1533;border:1px solid var(--gold);border-radius:18px;padding:28px}
-#cardPreview .big{font-size:clamp(26px,5vw,44px);font-weight:900;color:var(--gold2)}
-.winicon{display:inline-grid;grid-template-columns:1fr 1fr;gap:3px;width:26px;height:26px;vertical-align:-6px;margin-right:10px}
-.winicon i{background:#1a1200;border-radius:3px}
-.foldbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
-.foldbar .selbox{flex:1;min-width:220px;background:#060f2b;border:1px solid var(--gold);border-radius:14px;padding:14px 16px;font-weight:800}
-.foldbar .selbox span{color:var(--gold2)}
-.foldbtn{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1200;border:0;border-radius:14px;padding:14px 20px;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit}
-.matchdetail{display:none;margin-top:16px}
-.animgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-top:18px}
-.anim{text-align:left;background:#0a1533;border:2px solid var(--line);border-radius:16px;padding:12px;color:var(--txt);cursor:pointer;font-family:inherit}
-.anim img{width:100%;height:90px;object-fit:cover;border-radius:9px;display:block;margin-bottom:10px;background:#060f2b}
-.anim .tn{display:block;font-weight:800;font-size:15px}
-.anim.sel{border-color:var(--gold);box-shadow:0 0 20px rgba(245,185,33,.4)}
-@media(max-width:640px){.animgrid{grid-template-columns:1fr 1fr}}
-@media(max-width:640px){.panel{padding:18px}.tplgrid{grid-template-columns:1fr 1fr}.mini{grid-template-columns:repeat(3,1fr);gap:5px}.mini button{padding:6px 4px;font-size:11.5px;min-height:32px}}
-</style></head><body>
-<div class="demo">DEMO — New SixCast Studio design under test. Live website: sixcast.in</div>
-<header><div class="wrap nav"><a href="index.html"><img class="logo" src="https://sixcast.in/brand/Logo_on_dark.svg" alt="SixCast"></a>
-<nav><a href="index.html">Home</a><a href="mobile.html">Mobile App</a><a href="iphone-invite.html">iPhone</a><a href="obs.html">OBS Catalogue</a><a href="obs-studio.html" class=on>OBS Studio</a><a href="windows.html">Windows</a><a href="auction.html">Auction</a><a href="login.html">Login</a></nav><span class="free">100% FREE — No Payment Needed</span></div></header>
-
-<div class="wrap hero" style="padding-bottom:6px"><span class="onair"><i></i>ON AIR · LIVE</span>
-<h1>SixCast <span class="g">Studio</span></h1>
-<p class="sub">Your broadcast control room. Paste the match link, pick a TV-style score design, copy your Browser Link — live in seconds.</p>
-<div class="btns"><a class="btn gold" href="login.html">Login with Google<small>Register &amp; work — 100% FREE</small></a><a class="btn" href="windows.html"><span><span class="winicon"><i></i><i></i><i></i><i></i></span>Download for Windows</span><small>Easy Setup with Mini Controller</small></a>
-<a class="btn wa" href="https://wa.me/918003146070">Chat on WhatsApp<small>Direct support</small></a></div></div>
-
-<div class="wrap">
-<section class="panel"><h2><b>Step 1</b> · Paste your match / tournament link</h2>
-<p style="color:var(--mut)">CricHeroes or CricAce — match link or full tournament link, SixCast picks the live match automatically.</p>
-<div class="row"><input type="url" id="matchLink" placeholder="Paste Your Match / Tournament Link" autocomplete="off">
-<button class="btn gold" type="button" id="syncBtn">Scan Match</button></div>
-<p id="syncMsg" style="margin-top:12px;color:var(--mut)"></p>
-<div class="strip matchdetail" id="matchDetail"><span id="mdTeam">—</span><span class="score" id="mdScore">—</span><span id="mdNeed"></span><span class="gold" id="mdTpl">ISPL 01 Gold</span></div>
-<p id="mdTitle" style="margin-top:10px;color:var(--mut)"></p>
-<div class="note" id="tournamentNote" style="display:none"><b>Note:</b> When the next match of your tournament starts, come here once and click Scan Match.</div>
-<div class="strip" id="startBar" style="display:none;margin-top:18px"><span>🏏 <b>Start Match</b> · Go to Secure Link</span><span style="color:var(--mut);font-weight:600">Pick your design and animation below, then start.</span><button type="button" class="foldbtn" id="startNowBtn">Start Now ▶</button></div></section>
-
-<section class="panel"><h2><b>Step 2</b> · Pick your score design</h2>
-<p style="color:var(--mut)">41 broadcast designs. Tap a design to select it — this section will fold away.</p>
-<div class="foldbar" id="tplFoldBar" style="display:none"><div class="selbox">Selected design: <span id="selName">ISPL 01 Gold</span></div><button type="button" class="foldbtn" id="tplOpenBtn">Change Design ▾</button></div>
-<div class="tplgrid" id="tplGrid"><button type="button" class="tpl" data-tpl="obs-five-royal-garnet" data-name="Royal Garnet"><span class="sw" style="background:linear-gradient(90deg,hsl(350,75%,22%),hsl(350,90%,45%),hsl(30,90%,60%))"></span><span class="tn">Royal Garnet</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-five-volt-carbon" data-name="Volt Carbon"><span class="sw" style="background:linear-gradient(90deg,hsl(80,75%,22%),hsl(80,90%,45%),hsl(120,90%,60%))"></span><span class="tn">Volt Carbon</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-five-tidal-blue" data-name="Tidal Blue"><span class="sw" style="background:linear-gradient(90deg,hsl(200,75%,22%),hsl(200,90%,45%),hsl(240,90%,60%))"></span><span class="tn">Tidal Blue</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-five-prism-flare" data-name="Prism Flare"><span class="sw" style="background:linear-gradient(90deg,hsl(280,75%,22%),hsl(280,90%,45%),hsl(320,90%,60%))"></span><span class="tn">Prism Flare</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-five-copper-dial" data-name="Copper Dial"><span class="sw" style="background:linear-gradient(90deg,hsl(25,75%,22%),hsl(25,90%,45%),hsl(65,90%,60%))"></span><span class="tn">Copper Dial</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-md-emerald-crown" data-name="Emerald Crown"><span class="sw" style="background:linear-gradient(90deg,hsl(150,75%,22%),hsl(150,90%,45%),hsl(190,90%,60%))"></span><span class="tn">Emerald Crown</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-md-sunset-pulse" data-name="Sunset Pulse"><span class="sw" style="background:linear-gradient(90deg,hsl(20,75%,22%),hsl(20,90%,45%),hsl(60,90%,60%))"></span><span class="tn">Sunset Pulse</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-md-orbit-blue" data-name="Orbit Blue"><span class="sw" style="background:linear-gradient(90deg,hsl(220,75%,22%),hsl(220,90%,45%),hsl(260,90%,60%))"></span><span class="tn">Orbit Blue</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl sel" data-tpl="obs-ispl-01-gold" data-name="ISPL 01 Gold"><span class="sw" style="background:linear-gradient(90deg,hsl(45,75%,22%),hsl(45,90%,45%),hsl(85,90%,60%))"></span><span class="tn">ISPL 01 Gold</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-ispl-02-blue" data-name="ISPL 02 Blue"><span class="sw" style="background:linear-gradient(90deg,hsl(215,75%,22%),hsl(215,90%,45%),hsl(255,90%,60%))"></span><span class="tn">ISPL 02 Blue</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-ispl-03-red" data-name="ISPL 03 Red"><span class="sw" style="background:linear-gradient(90deg,hsl(0,75%,22%),hsl(0,90%,45%),hsl(40,90%,60%))"></span><span class="tn">ISPL 03 Red</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-ispl-04-green" data-name="ISPL 04 Green"><span class="sw" style="background:linear-gradient(90deg,hsl(140,75%,22%),hsl(140,90%,45%),hsl(180,90%,60%))"></span><span class="tn">ISPL 04 Green</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-ispl-05-purple" data-name="ISPL 05 Purple"><span class="sw" style="background:linear-gradient(90deg,hsl(270,75%,22%),hsl(270,90%,45%),hsl(310,90%,60%))"></span><span class="tn">ISPL 05 Purple</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-league" data-name="SixCast League"><span class="sw" style="background:linear-gradient(90deg,hsl(230,75%,22%),hsl(230,90%,45%),hsl(270,90%,60%))"></span><span class="tn">SixCast League</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="platinum-aurora-pro" data-name="Platinum Aurora Pro"><span class="sw" style="background:linear-gradient(90deg,hsl(260,75%,22%),hsl(260,90%,45%),hsl(300,90%,60%))"></span><span class="tn">Platinum Aurora Pro</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obsidian-ember-pro" data-name="Obsidian Ember Pro"><span class="sw" style="background:linear-gradient(90deg,hsl(15,75%,22%),hsl(15,90%,45%),hsl(55,90%,60%))"></span><span class="tn">Obsidian Ember Pro</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="amethyst-frost-pro" data-name="Amethyst Frost Pro"><span class="sw" style="background:linear-gradient(90deg,hsl(290,75%,22%),hsl(290,90%,45%),hsl(330,90%,60%))"></span><span class="tn">Amethyst Frost Pro</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-slim-sovereign-gold" data-name="Sovereign Gold"><span class="sw" style="background:linear-gradient(90deg,hsl(45,75%,22%),hsl(45,90%,45%),hsl(85,90%,60%))"></span><span class="tn">Sovereign Gold</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-slim-tidal-blue" data-name="Tidal Blue Slim"><span class="sw" style="background:linear-gradient(90deg,hsl(195,75%,22%),hsl(195,90%,45%),hsl(235,90%,60%))"></span><span class="tn">Tidal Blue Slim</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-slim-rosso-gt" data-name="Rosso GT"><span class="sw" style="background:linear-gradient(90deg,hsl(355,75%,22%),hsl(355,90%,45%),hsl(35,90%,60%))"></span><span class="tn">Rosso GT</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-slim-jade-pavilion" data-name="Jade Pavilion"><span class="sw" style="background:linear-gradient(90deg,hsl(160,75%,22%),hsl(160,90%,45%),hsl(200,90%,60%))"></span><span class="tn">Jade Pavilion</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-slim-violet-pulse" data-name="Violet Pulse"><span class="sw" style="background:linear-gradient(90deg,hsl(275,75%,22%),hsl(275,90%,45%),hsl(315,90%,60%))"></span><span class="tn">Violet Pulse</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-slim-sunstrike" data-name="Sunstrike"><span class="sw" style="background:linear-gradient(90deg,hsl(40,75%,22%),hsl(40,90%,45%),hsl(80,90%,60%))"></span><span class="tn">Sunstrike</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-slim-monaco-pearl" data-name="Monaco Pearl"><span class="sw" style="background:linear-gradient(90deg,hsl(210,75%,22%),hsl(210,90%,45%),hsl(250,90%,60%))"></span><span class="tn">Monaco Pearl</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-slim-aurora-silk" data-name="Aurora Silk"><span class="sw" style="background:linear-gradient(90deg,hsl(180,75%,22%),hsl(180,90%,45%),hsl(220,90%,60%))"></span><span class="tn">Aurora Silk</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-slim-titanium-shift" data-name="Titanium Shift"><span class="sw" style="background:linear-gradient(90deg,hsl(225,75%,22%),hsl(225,90%,45%),hsl(265,90%,60%))"></span><span class="tn">Titanium Shift</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-slim-imperial-sapphire" data-name="Imperial Sapphire"><span class="sw" style="background:linear-gradient(90deg,hsl(240,75%,22%),hsl(240,90%,45%),hsl(280,90%,60%))"></span><span class="tn">Imperial Sapphire</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-crown-reserve" data-name="Crown Reserve"><span class="sw" style="background:linear-gradient(90deg,hsl(45,75%,22%),hsl(45,90%,45%),hsl(85,90%,60%))"></span><span class="tn">Crown Reserve</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-velocity-red" data-name="Velocity Red"><span class="sw" style="background:linear-gradient(90deg,hsl(0,75%,22%),hsl(0,90%,45%),hsl(40,90%,60%))"></span><span class="tn">Velocity Red</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-pacific-halo" data-name="Pacific Halo"><span class="sw" style="background:linear-gradient(90deg,hsl(200,75%,22%),hsl(200,90%,45%),hsl(240,90%,60%))"></span><span class="tn">Pacific Halo</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-carbon-volt" data-name="Carbon Volt"><span class="sw" style="background:linear-gradient(90deg,hsl(90,75%,22%),hsl(90,90%,45%),hsl(130,90%,60%))"></span><span class="tn">Carbon Volt</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-prism-royale" data-name="Prism Royale"><span class="sw" style="background:linear-gradient(90deg,hsl(285,75%,22%),hsl(285,90%,45%),hsl(325,90%,60%))"></span><span class="tn">Prism Royale</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-glacier-blue" data-name="Glacier Blue"><span class="sw" style="background:linear-gradient(90deg,hsl(200,75%,22%),hsl(200,90%,45%),hsl(240,90%,60%))"></span><span class="tn">Glacier Blue</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-black-diamond" data-name="Black Diamond"><span class="sw" style="background:linear-gradient(90deg,hsl(230,75%,22%),hsl(230,90%,45%),hsl(270,90%,60%))"></span><span class="tn">Black Diamond</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-ruby-silk" data-name="Ruby Silk"><span class="sw" style="background:linear-gradient(90deg,hsl(340,75%,22%),hsl(340,90%,45%),hsl(20,90%,60%))"></span><span class="tn">Ruby Silk</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-northern-lights" data-name="Northern Lights"><span class="sw" style="background:linear-gradient(90deg,hsl(120,75%,22%),hsl(120,90%,45%),hsl(160,90%,60%))"></span><span class="tn">Northern Lights</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-emerald-cut" data-name="Emerald Cut"><span class="sw" style="background:linear-gradient(90deg,hsl(10,75%,22%),hsl(10,90%,45%),hsl(50,90%,60%))"></span><span class="tn">Emerald Cut</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-fire-opal" data-name="Fire Opal"><span class="sw" style="background:linear-gradient(90deg,hsl(270,75%,22%),hsl(270,90%,45%),hsl(310,90%,60%))"></span><span class="tn">Fire Opal</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-royal-amethyst" data-name="Royal Amethyst"><span class="sw" style="background:linear-gradient(90deg,hsl(30,75%,22%),hsl(30,90%,45%),hsl(70,90%,60%))"></span><span class="tn">Royal Amethyst</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-apex-copper-club" data-name="Copper Club"><span class="sw" style="background:linear-gradient(90deg,hsl(35,75%,22%),hsl(35,90%,45%),hsl(75,90%,60%))"></span><span class="tn">Copper Club</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-<button type="button" class="tpl" data-tpl="obs-apex-solar-flare" data-name="Solar Flare"><span class="sw" style="background:linear-gradient(90deg,hsl(50,75%,22%),hsl(50,90%,45%),hsl(90,90%,60%))"></span><span class="tn">Solar Flare</span><span class="ts">TEAM 168/4 · 18.2 OV</span></button>
-</div></section>
-
-<section class="panel"><h2>Pick your <b>animation</b></h2>
-<p style="color:var(--mut)">Match animations for FOUR, SIX and WICKET moments. Tap an animation to select it — this section will fold away.</p>
-<div class="foldbar" id="animFoldBar" style="display:none"><div class="selbox">Selected animation: <span id="animSelName">Orbit</span></div><button type="button" class="foldbtn" id="animOpenBtn">Change Animation ▾</button></div>
-<div class="animgrid" id="animGrid">
-<button type="button" class="anim sel" data-anim="D02" data-name="Orbit"><img loading="lazy" src="https://sixcast-obs-assets.sixcast.workers.dev/previews/anim-orbit.webp" alt="Orbit Animation"><span class="tn">Orbit Animation</span></button>
-<button type="button" class="anim" data-anim="D03" data-name="Impact"><img loading="lazy" src="https://sixcast-obs-assets.sixcast.workers.dev/previews/anim-impact.webp" alt="Impact Animation"><span class="tn">Impact Animation</span></button>
-<button type="button" class="anim" data-anim="D05" data-name="Seam"><img loading="lazy" src="https://sixcast-obs-assets.sixcast.workers.dev/previews/anim-seam.webp" alt="Seam Animation"><span class="tn">Seam Animation</span></button>
-<button type="button" class="anim" data-anim="SPLIT" data-name="Split"><img loading="lazy" src="https://sixcast-obs-assets.sixcast.workers.dev/previews/anim-split.webp" alt="Split Animation"><span class="tn">Split Animation</span></button>
-<button type="button" class="anim" data-anim="MATCHPLAY" data-name="Matchplay"><img loading="lazy" src="https://sixcast-obs-assets.sixcast.workers.dev/previews/anim-matchplay.webp" alt="Matchplay Animation"><span class="tn">Matchplay Animation</span></button>
-</div></section>
-
-<section class="panel" id="browserLinkSection"><h2>Copy your <b>secure Browser Link</b></h2>
-<p style="color:var(--mut)">Paste this link in OBS / vMix Browser Source or Prism Web widget. Your score strip goes live on stream.</p>
-<div class="row"><input type="text" id="obsLink" readonly value="Scan your match link first — your Browser Link will appear here">
-<button class="btn gold" type="button" id="copyBtn">Copy Browser Link</button></div>
-<p id="copyMsg" style="margin-top:12px"></p>
-<div class="note"><b>Demo note:</b> This is the new Studio design under test. Your permanent secure link is created after Google login in the live Studio — login opens only on sixcast.in right now.
-<div class="row"><a class="btn gold" href="https://sixcast.in/obs-studio.html">Open Live Studio &amp; Login</a></div></div></section>
-
-<section class="panel"><h2>Mini Controller · <b>Show extra cards on stream</b></h2>
-<p style="color:var(--mut)">One tap and the card appears on your live stream. All Mini Controller buttons are here.</p>
-<h3 style="color:var(--gold2);letter-spacing:1.2px;text-transform:uppercase;font-size:11px;margin:12px 0 2px">Extra Cards</h3>
-<div class="mini">
-<button type="button" data-card="Points Table">🏆 Points Table</button>
-<button type="button" data-card="Best Batsman">🏏 Best Batsman</button>
-<button type="button" data-card="Best Bowler">🎯 Best Bowler</button>
-<button type="button" data-card="MVP / Best Fielder">⭐ MVP / Best Fielder</button>
-<button type="button" data-card="Top Scorer">👑 Top Scorer</button>
-</div>
-<h3 style="color:var(--gold2);letter-spacing:1.2px;text-transform:uppercase;font-size:11px;margin:12px 0 2px">Match Controls</h3>
-<div class="mini">
-<button type="button" data-card="Hide Card">Hide Card</button>
-<button type="button" data-card="▶ Replay">▶ Replay</button>
-<button type="button" data-card="Auto Hide">Auto Hide</button>
-<button type="button" data-card="Hide Strip">Hide Strip</button>
-<button type="button" data-card="Auto Player Cards ON">Auto Player Cards ON</button>
-</div>
-<h3 style="color:var(--gold2);letter-spacing:1.2px;text-transform:uppercase;font-size:11px;margin:12px 0 2px">Match</h3>
-<div class="mini">
-<button type="button" data-card="Match Preview">Match Preview</button>
-<button type="button" data-card="Playing XI">Playing XI</button>
-<button type="button" data-card="Runs Needed">Runs Needed</button>
-<button type="button" data-card="Partnership">Partnership</button>
-<button type="button" data-card="Bottom Ticker">Bottom Ticker</button>
-<button type="button" data-card="DUCK">DUCK</button>
-<button type="button" data-card="Last Wicket">Last Wicket</button>
-<button type="button" data-card="This Over">This Over</button>
-</div>
-<h3 style="color:var(--gold2);letter-spacing:1.2px;text-transform:uppercase;font-size:11px;margin:12px 0 2px">Players</h3>
-<div class="mini">
-<button type="button" data-card="Striker">Striker</button>
-<button type="button" data-card="Non-Striker">Non-Striker</button>
-<button type="button" data-card="Current Bowler">Current Bowler</button>
-<button type="button" data-card="Previous Bowler">Previous Bowler</button>
-<button type="button" data-card="New Batsman Career">New Batsman Career</button>
-<button type="button" data-card="Batsman Out">Batsman Out</button>
-<button type="button" data-card="New Bowler Career">New Bowler Career</button>
-<button type="button" data-card="Returning Bowler">Returning Bowler</button>
-</div>
-<h3 style="color:var(--gold2);letter-spacing:1.2px;text-transform:uppercase;font-size:11px;margin:12px 0 2px">Batting &amp; Bowling</h3>
-<div class="mini">
-<button type="button" data-card="1st Innings">1st Innings</button>
-<button type="button" data-card="2nd Innings">2nd Innings</button>
-<button type="button" data-card="3rd Innings">3rd Innings</button>
-<button type="button" data-card="4th Innings">4th Innings</button>
-</div>
-<h3 style="color:var(--gold2);letter-spacing:1.2px;text-transform:uppercase;font-size:11px;margin:12px 0 2px">Result</h3>
-<div class="mini">
-<button type="button" data-card="Match Summary">Match Summary</button>
-<button type="button" data-card="Player Of The Match">Player Of The Match</button>
-</div>
-<div id="cardPreview"><div class="big" id="cardName">Points Table</div><p style="color:var(--mut)">This card will show on your stream from the Mini Controller.</p></div>
-</section>
-</div>
-
-<footer><div class="wrap"><p><b>SixCast</b> — Every match, live like TV. 100% FREE.</p>
-<p style="margin-top:10px"><a href="index.html">Home</a> · <a href="obs-studio.html">OBS Studio</a> · <a href="windows.html">Windows</a> · <a href="auction.html">Auction</a> · <a href="https://wa.me/918003146070">WhatsApp</a> · <a href="mailto:email@sixcast.in">email@sixcast.in</a></p></div></footer>
-<a class="wafloat" href="https://wa.me/918003146070">💬 WhatsApp</a>
-<script>
-var tpl="obs-ispl-01-gold", matchId="", anim="D02";
-function buildLink(){
-  var base="https://sixcast.in/obs-live.html?tpl="+encodeURIComponent(tpl)+"&animOn=1&anim="+encodeURIComponent(anim)+"&sv=2&prism=1";
-  if(matchId) base+="&m="+encodeURIComponent(matchId);
-  document.getElementById("obsLink").value=base;
-}
-function pickTpl(b){
-  document.querySelectorAll(".tpl").forEach(function(x){x.classList.remove("sel")});
-  b.classList.add("sel"); tpl=b.dataset.tpl;
-  document.getElementById("selName").textContent=b.dataset.name;
-  document.getElementById("mdTpl").textContent=b.dataset.name;
-  // Design choose karte hi score patti wala menu ekdam band
-  var g=document.getElementById("tplGrid");
-  g.style.setProperty("display","none","important");
-  g.setAttribute("hidden","");
-  document.getElementById("tplFoldBar").style.display="flex";
-  if(matchId) buildLink();
-}
-document.getElementById("tplGrid").addEventListener("click",function(e){
-  var b=e.target.closest?e.target.closest(".tpl"):null;
-  if(b) pickTpl(b);
-});
-document.getElementById("tplOpenBtn").addEventListener("click",function(){
-  var g=document.getElementById("tplGrid");
-  g.removeAttribute("hidden");
-  g.style.setProperty("display","grid","important");
-  document.getElementById("tplFoldBar").style.display="none";
-});
-document.querySelectorAll(".anim").forEach(function(b){b.addEventListener("click",function(){
-  document.querySelectorAll(".anim").forEach(function(x){x.classList.remove("sel")});
-  b.classList.add("sel"); anim=b.dataset.anim;
-  document.getElementById("animSelName").textContent=b.dataset.name;
-  document.getElementById("animGrid").style.display="none";
-  document.getElementById("animFoldBar").style.display="flex";
-  if(matchId) buildLink();
-})});
-document.getElementById("animOpenBtn").addEventListener("click",function(){
-  document.getElementById("animGrid").style.display="grid";
-  document.getElementById("animFoldBar").style.display="none";
-});
-document.getElementById("syncBtn").addEventListener("click",function(){
-  var v=document.getElementById("matchLink").value.trim(), msg=document.getElementById("syncMsg");
-  if(!v){msg.innerHTML="Please paste your match / tournament link first.";return}
-  var m=v.match(/(\d{5,})/);
-  matchId=m?m[1]:"";
-  buildLink();
-  document.getElementById("tournamentNote").style.display="block";
-  document.getElementById("startBar").style.display="flex";
-  msg.innerHTML='<span class="ok">✓ Match scanned.</span> Loading match details…';
-  var detail=document.getElementById("matchDetail");
-  function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-  function showDetail(team,score,need,title){
-    document.getElementById("mdTeam").innerHTML=team;
-    document.getElementById("mdScore").textContent=score;
-    document.getElementById("mdNeed").textContent=need||"";
-    document.getElementById("mdTitle").textContent=title||"";
-    detail.style.display="flex";
-    msg.innerHTML='<span class="ok">✓ Match scanned.</span> Now pick your design and copy your Browser Link below.';
-  }
-  function noDetail(){
-    showDetail("Match details could not be loaded.","","","Please click Scan Match again. If the match has just started, wait a few seconds and scan again.");
-  }
-  function scoreDetail(d){
-    // Dono team + dono score (inningsList se), overs, target/need
-    var inn=(d.inningsList&&d.inningsList.length)?d.inningsList:null;
-    var team, score;
-    if(inn&&inn.length>1){
-      team=esc(inn[0].battingTeam)+" <span class=\"gold\">"+inn[0].score+"/"+inn[0].wickets+"</span> ("+esc(inn[0].overs)+" OV) vs "+esc(inn[1].battingTeam)+" <span class=\"gold\">"+inn[1].score+"/"+inn[1].wickets+"</span>";
-      score=esc(d.overs||inn[1].overs||"0")+" OV";
-    }else{
-      team=esc(d.battingTeam||"Team")+" <span class=\"gold\">"+d.score+"/"+d.wickets+"</span> vs "+esc(d.bowlingTeam||"");
-      score=esc(d.overs||"0")+" OV";
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SixCast Studio — Free Cricket Live Streaming Overlays</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFD165',
+        'on-primary': '#3F2E00',
+        'primary-container': '#EAB308',
+        'on-primary-container': '#251A00',
+        'secondary': '#E2C380',
+        'on-secondary': '#3F2E00',
+        'secondary-container': '#59440C',
+        'on-secondary-container': '#FFDF9A',
+        'tertiary': '#ADDDFF',
+        'on-tertiary': '#00344C',
+        'tertiary-container': '#00658E',
+        'on-tertiary-container': '#E4F3FF',
+        'background': '#0C1322',
+        'on-background': '#DCE2F8',
+        'surface': '#0C1322',
+        'surface-dim': '#070E1D',
+        'surface-bright': '#32394A',
+        'surface-container-lowest': '#070E1D',
+        'surface-container-low': '#151B2B',
+        'surface-container': '#191F2F',
+        'surface-container-high': '#232A3A',
+        'surface-container-highest': '#2E3545',
+        'on-surface': '#DCE2F8',
+        'surface-variant': '#293041',
+        'on-surface-variant': '#A4ABBF',
+        'outline': '#575E70',
+        'outline-variant': '#293041',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'success': '#4ADE80',
+        'on-success': '#052E16',
+        'success-container': '#14532D',
+        'on-success-container': '#DCFCE7',
+        'live': '#EF4444',
+        'on-live': '#1C1C1C',
+        'replay': '#38BDF8',
+        'on-replay': '#082F49',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'broadcast-trigger': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'broadcast-trigger': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'broadcast-trigger': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
     }
-    var need=d.needLine||(d.target?("TARGET "+d.target):(d.innings===1?"1st innings":""));
-    showDetail(team,score,need,d.matchTitle||"");
-  }
-  function fetchScore(id,fallback){
-    return fetch("https://auction.sixcast.in/api/score-detail?matchId="+encodeURIComponent(id),{cache:"no-store"})
-      .then(function(r){return r.json()})
-      .then(function(d){ if(d&&d.loaded){scoreDetail(d);return true} throw 0 })
-      .catch(function(){
-    return fetch("https://sixcast-obs-score.sixcast.workers.dev/api/obs-score?matchId="+encodeURIComponent(id),{cache:"no-store"})
-      .then(function(r){return r.json()})
-      .then(function(d){ if(d&&d.loaded){scoreDetail(d);return true} throw 0 })
-      .catch(function(){
-        return fetch("https://sixcast-obs-score-backup.sixcast.workers.dev/api/obs-score?matchId="+encodeURIComponent(id),{cache:"no-store"})
-          .then(function(r){return r.json()})
-          .then(function(d){ if(d&&d.loaded){scoreDetail(d);return true} throw 0 })
-          .catch(function(){ if(fallback)fallback(); else noDetail(); return false });
+    [hidden] { display: none !important; }
+    .stadium-hero {
+      background:
+        radial-gradient(ellipse 75% 55% at 50% -12%, rgba(255, 209, 101, 0.20), transparent 65%),
+        radial-gradient(ellipse 45% 45% at 92% 15%, rgba(56, 189, 248, 0.12), transparent 60%),
+        linear-gradient(180deg, #151B2B 0%, #0C1322 100%);
+    }
+    .gold-glow-card {
+      box-shadow: 0 0 0 1px rgba(255, 209, 101, 0.24), 0 20px 45px -15px rgba(7, 14, 29, 0.9), 0 0 32px -10px rgba(255, 209, 101, 0.18);
+    }
+    .gold-cta-glow {
+      box-shadow: 0 8px 26px -6px rgba(255, 209, 101, 0.5);
+    }
+    .gold-text-gradient {
+      color: #FFD165;
+      text-shadow: 0 0 24px rgba(255, 209, 101, 0.35);
+    }
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .live-dot { animation: livePulse 1.4s ease-in-out infinite; }
+    @keyframes stingerPop {
+      0% { opacity: 0; transform: translateY(10px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-stinger {
+      animation: stingerPop 250ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] flex flex-col justify-between bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Shared Header Shell -->
+    <header class="sticky top-0 z-30 bg-surface-dim/95 backdrop-blur-md border-b border-outline-variant px-gutter-lg py-3">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-lg">
+          <a href="index.html" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm shrink-0">
+            <div class="w-9 h-9 rounded bg-primary flex items-center justify-center text-on-primary shadow-[0_0_16px_rgba(255,209,101,0.38)]">
+              <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M8.5 5.5c2 3.5 2 9.5 0 13"></path>
+                <path d="M15.5 5.5c-2 3.5-2 9.5 0 13"></path>
+              </svg>
+            </div>
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">SixCast</span>
+          </a>
+
+          <nav aria-label="Primary navigation" class="hidden lg:flex items-center gap-gutter-xs">
+            <a href="index.html" class="px-2.5 py-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">
+              <span data-design-text-token="label-sm">Home</span>
+            </a>
+            <a href="mobile.html" class="px-2.5 py-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">
+              <span data-design-text-token="label-sm">Mobile App</span>
+            </a>
+            <a href="iphone-invite.html" class="px-2.5 py-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">
+              <span data-design-text-token="label-sm">iPhone</span>
+            </a>
+            <a href="obs.html" class="px-2.5 py-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">
+              <span data-design-text-token="label-sm">OBS Catalogue</span>
+            </a>
+            <a href="obs-studio.html" class="px-2.5 py-1.5 rounded bg-surface-container-high text-primary border border-primary/30 font-label text-label-sm whitespace-nowrap">
+              <span data-design-text-token="label-sm">OBS Studio</span>
+            </a>
+            <a href="windows.html" class="px-2.5 py-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">
+              <span data-design-text-token="label-sm">Windows</span>
+            </a>
+            <a href="auction.html" class="px-2.5 py-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">
+              <span data-design-text-token="label-sm">Auction</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <a href="https://wa.me/918003146070" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-success-container text-on-success-container border border-success/60 hover:border-success transition-colors duration-state-change whitespace-nowrap">
+            <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="#25D366" aria-hidden="true">
+              <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.01c-.24.68-1.41 1.3-1.95 1.38-.49.08-1.12.11-1.81-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.17-4.94-4.36-.14-.19-1.18-1.57-1.18-2.99 0-1.42.74-2.12 1.01-2.41.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2.01.89 2.15.07.15.12.32.02.51-.1.19-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.12.59.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.65-.14.26.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.69-.17 1.37z"></path>
+            </svg>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Chat on WhatsApp</span>
+          </a>
+          <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-3 py-1.5 rounded-full bg-secondary-container text-on-secondary-container border border-primary shadow-[0_0_16px_rgba(255,209,101,0.2)]">
+            <span class="material-symbols-outlined text-body-sm text-primary" aria-hidden="true">verified</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">100% FREE - No Payment Needed</span>
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Studio Workspace -->
+    <main id="studio" class="flex-1 w-full max-w-7xl mx-auto px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+      <!-- Cinematic Studio Broadcast Header -->
+      <section class="stadium-hero gold-glow-card rounded-xl px-gutter-xl py-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-live text-on-live font-label text-label-sm">
+              <span class="w-1.5 h-1.5 rounded-full bg-on-live live-dot" aria-hidden="true"></span>
+              <span>ON AIR</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase">OBS Studio &amp; vMix Broadcast Control Room</span>
+          </div>
+          <h1 data-design-text-token="display-lg" class="font-headline text-display-lg text-on-surface text-balance">
+            SixCast <span class="gold-text-gradient">Studio</span>
+          </h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <a href="windows.html" class="gold-cta-glow inline-flex items-center gap-gutter-sm px-gutter-lg py-2.5 rounded-lg bg-primary text-on-primary hover:bg-primary-container transition-colors duration-state-change">
+            <svg viewBox="0 0 24 24" class="w-6 h-6 shrink-0" fill="currentColor" aria-hidden="true">
+              <path d="M3 5.45L10.94 4.36v7.15H3V5.45zm8.86-1.22L21 3v8.51h-9.14V4.23zM3 12.49h7.94v7.15L3 18.55v-6.06zm8.86 0H21V21l-9.14-1.27v-7.24z"></path>
+            </svg>
+            <div class="flex flex-col text-left leading-tight">
+              <span data-design-text-token="label-lg" class="font-headline font-bold text-label-lg">Download for Windows</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm opacity-90">Easy Setup with Mini Controller</span>
+            </div>
+          </a>
+          <a href="https://wa.me/918003146070" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-gutter-sm px-gutter-md py-3 rounded-lg bg-success-container text-on-success-container border border-success/60 hover:border-success font-label text-label-lg transition-colors duration-state-change">
+            <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0" fill="#25D366" aria-hidden="true">
+              <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.01c-.24.68-1.41 1.3-1.95 1.38-.49.08-1.12.11-1.81-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.17-4.94-4.36-.14-.19-1.18-1.57-1.18-2.99 0-1.42.74-2.12 1.01-2.41.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2.01.89 2.15.07.15.12.32.02.51-.1.19-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.12.59.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.65-.14.26.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.69-.17 1.37z"></path>
+            </svg>
+            <span data-design-text-token="label-lg">Chat on WhatsApp</span>
+          </a>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+        <!-- Left / Center Main Column (8 cols) -->
+        <div class="lg:col-span-8 flex flex-col gap-gutter-lg">
+
+          <!-- Step 1: Match Link Input -->
+          <!-- COMPONENT: card-elevated -->
+          <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-low border border-primary/30 rounded-lg p-gutter-lg flex flex-col gap-gutter-md shadow-[0_12px_32px_rgba(7,14,29,0.65)]">
+            <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary text-on-primary font-label text-label-sm">1</span>
+                <div>
+                  <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Connect Live Match Feed</h1>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Paste your CricHeroes or CricAce match link to sync live ball-by-ball scores</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-xs">
+                <button type="button" data-source-preset="cricheroes" class="source-pill px-2.5 py-1 rounded bg-surface-container-high border border-primary text-primary font-label text-label-sm cursor-pointer">
+                  <span data-design-text-token="label-sm">CricHeroes</span>
+                </button>
+                <button type="button" data-source-preset="cricace" class="source-pill px-2.5 py-1 rounded bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm cursor-pointer">
+                  <span data-design-text-token="label-sm">CricAce</span>
+                </button>
+              </div>
+            </header>
+
+            <div class="flex flex-col sm:flex-row gap-gutter-sm items-stretch sm:items-end">
+              <!-- COMPONENT: input-field-icon -->
+              <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs flex-1">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Match Scorecard URL</span>
+                <div class="relative flex items-center">
+                  <span class="material-symbols-outlined absolute left-3 text-primary text-headline-md pointer-events-none" aria-hidden="true">link</span>
+                  <input id="match-url-input" type="url" value="https://cricheroes.com/scorecard/14892014/mumbai-tigers-vs-delhi-royals" placeholder="https://cricheroes.com/scorecard/... or https://cricace.com/match/..." inputmode="url" class="w-full rounded bg-surface-dim border border-outline-variant pl-10 pr-gutter-md py-3 text-mono-md font-mono text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+                </div>
+              </label>
+
+              <!-- COMPONENT: button-secondary -->
+              <button id="sync-match-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded bg-surface-container-high text-on-surface border border-outline-variant hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change cursor-pointer shrink-0">
+                <span class="material-symbols-outlined text-headline-md" aria-hidden="true">sync</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Sync Match</span>
+              </button>
+            </div>
+
+            <!-- Connected Match Status Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm px-gutter-md py-2.5 rounded bg-surface-dim border border-outline-variant">
+              <div class="flex items-center gap-gutter-sm">
+                <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Live feed active" class="inline-block w-2.5 h-2.5 rounded-full bg-success"></span>
+                <span id="match-status-text" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Mumbai Tigers vs Delhi Royals • T20 Premier Final</span>
+              </div>
+              <span id="match-feed-provider" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-success">CricHeroes Live Sync • 450ms</span>
+            </div>
+          </section>
+
+          <!-- Step 2: Score Strip Template Grid -->
+          <section id="templates" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary text-on-primary font-label text-label-sm">2</span>
+                <div>
+                  <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Choose a Score Strip Template</h2>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Select a TV-style scoreboard overlay design for your broadcast</p>
+                </div>
+              </div>
+              <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">6 Templates</span>
+              </span>
+            </header>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-gutter-md items-stretch">
+              <!-- Template 1: Royal Gold (Active) -->
+              <div role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" data-template-id="royal-gold" data-template-name="Royal Gold" data-strip-bg="bg-surface-dim" data-accent-bg="bg-primary-container" data-accent-text="text-on-primary-container" class="template-card h-full bg-surface-container border-2 border-primary rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change ease-state-change">
+                <!-- Mini Scoreboard Preview -->
+                <div class="rounded-sm bg-surface-dim p-2 border border-outline-variant flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded-sm bg-primary-container text-on-primary-container font-label text-label-sm">MUM</span>
+                    <span class="font-mono text-mono-sm text-on-surface tabular-nums">168/4</span>
+                  </div>
+                  <span class="font-mono text-mono-sm text-primary tabular-nums">17.4</span>
+                </div>
+                <div class="flex items-center justify-between gap-gutter-xs">
+                  <div>
+                    <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Royal Gold</h3>
+                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-balance">Navy &amp; championship gold</p>
+                  </div>
+                  <span class="template-active-pill px-2 py-0.5 rounded-full bg-primary text-on-primary font-label text-label-sm">ACTIVE</span>
+                </div>
+              </div>
+
+              <!-- Template 2: Emerald T20 -->
+              <div role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" data-template-id="emerald-t20" data-template-name="Emerald T20" data-strip-bg="bg-surface-container-low" data-accent-bg="bg-success" data-accent-text="text-on-success" class="template-card h-full bg-surface-container border border-outline-variant hover:border-primary rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change ease-state-change">
+                <div class="rounded-sm bg-surface-dim p-2 border border-outline-variant flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded-sm bg-success text-on-success font-label text-label-sm">MUM</span>
+                    <span class="font-mono text-mono-sm text-on-surface tabular-nums">168/4</span>
+                  </div>
+                  <span class="font-mono text-mono-sm text-success tabular-nums">17.4</span>
+                </div>
+                <div class="flex items-center justify-between gap-gutter-xs">
+                  <div>
+                    <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Emerald T20</h3>
+                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Turf green &amp; dark slate</p>
+                  </div>
+                  <span class="template-active-pill hidden px-2 py-0.5 rounded-full bg-primary text-on-primary font-label text-label-sm">ACTIVE</span>
+                </div>
+              </div>
+
+              <!-- Template 3: Crimson Powerplay -->
+              <div role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" data-template-id="crimson-powerplay" data-template-name="Crimson Powerplay" data-strip-bg="bg-surface-dim" data-accent-bg="bg-live" data-accent-text="text-on-live" class="template-card h-full bg-surface-container border border-outline-variant hover:border-primary rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change ease-state-change">
+                <div class="rounded-sm bg-surface-dim p-2 border border-outline-variant flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded-sm bg-live text-on-live font-label text-label-sm">MUM</span>
+                    <span class="font-mono text-mono-sm text-on-surface tabular-nums">168/4</span>
+                  </div>
+                  <span class="font-mono text-mono-sm text-error tabular-nums">17.4</span>
+                </div>
+                <div class="flex items-center justify-between gap-gutter-xs">
+                  <div>
+                    <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Crimson Powerplay</h3>
+                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">High-energy red broadcast</p>
+                  </div>
+                  <span class="template-active-pill hidden px-2 py-0.5 rounded-full bg-primary text-on-primary font-label text-label-sm">ACTIVE</span>
+                </div>
+              </div>
+
+              <!-- Template 4: Azure World Series -->
+              <div role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" data-template-id="azure-world" data-template-name="Azure World Series" data-strip-bg="bg-surface-container-low" data-accent-bg="bg-replay" data-accent-text="text-on-replay" class="template-card h-full bg-surface-container border border-outline-variant hover:border-primary rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change ease-state-change">
+                <div class="rounded-sm bg-surface-dim p-2 border border-outline-variant flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded-sm bg-replay text-on-replay font-label text-label-sm">MUM</span>
+                    <span class="font-mono text-mono-sm text-on-surface tabular-nums">168/4</span>
+                  </div>
+                  <span class="font-mono text-mono-sm text-replay tabular-nums">17.4</span>
+                </div>
+                <div class="flex items-center justify-between gap-gutter-xs">
+                  <div>
+                    <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Azure World Series</h3>
+                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Electric sky &amp; navy bar</p>
+                  </div>
+                  <span class="template-active-pill hidden px-2 py-0.5 rounded-full bg-primary text-on-primary font-label text-label-sm">ACTIVE</span>
+                </div>
+              </div>
+
+              <!-- Template 5: Ocean Prime -->
+              <div role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" data-template-id="ocean-prime" data-template-name="Ocean Prime" data-strip-bg="bg-surface-dim" data-accent-bg="bg-tertiary" data-accent-text="text-on-tertiary" class="template-card h-full bg-surface-container border border-outline-variant hover:border-primary rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change ease-state-change">
+                <div class="rounded-sm bg-surface-dim p-2 border border-outline-variant flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded-sm bg-tertiary text-on-tertiary font-label text-label-sm">MUM</span>
+                    <span class="font-mono text-mono-sm text-on-surface tabular-nums">168/4</span>
+                  </div>
+                  <span class="font-mono text-mono-sm text-tertiary tabular-nums">17.4</span>
+                </div>
+                <div class="flex items-center justify-between gap-gutter-xs">
+                  <div>
+                    <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Ocean Prime</h3>
+                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Ice blue &amp; deep stadium</p>
+                  </div>
+                  <span class="template-active-pill hidden px-2 py-0.5 rounded-full bg-primary text-on-primary font-label text-label-sm">ACTIVE</span>
+                </div>
+              </div>
+
+              <!-- Template 6: Amber Classic -->
+              <div role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" data-template-id="amber-classic" data-template-name="Amber Classic" data-strip-bg="bg-surface-container-low" data-accent-bg="bg-secondary" data-accent-text="text-on-secondary" class="template-card h-full bg-surface-container border border-outline-variant hover:border-primary rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm cursor-pointer transition-colors duration-state-change ease-state-change">
+                <div class="rounded-sm bg-surface-dim p-2 border border-outline-variant flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded-sm bg-secondary text-on-secondary font-label text-label-sm">MUM</span>
+                    <span class="font-mono text-mono-sm text-on-surface tabular-nums">168/4</span>
+                  </div>
+                  <span class="font-mono text-mono-sm text-secondary tabular-nums">17.4</span>
+                </div>
+                <div class="flex items-center justify-between gap-gutter-xs">
+                  <div>
+                    <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Amber Classic</h3>
+                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Warm champagne &amp; navy</p>
+                  </div>
+                  <span class="template-active-pill hidden px-2 py-0.5 rounded-full bg-primary text-on-primary font-label text-label-sm">ACTIVE</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Step 3: Secure OBS Browser Source Link -->
+          <!-- COMPONENT: card-action -->
+          <section id="obs-link" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary text-on-primary font-label text-label-sm">3</span>
+                <div>
+                  <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Secure OBS / vMix Browser Source</h2>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Add as a 1920×1080 Browser Source in OBS Studio or vMix with transparent background</p>
+                </div>
+              </div>
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-surface-dim border border-outline-variant text-primary font-mono text-mono-sm">
+                <span class="material-symbols-outlined text-body-sm" aria-hidden="true">lock</span>
+                <span data-design-text-token="mono-sm">TLS Tokenized</span>
+              </span>
+            </header>
+
+            <div class="flex flex-col sm:flex-row items-stretch gap-gutter-sm">
+              <div class="flex-1 bg-surface-dim border border-outline-variant rounded px-gutter-md py-3 flex items-center justify-between gap-gutter-sm overflow-x-auto">
+                <code id="obs-url-output" data-design-text-token="mono-md" class="font-mono text-mono-md text-primary whitespace-nowrap">https://stream.sixcast.io/overlay/v2/ch_14892014?tpl=royal-gold&amp;token=sk_live_98f4a2c1</code>
+              </div>
+
+              <!-- COMPONENT: button-with-icon -->
+              <button id="copy-obs-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3.5 rounded bg-primary text-on-primary hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change cursor-pointer shrink-0">
+                <span id="copy-obs-icon" class="material-symbols-outlined text-headline-md" aria-hidden="true">content_copy</span>
+                <span id="copy-obs-label" data-design-text-token="label-lg" class="font-label text-label-lg">Copy Browser Source URL</span>
+              </button>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- Right Side Panel: Mini Controller (4 cols) -->
+        <aside class="lg:col-span-4 flex flex-col gap-gutter-lg">
+          <section class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">tune</span>
+                <div>
+                  <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Mini Controller</h2>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Show extra cards on stream</p>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 rounded bg-surface-container-high text-primary font-mono text-mono-sm">EXTRA CARDS</span>
+            </header>
+
+            <!-- Tournament Extra-Card Buttons -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+              <!-- Points Table -->
+              <button type="button" data-card="Points Table" data-card-title="TOURNAMENT POINTS TABLE" data-card-sub="1. Mumbai Tigers (12 pts) • 2. Delhi Royals (10 pts) • 3. Kings XI (8 pts)" class="extra-card-btn flex flex-col items-start justify-between gap-gutter-sm p-gutter-md rounded-md bg-surface-container text-on-surface border border-outline-variant hover:border-primary hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+                <div class="w-full flex items-center justify-between">
+                  <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">leaderboard</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">[1]</span>
+                </div>
+                <div class="text-left">
+                  <span data-design-text-token="title-md" class="block font-title text-title-md text-on-surface">Points Table</span>
+                  <span data-design-text-token="body-sm" class="block font-body text-body-sm text-on-surface-variant">Standings &amp; NRR</span>
+                </div>
+              </button>
+
+              <!-- Best Batsman -->
+              <button type="button" data-card="Best Batsman" data-card-title="BEST BATSMAN — ORANGE CAP" data-card-sub="R. Sharma • 312 Runs • Avg 52.0 • SR 148.6" class="extra-card-btn flex flex-col items-start justify-between gap-gutter-sm p-gutter-md rounded-md bg-surface-container text-on-surface border border-outline-variant hover:border-primary hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+                <div class="w-full flex items-center justify-between">
+                  <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">sports_cricket</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">[2]</span>
+                </div>
+                <div class="text-left">
+                  <span data-design-text-token="title-md" class="block font-title text-title-md text-on-surface">Best Batsman</span>
+                  <span data-design-text-token="body-sm" class="block font-body text-body-sm text-on-surface-variant">Runs &amp; Strike Rate</span>
+                </div>
+              </button>
+
+              <!-- Best Bowler -->
+              <button type="button" data-card="Best Bowler" data-card-title="BEST BOWLER — PURPLE CAP" data-card-sub="J. Bumrah • 14 Wickets • Econ 5.92 • Best 4/19" class="extra-card-btn flex flex-col items-start justify-between gap-gutter-sm p-gutter-md rounded-md bg-surface-container text-on-surface border border-outline-variant hover:border-primary hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+                <div class="w-full flex items-center justify-between">
+                  <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">adjust</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">[3]</span>
+                </div>
+                <div class="text-left">
+                  <span data-design-text-token="title-md" class="block font-title text-title-md text-on-surface">Best Bowler</span>
+                  <span data-design-text-token="body-sm" class="block font-body text-body-sm text-on-surface-variant">Wickets &amp; Economy</span>
+                </div>
+              </button>
+
+              <!-- MVP / Best Fielder -->
+              <button type="button" data-card="MVP / Best Fielder" data-card-title="MVP / BEST FIELDER" data-card-sub="R. Jadeja • 184 MVP Pts • 7 Catches • 2 Run Outs" class="extra-card-btn flex flex-col items-start justify-between gap-gutter-sm p-gutter-md rounded-md bg-surface-container text-on-surface border border-outline-variant hover:border-primary hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+                <div class="w-full flex items-center justify-between">
+                  <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">military_tech</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">[4]</span>
+                </div>
+                <div class="text-left">
+                  <span data-design-text-token="title-md" class="block font-title text-title-md text-on-surface">MVP / Best Fielder</span>
+                  <span data-design-text-token="body-sm" class="block font-body text-body-sm text-on-surface-variant">All-Round Impact</span>
+                </div>
+              </button>
+
+              <!-- Top Scorer (full width of 2-col grid) -->
+              <button type="button" data-card="Top Scorer" data-card-title="MATCH TOP SCORER" data-card-sub="R. Sharma* • 74 (43) • 6 Fours • 4 Sixes" class="extra-card-btn sm:col-span-2 flex items-center justify-between gap-gutter-md p-gutter-md rounded-md bg-surface-container text-on-surface border border-outline-variant hover:border-primary hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">star</span>
+                  <div class="text-left">
+                    <span data-design-text-token="title-md" class="block font-title text-title-md text-on-surface">Top Scorer</span>
+                    <span data-design-text-token="body-sm" class="block font-body text-body-sm text-on-surface-variant">Current Match High Score</span>
+                  </div>
+                </div>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">[5]</span>
+              </button>
+            </div>
+
+            <!-- Active Extra Card Status + Hide -->
+            <div class="bg-surface-dim border border-outline-variant rounded p-gutter-md flex items-center justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-0.5">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">EXTRA CARD ON STREAM</span>
+                <span id="controller-status" data-design-text-token="body-md" class="font-body text-body-md text-on-surface">None active — click a card to show</span>
+              </div>
+              <button id="clear-stinger-btn" type="button" class="px-3 py-1.5 rounded bg-surface-container-high text-on-surface-variant hover:text-on-surface border border-outline-variant font-label text-label-sm cursor-pointer">
+                <span data-design-text-token="label-sm">Hide Card</span>
+              </button>
+            </div>
+
+            <!-- Quick Overlay Layer Toggles -->
+            <div class="flex flex-col gap-gutter-sm pt-gutter-xs border-t border-outline-variant">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">OVERLAY MODULES</span>
+              <label class="flex items-center justify-between gap-gutter-sm cursor-pointer py-1">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Show Last 6 Balls</span>
+                <input id="toggle-balls" type="checkbox" checked class="rounded bg-surface-dim border-outline text-primary focus:ring-primary">
+              </label>
+              <label class="flex items-center justify-between gap-gutter-sm cursor-pointer py-1">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Show Target &amp; Run Rate</span>
+                <input id="toggle-rrr" type="checkbox" checked class="rounded bg-surface-dim border-outline text-primary focus:ring-primary">
+              </label>
+            </div>
+          </section>
+        </aside>
+
+      </div>
+    </main>
+
+    <!-- Bottom Live TV Cricket Score Strip Preview -->
+    <footer id="preview" class="bg-surface-dim border-t border-outline-variant px-gutter-lg py-gutter-md">
+      <div class="max-w-7xl mx-auto flex flex-col gap-gutter-sm">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">tv</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Live TV Score Strip Preview</span>
+            <span id="preview-template-label" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">• Royal Gold Template</span>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <span data-component-id="badge-live" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-live text-on-live">
+              <span class="live-dot w-1.5 h-1.5 rounded-full bg-on-live"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">LIVE</span>
+            </span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">1920×1080 Safe Area</span>
+          </div>
+        </div>
+
+        <!-- TV Broadcast Lower-Third Bar -->
+        <div class="relative rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-sm overflow-hidden">
+          <!-- Animated Extra Card Stinger Banner (Hidden by default, shown on Mini Controller click) -->
+          <div id="tv-stinger" hidden class="animate-stinger mb-2 rounded-sm px-gutter-md py-2 flex items-center justify-between gap-gutter-md bg-primary text-on-primary">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">leaderboard</span>
+              <span id="tv-stinger-title" data-design-text-token="headline-md" class="font-headline text-headline-md">TOURNAMENT POINTS TABLE</span>
+            </div>
+            <span id="tv-stinger-sub" data-design-text-token="body-sm" class="font-body text-body-sm">Tournament standings &amp; stats ready for stream</span>
+          </div>
+
+          <!-- Broadcast Score Strip -->
+          <div id="tv-score-strip" class="rounded-sm bg-surface-dim border border-outline-variant flex flex-wrap lg:flex-nowrap items-center justify-between gap-gutter-md px-gutter-md py-2.5">
+            <!-- Team & Score Block -->
+            <div class="flex items-center gap-gutter-md">
+              <div id="tv-team-badge" class="px-3 py-1.5 rounded-sm bg-primary-container text-on-primary-container font-headline text-headline-md">
+                <span data-design-text-token="headline-md">MUM</span>
+              </div>
+              <div class="flex items-baseline gap-gutter-sm">
+                <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface tabular-nums">168/4</span>
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-primary tabular-nums">17.4 OV</span>
+              </div>
+            </div>
+
+            <!-- Batters Block -->
+            <div class="flex items-center gap-gutter-lg border-l border-outline-variant pl-gutter-md">
+              <div class="flex items-baseline gap-gutter-xs">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">R. Sharma*</span>
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-primary tabular-nums">74 (43)</span>
+              </div>
+              <div class="flex items-baseline gap-gutter-xs">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">S. Yadav</span>
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">38 (21)</span>
+              </div>
+            </div>
+
+            <!-- Bowler & Target Block -->
+            <div class="flex items-center gap-gutter-lg border-l border-outline-variant pl-gutter-md">
+              <div class="flex items-baseline gap-gutter-xs">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">M. Starc</span>
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">2-31 (3.4)</span>
+              </div>
+              <div id="tv-rrr-block" class="hidden sm:flex items-center gap-gutter-xs px-2.5 py-1 rounded-sm bg-surface-container">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-secondary tabular-nums">NEED 26 OFF 14</span>
+              </div>
+            </div>
+
+            <!-- Last 6 Balls Block -->
+            <div id="tv-balls-block" class="flex items-center gap-1.5 border-l border-outline-variant pl-gutter-md">
+              <span class="w-6 h-6 rounded-full bg-surface-container-high text-on-surface font-mono text-mono-sm flex items-center justify-center tabular-nums">1</span>
+              <span class="w-6 h-6 rounded-full bg-success text-on-success font-mono text-mono-sm flex items-center justify-center tabular-nums">4</span>
+              <span class="w-6 h-6 rounded-full bg-surface-container-high text-on-surface-variant font-mono text-mono-sm flex items-center justify-center tabular-nums">0</span>
+              <span class="w-6 h-6 rounded-full bg-primary text-on-primary font-mono text-mono-sm flex items-center justify-center tabular-nums">6</span>
+              <span class="w-6 h-6 rounded-full bg-live text-on-live font-mono text-mono-sm flex items-center justify-center tabular-nums">W</span>
+              <span class="w-6 h-6 rounded-full bg-surface-container-high text-on-surface font-mono text-mono-sm flex items-center justify-center tabular-nums">2</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      const matchInput = document.getElementById('match-url-input');
+      const syncBtn = document.getElementById('sync-match-btn');
+      const matchStatusText = document.getElementById('match-status-text');
+      const matchProvider = document.getElementById('match-feed-provider');
+      const obsUrlOutput = document.getElementById('obs-url-output');
+      const copyBtn = document.getElementById('copy-obs-btn');
+      const copyIcon = document.getElementById('copy-obs-icon');
+      const copyLabel = document.getElementById('copy-obs-label');
+      const previewTemplateLabel = document.getElementById('preview-template-label');
+      const tvTeamBadge = document.getElementById('tv-team-badge');
+      const tvStinger = document.getElementById('tv-stinger');
+      const tvStingerTitle = document.getElementById('tv-stinger-title');
+      const tvStingerSub = document.getElementById('tv-stinger-sub');
+      const controllerStatus = document.getElementById('controller-status');
+      const clearStingerBtn = document.getElementById('clear-stinger-btn');
+      const toggleBalls = document.getElementById('toggle-balls');
+      const toggleRrr = document.getElementById('toggle-rrr');
+      const tvBallsBlock = document.getElementById('tv-balls-block');
+      const tvRrrBlock = document.getElementById('tv-rrr-block');
+
+      let currentTemplate = 'royal-gold';
+      let currentSourceCode = 'ch_14892014';
+
+      function updateObsUrl() {
+        obsUrlOutput.textContent = 'https://stream.sixcast.io/overlay/v2/' + currentSourceCode + '?tpl=' + currentTemplate + '&token=sk_live_98f4a2c1';
+      }
+
+      document.querySelectorAll('.source-pill').forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          const preset = pill.getAttribute('data-source-preset');
+          document.querySelectorAll('.source-pill').forEach(function (p) {
+            p.classList.remove('border-primary', 'text-primary', 'bg-surface-container-high');
+            p.classList.add('border-outline-variant', 'text-on-surface-variant', 'bg-surface-container');
+          });
+          pill.classList.remove('border-outline-variant', 'text-on-surface-variant', 'bg-surface-container');
+          pill.classList.add('border-primary', 'text-primary', 'bg-surface-container-high');
+
+          if (preset === 'cricace') {
+            matchInput.value = 'https://cricace.com/match/ca_882104/super-kings-vs-warriors';
+            currentSourceCode = 'ca_882104';
+            matchStatusText.textContent = 'Super Kings vs Warriors \u2022 T20 Knockout';
+            matchProvider.textContent = 'CricAce Live Sync \u2022 420ms';
+          } else {
+            matchInput.value = 'https://cricheroes.com/scorecard/14892014/mumbai-tigers-vs-delhi-royals';
+            currentSourceCode = 'ch_14892014';
+            matchStatusText.textContent = 'Mumbai Tigers vs Delhi Royals \u2022 T20 Premier Final';
+            matchProvider.textContent = 'CricHeroes Live Sync \u2022 450ms';
+          }
+          updateObsUrl();
+        });
       });
+
+      syncBtn.addEventListener('click', function () {
+        const val = matchInput.value.trim();
+        if (!val) return;
+        const isCricAce = val.toLowerCase().indexOf('cricace') !== -1;
+        currentSourceCode = isCricAce ? 'ca_882104' : 'ch_14892014';
+        matchProvider.textContent = (isCricAce ? 'CricAce' : 'CricHeroes') + ' Live Sync \u2022 Connected';
+        updateObsUrl();
       });
+
+      document.querySelectorAll('.template-card').forEach(function (card) {
+        function selectCard() {
+          document.querySelectorAll('.template-card').forEach(function (c) {
+            c.classList.remove('border-2', 'border-primary');
+            c.classList.add('border', 'border-outline-variant');
+            const badge = c.querySelector('.template-active-pill');
+            if (badge) badge.classList.add('hidden');
+          });
+          card.classList.remove('border', 'border-outline-variant');
+          card.classList.add('border-2', 'border-primary');
+          const activeBadge = card.querySelector('.template-active-pill');
+          if (activeBadge) activeBadge.classList.remove('hidden');
+
+          currentTemplate = card.getAttribute('data-template-id');
+          const tplName = card.getAttribute('data-template-name');
+          const accentBg = card.getAttribute('data-accent-bg');
+          const accentText = card.getAttribute('data-accent-text');
+
+          previewTemplateLabel.textContent = '\u2022 ' + tplName + ' Template';
+          tvTeamBadge.className = 'px-3 py-1.5 rounded-sm font-headline text-headline-md ' + accentBg + ' ' + accentText;
+          updateObsUrl();
+        }
+        card.addEventListener('click', selectCard);
+        card.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectCard();
+          }
+        });
+      });
+
+      copyBtn.addEventListener('click', function () {
+        const url = obsUrlOutput.textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).catch(function () {});
+        }
+        copyIcon.textContent = 'check';
+        copyLabel.textContent = 'Copied OBS Source URL!';
+        setTimeout(function () {
+          copyIcon.textContent = 'content_copy';
+          copyLabel.textContent = 'Copy Browser Source URL';
+        }, 2000);
+      });
+
+      function showExtraCard(btn) {
+        const name = btn.getAttribute('data-card');
+        const title = btn.getAttribute('data-card-title');
+        const sub = btn.getAttribute('data-card-sub');
+
+        document.querySelectorAll('.extra-card-btn').forEach(function (b) {
+          b.classList.remove('border-primary', 'bg-surface-container-high');
+          b.classList.add('border-outline-variant', 'bg-surface-container');
+        });
+        btn.classList.remove('border-outline-variant', 'bg-surface-container');
+        btn.classList.add('border-primary', 'bg-surface-container-high');
+
+        tvStinger.className = 'animate-stinger mb-2 rounded-sm px-gutter-md py-2 flex items-center justify-between gap-gutter-md bg-surface-container-high border-l-4 border-primary text-on-surface';
+        tvStingerTitle.textContent = title;
+        tvStingerSub.textContent = sub;
+        tvStinger.hidden = false;
+        controllerStatus.textContent = name + ' card active on stream';
+      }
+
+      document.querySelectorAll('.extra-card-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          showExtraCard(btn);
+        });
+      });
+
+      clearStingerBtn.addEventListener('click', function () {
+        tvStinger.hidden = true;
+        document.querySelectorAll('.extra-card-btn').forEach(function (b) {
+          b.classList.remove('border-primary', 'bg-surface-container-high');
+          b.classList.add('border-outline-variant', 'bg-surface-container');
+        });
+        controllerStatus.textContent = 'None active \u2014 click a card to show';
+      });
+
+      toggleBalls.addEventListener('change', function () {
+        tvBallsBlock.hidden = !toggleBalls.checked;
+      });
+
+      toggleRrr.addEventListener('change', function () {
+        if (toggleRrr.checked) {
+          tvRrrBlock.classList.remove('hidden');
+          tvRrrBlock.classList.add('sm:flex');
+        } else {
+          tvRrrBlock.classList.add('hidden');
+          tvRrrBlock.classList.remove('sm:flex');
+        }
+      });
+    })();
+  </script>
+
+
+
+<script>
+/* Backend wiring only — Stitch design unchanged */
+(function(){
+var APK="https://github.com/indiandaytrader/sixcast-website/releases/download/v1.5.138/SixCast.apk", WIN="https://sixcast.in/download/sixcast-studio/SixCast-Studio-Setup-1.0.4.exe?v=2";
+document.querySelectorAll('a,button').forEach(function(el){
+  var t=(el.textContent||'').trim();
+  if(/Download Android App|Download SixCast\.apk|Download App \(APK\)|Download SixCast Android App/.test(t)){el.addEventListener('click',function(e){e.preventDefault();location.href=APK;});}
+  if(/Download for Windows/.test(t)){el.addEventListener('click',function(e){e.preventDefault();location.href=WIN;});}
+  if(/Explore Auction Arena/.test(t)){el.addEventListener('click',function(e){e.preventDefault();location.href='https://auction.sixcast.in/';});}
+  if(/Login with Google|Register FREE with Google|Register & Sign In With Google/.test(t)){el.addEventListener('click',function(e){e.preventDefault();location.href='https://sixcast.in/obs-studio.html';});}
+});
+/* Mobile Stitch screens on small screens */
+if(location.pathname.endsWith('index.html')&&innerWidth<768&&!sessionStorage.scDesk){location.replace('index-mobile.html');return;}
+if(location.pathname.endsWith('obs-studio.html')&&innerWidth<768&&!sessionStorage.scDesk){location.replace('obs-studio-mobile.html');return;}
+
+/* ---- Studio backend ---- */
+var input=document.getElementById('match-url-input')||document.querySelector('input[type=url]');
+if(!input) return;
+var tpl='obs-ispl-01-gold', anim='D02', matchId='';
+var tplMap={'Royal Gold':'obs-ispl-01-gold','Emerald T20':'obs-emerald','Crimson Powerplay':'obs-crimson','Azure World Series':'obs-ispl-02-blue','Ocean Prime':'obs-blue-orbit','Amber Classic':'obs-aurum'};
+function findBtn(re){return Array.prototype.find.call(document.querySelectorAll('button'),function(b){return re.test(b.textContent)});}
+var scanBtn=findBtn(/Sync Match/); if(scanBtn) scanBtn.innerHTML=scanBtn.innerHTML.replace('Sync Match','Scan Match');
+var copyBtn=findBtn(/Copy Browser Source URL/); if(copyBtn) copyBtn.innerHTML=copyBtn.innerHTML.replace('Copy Browser Source URL','Copy Browser Link');
+/* fake stream URL element -> real Browser Link text */
+var linkEl=document.getElementById('obs-url-output');
+if(!linkEl)document.querySelectorAll('*').forEach(function(el){if(el.children.length===0&&/stream\.sixcast\.io/.test(el.textContent))linkEl=el;});
+function buildLink(){
+  var u='https://sixcast.in/obs-live.html?tpl='+encodeURIComponent(tpl)+'&animOn=1&anim='+encodeURIComponent(anim)+'&sv=2&prism=1';
+  if(matchId)u+='&m='+encodeURIComponent(matchId);
+  if(linkEl)linkEl.textContent=u; return u;
+}
+buildLink();
+/* match detail line under Scan (design element reused) */
+var detailEl=document.getElementById('match-status-text');
+var syncEl=document.getElementById('match-feed-provider');
+if(!detailEl)document.querySelectorAll('*').forEach(function(el){if(el.children.length===0&&/Mumbai Tigers vs Delhi Royals/.test(el.textContent))detailEl=el;});
+function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function showDetail(team,score,need){
+  if(detailEl)detailEl.innerHTML=team+(score?' &nbsp;·&nbsp; '+esc(score):'');
+  if(syncEl)syncEl.textContent=need||'Match scanned';
+}
+/* Start Now bar: reuse scan button style, inserted after detail row */
+var startBtn=document.createElement('button');
+startBtn.textContent='Start Match · Go to Secure Link — Start Now';
+if(scanBtn)startBtn.className=scanBtn.className;
+startBtn.style.cssText='display:none;margin-top:12px;width:100%';
+var anchor=(detailEl&&detailEl.closest('div'))||input;
+anchor.parentNode.insertBefore(startBtn,anchor.nextSibling);
+startBtn.addEventListener('click',function(){
+  var target=copyBtn||linkEl; if(target)target.scrollIntoView({behavior:'smooth',block:'center'});
+});
+/* tournament note */
+var note=document.createElement('p');
+note.textContent='When the next match of your tournament starts, come here once and click Scan Match.';
+note.style.cssText='display:none;margin-top:8px;font-size:13px;opacity:.85';
+startBtn.parentNode.insertBefore(note,startBtn.nextSibling);
+
+function scoreDetail(d){
+  var inn=(d.inningsList&&d.inningsList.length)?d.inningsList:null, team, score;
+  if(inn&&inn.length>1){
+    team=esc(inn[0].battingTeam)+' '+inn[0].score+'/'+inn[0].wickets+' ('+esc(inn[0].overs)+' OV) vs '+esc(inn[1].battingTeam)+' '+inn[1].score+'/'+inn[1].wickets;
+    score=esc(d.overs||inn[1].overs||'0')+' OV';
+  }else{
+    team=esc(d.battingTeam||'Team')+' '+d.score+'/'+d.wickets+' vs '+esc(d.bowlingTeam||'');
+    score=esc(d.overs||'0')+' OV';
   }
-  if(!matchId){noDetail();return}
+  showDetail(team,score,d.needLine||(d.target?('TARGET '+d.target):'Match scanned'));
+}
+function fetchScore(id,fallback){
+  fetch('https://auction.sixcast.in/api/score-detail?matchId='+encodeURIComponent(id),{cache:'no-store'})
+   .then(function(r){return r.json()}).then(function(d){if(d&&d.loaded){scoreDetail(d)}else throw 0})
+   .catch(function(){ if(fallback)fallback(); else showDetail('Match details could not be loaded.','','Please click Scan Match again.'); });
+}
+if(scanBtn)scanBtn.addEventListener('click',function(){
+  var v=input.value.trim(); if(!v){showDetail('Please paste your match / tournament link first.','','');return;}
+  var m=v.match(/(\d{5,})/); matchId=m?m[1]:''; buildLink();
+  startBtn.style.display='block'; note.style.display='block';
+  showDetail('Scanning match…','','');
   var tm=v.match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);
   if(tm){
-    fetch("https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId="+encodeURIComponent(tm[1])+"&tournamentUrl="+encodeURIComponent(v),{cache:"no-store"})
-      .then(function(r){return r.json()})
-      .then(function(j){
-        if(j&&j.live&&j.live.length){
-          var lv=j.live[0];
-          matchId=String(lv.matchId||matchId); buildLink();
-          // Bot ke text se dono team + overs (score proxy band ho to bhi ye dikhe)
-          var title=lv.title||"", txt=lv.text||"";
-          var ovs=txt.match(/\((\d+\.\d+)\)/g)||[];
-          var teamHtml=esc(title), scoreTxt=ovs.length?ovs.join(" · ").replace(/[()]/g,"")+" OV":"";
-          fetchScore(matchId,function(){
-            if(title) showDetail("🏏 "+teamHtml,scoreTxt,"Live match found in your tournament.","");
-            else noDetail();
-          });
-        }else{
-          showDetail("No live match right now.","","","When the next match of your tournament starts, come here once and click Scan Match.");
-        }
-      })
-      .catch(function(){noDetail()});
+    fetch('https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId='+encodeURIComponent(tm[1])+'&tournamentUrl='+encodeURIComponent(v),{cache:'no-store'})
+     .then(function(r){return r.json()}).then(function(j){
+       if(j&&j.live&&j.live.length){var lv=j.live[0];matchId=String(lv.matchId||matchId);buildLink();
+         fetchScore(matchId,function(){showDetail(esc(lv.title||'Live match'),'','Live match found in your tournament.');});
+       }else showDetail('No live match right now.','','When the next match of your tournament starts, come here once and click Scan Match.');
+     }).catch(function(){showDetail('Match details could not be loaded.','','Please click Scan Match again.');});
     return;
   }
-  fetchScore(matchId,null);
+  if(matchId)fetchScore(matchId,null); else showDetail('Match details could not be loaded.','','Please click Scan Match again.');
 });
-document.getElementById("startNowBtn").addEventListener("click",function(){
-  document.getElementById("browserLinkSection").scrollIntoView({behavior:"smooth",block:"start"});
+if(copyBtn)copyBtn.addEventListener('click',function(){
+  var u=buildLink();
+  if(navigator.clipboard)navigator.clipboard.writeText(u);
+  copyBtn.innerHTML=copyBtn.innerHTML.replace('Copy Browser Link','Browser Link Copied ✓');
+  setTimeout(function(){copyBtn.innerHTML=copyBtn.innerHTML.replace('Browser Link Copied ✓','Copy Browser Link')},2000);
 });
-document.getElementById("copyBtn").addEventListener("click",function(){
-  var inp=document.getElementById("obsLink"), msg=document.getElementById("copyMsg");
-  if(inp.value.indexOf("http")!==0){msg.innerHTML='<span style="color:#ff8b96;font-weight:800">Please scan your match link first.</span>';return}
-  inp.select();
-  function done(){msg.innerHTML='<span class="ok">✓ Browser Link copied.</span> Paste it in your OBS / vMix Browser Source.'}
-  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(inp.value).then(done,function(){document.execCommand("copy");done()})}
-  else{document.execCommand("copy");done()}
+/* Design choose -> menu band (collapse), Change se dobara khule */
+var tplCards=[];
+document.querySelectorAll('.template-card').forEach(function(card){
+  var n=card.getAttribute('data-template-name'); if(n&&tplMap[n])tplCards.push({name:n,card:card});
 });
-document.querySelectorAll(".mini button").forEach(function(b){b.addEventListener("click",function(){
-  document.querySelectorAll(".mini button").forEach(function(x){x.classList.remove("on")});
-  b.classList.add("on");
-  document.getElementById("cardName").textContent=b.dataset.card;
-  document.getElementById("cardPreview").style.display="block";
-})});
-</script></body></html>
+if(!tplCards.length)document.querySelectorAll('*').forEach(function(el){
+  if(el.children.length===0&&tplMap[el.textContent.trim()]){
+    var card=el; for(var i=0;i<5&&card.parentElement;i++){card=card.parentElement; if(card.querySelectorAll('*').length>4)break;}
+    tplCards.push({name:el.textContent.trim(),card:card});
+  }
+});
+if(tplCards.length){
+  var grid=tplCards[0].card.parentElement;
+  var fold=document.createElement('button');
+  fold.textContent='Selected Design: Royal Gold — Change Design';
+  if(scanBtn)fold.className=scanBtn.className;
+  fold.style.cssText='display:none;margin-top:12px';
+  grid.parentNode.insertBefore(fold,grid.nextSibling);
+  fold.addEventListener('click',function(){grid.style.display='';fold.style.display='none';});
+  tplCards.forEach(function(o){
+    o.card.style.cursor='pointer';
+    o.card.addEventListener('click',function(){
+      tpl=tplMap[o.name]; buildLink();
+      fold.textContent='Selected Design: '+o.name+' — Change Design';
+      grid.style.display='none'; fold.style.display='block';
+    });
+  });
+  /* Animation section (backend) — same card style as design cards */
+  var animSec=document.createElement('div');
+  var animNames=[['Orbit','D02'],['Impact','D03'],['Seam','D05'],['Split','SPLIT'],['Matchplay','MATCHPLAY']];
+  animSec.innerHTML='<h3 style="margin:20px 0 10px">Choose Animation</h3>';
+  var animGrid=document.createElement('div'); animGrid.style.cssText='display:flex;flex-wrap:wrap;gap:10px';
+  var animFold=document.createElement('button');
+  animFold.textContent='Selected Animation: Orbit — Change Animation';
+  if(scanBtn)animFold.className=scanBtn.className;
+  animFold.style.cssText='display:none;margin-top:12px';
+  animFold.addEventListener('click',function(){animGrid.style.display='flex';animFold.style.display='none';});
+  animNames.forEach(function(a){
+    var b=document.createElement('button'); b.textContent=a[0];
+    if(scanBtn)b.className=scanBtn.className;
+    b.addEventListener('click',function(){anim=a[1];buildLink();
+      animFold.textContent='Selected Animation: '+a[0]+' — Change Animation';
+      animGrid.style.display='none'; animFold.style.display='block';});
+    animGrid.appendChild(b);
+  });
+  animSec.appendChild(animGrid); animSec.appendChild(animFold);
+  fold.parentNode.insertBefore(animSec,fold.nextSibling);
+}
+/* Mini Controller: asal 32 button, design wale button style me compact */
+var miniNames=['Points Table','Best Batsman','Best Bowler','MVP / Best Fielder','Top Scorer','Hide Card','▶ Replay','Auto Hide','Hide Strip','Auto Player Cards ON','Match Preview','Playing XI','Runs Needed','Partnership','Bottom Ticker','DUCK','Last Wicket','This Over','Striker','Non-Striker','Current Bowler','Previous Bowler','New Batsman Career','Batsman Out','New Bowler Career','Returning Bowler','1st Innings','2nd Innings','3rd Innings','4th Innings','Match Summary','Player Of The Match'];
+var miniBtns=Array.prototype.filter.call(document.querySelectorAll('button'),function(b){return /Points Table|Best Batsman|Best Bowler|MVP|Top Scorer/.test(b.textContent)});
+if(miniBtns.length){
+  var miniParent=miniBtns[0].parentElement;
+  var statusEl=null;
+  document.querySelectorAll('*').forEach(function(el){if(el.children.length===0&&/None active/.test(el.textContent))statusEl=el;});
+  miniBtns.forEach(function(b){b.remove();});
+  miniParent.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px';
+  miniNames.forEach(function(n){
+    var b=document.createElement('button'); b.textContent=n;
+    if(scanBtn)b.className=scanBtn.className;
+    b.style.cssText='padding:8px 6px;font-size:12px';
+    b.addEventListener('click',function(){if(statusEl)statusEl.textContent=n+' — active on stream';});
+    miniParent.appendChild(b);
+  });
+}
+})();
+</script>
+</body></html>
