@@ -1446,4 +1446,42 @@ if(miniBtns.length){
  }catch(e){}
 })();
 </script>
+
+<script>
+/* Backend fix 27 Dec 2026: Start Match click pakka kaam kare —
+   stream sync + Browser Link tak scroll + highlight. */
+(function(){
+ function go(e){
+   var btn=e.target.closest('#sc-start-match-visible,#start-match-btn');
+   if(!btn)return;
+   /* purana hidden handler bhi chale, par scroll/sync yahan pakka */
+   setTimeout(function(){
+     var saved=null; try{saved=JSON.parse(localStorage.getItem('scDemoStudio')||'{}')}catch(err){}
+     var token=localStorage.getItem('scDemoToken')||'';
+     if(token&&saved.matchId){
+       fetch('https://sixcast-obs-assets.sixcast.workers.dev/settings/'+encodeURIComponent(token),
+         {method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
+          body:JSON.stringify({matchId:String(saved.matchId),template:saved.tpl||'obs-five-royal-garnet',
+            animation:saved.anim||'D02',animOn:saved.animOn!==0,noLock:true,updatedAt:Date.now()})}).catch(function(){});
+     }
+     var target=document.getElementById('obs-url-output')||document.getElementById('obs-url-box');
+     if(!target)document.querySelectorAll('*').forEach(function(el){
+       if(!target&&el.children.length===0&&/obs-live\.html\?/.test(el.textContent))target=el;});
+     var copy=null;document.querySelectorAll('button').forEach(function(b){
+       if(!copy&&/Copy Browser/.test(b.textContent))copy=b;});
+     var dest=target||copy;
+     if(dest){
+       dest.scrollIntoView({behavior:'smooth',block:'center'});
+       var box=dest.closest('section')||dest.parentElement||dest;
+       box.style.outline='3px solid #FFD165';box.style.boxShadow='0 0 24px rgba(255,209,101,.65)';
+       setTimeout(function(){box.style.outline='';box.style.boxShadow='';},4000);
+     }
+     var detail=document.getElementById('sc-scan-detail');
+     if(detail){detail.style.display='block';
+       detail.textContent='Match started on stream. Copy the Browser Link below and paste it in OBS / Prism.';}
+   },80);
+ }
+ document.addEventListener('click',go,true);
+})();
+</script>
 </body></html>
