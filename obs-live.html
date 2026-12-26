@@ -177,7 +177,10 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <script src="sc-five/live.js?v=lagfix2"></script>
 <script src="sc-tsa-aqua/art.js?v=aqua1"></script>
 <script src="sc-tsa-aqua/live.js?v=aqua1"></script>
-<script src="sc-manual/live.js?v=aqua1"></script>
+<script src="sc-club-t10/art.js?v=ct10-1"></script>
+<script src="sc-club-t10/bot.js?v=ct10-1"></script>
+<script src="sc-club-t10/live.js?v=ct10-1"></script>
+<script src="sc-club-t10/manual-live.js?v=ct10-1"></script>
 <script src="sc-seven/normalize.js?v=playercards1"></script>
 <script src="sc-seven/art.js?v=playercards1"></script>
 <script src="sc-seven/live.js?v=playercards1"></script>
@@ -652,6 +655,7 @@ function showEvent(kind){
  }
  if(tplId()==="obs-league"||settings.animOn===false)return;
  const ev=kind.toLowerCase();if(!EVENTS.includes(ev))return;
+ if(ev==="wicket"&&window.SCClub?.has(tplId())&&settings.clubInlineWicket===true&&SCClub.wicket()){hideAnim();return;}
  if(ev==="wicket"&&window.SCISPL?.event(tplId())){hideAnim();return;}
  const img=$("anim");const src=ASSETS+"anim/"+pack()+"/"+ev+".webp";
  const tplAt=tplId(),matchAt=settings.matchId,gen=++animGen;
@@ -879,6 +883,7 @@ async function fetchScore(){
   if(SCSeven.isSeven(tplId())){
    score=s;window.SCCardBots?.update(s);SCSeven.update(s,id);if(s.loaded!==false&&id===settings.matchId&&!blockedReason)detect(s);return
   }
+  if(window.SCClubBot)SCClubBot.attach(s);
   window.SCCardBots?.update(s);SCManual.update(window.SCMotion?.ids[tplId()]?SCMotion.matchRows(s):window.SCDiamond?.ids[tplId()]?SCDiamond.matchRows(s):s,id)
   if(s.loaded===false&&tplId()==="obs-league"){++renderGen;score=null;prev=null;cancelAuto();SCLeague.stop()}
   if(s.loaded===false&&window.SCPremiumPro.isPro(tplId())){++renderGen;score=null;prev=null;cancelAuto();SCPremiumPro.stop()}
@@ -956,6 +961,8 @@ async function applySettings(d){
   if(nu!==autoTournamentUrl){autoTournamentUrl=nu;autoPendingId="";autoPendingCount=0;if(nu)setTimeout(autoTournamentTick,500);}}
  if(d.matchId&&String(d.matchId)!==String(settings.matchId)){
   if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();settings.matchId=String(d.matchId);score=null;prev=null;cancelAuto();changed=true;}
+ if(d.template&&normTpl(d.template)!==settings.template&&normTpl(d.template)!=="obs-club-t10"){
+  const p=new URLSearchParams(location.search);p.set("tpl",normTpl(d.template));location.replace("obs-live.html?"+p.toString());return;}
  if(d.template&&normTpl(d.template)!==settings.template){
   const prevSeven=SCSeven.isSeven(tplId());
   window.SCMotion?.stop();SCManual.clear();window.SCLeague?.stop();window.SCPremiumPro?.stop();settings.template=normTpl(d.template);
@@ -1056,7 +1063,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="aqua-20261225";
+const SC_BUILD="club-t10-live-20261227";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  async function check(){try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;const html=await r.text();
