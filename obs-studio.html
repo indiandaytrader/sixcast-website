@@ -1236,6 +1236,46 @@ if(miniBtns.length){
     miniParent.appendChild(b);
   });
   scRefreshMini();
+  /* Mini chhota/bada + Pin: Mini header par click = chhota floating (sirf main
+     button), Studio par click = wapas bada. Pin on ho to chhota wala Studio
+     click par band nahi hoga, upar chipka rahega. */
+  var scSection=miniParent.closest?miniParent.closest('section'):miniParent.parentElement;
+  var scHeader=scSection?scSection.firstElementChild:null;
+  if(scSection&&scHeader){
+    var scSmall=false, scPinned=false;
+    try{scPinned=localStorage.getItem('scMiniPin')==='1';}catch(e){}
+    var pinBtn=document.createElement('button'); pinBtn.type='button'; pinBtn.id='sc-mini-pin';
+    pinBtn.style.cssText='padding:4px 10px;font-size:11px;border-radius:999px;cursor:pointer;border:1px solid #FFD165;background:transparent;color:#FFD165;margin-left:8px';
+    function pinLabel(){pinBtn.textContent=scPinned?'📌 Pinned':'📌 Pin';pinBtn.style.background=scPinned?'#FFD165':'transparent';pinBtn.style.color=scPinned?'#111':'#FFD165';}
+    pinLabel(); scHeader.appendChild(pinBtn);
+    var scKids=Array.prototype.slice.call(scSection.children);
+    function scSetSmall(on){
+      scSmall=on;
+      if(on){
+        scSection.style.cssText='position:fixed;right:12px;bottom:12px;width:min(320px,92vw);z-index:9999;box-shadow:0 12px 40px rgba(0,0,0,.55);max-height:72vh;overflow:auto';
+        scKids.forEach(function(el){if(el!==scHeader&&el!==miniParent)el.style.display='none';});
+        miniParent.querySelectorAll('[data-mini-name]').forEach(function(b,i){b.style.display=i<8?'':'none';});
+      }else{
+        scSection.style.cssText=scPinned?'position:sticky;top:12px;z-index:50;box-shadow:0 8px 28px rgba(0,0,0,.4)':'';
+        scKids.forEach(function(el){el.style.display='';});
+        miniParent.querySelectorAll('[data-mini-name]').forEach(function(b){b.style.display='';});
+      }
+    }
+    if(scPinned)scSetSmall(false);
+    scHeader.style.cursor='pointer'; scHeader.title='Click: Mini chhota / bada';
+    scHeader.addEventListener('click',function(e){
+      if(e.target===pinBtn)return;
+      scSetSmall(!scSmall);
+    });
+    pinBtn.addEventListener('click',function(e){
+      e.stopPropagation(); scPinned=!scPinned; pinLabel();
+      try{localStorage.setItem('scMiniPin',scPinned?'1':'0');}catch(err){}
+      if(!scSmall)scSetSmall(false);
+    });
+    document.addEventListener('click',function(e){
+      if(scSmall&&!scPinned&&!scSection.contains(e.target))scSetSmall(false);
+    });
+  }
 }
 })();
 </script>
