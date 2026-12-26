@@ -523,7 +523,10 @@ function scExtraData(name,statusEl){
     scTournamentData(function(j){
       if(!j){done('Paste tournament link and Scan Match first');return;}
       if(name==='Points Table'){var p=scParsePoints(j.pointsTable);done(p||'Points table data not available yet — try again in a minute');}
-      else{var l=scParseLeader(j.leaderboard);done(l||'Leaderboard data not available yet — try again in a minute');}
+      else{var l=scParseLeader(j.leaderboard);
+        if(l)done(l);
+        else{var bat=((window.scDetail||{}).battingCard||[]).slice().sort(function(a,b){return (b.runs||0)-(a.runs||0)});
+          done(bat[0]?bat[0].name+' — '+(bat[0].runs||0)+' runs':'Leaderboard data not available yet — try again in a minute');}}
     });
     return;
   }
