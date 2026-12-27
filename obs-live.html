@@ -886,7 +886,7 @@ function bowlerCard(s,delay){
  seenBowlers.add(n);
  if(returning){
   const hist=bowlerOvers[n]||[],last=hist[hist.length-1];
-  queueAuto("retbowl",delay,name,{tag:"ov"+Math.floor((s.balls??0)/6),returning:true,
+  queueAuto("newbowl",delay,name,{tag:"ov"+Math.floor((s.balls??0)/6),returning:true,
    prevOver:last?last.chips.join("  "):"",prevRuns:last?.runs,prevWkts:last?.wkts});
  }else queueAuto("newbowl",delay,name,{tag:"ov"+Math.floor((s.balls??0)/6)});}
 const spellBalls=b=>{const m=String(b?.overs??"").match(/^(\d+)(?:\.([0-5]))?$/);

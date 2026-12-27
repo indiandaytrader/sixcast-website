@@ -96,6 +96,7 @@ async function normalize(mid,sc){
   return {loaded:true,matchId:mid,innings:cur,battingTeam:batting.name,bowlingTeam:bowlingName,
     score,wickets:wkts,overs,balls,maxOvers:maxOvers||null,target,batsmen,bowler,
     thisOver:thisOver.map(String).slice(0,12),needLine,projected,
+    battingCard:batsmen.map(x=>({name:x.name,playerId:x.playerId})),bowlingCard:bowlers.map(x=>({name:x.name,playerId:x.playerId})),
     newBatsman:newBat,newBowler:newBowl,finished,
     resultText:data.result||"",observedAtMs:Date.now()};
 }
