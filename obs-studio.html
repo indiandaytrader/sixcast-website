@@ -2068,8 +2068,165 @@ if(miniBtns.length){
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
-<!--sc-build:streamfix1-20261227--><script>/* 27 Dec appfix: Windows app views load once and stay open for hours, so an old Studio/Mini page kept running and Mini buttons did nothing while the website worked. This guard checks for a newer build and reloads itself when hidden or stale (>10 min), no new download needed. */
-(function(){var cur='streamfix1-20261227',born=Date.now(),done=false;
+<script>
+/* 27 Dec 2026 (Bhanu bhai 16:29-16:30 IST): ID password se login nahi ho
+   raha PC app me. Wajah: Studio me email/password login tha hi nahi, sirf
+   Google tha. Ab Login/Register dabate hi saaf form khulta hai — Email +
+   Password, Register bhi ID password se, Forgot password, aur Continue
+   with Google bhi wahi. Error aaye to saaf English me wajah dikhti hai,
+   chup-chaap fail nahi hota. Windows app me Google login system browser
+   me khulta hai (app use intercept karta hai), form me ye note dikhta hai. */
+(function(){
+ var mode='login';
+ function ensureAuth(){
+  return new Promise(function(resolve,reject){
+   if(!window.firebase){reject(new Error('no-firebase'));return;}
+   if(firebase.apps.length){resolve(firebase.auth());return;}
+   fetch('admin.html',{cache:'no-store'}).then(function(r){return r.text();}).then(function(html){
+    var pick=function(k){var m=html.match(new RegExp(k+'\\s*:\\s*"([^"]+)"'));return m?m[1]:'';};
+    var cfg={apiKey:pick('apiKey'),authDomain:pick('authDomain'),projectId:pick('projectId'),appId:pick('appId')};
+    if(!cfg.apiKey||!cfg.projectId){reject(new Error('config'));return;}
+    if(!firebase.apps.length)firebase.initializeApp(cfg);
+    resolve(firebase.auth());
+   }).catch(reject);
+  });
+ }
+ function errText(e){
+  var c=(e&&e.code)||'';
+  if(c==='auth/invalid-credential'||c==='auth/wrong-password'||c==='auth/user-not-found'||c==='auth/invalid-login-credentials')
+   return 'Wrong email or password. Please check and try again. If you registered with Google, tap Continue with Google.';
+  if(c==='auth/invalid-email')return 'Please enter a valid email address.';
+  if(c==='auth/email-already-in-use')return 'This email is already registered. Please login, or tap Continue with Google.';
+  if(c==='auth/weak-password')return 'Password is too short. Please use at least 6 characters.';
+  if(c==='auth/user-disabled')return 'This account has been disabled. Please contact SixCast support.';
+  if(c==='auth/too-many-requests')return 'Too many attempts. Please wait a few minutes and try again.';
+  if(c==='auth/network-request-failed')return 'No internet connection. Please check your network and try again.';
+  if(c==='auth/operation-not-allowed')return 'Email login is not enabled right now. Please use Continue with Google.';
+  if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')
+   return 'Google login was closed. In the Windows app it opens in your browser — pick your account there, then come back to the app.';
+  if(c==='auth/popup-blocked')return 'Popup was blocked by the browser. Please allow popups and try again.';
+  if(!c)
+   return 'Login could not load. Please check your internet connection and refresh.';
+  return 'Login failed. Please try again. ('+(c||'unknown error')+')';
+ }
+ function build(){
+  if(document.getElementById('sc-auth-modal'))return;
+  var ov=document.createElement('div');ov.id='sc-auth-modal';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(4,10,22,.78);z-index:99999;display:none;align-items:center;justify-content:center;padding:16px';
+  ov.innerHTML=
+   '<div style="background:#10203a;border:1px solid rgba(255,209,101,.45);border-radius:18px;max-width:400px;width:100%;padding:26px;color:#fff;font-family:inherit;box-shadow:0 18px 60px rgba(0,0,0,.55)">'+
+   '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'+
+   '<div id="sc-auth-title" style="font-size:21px;font-weight:800">Login to SixCast</div>'+
+   '<button type="button" id="sc-auth-close" style="background:transparent;border:0;color:#FFD165;font-size:24px;cursor:pointer;line-height:1">&times;</button></div>'+
+   '<div id="sc-auth-sub" style="font-size:13px;color:#a9bedd;margin-bottom:16px">Use your email ID and password, or continue with Google.</div>'+
+   '<label style="font-size:13px;font-weight:700;color:#FFD165">Email ID</label>'+
+   '<input id="sc-auth-email" type="email" autocomplete="email" placeholder="your@email.com" style="width:100%;box-sizing:border-box;margin:6px 0 12px;padding:12px 14px;border-radius:10px;border:1px solid #2a4470;background:#0b1626;color:#fff;font-size:15px">'+
+   '<label style="font-size:13px;font-weight:700;color:#FFD165">Password</label>'+
+   '<input id="sc-auth-pass" type="password" autocomplete="current-password" placeholder="Your password" style="width:100%;box-sizing:border-box;margin:6px 0 6px;padding:12px 14px;border-radius:10px;border:1px solid #2a4470;background:#0b1626;color:#fff;font-size:15px">'+
+   '<div style="text-align:right;margin-bottom:12px"><a href="#" id="sc-auth-forgot" style="color:#FFD165;font-size:13px;font-weight:700;text-decoration:none">Forgot password?</a></div>'+
+   '<div id="sc-auth-msg" style="display:none;font-size:13px;line-height:1.45;border-radius:10px;padding:10px 12px;margin-bottom:12px"></div>'+
+   '<button type="button" id="sc-auth-submit" style="width:100%;padding:13px;border-radius:999px;border:2px solid #FFD165;background:#FFD165;color:#111;font-size:16px;font-weight:800;cursor:pointer">Login</button>'+
+   '<button type="button" id="sc-auth-google" style="width:100%;margin-top:10px;padding:13px;border-radius:999px;border:2px solid #FFD165;background:transparent;color:#FFD165;font-size:15px;font-weight:800;cursor:pointer">Continue with Google</button>'+
+   '<div id="sc-auth-switch" style="text-align:center;margin-top:16px;font-size:13px;color:#a9bedd"></div>'+
+   '</div>';
+  document.body.appendChild(ov);
+  function msg(t,ok){
+   var m=document.getElementById('sc-auth-msg');
+   m.textContent=t;m.style.display='block';
+   m.style.background=ok?'rgba(46,160,90,.18)':'rgba(220,60,60,.16)';
+   m.style.color=ok?'#7ee2a8':'#ff9d9d';
+   m.style.border='1px solid '+(ok?'rgba(46,160,90,.5)':'rgba(220,60,60,.45)');
+  }
+  function setMode(m){
+   mode=m;
+   document.getElementById('sc-auth-title').textContent=m==='register'?'Register FREE':'Login to SixCast';
+   document.getElementById('sc-auth-sub').textContent=m==='register'
+    ?'Create your free account with email ID and password.'
+    :'Use your email ID and password, or continue with Google.';
+   document.getElementById('sc-auth-submit').textContent=m==='register'?'Create Account':'Login';
+   document.getElementById('sc-auth-pass').setAttribute('autocomplete',m==='register'?'new-password':'current-password');
+   document.getElementById('sc-auth-forgot').style.display=m==='register'?'none':'inline';
+   document.getElementById('sc-auth-switch').innerHTML=m==='register'
+    ?'Already have an account? <a href="#" id="sc-auth-tologin" style="color:#FFD165;font-weight:800;text-decoration:none">Login</a>'
+    :'New here? <a href="#" id="sc-auth-toreg" style="color:#FFD165;font-weight:800;text-decoration:none">Register FREE</a>';
+   var sw=document.getElementById(m==='register'?'sc-auth-tologin':'sc-auth-toreg');
+   if(sw)sw.addEventListener('click',function(e){e.preventDefault();setMode(m==='register'?'login':'register');});
+  }
+  window.__scAuthOpen=function(m){
+   setMode(m==='register'?'register':'login');
+   document.getElementById('sc-auth-msg').style.display='none';
+   ov.style.display='flex';
+   setTimeout(function(){document.getElementById('sc-auth-email').focus();},50);
+  };
+  function close(){ov.style.display='none';}
+  document.getElementById('sc-auth-close').addEventListener('click',close);
+  ov.addEventListener('click',function(e){if(e.target===ov)close();});
+  function busy(b){
+   document.getElementById('sc-auth-submit').disabled=b;
+   document.getElementById('sc-auth-google').disabled=b;
+   document.getElementById('sc-auth-submit').style.opacity=b?'.6':'1';
+  }
+  function submit(){
+   var email=document.getElementById('sc-auth-email').value.trim();
+   var pass=document.getElementById('sc-auth-pass').value;
+   if(!email||email.indexOf('@')<1){msg('Please enter your email ID.');return;}
+   if(!pass){msg('Please enter your password.');return;}
+   if(mode==='register'&&pass.length<6){msg('Password is too short. Please use at least 6 characters.');return;}
+   busy(true);msg(mode==='register'?'Creating your account...':'Logging in...',true);
+   ensureAuth().then(function(auth){
+    var p=mode==='register'
+     ?auth.createUserWithEmailAndPassword(email,pass)
+     :auth.signInWithEmailAndPassword(email,pass);
+    return p.then(function(){
+     busy(false);msg(mode==='register'?'Account created. You are logged in.':'Login successful.',true);
+     setTimeout(close,700);
+    });
+   }).catch(function(e){busy(false);msg(errText(e));});
+  }
+  document.getElementById('sc-auth-submit').addEventListener('click',submit);
+  document.getElementById('sc-auth-pass').addEventListener('keydown',function(e){if(e.key==='Enter')submit();});
+  document.getElementById('sc-auth-forgot').addEventListener('click',function(e){
+   e.preventDefault();
+   var email=document.getElementById('sc-auth-email').value.trim();
+   if(!email||email.indexOf('@')<1){msg('Enter your email ID above first, then tap Forgot password.');return;}
+   busy(true);
+   ensureAuth().then(function(auth){return auth.sendPasswordResetEmail(email);})
+    .then(function(){busy(false);msg('Password reset link sent to '+email+'. Please check your inbox.',true);})
+    .catch(function(err){busy(false);msg(errText(err));});
+  });
+  document.getElementById('sc-auth-google').addEventListener('click',function(){
+   busy(true);msg('Opening Google login... In the Windows app it opens in your browser — pick your account there, then come back to the app.',true);
+   ensureAuth().then(function(auth){
+    var p=new firebase.auth.GoogleAuthProvider();
+    p.setCustomParameters({prompt:'select_account'});
+    return auth.signInWithPopup(p).then(function(){
+     busy(false);msg('Login successful.',true);setTimeout(close,700);
+    });
+   }).catch(function(e){
+    busy(false);
+    if(e&&e.code==='auth/popup-blocked'){
+     msg('Popup was blocked. Opening Google login on this page...');
+     ensureAuth().then(function(auth){
+      var p=new firebase.auth.GoogleAuthProvider();
+      auth.signInWithRedirect(p);
+     }).catch(function(e2){msg(errText(e2));});
+    }else msg(errText(e));
+   });
+  });
+ }
+ document.addEventListener('click',function(e){
+  var t=e.target;
+  if(!t||!t.id)return;
+  if(t.id==='sc-login-btn'||t.id==='sc-register-btn'){
+   e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+   build();window.__scAuthOpen(t.id==='sc-register-btn'?'register':'login');
+  }
+ },true);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
+})();
+</script>
+<!--sc-build:emaillogin1-20261227--><script>/* 27 Dec appfix: Windows app views load once and stay open for hours, so an old Studio/Mini page kept running and Mini buttons did nothing while the website worked. This guard checks for a newer build and reloads itself when hidden or stale (>10 min), no new download needed. */
+(function(){var cur='emaillogin1-20261227',born=Date.now(),done=false;
 function check(){if(done)return;fetch(location.pathname+'?scchk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/sc-build:([a-z0-9-]+)/);if(m&&m[1]!==cur&&(document.hidden||Date.now()-born>600000)){done=true;location.reload();}}).catch(function(){});}
 setInterval(check,45000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-born>600000)check();});
