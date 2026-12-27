@@ -20,10 +20,16 @@ function tick(r){
  const slot=Math.floor((age-120)/150),pulse=art.promoAt(age)
  const hidden=r.cv.style.visibility==='hidden'||r.cv.style.opacity==='0'||document.getElementById('anim')?.classList.contains('show')
  if(hidden&&pulse)r.skip=slot
- const dynamic=age<1.65||elapsed<.45||wick<2.4||pulse>0
- if(r.dirty||dynamic||r.moving||r.target!==(age%18>14.6)){
- art.strip(r.cv,r.d,age,{before:r.old,elapsed,wicket:wick,suppress:slot===r.skip})
- r.dirty=false;r.target=age%18>14.6
+ const ea=(ms-(r.fx?.start??-Infinity))/1000
+ if(r.fx&&ea>=(r.fx.player?3.72:2.57)){
+ r.fx=r.queue.shift()
+ if(r.fx)r.fx.start=ms
+ r.dirty=true
+ }
+ const dynamic=age<1.65||elapsed<1.42||!!r.fx||age%4<.48||age%3.8<1.9
+ if(r.dirty||dynamic||r.moving||r.target!==Math.floor(age/4)){
+ art.strip(r.cv,r.d,age,{elapsed,add:r.add,fx:r.fx,seconds:(ms-r.fx?.start)/1000,cache:r})
+ r.dirty=false;r.target=Math.floor(age/4)
  }
  r.moving=dynamic
  clearTimeout(r.timer);r.timer=setTimeout(()=>tick(r),dynamic?34:225)
@@ -41,10 +47,14 @@ async function update(cv,s,allowed=()=>true){
  const ms=performance.now()
  if(!live){
  cv.width=1920;cv.height=1080
- live={scope,cv,start:ms,changed:-Infinity,wicket:-Infinity,allowed}
+ live={scope,cv,start:ms,changed:-Infinity,wicket:-Infinity,queue:[],seen:new Set(),allowed}
  }else{
  const old=live.d.innings[live.d.inn].score
- if(old!==d.innings[d.inn].score){live.old=old;live.changed=ms}
+ if(old!==d.innings[d.inn].score){const delta=parseInt(d.innings[d.inn].score)-parseInt(old)
+ const count=v=>{const o=Number(v);return Math.floor(o)*6+Math.round((o%1)*10)}
+ const diff=count(d.innings[d.inn].overs)-count(live.d.innings[live.d.inn].overs)
+ live.add=[1,2,3,5].includes(delta)&&diff>=0&&diff<=1?delta:0
+ live.changed=ms}
  }
  live.d=d;live.dirty=true;tick(live)
 }
@@ -64,8 +74,23 @@ window.SCClub={
  }else art.reveal(cv,off,k)
  },
  exit:(key,k)=>has(key)?art.motion(k,true):null,
- // Call only when the host event router selects inline wicket instead of its external animation.
- wicket(){if(!live)return false;live.wicket=performance.now();tick(live);return true}
+ event:play,
+ wicket(id){return play('WICKET',id)}
+}
+function play(type,id,details={}){
+ const r=live
+ if(!r||!r.allowed())return false
+ const name=String(type).toUpperCase().replace(/[_-]/g,' ')
+ const player=['NEW BATTER','NEW BOWLER'].includes(name)
+ if(player?!details?.name:!['FOUR','SIX','WICKET','NO BALL','RUN OUT'].includes(name))return false
+ const key=id==null?null:name+':'+id
+ if(key&&r.seen.has(key))return true
+ if(key){r.seen.add(key);if(r.seen.size>100)r.seen.delete(r.seen.values().next().value)}
+ const fx={name,player,start:performance.now(),details}
+ if(!player){r.add=0;r.queue=r.queue.filter(x=>!x.player)}
+ if(!r.fx||(!player&&r.fx.player))r.fx=fx
+ else if(r.queue.length<4)r.queue.push(fx)
+ tick(r);return true
 }
 window.SCMotion={...host,ids:{...host.ids,...ids},clubT10Installed:true,
  install(){

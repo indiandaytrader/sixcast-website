@@ -177,9 +177,9 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <script src="sc-five/live.js?v=lagfix2"></script>
 <script src="sc-tsa-aqua/art.js?v=aqua1"></script>
 <script src="sc-tsa-aqua/live.js?v=aqua1"></script>
-<script src="sc-club-t10/art.js?v=ct10-1"></script>
+<script src="sc-club-t10/art.js?v=ct10-2"></script>
 <script src="sc-club-t10/bot.js?v=ct10-1"></script>
-<script src="sc-club-t10/live.js?v=ct10-1"></script>
+<script src="sc-club-t10/live.js?v=ct10-2"></script>
 <script src="sc-club-t10/manual-live.js?v=ct10-1"></script>
 <script src="sc-seven/normalize.js?v=playercards1"></script>
 <script src="sc-seven/art.js?v=playercards1"></script>
@@ -659,7 +659,15 @@ function showEvent(kind){
  }
  if(tplId()==="obs-league"||settings.animOn===false)return;
  const ev=kind.toLowerCase();if(!EVENTS.includes(ev))return;
- if(ev==="wicket"&&window.SCClub?.has(tplId())&&settings.clubInlineWicket===true&&SCClub.wicket()){hideAnim();return;}
+ /* Club T10 in-place update (27 Dec 2026): approved inline event ribbons
+    sirf Club T10 par. event() true bole to wahi consume, duplicate external
+    animation nahi. Strip hidden ho to event bhi nahi chalega. */
+ if(window.SCClub?.has(tplId())&&/^(four|six|wicket|noball|runout)$/.test(ev)){
+  const cv=$("cv");
+  if(cv.style.opacity==="0"||cv.style.visibility==="hidden"){hideAnim();return;}
+  const type={four:"FOUR",six:"SIX",wicket:"WICKET",noball:"NO BALL",runout:"RUN OUT"}[ev];
+  if(SCClub.event(type,clubCtx.id,{})){hideAnim();return;}
+ }
  if(ev==="wicket"&&window.SCISPL?.event(tplId())){hideAnim();return;}
  const img=$("anim");const src=ASSETS+"anim/"+pack()+"/"+ev+".webp";
  const tplAt=tplId(),matchAt=settings.matchId,gen=++animGen;
@@ -736,6 +744,16 @@ function pumpAuto(){
    change (the feed only names the new bowler from his first ball, when
    balls%6 is 1, never 0 - the old %6===0 gate meant it never fired). */
 let seenCrease=new Set(),detectInnings=null,lastBowlerName="",lastBowlerCardAt=0,bowlerCardFor="",needCardOver=-1;
+let clubCtx={id:null};
+const clubSelected=()=>!!window.SCClub?.has(tplId());
+const clubDeliveryId=s=>[settings.matchId,s.innings,s.balls,(s.thisOver||[]).length,s.score,s.wickets].join("|");
+const clubBatLine=b=>{const p=[(b.runs??0)+" ("+(b.balls??0)+")"];if(b.fours!=null)p.push(b.fours+"x4");if(b.sixes!=null)p.push(b.sixes+"x6");return p.join("  ");};
+const clubBowlLine=b=>(b.wickets??0)+"-"+(b.runs??0)+" ("+(b.overs??"0.0")+")";
+function clubPlayer(type,s,row,line){
+ if(!clubSelected()||settings.animOn===false||window.__scAutoCards===false||!row?.name)return false;
+ const cv=$("cv");if(cv.style.opacity==="0"||cv.style.visibility==="hidden")return false;
+ return SCClub.event(type,clubDeliveryId(s)+"|"+type+"|"+normP(row.name),{name:row.name,line});
+}
 /* Bowler-wise history: har bowler ke completed overs (chips/runs/wkts)
    taaki Returning Bowler card par USI bowler ka pichla over aaye,
    team ka pichla over nahi. */
@@ -781,8 +799,8 @@ function detect(s){
   if(opening&&(s.innings||1)>=2&&num(s.target)>0){queueAuto("need",1600,"ov0");needCardOver=0;}
   if(opening||(s.balls??0)===0){
    const st=pair.find(b=>b.striker===true)||pair[0];
-   if(st)queueAuto("newbat",800,st.name,{tag:"open"});
-   if(bowlerName){bowlerCard(s,800);
+   if(st&&!clubPlayer("NEW BATTER",s,st,clubBatLine(st)))queueAuto("newbat",800,st.name,{tag:"open"});
+   if(bowlerName){if(!clubPlayer("NEW BOWLER",s,s.bowler,clubBowlLine(s.bowler)))bowlerCard(s,800);
     bowlerCardFor=bowlerName+"|"+Math.floor((s.balls??0)/6);lastBowlerCardAt=Date.now();}}
   else if(firstLoad){
    /* Mid-match refresh/reconnect: purane event replay nahi. Career
@@ -809,7 +827,14 @@ function detect(s){
    if(wicket||kind==="wicket"||(isNew&&/^(RO|RUNOUT)$/.test(label)))kind=SCLeague.runOut()||/^(RO|RUNOUT)$/.test(label)?"runout":"wicket"
    else if(isNew&&/^(?:\d*NB\d*|NOBALL)$/.test(label))kind="noball"
  }
- if(mile&&kind!=="wicket"&&!(tplId()==="obs-league"&&kind))kind=mile;
+ if(clubSelected()){
+   const z=chips.at(-1),label=String(z?.label??z??"").toUpperCase().replace(/[ _-]/g,"")
+   const isNew=chips.length>old.length||s.balls>prev.balls||s.score>prev.score
+   if(isNew&&/^(RO|RUNOUT)$/.test(label))kind="runout"
+   else if(isNew&&/^(?:\d*NB\d*|NOBALL)$/.test(label)&&kind!=="wicket")kind="noball"
+ }
+ clubCtx={id:clubDeliveryId(s)};
+ if(mile&&kind!=="wicket"&&!(tplId()==="obs-league"&&kind)&&!clubSelected())kind=mile;
  if(kind)showEvent(kind);
  if(wicket){
   const gone=(prev.batsmen||[]).find(b=>normP(b.name)&&!pair.some(n=>normP(n.name)===normP(b.name)));
@@ -817,11 +842,14 @@ function detect(s){
  pair.forEach((b,i)=>{
   const n=normP(b.name);
   if(n&&!seenCrease.has(n)){seenCrease.add(n);
-   queueAuto("newbat",wicket?(tplId()==="obs-league"?3080:settings.animOn===false?600:2800):600,b.name,{tag:"w"+(s.wickets??0)});}});
+   if(!clubPlayer("NEW BATTER",s,b,clubBatLine(b)))
+    queueAuto("newbat",wicket?(tplId()==="obs-league"?3080:settings.animOn===false?600:2800):600,b.name,{tag:"w"+(s.wickets??0)});}});
  if(bowlerName&&lastBowlerName&&bowlerName!==lastBowlerName){
   const tag=bowlerName+"|"+Math.floor((s.balls??0)/6);
   if(tag!==bowlerCardFor){
-   bowlerCard(s,600);
+   const row=(s.bowlingCard||[]).find(r=>normP(r.name)===bowlerName);
+   const returning=seenBowlers.has(bowlerName)||(spellBalls(row||s.bowler)??0)>=7;
+   if(returning||!clubPlayer("NEW BOWLER",s,s.bowler,clubBowlLine(s.bowler)))bowlerCard(s,600);
    bowlerCardFor=tag;lastBowlerCardAt=Date.now();}}
  if(bowlerName){lastBowlerName=bowlerName;seenBowlers.add(bowlerName);}
  recordOver(s);
@@ -1067,7 +1095,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="club-t10-live-20261227";
+const SC_BUILD="club-t10-update-20261227";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  async function check(){try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;const html=await r.text();
