@@ -63,7 +63,7 @@ let now={},prior={},age=1
   if(k==='summary'){
    let rows=Object.values(d.innings||{}),v=rows[page-1]
    if(v)return ['Match Summary',v.title,v.team,v.score,[fmt(v.overs,'Overs'),fmt('Extras',v.extras),fmt('CRR',v.crr)]]
-   return ['Match Summary',d.tournament,d.result,null,[rows.slice(0,2).map(v=>fmt(v.team,v.score)).filter(Boolean).join('   \u2022   ')||vs]]
+   return ['Match Summary',d.tournament,d.result,null,[rows.filter(v=>v.score&&v.score!=='0/0').slice(0,2).map(v=>fmt(v.team,v.score)).filter(Boolean).join('   \u2022   ')||vs]]
   }
   if(k==='points'){let r=(d.clubT10?.points||[])[page]||{};return ['Points Table',d.clubT10?.tournament||d.tournament,r.team,fmt(r.points,'Pts'),[fmt('M',r.played),fmt('W',r.won),fmt('L',r.lost),fmt('NRR',r.nrr)]]}
   if(k==='bestbat'||k==='topscorer'){let r=(d.clubT10?.batting||[])[page]||{};return [k==='bestbat'?'Best Batsman':'Top Scorer',r.team,r.name,fmt(r.runs,'Runs'),[fmt('Inn',r.matches),d.clubT10?.tournament||d.tournament]]}
