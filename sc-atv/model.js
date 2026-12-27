@@ -113,7 +113,7 @@ function legacy(){
   if(requests.size>12)requests.clear()
   const value=get(url,ms);requests.set(url,{at:Date.now(),value});return value
  }
- const scoreDetail=()=>shared('https://auction.sixcast.in/api/score-detail?matchId='+encodeURIComponent(mid()));
+ const scoreDetail=()=>shared('https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId='+encodeURIComponent(mid()));
  const score=()=>get('https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId='+encodeURIComponent(mid()));
  const tourney=()=>{const u=turl(),m=u.match(/tournament\/(\d{3,15})/);
   if(!m)return Promise.reject(Error('no-tournament-link'));

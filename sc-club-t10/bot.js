@@ -157,7 +157,7 @@ async function refresh(matchId) {
     jobs.push(fetchJson('https://auction.sixcast.in/api/tournament-live?tournamentId=' +
       encodeURIComponent(state.tournamentId), 'verification'));
   }
-  if (state.matchId) jobs.push(fetchJson('https://auction.sixcast.in/api/score-detail?matchId=' +
+  if (state.matchId) jobs.push(fetchJson('https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId=' +
     encodeURIComponent(state.matchId), 'mapping'));
   if (state.tournament || state.detail) {
     state.roles.validation = {ok:true, at:Date.now()};

@@ -55,7 +55,7 @@ window.SCBoardBots=(()=>{
    const d=await r.json()
    if(!d||d.error||d.stale||d.matchId&&url.includes('matchId=')&&String(d.matchId)!==match||d.tournamentId&&url.includes('tournamentId=')&&String(d.tournamentId)!==tid)throw Error('unavailable')
    return d}finally{clearTimeout(t)}}
- const scoreDetail=()=>get('https://auction.sixcast.in/api/score-detail?matchId='+encodeURIComponent(mid()));
+ const scoreDetail=()=>get('https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId='+encodeURIComponent(mid()));
  const score=()=>get('https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId='+encodeURIComponent(mid()));
  const tourney=()=>{const u=turl(),m=u.match(/tournament\/(\d{3,15})/);
   if(!m)return Promise.reject(Error('no-tournament-link'));
