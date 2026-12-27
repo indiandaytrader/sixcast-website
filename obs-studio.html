@@ -1606,12 +1606,40 @@ if(miniBtns.length){
    if(copy){
      e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
      fixLinkText();
-     var el=document.getElementById('obs-url-output');
-     var u=el?el.textContent.trim():'';
-     if(u&&navigator.clipboard)navigator.clipboard.writeText(u);
+     var el=document.getElementById('obs-url-output')||document.querySelector('code');
+     var u=el?(el.value||el.textContent||'').trim():'';
+     if(!/obs-live\.html\?/.test(u)){var m=document.body.innerText.match(/https:\/\/[^\s]*obs-live\.html\?[^\s]+/);u=m?m[0]:u;}
      var old=copy.innerHTML;
-     copy.innerHTML=old.replace('Copy Browser Link','Browser Link Copied ✓');
-     setTimeout(function(){copy.innerHTML=old;},2000);
+     var done=function(ok){
+       copy.innerHTML=old.replace(/Copy Browser Link|Copied Browser Link!|Browser Link Copied \u2713/g,
+         ok?'Browser Link Copied \u2713':'Copy failed \u2014 long-press the link');
+       setTimeout(function(){copy.innerHTML=old;},2500);
+       if(!ok&&el){try{var r=document.createRange();r.selectNodeContents(el);
+         var s=getSelection();s.removeAllRanges();s.addRange(r);}catch(_){}}
+     };
+     if(!u){done(false);return;}
+     /* 28 Dec copy fix: ye handler capture me sabse pehle chalta hai aur
+        stopImmediatePropagation karta hai — isliye copy YAHI pakka hona
+        chahiye. Pehle sirf clipboard API tha, phone/webview me fail hone
+        par bhi "Copied" dikh jata tha. Ab: clipboard API, fail par
+        iOS-friendly textarea execCommand, dono fail to sach wala label. */
+     var fallback=function(){
+       var ok=false;
+       try{
+         var ta=document.createElement('textarea');
+         ta.value=u;ta.setAttribute('readonly','');
+         ta.style.cssText='position:fixed;top:0;left:0;width:2em;height:2em;padding:0;border:none;outline:none;box-shadow:none;background:transparent;font-size:16px';
+         document.body.appendChild(ta);
+         ta.focus();ta.select();
+         try{ta.setSelectionRange(0,u.length);}catch(_){}
+         ok=document.execCommand('copy');
+         document.body.removeChild(ta);
+       }catch(_){}
+       done(!!ok);
+     };
+     if(navigator.clipboard&&navigator.clipboard.writeText){
+       navigator.clipboard.writeText(u).then(function(){done(true);}).catch(fallback);
+     }else fallback();
      return;
    }
    var start=e.target.closest&&e.target.closest('#sc-start-match-visible,#start-match-btn');
@@ -2160,43 +2188,9 @@ if(miniBtns.length){
 </script>
 <!--sc-build:emaillogin1-20261227-->
 <script>
-/* 28 Dec 2026 fix: Copy Browser Link pakka copy (webview/mobile fallback ke saath).
-   Pehle sirf clipboard API tha, fail hone par bhi "Copied" dikh jata tha. */
+/* 28 Dec 2026: copy ka asal kaam upar wale capture handler me hai
+   (wahi sabse pehle chalta hai). Yahan sirf match-link input focus. */
 (function(){
- function robustCopy(text){
-   var ok=false;
-   try{
-     var ta=document.createElement('textarea');
-     ta.value=text; ta.setAttribute('readonly','');
-     ta.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';
-     document.body.appendChild(ta); ta.focus(); ta.select();
-     try{ta.setSelectionRange(0,text.length);}catch(e){}
-     ok=document.execCommand('copy');
-     document.body.removeChild(ta);
-   }catch(e){}
-   if(!ok&&navigator.clipboard&&navigator.clipboard.writeText){
-     return navigator.clipboard.writeText(text).then(function(){return true;}).catch(function(){return false;});
-   }
-   return Promise.resolve(ok);
- }
- document.addEventListener('click',function(e){
-   var btn=e.target.closest&&e.target.closest('#copy-obs-btn');
-   if(!btn&&e.target.closest){var b=e.target.closest('button');if(b&&/Copy Browser Link|Browser Link Copied/.test(b.textContent))btn=b;}
-   if(!btn)return;
-   e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-   var el=document.getElementById('obs-url-output');
-   var url=el?(el.value||el.textContent||'').trim():'';
-   if(!url){var m=document.body.innerText.match(/https:\/\/sixcast\.in\/obs-live\.html\?[^\s]+/);url=m?m[0]:'';}
-   var old=btn.innerHTML;
-   function done(ok){
-     btn.innerHTML=old.replace(/Copy Browser Link|Copied Browser Link!|Browser Link Copied \u2713/g, ok?'Browser Link Copied \u2713':'Copy failed — long-press the link');
-     setTimeout(function(){btn.innerHTML=old;},2500);
-     if(!ok&&el){try{var r=document.createRange();r.selectNodeContents(el);var s=getSelection();s.removeAllRanges();s.addRange(r);}catch(_){}}
-   }
-   if(!url){done(false);return;}
-   robustCopy(url).then(done);
- },true);
- /* Match link input: tap karte hi purana text select, paste saaf lage */
  var inp=document.querySelector('input[type=url]');
  if(inp){inp.addEventListener('focus',function(){try{inp.select();}catch(e){}});}
 })();
