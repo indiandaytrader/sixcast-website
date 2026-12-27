@@ -1323,7 +1323,9 @@ if(miniBtns.length){
    saaf dikhe. Login na ho to Login button, login ho to naam/email +
    Logout button. Design Stitch wala hi, gold button style waisa hi. */
 (function(){
+ function cachedUser(){try{var c=JSON.parse(localStorage.getItem('scAuthUser')||'null');return (c&&(c.displayName||c.email))?c:null;}catch(e){return null;}}
  function render(user){
+  try{if(user)localStorage.setItem('scAuthUser',JSON.stringify({displayName:user.displayName||'',email:user.email||''}));}catch(e){}
   var wrap=document.getElementById('sc-auth-wrap');
   if(!wrap){
    var header=document.querySelector('header');
@@ -1344,7 +1346,7 @@ if(miniBtns.length){
    out.type='button';out.id='sc-logout-btn';out.textContent='Logout';
    out.style.cssText='padding:10px 22px;border-radius:999px;border:1px solid rgba(255,209,101,.6);background:transparent;color:#FFD165;font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap';
    out.addEventListener('click',function(){
-     if(window.firebase&&firebase.apps.length)firebase.auth().signOut().then(function(){render(null);});
+     try{localStorage.removeItem('scAuthUser');}catch(e){} if(window.firebase&&firebase.apps.length)firebase.auth().signOut().then(function(){render(null);});
      else render(null);
    });
    wrap.appendChild(out);
@@ -1367,11 +1369,12 @@ if(miniBtns.length){
   }
  }
  function init(loginNow){
-  render(null);
+  render(cachedUser());
   if(!window.firebase)return;
   function hook(){
+   try{firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function(){});}catch(e){}
    try{firebase.auth().getRedirectResult().catch(function(){});}catch(e){}
-   firebase.auth().onAuthStateChanged(function(u){render(u||null);});
+   firebase.auth().onAuthStateChanged(function(u){if(!u){try{localStorage.removeItem('scAuthUser');}catch(e){}}render(u||null);});
    if(loginNow){var p=new firebase.auth.GoogleAuthProvider();
      firebase.auth().signInWithPopup(p).catch(function(){firebase.auth().signInWithRedirect(p);});}
   }
