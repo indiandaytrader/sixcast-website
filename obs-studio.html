@@ -1688,4 +1688,71 @@ if(miniBtns.length){
  setTimeout(fix,300);setTimeout(fix,1200);
 })();
 </script>
+
+<script>
+/* Fix 27 Dec 2026 (Bhanu bhai 10:01 IST): Studio header me Login/Logout
+   saaf dikhe. Login na ho to Login button, login ho to naam/email +
+   Logout button. Design Stitch wala hi, gold button style waisa hi. */
+(function(){
+ function render(user){
+  var wrap=document.getElementById('sc-auth-wrap');
+  if(!wrap){
+   var header=document.querySelector('header');
+   if(!header)return;
+   wrap=document.createElement('span');wrap.id='sc-auth-wrap';
+   wrap.style.cssText='display:inline-flex;align-items:center;gap:8px;margin-left:8px';
+   var host=header.querySelector('div');
+   (host||header).appendChild(wrap);
+  }
+  wrap.innerHTML='';
+  if(user){
+   var who=document.createElement('span');
+   who.id='sc-auth-user';
+   who.textContent=user.displayName||user.email||'';
+   who.title=user.email||'';
+   who.style.cssText='font-size:13px;font-weight:700;color:#FFD165;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+   wrap.appendChild(who);
+   var out=document.createElement('button');
+   out.type='button';out.id='sc-logout-btn';out.textContent='Logout';
+   out.style.cssText='padding:7px 14px;border-radius:999px;border:1px solid rgba(255,209,101,.6);background:transparent;color:#FFD165;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap';
+   out.addEventListener('click',function(){
+     if(window.firebase&&firebase.apps.length)firebase.auth().signOut().then(function(){render(null);});
+     else render(null);
+   });
+   wrap.appendChild(out);
+  }else{
+   var btn=document.createElement('button');
+   btn.type='button';btn.id='sc-login-btn';btn.textContent='Login';
+   btn.style.cssText='padding:7px 16px;border-radius:999px;border:1px solid #FFD165;background:#FFD165;color:#111;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap';
+   btn.addEventListener('click',function(){
+     if(window.firebase&&firebase.apps.length){
+       var p=new firebase.auth.GoogleAuthProvider();
+       firebase.auth().signInWithPopup(p).catch(function(){firebase.auth().signInWithRedirect(p);});
+     }else init(true);
+   });
+   wrap.appendChild(btn);
+  }
+ }
+ function init(loginNow){
+  render(null);
+  if(!window.firebase)return;
+  function hook(){
+   try{firebase.auth().getRedirectResult().catch(function(){});}catch(e){}
+   firebase.auth().onAuthStateChanged(function(u){render(u||null);});
+   if(loginNow){var p=new firebase.auth.GoogleAuthProvider();
+     firebase.auth().signInWithPopup(p).catch(function(){firebase.auth().signInWithRedirect(p);});}
+  }
+  if(firebase.apps.length){hook();return;}
+  fetch('admin.html',{cache:'no-store'}).then(function(r){return r.text()}).then(function(html){
+    var pick=function(k){var m=html.match(new RegExp(k+'\\s*:\\s*"([^"]+)"'));return m?m[1]:''};
+    var cfg={apiKey:pick('apiKey'),authDomain:pick('authDomain'),projectId:pick('projectId'),appId:pick('appId')};
+    if(!cfg.apiKey||!cfg.projectId)return;
+    if(!firebase.apps.length)firebase.initializeApp(cfg);
+    hook();
+  }).catch(function(){});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){init(false);});
+ else init(false);
+})();
+</script>
 </body></html>
