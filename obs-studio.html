@@ -518,7 +518,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <div class="flex items-center gap-gutter-sm">
             <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">tv</span>
             <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Live TV Score Strip Preview</span>
-            <span id="preview-template-label" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">• Royal Gold Template</span>
+            <span id="preview-template-label" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant"></span>
           </div>
           <div class="flex items-center gap-gutter-sm">
             <span data-component-id="badge-live" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-live text-on-live">
@@ -540,8 +540,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span id="tv-stinger-sub" data-design-text-token="body-sm" class="font-body text-body-sm">Tournament standings &amp; stats ready for stream</span>
           </div>
 
-          <!-- Broadcast Score Strip -->
-          <div id="tv-score-strip" class="rounded-sm bg-surface-dim border border-outline-variant flex flex-wrap lg:flex-nowrap items-center justify-between gap-gutter-md px-gutter-md py-2.5">
+          <!-- Broadcast Score Strip --><div id="sc-real-preview" style="position:relative;width:100%;aspect-ratio:16/9;background:#07101f;border-radius:8px;overflow:hidden"><iframe id="sc-real-preview-frame" title="Live Score Strip Preview" style="position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none" loading="lazy"></iframe></div>
+          <div id="tv-score-strip" style="display:none" class="rounded-sm bg-surface-dim border border-outline-variant flex flex-wrap lg:flex-nowrap items-center justify-between gap-gutter-md px-gutter-md py-2.5">
             <!-- Team & Score Block -->
             <div class="flex items-center gap-gutter-md">
               <div id="tv-team-badge" class="px-3 py-1.5 rounded-sm bg-primary-container text-on-primary-container font-headline text-headline-md">
@@ -1055,7 +1055,7 @@ var SETTINGS='https://sixcast-obs-assets.sixcast.workers.dev/settings/';
 var scBits=0, scKey='idle', scWhen=0, scSerial=0;
 function scPost(body){
   body.matchId=matchId||body.matchId||''; body.template=tpl; body.animation=anim; body.animOn=animOn!==0;
-  body.noLock=true; body.updatedAt=Date.now();
+  body.noLock=true; body.updatedAt=Date.now(); body.tournamentUrl='bt:'+scToken;
   /* 27 Dec fix: settings Browser Link wale token AUR login account token
      dono par bhejo - OBS me jo link laga hai usi par animation OFF pahunche,
      Mini Panel account token par padhta hai use bhi wahi setting mile */
@@ -1503,7 +1503,7 @@ if(miniBtns.length){
          fetch('https://sixcast-obs-assets.sixcast.workers.dev/settings/'+encodeURIComponent(tk),
            {method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
             body:JSON.stringify({matchId:String(saved.matchId),template:saved.tpl||'obs-five-royal-garnet',
-              animation:saved.anim||'D02',animOn:saved.animOn!==0,noLock:true,updatedAt:Date.now()})}).catch(function(){});
+              animation:saved.anim||'D02',animOn:saved.animOn!==0,noLock:true,updatedAt:Date.now(),tournamentUrl:'bt:'+token})}).catch(function(){});
        });
      }
      var target=document.getElementById('obs-url-output')||document.getElementById('obs-url-box');
@@ -1925,6 +1925,23 @@ if(miniBtns.length){
   }
   var tries=0;
   (function waitAuth(){ if(hookAuth())return; if(++tries<40)setTimeout(waitAuth,1000); })();
+})();
+</script>
+<script>
+/* Asal selected patti preview: fake MUM strip hata, wahi original patti
+   asal match data ke saath. Design/match badle to preview badle. */
+(function(){var last='';
+ function tick(){try{
+  var saved=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');
+  var tok=localStorage.getItem('scDemoToken')||'';
+  var tpl=saved.tpl||'obs-ispl-01-gold',mid=saved.matchId||'';
+  var lab=document.getElementById('preview-template-label');
+  if(lab)lab.textContent='\u2022 '+(saved.tplName||tpl);
+  var key=tok+'|'+tpl+'|'+mid;
+  if(key!==last&&tok){last=key;var fr=document.getElementById('sc-real-preview-frame');
+   if(fr)fr.src='obs-live.html?t='+encodeURIComponent(tok)+'&tpl='+encodeURIComponent(tpl)+(mid?'&m='+encodeURIComponent(mid):'')+'&animOn='+(saved.animOn===0?0:1)+'&sv=2&preview=1';}
+ }catch(e){}}
+ tick();setInterval(tick,2000);
 })();
 </script>
 </body></html>

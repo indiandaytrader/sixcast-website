@@ -108,9 +108,15 @@
    if(!valid(d,a)||String(d.matchId)!==a.mid){select();return}
    serial=Math.max(Date.now(),serial+1)
    const patch=k==='replay'?{event:'REPLAY',eventAt:serial}:mode.make(k,d,a.mid,serial)
-   const body={uid:ownerUid(),...patch,noLock:true,channel:d.channel||'',channelId:d.channelId||'',channelLock:false,deviceLock:false,revoked:false,linkDisabled:false} /* lock hata: Mini Panel bhi noLock stamp bhejega, ban check upar preserve hai */
+   const body={uid:ownerUid(),...patch,updatedAt:serial,noLock:true,channel:d.channel||'',channelId:d.channelId||'',channelLock:false,deviceLock:false,revoked:false,linkDisabled:false} /* lock hata: Mini Panel bhi noLock stamp bhejega, ban check upar preserve hai */
+   /* 27 Dec fix: Browser Link wala token alag hota hai (Studio scDemoToken),
+      patti usi par sunti hai. Studio account settings me tournamentUrl
+      'bt:<browserToken>' likhta hai — command dono token par bhejo,
+      warna Windows Mini ka ek bhi button stream par nahi aata tha. */
+   const bt=String(d.tournamentUrl||'').startsWith('bt:')?String(d.tournamentUrl).slice(3):'';
+   const toks=[a.token];if(/^[a-zA-Z0-9_-]{16,128}$/.test(bt)&&bt!==a.token)toks.push(bt);
    const writes=await Promise.allSettled([
-    request(settings+a.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>{if(!r.ok)throw Error('settings')}),
+    ...toks.map(tk=>request(settings+tk,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>{if(!r.ok)throw Error('settings')})),
     (db?Promise.race([db.collection('obsLive').doc(a.token).set({...body,updatedAt:serial},{merge:true}),new Promise((_,reject)=>setTimeout(reject,4000))]):Promise.reject(Error('no-db')))
    ])
    if(id!==epoch)return

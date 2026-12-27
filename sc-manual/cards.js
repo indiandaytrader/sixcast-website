@@ -23,7 +23,7 @@ const lines=(d,k)=>{
  case 'duck':return [['DUCK',d.out?.confirmed===true&&d.out?.runs===0?d.out.name:NA,d.out?.confirmed===true&&d.out?.runs===0?fmt(d.out.balls,'Balls'):NA,d.out?.confirmed===true&&d.out?.runs===0?0:null]]
  case 'out':return [['Batsman Out',d.out?.name,fmt(d.out?.balls,'Balls'),d.out?.runs,d.out?.how||(d.out?.status&&d.out.status!=='OUT'?d.out.status:NA),fmt('Fall',d.out?.fall)]]
  case 'potm':return [['Player Of The Match',d.potm?.name,d.potm?.team,d.potm?.stat,d.potm?.detail]]
- case 'points':return (d.clubT10?.points||[]).map(r=>['Points Table',r.team,fmt('M',r.played,'W',r.won,'L',r.lost),fmt(r.points,'Pts'),fmt('NRR',r.nrr),d.clubT10?.tournament])
+ case 'points':return (d.clubT10?.points||[]).slice(0,10).map(r=>['Points Table',r.team,fmt('M',r.played,'W',r.won,'L',r.lost),fmt(r.points,'Pts'),fmt('NRR',r.nrr),d.clubT10?.tournament])
  case 'bestbat':case 'topscorer':return (d.clubT10?.batting||[]).map(r=>[labels[k],r.name,r.team,fmt(r.runs,'Runs'),fmt('Inn',r.matches),d.clubT10?.tournament])
  case 'bestbowl':return (d.clubT10?.bowling||[]).map(r=>['Best Bowler',r.name,r.team,fmt(r.wickets,'Wkts'),fmt('Inn',r.matches),d.clubT10?.tournament])
  case 'mvp':return (d.clubT10?.fielding||[]).map(r=>['MVP / Best Fielder',r.name,r.team,fmt(r.total??r.catches,'Dismissals'),fmt('Inn',r.matches),d.clubT10?.tournament])
