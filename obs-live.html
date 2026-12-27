@@ -650,6 +650,10 @@ function showEvent(kind){
  if(blockedReason)return;
  /* Streamer turned Event Animation OFF in OBS Studio: no auto/manual/
     replay animation. Score strip and cards are untouched. */
+ /* 27 Dec fix: animation OFF hai to league patti ka event bhi nahi
+    chalega - pehle ye check OFF wale check se pehle tha, isliye
+    streamer ke OFF karne par bhi animation aa raha tha */
+ if(settings.animOn===false){hideAnim();return;}
  if(tplId()==="obs-league"&&/^(four|six|wicket|runout|noball)$/i.test(kind)){
    hideAnim();SCLeagueCanvas.event(kind);return
  }

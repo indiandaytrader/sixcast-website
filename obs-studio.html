@@ -996,6 +996,9 @@ if(tplCards.length){
     });
     var lab=document.getElementById('anim-selected-label'); if(lab)lab.textContent='Selected: '+(name==='OFF'?'Animation OFF':name);
     scAnimName=name; buildLink(); scSaveState();
+    /* 27 Dec fix: animation OFF/ON choose karte hi chalti stream par bhejo,
+       Start/Scan dobara dabana na pade, Browser Link bhi dobara copy nahi */
+    if(window.scSyncStream)scSyncStream();
   }
   document.querySelectorAll('.sc-anim-btn').forEach(function(btn){
     btn.addEventListener('click',function(){
@@ -1043,10 +1046,27 @@ var scBits=0, scKey='idle', scWhen=0, scSerial=0;
 function scPost(body){
   body.matchId=matchId||body.matchId||''; body.template=tpl; body.animation=anim; body.animOn=animOn!==0;
   body.noLock=true; body.updatedAt=Date.now();
-  return fetch(SETTINGS+encodeURIComponent(scToken),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'})
-    .then(function(r){if(!r.ok)throw new Error('settings '+r.status);return r;});
+  /* 27 Dec fix: settings Browser Link wale token AUR login account token
+     dono par bhejo - OBS me jo link laga hai usi par animation OFF pahunche,
+     Mini Panel account token par padhta hai use bhi wahi setting mile */
+  var toks=[scToken];
+  if(window.scAccountToken&&window.scAccountToken!==scToken)toks.push(window.scAccountToken);
+  return Promise.all(toks.map(function(tk){
+    return fetch(SETTINGS+encodeURIComponent(tk),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'})
+      .then(function(r){if(!r.ok)throw new Error('settings '+r.status);return r;});
+  })).then(function(rs){return rs[0];});
 }
 window.scSyncStream=function(){ if(matchId)scPost({}).catch(function(){}); };
+/* 27 Dec fix (animation OFF): dusra selection script click rok kar sirf
+   localStorage badalta tha, isliye asal anim/animOn purana rehta tha aur
+   stream par OFF kabhi gaya hi nahi. Ye bridge asal state badal kar
+   wahi setting stream par bhejta hai. */
+window.scApplySelection=function(o,sync){
+  if(o.tpl){tpl=o.tpl; if(o.tplName)scTplName=o.tplName;}
+  if(o.animName){scAnimName=o.animName; animOn=o.animOn?1:0; if(o.anim)anim=o.anim;}
+  buildLink(); scSaveState();
+  if(sync&&window.scSyncStream)scSyncStream();
+};
 function scCardPreview(name,sub){
   var t=document.getElementById('tv-stinger'),tt=document.getElementById('tv-stinger-title'),ts=document.getElementById('tv-stinger-sub');
   if(tt)tt.textContent=name.toUpperCase();
@@ -1457,10 +1477,15 @@ if(miniBtns.length){
      var saved=null; try{saved=JSON.parse(localStorage.getItem('scDemoStudio')||'{}')}catch(err){}
      var token=localStorage.getItem('scDemoToken')||'';
      if(token&&saved.matchId){
-       fetch('https://sixcast-obs-assets.sixcast.workers.dev/settings/'+encodeURIComponent(token),
-         {method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
-          body:JSON.stringify({matchId:String(saved.matchId),template:saved.tpl||'obs-five-royal-garnet',
-            animation:saved.anim||'D02',animOn:saved.animOn!==0,noLock:true,updatedAt:Date.now()})}).catch(function(){});
+       /* 27 Dec fix: Start sync Browser Link token + account token dono par */
+       var toks=[token];
+       if(window.scAccountToken&&window.scAccountToken!==token)toks.push(window.scAccountToken);
+       toks.forEach(function(tk){
+         fetch('https://sixcast-obs-assets.sixcast.workers.dev/settings/'+encodeURIComponent(tk),
+           {method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
+            body:JSON.stringify({matchId:String(saved.matchId),template:saved.tpl||'obs-five-royal-garnet',
+              animation:saved.anim||'D02',animOn:saved.animOn!==0,noLock:true,updatedAt:Date.now()})}).catch(function(){});
+       });
      }
      var target=document.getElementById('obs-url-output')||document.getElementById('obs-url-box');
      if(!target)document.querySelectorAll('*').forEach(function(el){
@@ -1561,6 +1586,7 @@ if(miniBtns.length){
    selId=id; selName=name; menuOpen=false;
    try{var s=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');
      s.tpl=id;s.tplName=name;localStorage.setItem('scDemoStudio',JSON.stringify(s));}catch(e){}
+   if(window.scApplySelection)scApplySelection({tpl:id,tplName:name},false);
    normalize(); fixLinkText();
    var lab=document.getElementById('preview-template-label');
    if(lab)lab.textContent='• '+name;
@@ -1591,6 +1617,8 @@ if(miniBtns.length){
      s.anim=animId;s.animName=name;s.animOn=animOnV;
      localStorage.setItem('scDemoStudio',JSON.stringify(s));}catch(e){}
    applyAnim(true);
+   if(window.scApplySelection)scApplySelection({animName:name,anim:animId,animOn:animOnV},true);
+   else if(window.scSyncStream)scSyncStream();
  }
  document.addEventListener('click',function(e){
    var ab=e.target.closest&&e.target.closest('.sc-anim-btn');
@@ -1843,10 +1871,12 @@ if(miniBtns.length){
       if(p.streams)localStorage.setItem('obsStreams-'+u.uid,JSON.stringify(p.streams));
       if(p.channel)localStorage.setItem('obsChannel-'+u.uid,p.channel);
     }catch(e){}
-    if(window.scToken!==token){
-      window.scToken=token;
-      if(window.buildLink)buildLink();
-      if(window.matchId&&window.scSyncStream)scSyncStream();
+    /* 27 Dec fix: account token alag rakho, Browser Link wala token
+       badlo mat (chalti stream ka link wahi hai); settings dono par
+       jati hai, isliye login hote hi ek sync kar do */
+    if(window.scAccountToken!==token){
+      window.scAccountToken=token;
+      if(window.scSyncStream)scSyncStream();
     }
   }
   function hookAuth(){
