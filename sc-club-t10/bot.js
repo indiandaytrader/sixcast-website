@@ -175,7 +175,7 @@ async function refresh(matchId) {
     const snap = buildSnapshot(null);
     if ((!snap.points.length || !snap.batting.length) && state.tournamentId) {
       try {
-        const j = await fetchJson('https://sixcast-obs-score-backup.sixcast.workers.dev/api/tournament-live?tournamentId=' +
+        const j = await fetchJson('https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?tournamentId=' +
           encodeURIComponent(state.tournamentId), 'failover-recovery');
         if (j && (j.pointsTable !== undefined || j.leaderboard !== undefined)) state.tournament = j;
       } catch (e) {}

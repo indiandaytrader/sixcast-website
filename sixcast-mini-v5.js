@@ -3,7 +3,7 @@
  const $=id=>document.getElementById(id), buttons=[...document.querySelectorAll('[data-k]')]
  const mode=SCPlus.transport();mode.reset()
  const settings='https://sixcast-obs-assets.sixcast.workers.dev/settings/'
- const scores='https://sixcast-obs-score.sixcast.workers.dev/api/obs-score?matchId='
+ const scores='https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId='
  const limits={trial:1,oneday:1,'one-day':1,one_day:1,daily:1,day:1,weekly:1,monthly:3,yearly:3,customise:3,customize:3,unlimited:5}
  let auth,db,user,unwatch,slots=[],active,epoch=0,pollTimer,state,stamp=0,serial=0,busy=false,feedback=0,projectId=''
  const qs=new URLSearchParams(location.search)
