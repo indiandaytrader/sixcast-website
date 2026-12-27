@@ -177,9 +177,9 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <script src="sc-five/live.js?v=lagfix2"></script>
 <script src="sc-tsa-aqua/art.js?v=aqua1"></script>
 <script src="sc-tsa-aqua/live.js?v=aqua1"></script>
-<script src="sc-club-t10/art.js?v=ct10-2"></script>
+<script src="sc-club-t10/art.js?v=ct10-3"></script>
 <script src="sc-club-t10/bot.js?v=ct10-1"></script>
-<script src="sc-club-t10/live.js?v=ct10-2"></script>
+<script src="sc-club-t10/live.js?v=ct10-3"></script>
 <script src="sc-club-t10/manual-live.js?v=bots1"></script>
 <script src="sc-seven/normalize.js?v=playercards1"></script>
 <script src="sc-seven/art.js?v=playercards1"></script>
@@ -345,7 +345,7 @@ async function loadLayout(){
  const t=tplId();if(t==="obs-league"||window.SCPremiumPro.isPro(t))return null;if(window.SCMotion?.ids[t]||SCSeven.isSeven(t)||window.SCFour?.ids[t]||window.SCDiamond?.ids[t])return null;scFourBuffer=null;if(layout&&layoutTpl===t)return layout;
  try{layout=await (await fetch(ASSETS+t+"/layout.json",{cache:"no-cache"})).json();layoutTpl=t;}
  catch(e){layout=null;} return layout;}
-function preloadAnim(){if(tplId()==="obs-league")return;EVENTS.forEach(e=>{const i=new Image();i.src=ASSETS+"anim/"+pack()+"/"+e+".webp";});
+function preloadAnim(){if(tplId()==="obs-league"||window.SCClub?.has(tplId()))return;EVENTS.forEach(e=>{const i=new Image();i.src=ASSETS+"anim/"+pack()+"/"+e+".webp";});
  fetch(ASSETS+"anim/manifest.json").then(r=>r.json()).then(m=>{
   const walk=o=>{if(!o||typeof o!=="object")return;
    for(const k in o){const v=o[k];
@@ -703,11 +703,27 @@ function showEvent(kind){
  /* Club T10 in-place update (27 Dec 2026): approved inline event ribbons
     sirf Club T10 par. event() true bole to wahi consume, duplicate external
     animation nahi. Strip hidden ho to event bhi nahi chalega. */
- if(window.SCClub?.has(tplId())&&/^(four|six|wicket|noball|runout)$/.test(ev)){
-  const cv=$("cv");
-  if(cv.style.opacity==="0"||cv.style.visibility==="hidden"){hideAnim();return;}
+ /* Club T10 (27 Dec 2026 galti sudhar): is patti par SIRF patti ke apne
+    official animation chalenge (FOUR/SIX/WICKET/NO BALL/RUN OUT ribbon).
+    Generic SixCast animation Club T10 par bilkul band hai - event consume
+    ho ya na ho, generic wala kabhi nahi chalega, do animation ek saath
+    kabhi nahi. Strip abhi taiyaar na ho to thodi der retry karke patti
+    wala hi chalega. Fifty/hundred/replay/freehit/hattrick bhi generic
+    nahi jayenge. */
+ if(window.SCClub?.has(tplId())){
+  hideAnim();
+  if(!/^(four|six|wicket|noball|runout)$/.test(ev))return;
   const type={four:"FOUR",six:"SIX",wicket:"WICKET",noball:"NO BALL",runout:"RUN OUT"}[ev];
-  if(SCClub.event(type,clubCtx.id,{})){hideAnim();return;}
+  const id=clubCtx.id,tplAt=tplId(),matchAt=settings.matchId;
+  let tries=0;
+  const fire=()=>{
+   if(settings.animOn===false||blockedReason||tplId()!==tplAt||settings.matchId!==matchAt)return;
+   const cv=$("cv");
+   if(cv.style.opacity==="0"||cv.style.visibility==="hidden")return;
+   if(SCClub.event(type,id,{}))return;
+   if(++tries<8)setTimeout(fire,350);
+  };
+  fire();return;
  }
  if(ev==="wicket"&&window.SCISPL?.event(tplId())){hideAnim();return;}
  const img=$("anim");const src=ASSETS+"anim/"+pack()+"/"+ev+".webp";
@@ -1138,7 +1154,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="mini-bots-20261227";
+const SC_BUILD="club-anim-fix-20261227";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  async function check(){try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;const html=await r.text();
