@@ -27,7 +27,7 @@ const lines=(d,k)=>{
  case 'bestbat':case 'topscorer':return (d.clubT10?.batting||[]).map(r=>[labels[k],r.name,r.team,fmt(r.runs,'Runs'),fmt('Inn',r.matches),d.clubT10?.tournament])
  case 'bestbowl':return (d.clubT10?.bowling||[]).map(r=>['Best Bowler',r.name,r.team,fmt(r.wickets,'Wkts'),fmt('Inn',r.matches),d.clubT10?.tournament])
  case 'mvp':return (d.clubT10?.fielding||[]).map(r=>['MVP / Best Fielder',r.name,r.team,fmt(r.total??r.catches,'Dismissals'),fmt('Inn',r.matches),d.clubT10?.tournament])
- case 'summary':return [[labels[k],d.result||d.tournament,d.tournament,d.margin||'Live'],...Object.values(d.innings||{}).filter(a=>a.score).map((a,i)=>[labels[k],a.team,a.versus,a.score,fmt(a.overs,'Overs'),a.title])]
+ case 'summary':return [[labels[k],d.result||d.tournament,d.tournament,d.margin||'Live'],...Object.values(d.innings||{}).filter(a=>a.score&&a.score!=='0/0').map((a,i)=>[labels[k],a.team,a.versus,a.score,fmt(a.overs,'Overs'),a.title])]
  default:return (Array.isArray(d[k])&&d[k].length?d[k]:[{}]).map(x=>[labels[k],x.name,x.team,x.stat,x.detail||d.tournament])
  }}
 function pages(id,k,d={}){

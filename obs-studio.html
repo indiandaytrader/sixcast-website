@@ -1459,10 +1459,10 @@ if(miniBtns.length){
     .then(function(r){return r.json()}).then(function(j){
       if(j&&j.live&&j.live.length&&j.live[0].matchId){
         show('Live match found in your tournament. Loading score…');
-        return detail(String(j.live[0].matchId),link,true);
+        return detail(String(j.live[0].matchId),'https://cricheroes.com/tournament/'+tid,true);
       }
       show('No live match right now in this tournament. When the next match starts, click Scan Match again.');
-      save('',link);
+      save('','https://cricheroes.com/tournament/'+tid);
     });
  }
  function doScan(){
