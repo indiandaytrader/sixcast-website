@@ -159,7 +159,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-GQFSDSXNHH');</script>
 </head>
 <body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
-<div id="sc-update-notice" role="status" style="background:#7a5c00;color:#fff;text-align:center;padding:10px 16px;font-size:14px;font-weight:600;line-height:1.5;position:relative;z-index:50">NOTICE: A website update is currently in progress. Some services may be temporarily unavailable. Thank you for your patience.</div>
   <div class="min-h-[1024px] flex flex-col justify-between bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
 
     <!-- Shared Header Shell -->
@@ -278,7 +277,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Match Scorecard URL</span>
                 <div class="relative flex items-center">
                   <span class="material-symbols-outlined absolute left-3 text-primary text-headline-md pointer-events-none" aria-hidden="true">link</span>
-                  <input id="match-url-input" type="url" value="https://cricheroes.com/scorecard/14892014/mumbai-tigers-vs-delhi-royals" placeholder="https://cricheroes.com/scorecard/... or https://cricace.com/match/..." inputmode="url" class="w-full min-w-0 rounded bg-surface-dim border border-outline-variant pl-10 pr-gutter-md py-3 text-mono-md font-mono text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+                  <input id="match-url-input" type="url" placeholder="https://cricheroes.com/scorecard/... or https://cricace.com/match/..." inputmode="url" class="w-full min-w-0 rounded bg-surface-dim border border-outline-variant pl-10 pr-gutter-md py-3 text-mono-md font-mono text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
                 </div>
               </label>
 
@@ -289,7 +288,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               </button>
             </div>
 
-            <div style="background:rgba(255,209,101,.14);border:1px solid #FFD165;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.5;color:#FFE9A8"><strong>Note:</strong> Open the match that is live right now on CricHeroes, copy its match link and paste it here. Then click <strong>Scan Match</strong>, then click <strong>Start Match</strong> — that's it.</div>
+            <div style="background:rgba(255,209,101,.14);border:1px solid #FFD165;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.5;color:#FFE9A8"><strong>STEP 1:</strong> Paste your <strong>LIVE match link</strong> in the box below. Use the <strong>match link only</strong> — not the tournament link.<br><strong>STEP 2:</strong> Tap <strong>Scan Match</strong>. &nbsp;<strong>STEP 3:</strong> Tap <strong>Start Match</strong>.</div>
 
             <!-- Connected Match Status Bar -->
             <div class="flex flex-wrap items-center justify-between gap-gutter-sm px-gutter-md py-2.5 rounded bg-surface-dim border border-success/40">
@@ -1186,7 +1185,7 @@ if(miniBtns.length){
   var scMain=['Points Table','Playing XI','Best Batsman','Best Bowler','MVP / Best Fielder','Top Scorer','▶ Replay','Hide Card'];
   var scOrdered=scMain.concat(miniNames.filter(function(n){return scMain.indexOf(n)<0;}));
   var scNotice=document.createElement('div'); scNotice.id='sc-mini-notice';
-  scNotice.textContent='NOTICE: Paste the link of the match that is live right now here. Use the match link, not the tournament link.';
+  scNotice.textContent='Paste your LIVE match link above (match link only, not tournament link), then tap Scan Match, then Start Match.';
   scNotice.style.cssText='margin:0 0 8px;padding:9px 11px;border:1px solid rgba(255,209,101,.45);border-radius:12px;background:rgba(255,209,101,.10);color:#ffe9b0;font:700 12.5px/1.45 system-ui';
   miniParent.parentElement.insertBefore(scNotice,miniParent);
   miniParent.style.cssText='display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px';
@@ -2159,4 +2158,47 @@ if(miniBtns.length){
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
 })();
 </script>
-<!--sc-build:emaillogin1-20261227--></body></html>
+<!--sc-build:emaillogin1-20261227-->
+<script>
+/* 28 Dec 2026 fix: Copy Browser Link pakka copy (webview/mobile fallback ke saath).
+   Pehle sirf clipboard API tha, fail hone par bhi "Copied" dikh jata tha. */
+(function(){
+ function robustCopy(text){
+   var ok=false;
+   try{
+     var ta=document.createElement('textarea');
+     ta.value=text; ta.setAttribute('readonly','');
+     ta.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';
+     document.body.appendChild(ta); ta.focus(); ta.select();
+     try{ta.setSelectionRange(0,text.length);}catch(e){}
+     ok=document.execCommand('copy');
+     document.body.removeChild(ta);
+   }catch(e){}
+   if(!ok&&navigator.clipboard&&navigator.clipboard.writeText){
+     return navigator.clipboard.writeText(text).then(function(){return true;}).catch(function(){return false;});
+   }
+   return Promise.resolve(ok);
+ }
+ document.addEventListener('click',function(e){
+   var btn=e.target.closest&&e.target.closest('#copy-obs-btn');
+   if(!btn&&e.target.closest){var b=e.target.closest('button');if(b&&/Copy Browser Link|Browser Link Copied/.test(b.textContent))btn=b;}
+   if(!btn)return;
+   e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+   var el=document.getElementById('obs-url-output');
+   var url=el?(el.value||el.textContent||'').trim():'';
+   if(!url){var m=document.body.innerText.match(/https:\/\/sixcast\.in\/obs-live\.html\?[^\s]+/);url=m?m[0]:'';}
+   var old=btn.innerHTML;
+   function done(ok){
+     btn.innerHTML=old.replace(/Copy Browser Link|Copied Browser Link!|Browser Link Copied \u2713/g, ok?'Browser Link Copied \u2713':'Copy failed — long-press the link');
+     setTimeout(function(){btn.innerHTML=old;},2500);
+     if(!ok&&el){try{var r=document.createRange();r.selectNodeContents(el);var s=getSelection();s.removeAllRanges();s.addRange(r);}catch(_){}}
+   }
+   if(!url){done(false);return;}
+   robustCopy(url).then(done);
+ },true);
+ /* Match link input: tap karte hi purana text select, paste saaf lage */
+ var inp=document.querySelector('input[type=url]');
+ if(inp){inp.addEventListener('focus',function(){try{inp.select();}catch(e){}});}
+})();
+</script>
+</body></html>
