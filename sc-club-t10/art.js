@@ -84,7 +84,7 @@ function pages(k,d){
 function enrich(s,d){
  if(!d||!s)return d
  const b=s.clubT10??s.aqua
- d.clubT10=b&&(!good(b.matchId)||String(b.matchId)===String(s.matchId))&&(!good(b.tournamentId)||!good(s.tournamentId)||String(s.tournamentId)===String(b.tournamentId))?b:{}
+ d.clubT10=b&&(!good(b.matchId)||!good(s.matchId)||String(b.matchId)===String(s.matchId))&&(!good(b.tournamentId)||!good(s.tournamentId)||String(s.tournamentId)===String(b.tournamentId))?b:{}
  d.limit=s.maxOvers??s.totalOvers;d.chips=arr(s.thisOver).map(x=>x?.label??x?.value??x?.runs??(good(x)?x:''))
  const chipRuns=a=>arr(a).reduce((n,c)=>n+(parseInt(c)||0),0)
  if(d.chips.length)d.overnow={total:chipRuns(d.chips),balls:d.chips}
