@@ -80,10 +80,10 @@
    if(id!==epoch)return
    if(!s||(s.error&&!s.upcoming)||(s.matchId&&String(s.matchId)!==a.mid))throw Error('score')
    state=atvEnabled?ATVModel.model(s,state):SCComplete.shape(SCData.build(s,state),s);stamp=Date.now()
-   $('match').textContent=s.matchTitle||[s.battingTeam,s.bowlingTeam].filter(Boolean).join(' vs ')||'Match '+a.mid
+   $('match').textContent=s.matchTitle||[s.battingTeam,s.bowlingTeam].filter(Boolean).join(' vs ')||'Match '+a.mid;try{localStorage.setItem('scMiniMatch-'+a.token,JSON.stringify({mid:a.mid,title:$('match').textContent}))}catch(e){}
    paint()
    if(!busy&&Date.now()>feedback)note(buttons.some(b=>!b.hidden)?'●  Ready  ·  Match '+a.mid:'Waiting for match data',buttons.some(b=>!b.hidden)?'good':'')
-  }catch{if(id===epoch){state=null;paint();note('Data unavailable. Retrying…','bad')}}
+  }catch{if(id===epoch){if(!state)paint();note(state?'Data unavailable. Retrying…':'Data unavailable. Retrying…','bad')}}
   finally{if(id===epoch)pollTimer=setTimeout(()=>poll(id),4000)}
  }
  async function select(){
@@ -101,6 +101,7 @@
     if(d.uid&&!linkUid&&user&&d.uid!==user.uid){note('This stream belongs to another account.','bad');return}
    }catch(e){if(id!==epoch)return}
   }
+  if(!/^\d{5,15}$/.test(a.mid)){try{var _lm=JSON.parse(localStorage.getItem('scMiniMatch-'+a.token)||'null');if(_lm&&/^\d{5,15}$/.test(_lm.mid||'')){a.mid=String(_lm.mid);if(_lm.title)$('match').textContent=_lm.title;$('panel').hidden=false}}catch(e){}}
   if(!/^\d{5,15}$/.test(a.mid)){note('Connect your match and press Start Now in Studio.');return}
   active=a;note('Checking Stream '+(a.i+1)+'…');poll(epoch)
  }
@@ -109,7 +110,7 @@
   const cap=free?9999:Math.max(4,limits[String(p.obsPlan||p.plan||'').toLowerCase()]||1) /* FREE: Stream 1-4 sabko */
   const rows=p.streams?.length?p.streams:[{}]
   const next=rows.slice(0,cap).map((r,i)=>{const st=r.settings||(!i?p.settings:null)||{};const mid=String(st.matchId||(String(st.matchLink||'').match(/scorecard\/(\d{5,})/)||[])[1]||(!i?linkMatch:'')||'');return{i,token:r.token||p.token,mid,channel:p.channel||r.channel||st.channel||''}}).filter(a=>/^[a-zA-Z0-9_-]{16,128}$/.test(a.token||''))
-  if(active&&JSON.stringify(next)===JSON.stringify(slots))return
+  if(active&&next.length===slots.length&&next.every((a,i)=>a.token===slots[i].token&&a.i===slots[i].i)){next.forEach((a,i)=>{if(a.mid)slots[i].mid=a.mid;if(a.channel)slots[i].channel=a.channel});return}
   const old=active?.i
   slots=next;$('streams').hidden=false
   $('slot').replaceChildren(...slots.map(a=>new Option('Stream '+(a.i+1),a.i)))

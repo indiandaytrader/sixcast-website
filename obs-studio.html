@@ -783,7 +783,7 @@ var scSaved=null;
 try{scSaved=JSON.parse(localStorage.getItem('scDemoStudio')||'null');}catch(e){}
 var scTplName='', scAnimName='Orbit';
 if(scSaved){
-  if(typeof scSaved.link==='string')input.value=scSaved.link;
+  if(typeof scSaved.link==='string')input.value=/obs-live\.html/.test(scSaved.link)?((scSaved.link.match(/[?&]tid=(\d{3,15})/)||[])[1]?'https://cricheroes.com/tournament/'+(scSaved.link.match(/[?&]tid=(\d{3,15})/)||[])[1]:(localStorage.getItem('scTid')?'https://cricheroes.com/tournament/'+localStorage.getItem('scTid'):'')):scSaved.link;
   if(scSaved.tpl)tpl=scSaved.tpl;
   if(scSaved.tplName)scTplName=scSaved.tplName;
   if(scSaved.anim)anim=scSaved.anim;
@@ -793,7 +793,7 @@ if(scSaved){
 }
 function scSaveState(){
   try{localStorage.setItem('scDemoStudio',JSON.stringify({
-    link:input.value||'',tpl:tpl,tplName:scTplName,anim:anim,
+    link:/obs-live\.html/.test(input.value||'')?((JSON.parse(localStorage.getItem('scDemoStudio')||'{}').link||'').match(/obs-live\.html/)?(localStorage.getItem('scTid')?'https://cricheroes.com/tournament/'+localStorage.getItem('scTid'):''):(JSON.parse(localStorage.getItem('scDemoStudio')||'{}').link||'')):(input.value||''),tpl:tpl,tplName:scTplName,anim:anim,
     animName:scAnimName,animOn:animOn,matchId:matchId||''}));}catch(e){}
 }
 input.addEventListener('input',function(){
@@ -1383,7 +1383,7 @@ if(miniBtns.length){
  function esc(t){return String(t==null?'':t);}
  function save(matchId,link){
    try{var s=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');
-     if(matchId)s.matchId=String(matchId); if(link)s.link=link;
+     if(matchId)s.matchId=String(matchId); if(link&&!/obs-live\.html/.test(link))s.link=link;
      localStorage.setItem('scDemoStudio',JSON.stringify(s));}catch(e){}
    var _tm=String(link||'').match(/tournament\/(\d{3,15})/);
    if(_tm){try{localStorage.setItem('scTid',_tm[1])}catch(e){}}
@@ -1422,6 +1422,7 @@ if(miniBtns.length){
  }
  function doScan(){
    var v=input.value.trim();
+   if(/obs-live\.html/.test(v)){var _tid=(v.match(/[?&]tid=(\d{3,15})/)||[])[1]||localStorage.getItem('scTid')||'';var _mid=(v.match(/[?&]m=(\d{5,15})/)||[])[1]||'';if(_tid){v='https://cricheroes.com/tournament/'+_tid;input.value=v;}else if(_mid){detail(_mid,'',true).catch(function(){save(_mid,'');show('Match scanned. Now click Start Match.');setTimeout(function(){location.reload();},1200);});return;}else{input.value='';show('Please paste your CricHeroes match / tournament link first.');return;}}
    if(!v){show('Please paste your match / tournament link first.');return;}
    show('Scanning match… please wait.');
    var tm=v.match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);
@@ -1664,7 +1665,7 @@ if(miniBtns.length){
   if(!input)return;
   /* saved link wapas box me, scan/refresh ke baad bhi link wahi rahe */
   try{var s=JSON.parse(localStorage.getItem('scDemoStudio')||'null');
-    if(s&&s.link&&input.value.trim()!==s.link)input.value=s.link;}catch(e){}
+    if(s&&s.link&&!/obs-live\.html/.test(s.link)&&input.value.trim()!==s.link)input.value=s.link;}catch(e){}
   var label=input.closest('label');
   var wrap=label?label.parentElement:input.parentElement;
   if(wrap){wrap.style.display='flex';wrap.style.flexDirection='column';
@@ -1975,7 +1976,7 @@ if(miniBtns.length){
    b.style.cssText='padding:9px 18px;border-radius:999px;border:2px solid #FFD165;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap;'+(on?'background:#FFD165;color:#111':'background:transparent;color:#FFD165');
    b.addEventListener('click',function(){
     if(i===slot)return;
-    var inp=inputEl();if(inp)streams[slot].link=inp.value.trim();
+    var inp=inputEl();if(inp)if(!/obs-live\.html/.test(inp.value))streams[slot].link=inp.value.trim();
     slot=i;apply(true);
    });
    bar.appendChild(b);
@@ -1986,7 +1987,7 @@ if(miniBtns.length){
    add.style.cssText='padding:9px 18px;border-radius:999px;border:2px dashed #FFD165;background:transparent;color:#FFD165;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap';
    add.addEventListener('click',function(){
     if(streams.length>=MAX)return;
-    var inp=inputEl();if(inp)streams[slot].link=inp.value.trim();
+    var inp=inputEl();if(inp)if(!/obs-live\.html/.test(inp.value))streams[slot].link=inp.value.trim();
     streams.push({token:gen(),link:''});
     slot=streams.length-1;apply(true);
    });
@@ -2180,8 +2181,8 @@ if(miniBtns.length){
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
 })();
 </script>
-<!--sc-build:emaillogin1-20261227--><script>/* 27 Dec appfix: Windows app views load once and stay open for hours, so an old Studio/Mini page kept running and Mini buttons did nothing while the website worked. This guard checks for a newer build and reloads itself when hidden or stale (>10 min), no new download needed. */
-(function(){var cur='emaillogin1-20261227',born=Date.now(),done=false;
+<!--sc-build:scanlink1-20261227--><script>/* 27 Dec appfix: Windows app views load once and stay open for hours, so an old Studio/Mini page kept running and Mini buttons did nothing while the website worked. This guard checks for a newer build and reloads itself when hidden or stale (>10 min), no new download needed. */
+(function(){var cur='scanlink1-20261227',born=Date.now(),done=false;
 function check(){if(done)return;fetch(location.pathname+'?scchk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/sc-build:([a-z0-9-]+)/);if(m&&m[1]!==cur&&(document.hidden||Date.now()-born>600000)){done=true;location.reload();}}).catch(function(){});}
 setInterval(check,45000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-born>600000)check();});
