@@ -987,7 +987,11 @@ if(miniBtns.length){
     .then(function(r){return r.json()}).then(function(j){
       if(j&&j.live&&j.live.length&&j.live[0].matchId){
         show('Live match found in your tournament. Loading score…');
-        return detail(String(j.live[0].matchId),'https://cricheroes.com/tournament/'+tid,true);
+        var _mid=String(j.live[0].matchId),_ttl=j.live[0].title||'Live match';
+        return detail(_mid,'https://cricheroes.com/tournament/'+tid,true).catch(function(){
+          save(_mid,'https://cricheroes.com/tournament/'+tid);
+          show('Match scanned: '+_ttl+'. Now click Start Match.');
+          setTimeout(function(){location.reload();},1200);});
       }
       show('No live match right now in this tournament. When the next match starts, click Scan Match again.');
       save('','https://cricheroes.com/tournament/'+tid);
@@ -1000,12 +1004,12 @@ if(miniBtns.length){
    var tm=v.match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);
    if(tm){tournament(tm[1],v).catch(function(){show('Match details could not be loaded. Please check the link and click Scan Match again.');});return;}
    var mm=v.match(/cricheroes\.(?:com|in)\/scorecard\/(\d{5,15})/i)||v.match(/\/match\/(\d{5,15})/i);
-   if(mm){detail(mm[1],v,true).catch(function(){show('Match details could not be loaded. Please check the link and click Scan Match again.');});return;}
+   if(mm){detail(mm[1],v,true).catch(function(){save(mm[1],v);show('Match scanned. Now click Start Match.');setTimeout(function(){location.reload();},1200);});return;}
    /* chshare.link / share text: server se asal link resolve */
    fetch('https://auction.sixcast.in/api/resolve-link?url='+encodeURIComponent(v),{cache:'no-store'})
     .then(function(r){return r.json()}).then(function(j){
       if(j&&j.tournamentId)return tournament(j.tournamentId,j.url||v);
-      if(j&&j.matchId)return detail(j.matchId,j.url||v,true);
+      if(j&&j.matchId)return detail(j.matchId,j.url||v,true).catch(function(){save(j.matchId,j.url||v);show('Match scanned. Now click Start Match.');setTimeout(function(){location.reload();},1200);});
       show('This link could not be read. Please paste the full CricHeroes match or tournament link.');
     }).catch(function(){show('Match details could not be loaded. Please check the link and click Scan Match again.');});
  }
