@@ -115,7 +115,11 @@
       patti usi par sunti hai. Studio account settings me tournamentUrl
       'bt:<browserToken>' likhta hai — command dono token par bhejo,
       warna Windows Mini ka ek bhi button stream par nahi aata tha. */
-   const bt=String(d.tournamentUrl||'').startsWith('bt:')?String(d.tournamentUrl).slice(3):'';
+   let bt=String(d.tournamentUrl||'').startsWith('bt:')?String(d.tournamentUrl).slice(3):'';
+   /* 27 Dec appfix: Windows app me Studio+Mini ek hi origin/session hai,
+      Browser Link token localStorage scDemoToken me pada hai. Bridge
+      settings me na mile tab bhi command dono token par jaye. */
+   if(!bt){try{bt=localStorage.getItem('scDemoToken')||''}catch(e){}}
    const toks=[a.token];if(/^[a-zA-Z0-9_-]{16,128}$/.test(bt)&&bt!==a.token)toks.push(bt);
    const writes=await Promise.allSettled([
     ...toks.map(tk=>request(settings+tk,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>{if(!r.ok)throw Error('settings')})),
