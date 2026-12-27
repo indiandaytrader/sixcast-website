@@ -90,16 +90,6 @@ label{font-size:12px}input,form button,#google{width:100%;margin:5px 0 9px}
 <script src="sc-club-t10/bot.js?v=boards3"></script>
 <script src="sc-board-bots.js?v=boards3"></script>
 <script src="sc-complete.js?v=boards3"></script>
-<script src="sixcast-mini-v5.js?v=streamfix1"></script>
-<!--sc-build:appfix1-20261227--><script>/* 27 Dec appfix: Windows app views load once and stay open for hours, so an old Studio/Mini page kept running and Mini buttons did nothing while the website worked. This guard checks for a newer build and reloads itself when hidden or stale (>10 min), no new download needed. */
-(function(){var cur='appfix1-20261227',born=Date.now(),done=false;
-function check(){if(done)return;fetch(location.pathname+'?scchk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/sc-build:([a-z0-9-]+)/);if(m&&m[1]!==cur&&(document.hidden||Date.now()-born>600000)){done=true;location.reload();}}).catch(function(){});}
-setInterval(check,45000);
-document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-born>600000)check();});
-})();</script><!--sc-build:boards3-appfix2-20261227--><script>/* 27 Dec appfix: Windows app views load once and stay open for hours, so an old Studio/Mini page kept running and Mini buttons did nothing while the website worked. This guard checks for a newer build and reloads itself when hidden or stale (>10 min), no new download needed. */
-(function(){var cur='boards3-appfix2-20261227',born=Date.now(),done=false;
-function check(){if(done)return;fetch(location.pathname+'?scchk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/sc-build:([a-z0-9-]+)/);if(m&&m[1]!==cur&&(document.hidden||Date.now()-born>600000)){done=true;location.reload();}}).catch(function(){});}
-setInterval(check,45000);
-document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-born>600000)check();});
-})();</script></body></html>
+<script src="sixcast-mini-v5.js?v=fix24-streamfix1"></script>
+<!--sc-build:appfix1-20261227--><!--sc-build:boards3-appfix2-20261227--></body></html>
 

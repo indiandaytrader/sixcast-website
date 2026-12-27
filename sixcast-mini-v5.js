@@ -141,7 +141,7 @@
  document.querySelectorAll('[data-switch]').forEach(b=>b.onclick=()=>send(b.dataset.switch))
  buttons.forEach(b=>b.onclick=()=>send(b.dataset.k))
  $('hide').onclick=()=>send('hide');$('replay').onclick=()=>send('replay')
- $('slot').onchange=select;$('reload').onclick=()=>location.reload()
+ $('slot').onchange=select;$('reload').onclick=()=>{try{select()}catch(e){}}
  $('exit').onclick=()=>{if(auth)auth.signOut()}
  $('form').onsubmit=async e=>{e.preventDefault()
   try{await auth.signInWithEmailAndPassword($('email').value.trim(),$('password').value)}

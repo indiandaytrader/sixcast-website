@@ -215,8 +215,8 @@ async function fetchScoreFast(id){
     karega. Dono fail hon to agla poll 250ms me dobara koshish. */
  return new Promise(resolve=>{
   let done=false,pending=2,backupStarted=false;
-  const finish=(s,worker)=>{if(done)return;if(s&&!s.error){done=true;presenceWorker=worker;presenceScoreAt=Date.now();resolve(s);return;}
-   if(--pending<=0)resolve(s||null);};
+  const finish=(s,worker)=>{if(done)return;if(s&&!s.error&&s.loaded!==false){done=true;scoreFailStreak=0;POLL_MS=250;presenceWorker=worker;presenceScoreAt=Date.now();resolve(s);return;}
+   if(--pending<=0){scoreFailStreak++;POLL_MS=scoreFailStreak<3?1000:(scoreFailStreak<8?5000:15000);resolve(s||null);}};
   const startBackup=()=>{if(backupStarted||done)return;backupStarted=true;
    fetchScoreVia(SCORE_BACKUP_URL,id,2500).then(s=>finish(s,"Backup")).catch(()=>finish(null,"Backup"));};
   fetchScoreVia(SCORE_PROXY_URL,id,2000).then(s=>{if(!s||s.error)startBackup();finish(s,"Primary");})
@@ -226,7 +226,7 @@ async function fetchScoreFast(id){
 }
 const sevenStarted=Date.now();
 let lastSevenCommand=0;
-const POLL_MS=250, ASSETS="https://sixcast-obs-assets.sixcast.workers.dev/";
+let POLL_MS=250, scoreFailStreak=0; const ASSETS="https://sixcast-obs-assets.sixcast.workers.dev/";
 const $=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search);
 if(window.SCFour)SCFour.install();
