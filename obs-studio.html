@@ -1057,6 +1057,11 @@ function scPost(body){
   })).then(function(rs){return rs[0];});
 }
 window.scSyncStream=function(){ if(matchId)scPost({}).catch(function(){}); };
+/* 27 Dec fix (animation OFF bina kuch kiye band): purane page par OFF
+   click sirf localStorage me gaya tha, stream tak gaya hi nahi. Ab Studio
+   khulte/refresh hote hi saved selection (animation OFF samet) khud
+   stream par sync ho jayegi, streamer ko dobara kuch dabana nahi padega. */
+if(matchId)scSyncStream();
 /* 27 Dec fix (animation OFF): dusra selection script click rok kar sirf
    localStorage badalta tha, isliye asal anim/animOn purana rehta tha aur
    stream par OFF kabhi gaya hi nahi. Ye bridge asal state badal kar
