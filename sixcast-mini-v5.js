@@ -39,8 +39,13 @@
   /* FREE: disabled/expired/lock ignore, sirf match chahiye. Ban hamesha lagega. */
   return /^\d{5,15}$/.test(String(d.matchId||a.mid||linkMatch||''))
  }
+ setInterval(()=>{if(!busy&&state&&Date.now()-stamp>10000)paint()},1000)
  function paint(){
-  for(const b of buttons)b.hidden=!SCData.ready(b.dataset.k,state)
+  for(const b of buttons){
+   const ok=Date.now()-stamp<=10000&&SCComplete.ready(b.dataset.k,state)
+   b.hidden=false;b.disabled=busy||!ok;b.style.opacity=ok?'':'.36'
+   b.setAttribute('aria-disabled',String(b.disabled))
+  }
   for(const s of document.querySelectorAll('#panel section'))s.hidden=!s.querySelector('button:not([hidden])')
  }
  async function poll(id){
@@ -53,13 +58,14 @@
    if(!valid(d,a)){state=null;$('panel').hidden=true;note('Connect your match and press Start Now in Studio.','bad');return}
    if(a.mid&&d.matchId&&a.mid!==String(d.matchId)){state=null;stamp=0;mode.reset();paint()}
    a.mid=String(d.matchId||a.mid||linkMatch);mode.sync(d,a.mid);if(d.channel)a.channel=d.channel
+   SCBoardBots.bind(a.mid,d)
    const _tm=String(d.matchLink||'').match(/tournament\/(\d{3,15})/);
    if(_tm&&window.SCClubBot&&SCClubBot.state.tournamentId!==_tm[1]){SCClubBot.state.tournamentId=_tm[1];SCClubBot.state.at=0;SCClubBot.refresh().catch(()=>{})}
    $('panel').hidden=false
    const s=await request(scores+a.mid)
    if(id!==epoch)return
    if(!s||(s.error&&!s.upcoming)||(s.matchId&&String(s.matchId)!==a.mid))throw Error('score')
-   state=SCData.build(s,state);stamp=Date.now()
+   state=SCComplete.shape(SCData.build(s,state),s);stamp=Date.now()
    $('match').textContent=s.matchTitle||[s.battingTeam,s.bowlingTeam].filter(Boolean).join(' vs ')||'Match '+a.mid
    paint()
    if(!busy&&Date.now()>feedback)note(buttons.some(b=>!b.hidden)?'●  Ready  ·  Match '+a.mid:'Waiting for match data',buttons.some(b=>!b.hidden)?'good':'')
@@ -101,7 +107,7 @@
   if(busy&&k==='hide'){waitingHide=true;return}
   const a=active,id=epoch
   if(!a||busy||(!user&&!tokenMode)||$('panel').hidden)return
-  if(!['hide','replay','hold','strip'].includes(k)&&(!SCData.ready(k,state)||Date.now()-stamp>10000)){note('Wait for fresh match data.');return}
+  if(!['hide','replay','hold','strip','auto'].includes(k)&&(!SCComplete.ready(k,state)||Date.now()-stamp>10000)){note('Wait for fresh match data.');return}
   busy=true;for(const b of document.querySelectorAll("#panel button"))b.disabled=b.id!=='hide';note('Sending…')
   try{
    const d=await request(settings+a.token)
@@ -130,7 +136,7 @@
    if(k!=='replay')mode.sync(patch,a.mid)
    note('Sent to Stream '+(a.i+1)+' · Check Preview','good')
   }catch{if(id===epoch)note('Command unconfirmed. Check Preview.','bad')}
-  finally{busy=false;for(const b of document.querySelectorAll("#panel button"))b.disabled=false;feedback=Date.now()+2000;if(waitingHide){waitingHide=false;if(id===epoch)send('hide')}}
+  finally{busy=false;for(const b of document.querySelectorAll("#panel button"))b.disabled=false;paint();feedback=Date.now()+2000;if(waitingHide){waitingHide=false;if(id===epoch)send('hide')}}
  }
  document.querySelectorAll('[data-switch]').forEach(b=>b.onclick=()=>send(b.dataset.switch))
  buttons.forEach(b=>b.onclick=()=>send(b.dataset.k))

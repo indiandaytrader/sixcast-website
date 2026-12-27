@@ -969,6 +969,18 @@ function install(){
  SCCards.pages=(id,...a)=>keys.includes(id)?pages(id,...a):original(id,...a)
  installed=true
 }
+window.SCNative??={}
+for(const [tpl,key] of Object.entries(ids))window.SCNative[tpl]=async(cv,b)=>{
+ await ready()
+ C=cv.getContext('2d');C.lineJoin='round'
+ sel(keys.indexOf(key));DTime=T=1.62
+ const w=b.hero?900:1230,h=b.hero?249:144+b.rows.length*53
+ C.save();C.translate((1920-w)/2,b.hero?510:446-h/2)
+ drape(w,h,b.title,b.tag,()=>{
+   SCBoardArt.inside(C,b,65,77,w-130,h-98,{ink:sty.ink,head:sty.pop,paper:sty.paper,acc:sty.acc},tx)
+ })
+ C.restore()
+}
 return {model,content,animate,learn,stopCard,has,revise,ready,ids,render,install,update,stop,matchRows,pages}
 })()
 

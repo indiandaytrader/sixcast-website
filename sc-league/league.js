@@ -2,7 +2,7 @@
 (() => {
 'use strict'
 const Z=1.5, W=1280,H=720,pi=Math.PI
-const can=document.getElementById('cv'),c=can.getContext('2d',{alpha:true}),A={}
+const can=document.getElementById('cv'),A={};let c=can.getContext('2d',{alpha:true})
 const createCanvas=(width,height)=>Object.assign(document.createElement('canvas'),{width,height})
 const params=new URLSearchParams(location.search),defaultKey=document.body.dataset.card||'01'
 let attached=false,state={},data={},dirty=true,demoMode=false
@@ -688,7 +688,49 @@ async function boot(){
  window.dispatchEvent(new Event('sixcast-ready'))
 }
 data=normalise()
-const api=window.SCLeagueCanvas={
+// Synchronous offscreen pass. Always restore the original score context.
+function drawBoard(cv,b,sc){
+ const prev=c,prevState=state
+ try{
+  c=cv.getContext('2d');c.save();c.scale(Z,Z)
+  if(sc){state={...state,scorecard:sc};scorecard(2);return}
+  if(b.k==='ticker'){
+   const p=shell(52,520,1176,71,32)
+   clip(p,()=>{navy(52,520,1176,71);f(52,520,249,71,pink(520,71))
+    tx(b.title,186,555,21,600,WHITE,185);tx(b.hero,754,555,24,600,WHITE,823)})
+   shape(p,null,'#ffffff55',1);return
+  }
+  if(b.side){
+   const x=b.right?669:26,y=417,w=585
+   cap(x,y,w,47,b.title,'','','','')
+   body(x,y+47,w,111)
+   tx(upper(b.hero),x+24,y+78,24,600,WHITE,w-48,1,-1)
+   dataCells(b.stats,x+14,y+101,w-28,49,14,19)
+   return
+  }
+  let w=b.hero?670:934,x=640-w/2,y=b.hero?330:75+(10-b.rows.length)*16
+  cap(x,y,w,55,b.title,'','','','')
+  y+=55
+  if(b.hero){
+   body(x,y,w,114)
+   tx(b.hero,x+25,y+41,31,700,WHITE,327,1,-1)
+   tx(b.team,x+25,y+81,19,450,WHITE,327,1,-1)
+   b.stats.forEach(([k,v],j)=>{const step=290/b.stats.length,u=x+350+(j+.5)*step
+    tx(k,u,y+39,15,600,WHITE,step-6);tx(v,u,y+75,27,700,WHITE,step-5)})
+   y+=114
+  }else{
+   f(x,y,w,32,silver(y,32));body(x,y+32,w,38*b.rows.length,b.rows.length)
+   ;[b.heads,...b.rows].forEach((row,j)=>{
+    let u=x+12;row.forEach((v,i)=>{let z=(w-24)*b.widths[i]
+     tx(v,u+(i===1?6:z/2),y+(j?13+j*38:16),j?21:16,!j||i===5?600:450,j?WHITE:dark,z-8,1,i===1?-1:0,j>0)
+     u+=z})
+   })
+   y+=32+38*b.rows.length
+  }
+  footer(x,y,w,34,b.tag||b.title)
+ }finally{c.restore();state=prevState;c=prev}
+}
+const api=window.SCLeagueCanvas={drawBoard,
  update:state=>receive({state}),receive:msg=>receive(msg),
  show:select,hide:()=>select('00'),strip:()=>select('01'),clear:()=>receive({clear:true}),
  status:()=>({ready:started,card:on,event:cues[0]||null,serial,labels:labels.slice(),elapsed:clock()-start,deliveries:devents(data.balls,data.overLimit)}),

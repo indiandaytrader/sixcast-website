@@ -459,5 +459,19 @@ function install(){
  SCCards.pages=(id,...a)=>keys.includes(id)?pages(id,...a):original(id,...a)
  installed=true
 }
+window.SCNative??={}
+for(const [tpl,key] of Object.entries(ids))window.SCNative[tpl]=async(cv,b)=>{
+ await ready()
+ C=cv.getContext('2d');C.lineJoin='round'
+ id=keys.indexOf(key);T=0
+ const w=b.hero?855:1180,h=b.hero?287:187+b.rows.length*52
+ C.save();C.translate((1920-w)/2,b.hero?500:458-h/2)
+ plate(w,h,h-126,s=>{
+   tx(b.title,72,31,36,W,w-144,'left')
+   SCBoardArt.inside(C,b,56,65,w-112,h-132,{ink:s.type,head:s.base,acc:s.cap},tx)
+   tx(b.tag||b.team||b.title,w-72,h-32,29,s.cap,w-144,'right','I')
+ })
+ C.restore()
+}
 return {ids,render,install,update,stop,matchRows,pages}
 })()

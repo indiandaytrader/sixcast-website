@@ -2,7 +2,7 @@
 window.SCManual=(()=>{
  const cv=document.getElementById('scExtra'),base=document.getElementById('cv'),opened=Date.now()
  let state,match,updated=0,lastAt=0,revision=0,hideTimer,previous='',press=0,index=0,active='',page=0
- let ctPerson=null
+ let ctPerson=null,rawFeed=null
  let held=false,modeAt=0,duration=0,fade=null,drawId=0,signature=''
  function forget(){held=false;modeAt=0;base.style.opacity='';lastAt=0}
  function arm(){
@@ -11,6 +11,7 @@ window.SCManual=(()=>{
   if(held||!duration||!active)return
   const my=revision,secs=duration
    hideTimer=setTimeout(()=>{if(my!==revision)return
+    if(settings.animOn===false){clear();return}
     const fiveExit=window.SCClub?.exit(SCData.ids[tplId()],active)||window.SCAqua?.motion(SCData.ids[tplId()],active,true)||window.SCFive?.motion(SCData.ids[tplId()],active,true)
     const a=fade=cv.animate(fiveExit||[{opacity:1},{opacity:0}],{duration:240,fill:'forwards'})
     a.onfinish=()=>{if(!held&&my===revision)clear()}
@@ -24,7 +25,7 @@ window.SCManual=(()=>{
   const sig=JSON.stringify(board?state.clubT10:state[k])
   if(sig===signature)return
   signature=sig
-  if(window.SCApex?.has(id)){SCApex.revise(id,k,state);return}
+  if(settings.animOn!==false&&window.SCApex?.has(id)){SCApex.revise(id,k,state);return}
   const seq=++drawId,buf=document.createElement('canvas')
   try{
     await SCCards.render(buf,id,k,state,page)
@@ -34,6 +35,7 @@ window.SCManual=(()=>{
   }catch{if(seq===drawId&&my===revision)clear()}finally{buf.width=1}
  }
  function clear(){
+  window.SCCompleteLive?.clear()
   window.SCClub?.cancel(cv);++drawId
   window.SCLeague?.strip()
   window.SCPremiumPro?.strip()
@@ -45,7 +47,7 @@ window.SCManual=(()=>{
   cv.style.opacity='0';base.style.visibility='';cv.style.top='0px'
   cv.getContext('2d').clearRect(0,0,1920,1080)
  }
- function reset(){window.SCLeague?.stop();window.SCPremiumPro?.stop();clear();state=null;previous='';updated=0}
+ function reset(){window.SCCompleteLive?.reset();window.SCLeague?.stop();window.SCPremiumPro?.stop();clear();state=null;previous='';updated=0}
  const normName=n=>String(n||'').replace(/\s*\(c\)\s*/gi,' ').replace(/\s+/g,' ').trim().toLowerCase()
  /* ISPL new batsman: extra card canvas par nahi - strip khud compact
     scoreboard + newcomer patti layout me jayegi. Pehle clear() taaki
@@ -60,18 +62,26 @@ window.SCManual=(()=>{
   if(window.SCClub?.has(SCData.ids[tplId()]))SCClub.enrich(s,state)
   if(window.SCAqua?.has(SCData.ids[tplId()]))SCAqua.enrich(s,state)
   if(window.SCFive?.has(SCData.ids[tplId()]))SCFive.enrich(s,state)
-  if(tplId()==="obs-league"){SCLeague.update(s,id,state);return}
-  if(window.SCPremiumPro?.isPro(tplId())){SCPremiumPro.update(s,id,state,tplId());return}
+  const stripInput=state
+  rawFeed=s
+  if(window.SCComplete)try{
+   const view=SCComplete.shape(state,s)
+   if(view)state={...state,xiA:view.xiA,xiB:view.xiB,stand:view.stand,overnow:view.overnow,
+    result:view.result,need:view.need,remaining:view.remaining,innings:view.innings,newbat:view.newbat,newbowl:view.newbowl,retbowl:view.retbowl}
+   SCCompleteLive.update(s,state)
+  }catch{window.SCCompleteLive?.clear()}
+  if(tplId()==="obs-league"){SCLeague.update(s,id,state&&{...stripInput,overnow:state.overnow,xiA:state.xiA,xiB:state.xiB,stand:state.stand,newbat:state.newbat,newbowl:state.newbowl});return}
+  if(window.SCPremiumPro?.isPro(tplId())){SCPremiumPro.update(s,id,state&&{...stripInput,xiA:state.xiA,xiB:state.xiB},tplId());return}
   window.SCApex?.learn(SCData.ids[tplId()],s,state,id)
   if(window.SCISPL?.ids[tplId()])SCISPL.learn(state,id,s)
   if(active&&window.SCClub?.has(SCData.ids[tplId()])&&['newbat','newbowl'].includes(active)&&!state?.[active]&&state){
    const slot=active==='newbat'?[state.striker,state.partner]:[state.bowler]
    if(slot.some(r=>r&&normName(r.name)===normName(ctPerson?.name)))state[active]=ctPerson
   }
-  if(active&&(!SCData.valid(active,state,page)||(active==="need"&&window.SCISPL?.ids[tplId()]&&!SCISPL.chase(state))))clear();else if(active&&(SCPlus.special(active)||(window.SCClub?.has(SCData.ids[tplId()])&&SCClub.extra(active))))refresh()
+  if(active&&((active==='xi'&&!SCComplete.ready(active,state))||!SCData.valid(active,state,page)||(active==="need"&&window.SCISPL?.ids[tplId()]&&!SCISPL.chase(state))))clear();else if(active&&(SCPlus.special(active)||(window.SCClub?.has(SCData.ids[tplId()])&&SCClub.extra(active))))refresh()
  }
  function receive(d){
-  const cmd=SCPlus.read(d,settings.matchId),at=cmd.when,now=Date.now()
+  const cmd=SCPlus.read(d,settings.matchId),at=cmd.when,now=Date.now(),originalKey=cmd.key
   if(window.SCClub?.has(SCData.ids[tplId()]))cmd.key=SCClub.key(cmd.key)
   else if(window.SCClub&&Object.hasOwn(SCClub.labels,cmd.key))return
   if(blockedReason||cmd.at>now+5000||cmd.at<modeAt||!cmd.at||d.matchId!=null&&String(d.matchId)!==String(settings.matchId))return
@@ -79,7 +89,7 @@ window.SCManual=(()=>{
   modeAt=cmd.at;window.__scAutoCards=!(cmd.bits&4)
   base.style.opacity=cmd.bits&2?'0':''
   const next=!!(cmd.bits&1)
-  if(held!==next){held=next;arm();window.SCLeague?.hold(next)}
+  if(held!==next){held=next;window.SCCompleteLive?.hold(next);arm();window.SCLeague?.hold(next)}
   if(cmd.key==='idle')return
   d={card:cmd.key==='hide'?'hide':'manual1:'+cmd.key+':'+settings.matchId}
   if(!Number.isFinite(at)||at<=lastAt||at<opened||at>now+5000||now-at>15000)return
@@ -89,6 +99,15 @@ window.SCManual=(()=>{
   const [prefix,k,mid]=String(d.card).split(':')
   if(prefix!=='manual1'||mid!==String(settings.matchId)||blockedReason)return
   clear()
+  if(window.SCCompleteLive&&window.SCBoardArt&&window.SCComplete){
+   const key=originalKey
+   if(['newbat','newbowl','retbowl'].includes(key)&&!SCComplete.ready(key,state))return
+   if(SCBoardArt.owns(tplId(),key)){
+    if(match===settings.matchId&&now-updated<=10000)SCCompleteLive.take(key,held,state,rawFeed)
+    return
+   }
+   if(['xi','stand','need','overnow','potm','duck'].includes(k)&&!SCComplete.ready(k,state))return
+  }
   if(tplId()==="obs-league"){
     if(match===settings.matchId&&now-updated<=6000)SCLeague.command(k,held)
     return
@@ -105,6 +124,10 @@ window.SCManual=(()=>{
   if(!pages.length)return
   if(previous!==k||now-press>30000)index=0
   previous=k;press=now;page=pages[index++%pages.length]
+  if((k==='newbat'||k==='newbowl')&&state[k]?.career){
+   if(k==='newbat'&&window.SCISPL?.has(id))return newcomer(state[k],state[k].career)
+   show(k,{page,data:state},7);return
+  }
   if(k==='newbat'&&window.SCISPL?.has(id)&&state){
    const row=state.striker?.balls===0?state.striker:state.partner?.balls===0?state.partner:state.striker
    if(row){state[k]={...row,career:row.career||null}
@@ -120,7 +143,7 @@ window.SCManual=(()=>{
    const row=k==='newbat'?(state.striker?.balls===0?state.striker:state.partner?.balls===0?state.partner:state.striker):state.bowler
    if(row){state[k]={...row,career:row.career||null}
     Promise.race([window.__scCareerFor(row.name,k==='newbowl'),new Promise(r=>setTimeout(()=>r(null),1200))])
-     .then(c=>{if(window.SCClub?.has(id)&&(lastAt!==at||previous!==k||!state||match!==settings.matchId||id!==SCData.ids[tplId()]))return;if(c)state[k]={...row,career:c};show(k,{page,data:state},7)});return}}
+     .then(c=>{if(lastAt!==at||previous!==k||!state||match!==settings.matchId||id!==SCData.ids[tplId()])return;if(c)state[k]={...row,career:c};show(k,{page,data:state},7)});return}}
   show(k,{page,data:state},window.SCClub?.has(id)&&SCClub.extra(k)?(SCClub.hideStrip(k)?12:5):window.SCAqua?.extra(k)?12:k==='duck'?2.7:['newbat','out','newbowl','retbowl'].includes(k)||k==='xi'||/^i/.test(k)?7:4.5)
  }
  async function show(k,ctx,secs){
@@ -133,7 +156,7 @@ window.SCManual=(()=>{
   if(window.SCISPL?.has(id))SCISPL.manual(true)
   const off=document.createElement('canvas')
   try{
-   if(window.SCApex?.has(id)){
+   if(settings.animOn!==false&&window.SCApex?.has(id)){
     await SCApex.ready()
     const valid=()=>my===revision&&!blockedReason&&id===SCData.ids[tplId()]
     if(!valid())return
@@ -153,7 +176,7 @@ window.SCManual=(()=>{
     if(['newbat','newbowl'].includes(k))ctPerson=(ctx.data||state)[k]
     if(SCClub.hideStrip(k))base.style.visibility='hidden'
     cv.style.opacity='1'
-    SCClub.display(cv,off,k)
+    if(settings.animOn===false)cv.getContext('2d').drawImage(off,0,0);else SCClub.display(cv,off,k)
     duration=secs;arm()
     if(SCClub.extra(k)){signature=JSON.stringify(ctx.data?.clubT10);if(ctx.data!==state)refresh()}
     return
@@ -168,7 +191,7 @@ window.SCManual=(()=>{
    const mdX=['bowler','last','newbowl','retbowl'].includes(k)?230:-230;
    const frames=matchdayCard?[{opacity:0,transform:mdFull?'translateY(25px)':'translateX('+mdX+'px)'},{opacity:1,transform:'none'}]:k==='duck'?[{opacity:0,transform:entry},{opacity:1,transform:'scale(1.055)'},{opacity:1,transform:'none'}]:[{opacity:0},{opacity:1}]
    const fiveFrames=window.SCAqua?.motion(id,k)||window.SCFive?.motion(id,k)
-   cv.animate(fiveFrames||frames,{duration:fiveFrames?430:k==='duck'?460:260,easing:fiveFrames?'cubic-bezier(.17,.84,.27,1)':'ease-out'})
+   if(settings.animOn!==false)cv.animate(fiveFrames||frames,{duration:fiveFrames?430:k==='duck'?460:260,easing:fiveFrames?'cubic-bezier(.17,.84,.27,1)':'ease-out'})
    duration=secs;arm()
    if(SCPlus.special(k)&&state!==ctx.data)refresh()
   }catch(e){if(my===revision)clear();console.error('SixCast card unavailable',k,e)}

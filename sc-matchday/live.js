@@ -7,6 +7,12 @@
  const names=['md-emerald-crown','md-sunset-pulse','md-orbit-blue']
  const ids=Object.fromEntries(names.map(k=>['obs-'+k,k])),has=id=>names.includes(id)
  let resources,live,version=0,installed=false
+ window.SCNative??={}
+ for(const [tpl,key] of Object.entries(ids))window.SCNative[tpl]=async(cv,b)=>{
+  const m=names.indexOf(key)+1
+  await load().catch(()=>null)
+  SCBoardArt.series(cv,art.build(cv,m,{}),m,b,false)
+ }
  async function load(){
   const image=async file=>{const img=new Image();img.src=new URL(file,base);await img.decode();return img}
   const font=async (face,file)=>{

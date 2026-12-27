@@ -285,7 +285,7 @@ function card(kind,d,row){
  if(kind==='xi'||/^i[1-4]$/.test(kind))table(kind,d)
  else if(row){row.kind=kind;infoCard(row)}
 }
-return {strip,card}
+return {strip,card,plate,txt,accent,mid,base,frost,shine2}
 }
 function normalize(raw,v){
  if(!v)return null

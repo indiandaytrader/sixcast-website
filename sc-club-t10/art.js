@@ -60,6 +60,7 @@ function rows(n){
  return arr(meta[keys[n]]??meta[old[n]]).filter(r=>r&&good(r.team)&&(!n||good(r.name))&&num([r.points,r.runs,r.wickets,total(r)][n])!=null)
 }
 function winner(n){
+ if(n===3&&meta.mvp?.name)return meta.mvp
  const a=meta[['bestBatter','bestBowler','bestFielder'][n-1]]
  if(a&&good(a.name)&&good(a.team))return a
  const first=rows(n).filter(r=>+r.rank===1)
@@ -307,6 +308,8 @@ function ribbon(title,leftText,mid,rightText,accent=gold){
 }
 
 function awardData(n){
+ if(n===2&&meta.mvp?.name){const z=meta.mvp
+ return {title:'MOST VALUABLE PLAYER',name:z.name,id:z.team,stats:[['RUNS',z.runs],['WKTS',z.wickets],['POINTS',z.points]]}}
  const z=n===3?D.potm:winner(n+1)
  let stats=[
  [['RUNS',z.runs],['HIGH SCORE',z.highScore??z.hs],['SR',z.strikeRate]],

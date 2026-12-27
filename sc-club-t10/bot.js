@@ -21,12 +21,12 @@ function parsePoints(text) {
   if (i < 0) return [];
   const body = s.slice(i).replace(/^Team M W L T NR Pt\. NRR /, '');
   const rows = [];
-  const re = /(.+?) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (-?[\d.]+)(?= [A-Z0-9]| Your tournament|$)/g;
+  const re = /(.+?) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) ([+-]?[\d.]+)(?= [A-Z0-9]| Your tournament|$)/g;
   let m;
   while ((m = re.exec(body)) && rows.length < 32) {
     const team = clean(m[1].replace(/^\d+\s+/, ''));
     if (!team || /^(team|points table)$/i.test(team)) continue;
-    rows.push({rank:rows.length + 1, team, played:+m[2], won:+m[3], lost:+m[4],
+    rows.push({rank:Number(clean(m[1]).match(/^(\d+)\s/)?.[1]||rows.length+1), team, played:+m[2], won:+m[3], lost:+m[4],
       tied:+m[5], noResult:+m[6], points:+m[7], nrr:m[8]});
   }
   return rows;
@@ -49,7 +49,7 @@ function leaderboardRows(text, kind) {
     const base = {rank:rows.length + 1, name, team, matches:+m[3]};
     if (kind === 'batting') rows.push({...base, runs:+m[4]});
     else if (kind === 'bowling') rows.push({...base, wickets:+m[4]});
-    else rows.push({...base, catches:+m[4], runOuts:0, stumpings:0, total:+m[4]});
+    else rows.push({...base, catches:+m[4]});
   }
   return rows;
 }

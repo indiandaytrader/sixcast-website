@@ -319,5 +319,5 @@ window.SCMotion={...old,ids:{...ids,...old.ids},
  render(cv,key,...a){return has(key)?render(cv,key,...a):old.render(cv,key,...a)},
  pages(key,...a){return has(key)?pages(key,...a):old.pages(key,...a)}
 }
-return {ids,has,manual,learn,event,chase,newbat}
+return {ids,has,manual,learn,event,chase,newbat,art}
 })();

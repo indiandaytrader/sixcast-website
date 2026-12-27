@@ -260,5 +260,5 @@ window.SCDiamond=(()=>{
   SCCards.render=(cv,id,...a)=>Object.hasOwn(styles,id)?render(cv,id,...a):old(cv,id,...a)
   SCCards.pages=(id,...a)=>Object.hasOwn(styles,id)?pages(id,...a):previous(id,...a)
  }
- return {install,ids,render,pages,matchRows}
+ return {install,ids,render,pages,matchRows,async surface(id){await loadFonts();return {t:styles[id],pic:await image(id,'wide')}}}
 })()

@@ -148,43 +148,48 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <canvas id="scExtra" width="1920" height="1080" style="position:absolute;inset:0;opacity:0;pointer-events:none"></canvas>
 <div id="scSeven" style="position:absolute;inset:0;pointer-events:none"></div>
 <iframe id="scPremiumPro" title="SixCast Premium Pro" scrolling="no"></iframe>
+<style>body:has(>#anim.show) #scManualBoard{visibility:hidden!important}</style>
 <img id="anim" alt="">
 <div id="waiting">SixCast OBS - Waiting For Match…</div>
 <div id="blocked"><div><h1 id="blockedTitle">SixCast</h1><p id="blockedText"></p></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="sc-cricace.js?v=2"></script>
-<script src="sc-manual/data.js?v=bots2"></script>
-<script src="sc-manual/packs.js?v=191"></script>
-<script src="sc-manual/assets-data.js?v=191"></script>
-<script src="sc-manual/cards.js?v=top10b-20261227"></script>
-<script src="sc-four/four.js?v=needfix1"></script>
-<script src="sc-diamond/diamond.js?v=playercards1"></script>
-<script src="sc-motion/motion.js?v=lagfix1"></script>
-<script src="sc-slim/controls.js?v=playercards1"></script>
-<script src="sc-slim/card-bots.js?v=playercards1"></script>
-<script src="sc-slim/slim.js?v=notab1"></script>
-<script src="sc-apex/apex.js?v=copper3"></script>
-<script src="sc-manual/m25-profiles.js?v=dashfix1"></script>
-<script src="sc-ispl/ispl.js?v=lagfix1"></script>
-<script src="sc-matchday/art.js?v=lagfix1"></script>
-<script src="sc-matchday/live.js?v=lagfix2"></script>
-<script src="sc-league/assets.js?v=1"></script>
-<script src="sc-league/league.js?v=inline5"></script>
-<script src="sc-league/adapter.js?v=1"></script>
-<script src="sc-premium-pro/adapter.js?v=pro1"></script>
-<script src="sc-five/art.js?v=lagfix2"></script>
-<script src="sc-five/live.js?v=lagfix2"></script>
+<script src="sc-cricace.js?v=boards3"></script>
+<script src="sc-manual/data.js?v=boards3"></script>
+<script src="sc-manual/packs.js?v=boards3"></script>
+<script src="sc-manual/assets-data.js?v=boards3"></script>
+<script src="sc-manual/cards.js?v=boards3"></script>
+<script src="sc-four/four.js?v=boards3"></script>
+<script src="sc-diamond/diamond.js?v=boards3"></script>
+<script src="sc-motion/motion.js?v=boards3"></script>
+<script src="sc-slim/controls.js?v=boards3"></script>
+<script src="sc-slim/card-bots.js?v=boards3"></script>
+<script src="sc-slim/slim.js?v=boards3"></script>
+<script src="sc-apex/apex.js?v=boards3"></script>
+<script src="sc-manual/m25-profiles.js?v=boards3"></script>
+<script src="sc-ispl/ispl.js?v=boards3"></script>
+<script src="sc-matchday/art.js?v=boards3"></script>
+<script src="sc-matchday/live.js?v=boards3"></script>
+<script src="sc-league/assets.js?v=boards3"></script>
+<script src="sc-league/league.js?v=boards3"></script>
+<script src="sc-league/adapter.js?v=boards3"></script>
+<script src="sc-premium-pro/adapter.js?v=boards3"></script>
+<script src="sc-five/art.js?v=boards3"></script>
+<script src="sc-five/live.js?v=boards3"></script>
 <script src="sc-tsa-aqua/art.js?v=aqua1"></script>
 <script src="sc-tsa-aqua/live.js?v=aqua1"></script>
-<script src="sc-club-t10/art.js?v=ct10-4"></script>
-<script src="sc-club-t10/bot.js?v=ct10-2"></script>
-<script src="sc-club-t10/live.js?v=ct10-3"></script>
-<script src="sc-club-t10/manual-live.js?v=bots1"></script>
-<script src="sc-board-bots.js?v=2"></script>
-<script src="sc-seven/normalize.js?v=playercards1"></script>
-<script src="sc-seven/art.js?v=playercards1"></script>
-<script src="sc-seven/live.js?v=playercards1"></script>
+<script src="sc-club-t10/art.js?v=boards3"></script>
+<script src="sc-club-t10/bot.js?v=boards3"></script>
+<script src="sc-club-t10/live.js?v=boards3"></script>
+<script src="sc-club-t10/manual-live.js?v=boards3"></script>
+<script src="sc-board-bots.js?v=boards3"></script>
+<script src="sc-seven/normalize.js?v=boards3"></script>
+<script src="sc-seven/art.js?v=boards3"></script>
+<script src="sc-premium-pro/manifest.js?v=boards3"></script>
+<script src="sc-complete.js?v=boards3"></script>
+<script src="sc-render.js?v=boards3"></script>
+<script src="sc-route.js?v=boards3"></script>
+<script src="sc-seven/live.js?v=boards3"></script>
 <script>
 "use strict";
 /* SixCast OBS Live - real premium/ultra template plates + layout.json text,
@@ -969,7 +974,8 @@ async function fetchScore(){
      Premium stop hokar patti gayab ho jati thi. Ek baar score aa gaya
      to aakhri score hi tika rahega, chahe feed kitni der down rahe. */
   if(s.loaded===false&&score&&score.loaded!==false)return;
-  if(isStaleScore(s))return;/* purana score naye ko peeche nahi karega */
+  if(isStaleScore(s))return;
+  if(window.SCBoardBots&&SCBoardBots.match!==String(id))SCBoardBots.bind(id,{matchLink:autoTournamentUrl})/* purana score naye ko peeche nahi karega */
   if(SCSeven.isSeven(tplId())){
    score=s;window.SCCardBots?.update(s);SCSeven.update(s,id);if(s.loaded!==false&&id===settings.matchId&&!blockedReason)detect(s);return
   }
@@ -1048,6 +1054,7 @@ async function applySettings(d){
  const lim=Number(d.streamLimit)||LIMITS[plan]||0;
  if(blockedReason==="limit")setBlocked("");
  if((blockedReason==="revoked"&&d.revoked===false)||blockedReason==="expired"||blockedReason==="limit")setBlocked("");
+ if(d.matchLink!==undefined||d.tournamentUrl!==undefined||d.matchId&&String(d.matchId)!==String(settings.matchId))window.SCBoardBots?.bind(d.matchId||settings.matchId,d)
  if(d.matchLink!==undefined){const isT=/cricheroes\.(?:com|in)\/tournament\/\d{3,15}/i.test(String(d.matchLink||""));
   const nu=isT?String(d.matchLink):"";
   if(nu){window.__scTournamentUrl=nu;const _tm=nu.match(/tournament\/(\d{3,15})/);

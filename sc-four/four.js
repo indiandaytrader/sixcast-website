@@ -61,6 +61,14 @@ window.SCFour=(()=>{
    c.drawImage(img,0,0,740,65,0,0,740,65)
    c.drawImage(img,0,112,740,324,0,65,740,h-65)
   }
+  if(d.__board){
+   const b=d.__board,h=b.hero?192:110+34*b.rows.length,w=b.hero?1030:1130
+   blank((1920-w)/2,b.hero?480:455-h*w/1480,w,h)
+   left(60,32,242,27,b.title,head);right(683,32,276,23,b.tag,green?fg:yellow?dark:white)
+   SCBoardArt.inside(c,b,40,68,655,h-85,{ink:fg,head:green?'#075137':yellow?'#171a20':'#192642',acc:em},
+    (s,x,y,z,col,m,align)=>text(x,y,m,z,s,col,align,false))
+   return canvas
+  }
   if(strip){
    plate(img,57,843,1806)
    const bat=d.batsmen||[],b=d.bowler||{},balls=d.balls??(d.overs!=null?Math.floor(d.overs)*6+Math.round((d.overs%1)*10):null),maxOv=d.maxOvers??d.totalOvers??d.matchOvers,crr=rate(d.score,balls,6)
@@ -115,8 +123,8 @@ window.SCFour=(()=>{
      })
     }else{
      const rows=j?a.bowling:a.batting,offset=Math.min(page,Math.max(0,Math.ceil(rows.length/6)-1))*6
-     rows.slice(offset,offset+6).forEach((v,i)=>{
-      const y=128+i*44;c.fillStyle=fg+(i%2?'06':'13');c.fillRect(34,y-21,656,42)
+     rows.slice(offset,offset+(d.__page&&!j?7:6)).forEach((v,i)=>{
+      const step=d.__page&&!j?37:44,y=128+i*step;c.fillStyle=fg+(i%2?'06':'13');c.fillRect(34,y-step/2,656,step-2)
       const row=j?[v.overs,v.runs,v.wickets,v.economy??rate(v.runs,v.balls,6)]:[v.runs,v.balls,v.fours,v.sixes]
       left(43,y,276,31,v.name,fg,false)
       row.forEach((v,l)=>text([378,473,564,658][l],y,78,31,v,l===(j?2:0)?em:fg))

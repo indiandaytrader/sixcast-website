@@ -281,7 +281,7 @@ function frame(x,y,w,h,title,tag=''){
  let shape=outline(w,h)
  p(shape,surface,rim,4);clip(shape)
  r(0,0,w,88,top)
- if(index===0){lines(0,0,60,W,-40,89,1,12,.09);p('M0 0H37L10 88H0Z',gold);p('M'+(w-278)+' 0h18l-36 88h-18Z',gold)}
+ if(index===0){lines(0,0,60,W,-40,89,1,12,.09);p('M0 0H37L10 88H0Z',gold);if(!state.__board)p('M'+(w-278)+' 0h18l-36 88h-18Z',gold)}
  if(index===1||index===5){
    for(let j=0;j<8;j++)stroke('M-10 '+(41+j*6)+'Q'+w*.4+' '+(-42+j*6)+' '+w+' '+(88+j*3),W,1.2,.19)
    p('M0 '+(h-24)+'Q'+w*.39+' '+(h+2)+' '+w*.7+' '+(h-14)+'T'+w+' '+(h-10)+'V'+h+'H0Z',rim)
@@ -292,7 +292,7 @@ function frame(x,y,w,h,title,tag=''){
  for(let z=0;z<6;z++)stroke('M0 '+(h-z*3)+'Q'+w*.5+' '+(h+6)+' '+w+' '+(h-19+z*4),index===3?'#47c7ff':'#097ded',1,.4)}
  if(index===6){for(let a=0;a<8;a++)p('M'+(a*149)+' 0l65 83 118 -90Z',a%2?'#2ddaff24':'#91f7ff1d')}
  const badge='M'+(w-220)+' 0H'+w+'V89H'+(w-257)+(index===4||index===5?'Q'+(w-273)+' 23 '+(w-220)+' 0':'Z')
- p(badge,white,rim,2);logo(w-132,46,158)
+ if(!state.__board){p(badge,white,rim,2);logo(w-132,46,158)}
  line(0,88,w,88,rim,3,1);end()
  const titleW=tag?w*.48:w-346
  l(59,46,title,index===2?34:39,W,titleFont,titleW,.4)
@@ -319,7 +319,27 @@ const cleanJoin=(...parts)=>parts.map(str).filter(Boolean).join('   •   ')
 const info=[state.stage,state.tournament,state.ground,state.date,state.time].map(str).filter(x=>x&&x!=='Match')
 const detail=cleanJoin(...new Set(info))
 const teams=cleanJoin(state.teamA,state.teamB)
-if(card==='xi'||/^i[1-4]$/.test(card)){
+if(state.__board){
+ const b=state.__board,w=b.hero?1006:1320,h=b.hero?290:169+b.rows.length*48
+ frame((1920-w)/2,b.hero?438:414-h/2,w,h,b.title,'')
+ rt(w-58,46,b.tag,26,W,1,w*.45)
+ if(b.hero){
+  l(64,149,b.hero,45,inkText,6,470);l(64,213,b.team,29,muted,1,476)
+  b.stats.forEach(([k,v],i)=>{const dx=405/b.stats.length,x=548+(i+.5)*dx
+   label(x,151,k,dx-8);txt(x,201,v,41,accent,0,dx-10)})
+ }else{
+  r(45,101,w-90,46,top,6)
+  ;[b.heads,...b.rows].forEach((row,j)=>{
+   let x=45,y=124+j*48
+   if(j%2)r(x,y-23,w-90,46,matte,4,'none',1,.08)
+   row.forEach((v,n)=>{let dw=(w-90)*b.widths[n],c=!j?W:n===0?accent:inkText
+    if(n===1)l(x+8,y,v,j?31:24,c,1,dw-16)
+    else txt(x+dw/2,y,v,j?32:24,c,j?0:1,dw-10)
+    x+=dw})
+  })
+ }
+ end()
+}else if(card==='xi'||/^i[1-4]$/.test(card)){
  const xi=card==='xi',a=xi?null:state.innings[card[1]]
  const title=xi?'PLAYING XI':a.title.toUpperCase()+'   /   '+display(a.score)+'   ('+display(a.overs)+' OV)'
  const left=xi?state.xiA:a.batting,right=xi?state.xiB:a.bowling
