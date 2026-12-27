@@ -134,6 +134,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     }
     .live-dot { animation: livePulse 1.4s ease-in-out infinite; }
   </style>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-GQFSDSXNHH"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-GQFSDSXNHH');</script>
 </head>
 <body class="bg-surface text-on-surface font-body antialiased overflow-x-hidden selection:bg-primary selection:text-on-primary">
   <div class="min-h-[884px] flex flex-col justify-between bg-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
@@ -1310,6 +1313,126 @@ if(miniBtns.length){
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){init(false);});
  else init(false);
+})();
+</script>
+
+<script>
+/* 27 Dec 2026 Bhanu bhai order: NAYA Mini Controller sahi chale.
+   1) Mini me current match ki detail saaf dikhe, naya Scan/Start par turant
+      naye match par shift ho, purana data cache me atka na rahe.
+   2) Login account ka asal stream token use ho taaki Studio, Browser Link
+      aur Mini Panel (Windows app wala bhi) ek hi stream/match par rahein —
+      pehle Studio alag random token par bhej raha tha, Mini account token
+      par purana match padh raha tha, isiliye purani detail atki thi. */
+(function(){
+  function miniDetailEl(){
+    var el=document.getElementById('sc-mini-match-detail');
+    if(el)return el;
+    var btn=document.querySelector('[data-mini-name]');
+    if(!btn)return null;
+    var section=btn.closest?btn.closest('section'):btn.parentElement;
+    if(!section)return null;
+    el=document.createElement('div');
+    el.id='sc-mini-match-detail';
+    el.style.cssText='margin:0 0 10px;padding:9px 11px;border:1px solid rgba(255,209,101,.55);border-radius:10px;background:rgba(255,209,101,.08);font-size:13px;font-weight:700;line-height:1.35';
+    el.textContent='Scan Match first — current match detail will show here.';
+    var head=section.firstElementChild;
+    if(head&&head.nextSibling)section.insertBefore(el,head.nextSibling);
+    else section.insertBefore(el,section.firstChild);
+    return el;
+  }
+  function detailText(d){
+    if(!d)return '';
+    var inn=(d.inningsList&&d.inningsList.length)?d.inningsList:null;
+    if(inn&&inn.length>1)return inn[0].battingTeam+' '+inn[0].score+'/'+inn[0].wickets+' ('+inn[0].overs+' OV) vs '+inn[1].battingTeam+' '+inn[1].score+'/'+inn[1].wickets+' ('+(d.overs||inn[1].overs||'0')+' OV)';
+    if(d.battingTeam)return d.battingTeam+' '+(d.score||0)+'/'+(d.wickets||0)+' ('+(d.overs||'0')+' OV) vs '+(d.bowlingTeam||'');
+    return '';
+  }
+  var lastShown='';
+  function paintMini(){
+    var el=miniDetailEl(); if(!el)return;
+    var t=detailText(window.scDetail);
+    if(t&&t!==lastShown){el.textContent=t;lastShown=t;}
+  }
+  function clearStale(msg){
+    window.scDetail=null; window.scTournament=null; lastShown='';
+    if(window.scBotState)Object.keys(window.scBotState).forEach(function(k){window.scBotState[k].ready=false;window.scBotState[k].lines=[];});
+    var el=miniDetailEl(); if(el)el.textContent=msg||'Scanning new match…';
+    var st=document.getElementById('controller-status');
+    if(st)st.textContent='None active — click a card to show';
+    var tg=document.getElementById('tv-stinger'); if(tg)tg.style.display='none';
+    if(window.scRefreshMini)scRefreshMini();
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('button'):null;
+    if(!b)return;
+    var tx=(b.textContent||'').trim();
+    if(/Scan Match/.test(tx)){clearStale('Scanning new match…');}
+    else if(/Start Match/.test(tx)){
+      paintMini();
+      if(!window.scDetail&&window.matchId){
+        fetch('https://auction.sixcast.in/api/score-detail?matchId='+encodeURIComponent(window.matchId),{cache:'no-store'})
+          .then(function(r){return r.json()}).then(function(d){if(d&&d.loaded){window.scDetail=d;paintMini();if(window.scRefreshMini)scRefreshMini();}}).catch(function(){});
+      }
+    }
+  },true);
+  setInterval(paintMini,300);
+  paintMini();
+
+  /* Login account token sync */
+  function restVal(v){
+    if(!v||typeof v!=='object')return v;
+    if('stringValue'in v)return v.stringValue;
+    if('integerValue'in v)return Number(v.integerValue);
+    if('doubleValue'in v)return Number(v.doubleValue);
+    if('booleanValue'in v)return v.booleanValue;
+    if('nullValue'in v)return null;
+    if('arrayValue'in v)return (v.arrayValue.values||[]).map(restVal);
+    if('mapValue'in v){var o={};for(var k in v.mapValue.fields||{})o[k]=restVal(v.mapValue.fields[k]);return o;}
+    return null;
+  }
+  function applyToken(u,p){
+    if(!p)return;
+    var token=p.token||(p.streams&&p.streams[0]&&p.streams[0].token)||'';
+    if(!/^[a-zA-Z0-9_-]{16,128}$/.test(token))return;
+    try{
+      localStorage.setItem('obsToken-'+u.uid,token);
+      if(p.streams)localStorage.setItem('obsStreams-'+u.uid,JSON.stringify(p.streams));
+      if(p.channel)localStorage.setItem('obsChannel-'+u.uid,p.channel);
+    }catch(e){}
+    if(window.scToken!==token){
+      window.scToken=token;
+      if(window.buildLink)buildLink();
+      if(window.matchId&&window.scSyncStream)scSyncStream();
+    }
+  }
+  function hookAuth(){
+    if(!window.firebase||!firebase.apps.length)return false;
+    firebase.auth().onAuthStateChanged(function(u){
+      if(!u)return;
+      var local=null;
+      try{
+        var lt=localStorage.getItem('obsToken-'+u.uid);
+        var ls=JSON.parse(localStorage.getItem('obsStreams-'+u.uid)||'null');
+        if(lt)local={token:lt,streams:ls||[]};
+      }catch(e){}
+      if(local)applyToken(u,local);
+      fetch('admin.html',{cache:'no-store'}).then(function(r){return r.text()}).then(function(html){
+        var m=html.match(/projectId\s*:\s*"([^"]+)"/); if(!m)return;
+        return u.getIdToken().then(function(idt){
+          return fetch('https://firestore.googleapis.com/v1/projects/'+m[1]+'/databases/(default)/documents/obsUsers/'+encodeURIComponent(u.uid),
+            {headers:{Authorization:'Bearer '+idt},cache:'no-store'});
+        }).then(function(r){return r.ok?r.json():null}).then(function(doc){
+          if(!doc||!doc.fields)return;
+          var p={};for(var k in doc.fields)p[k]=restVal(doc.fields[k]);
+          applyToken(u,p);
+        });
+      }).catch(function(){});
+    });
+    return true;
+  }
+  var tries=0;
+  (function waitAuth(){ if(hookAuth())return; if(++tries<40)setTimeout(waitAuth,1000); })();
 })();
 </script>
 </body></html>

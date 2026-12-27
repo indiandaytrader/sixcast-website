@@ -2,32 +2,37 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
-<title>SixCast Controls</title>
+<title>SixCast Mini Controller</title><meta http-equiv="Cache-Control" content="no-store">
 <style>
-:root{color-scheme:dark;font:14px system-ui,sans-serif;background:#091321;color:#f9fbff;--gold:#ffca27;--line:#2c425c}
-*{box-sizing:border-box}body{margin:0 auto;max-width:760px;padding:10px}
+/* 27 Dec 2026: NAYA Stitch design wala Mini Controller (Windows app + OBS dock).
+   Logic/IDs purane wale hi hain (sixcast-mini-v5.js), sirf design naya hai. */
+:root{color-scheme:dark;font:14px Inter,system-ui,sans-serif;background:#0a1428;color:#f4f7ff;--gold:#ffd165;--line:rgba(255,209,101,.28);--surface:#111e38;--surface2:#16264a}
+*{box-sizing:border-box}body{margin:0 auto;max-width:760px;padding:12px;background:radial-gradient(120% 60% at 50% 0%,#16264a 0%,#0a1428 60%)}
 [hidden],.hidden{display:none!important}
 header,.row{display:flex;align-items:center;gap:7px;justify-content:space-between}
-header{padding:2px 0 10px}strong{font-size:20px;font-style:italic;letter-spacing:-.7px}strong span{color:var(--gold)}
+header{padding:2px 0 10px}strong{font-size:21px;font-weight:900;letter-spacing:-.4px}strong span{color:var(--gold)}
 small{font:600 11px system-ui;color:#a8bcd4}
-button,select,input{font:600 13px system-ui;color:inherit;background:#14263c;border:1px solid var(--line);border-radius:8px;min-height:39px;padding:6px;min-width:0}
-button,select{cursor:pointer}button:hover{background:#223e5e;border-color:#6388ad}button:active{transform:translateY(1px)}
+.badge{padding:3px 9px;border-radius:999px;background:rgba(255,209,101,.14);border:1px solid var(--line);color:var(--gold);font:800 10px system-ui;letter-spacing:1.2px}
+button,select,input{font:600 13px system-ui;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:6px;min-width:0}
+button,select{cursor:pointer}button:hover{background:var(--surface2);border-color:var(--gold)}button:active{transform:translateY(1px)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold)}
 button:disabled{opacity:.55;cursor:wait}#exit,#reload{min-height:29px;font-size:11px;padding:4px 7px;background:transparent}
-#slot{flex:1}#match{font-size:12px;font-weight:600;overflow-wrap:anywhere;color:#dae6f7;margin:8px 0}
+#slot{flex:1}
+#match{font-size:14px;font-weight:800;overflow-wrap:anywhere;color:#fff;margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,209,101,.08)}
+#match:empty{display:none}
 #status{color:#b4c6dc;font-size:12px;line-height:1.4;margin:5px 0 10px}#status.good{color:#57e5ad}#status.bad{color:#ffaba1}
 label{font-size:12px}input,form button,#google{width:100%;margin:5px 0 9px}
-.gold,.gold:hover{background:var(--gold);border-color:var(--gold);color:#101821;font-weight:800}
-.actions{position:sticky;top:0;background:#091321;padding:5px 0;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.gold,.gold:hover{background:var(--gold);border-color:var(--gold);color:#111;font-weight:800}
+.actions{position:sticky;top:0;background:#0a1428;padding:5px 0;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #hide{background:#351e2c;color:#ffbdc1;border-color:#834254}
-h2{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:#e4bc56;margin:10px 0 6px}
+h2{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--gold);margin:12px 0 6px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr));gap:6px}
 .grid button{line-height:1.14;overflow-wrap:anywhere}.grid button:only-child{grid-column:1/-1}
 #help{font-size:11px;color:#9fb4cf;margin-top:12px;line-height:1.45}
 @media(max-width:255px){body{padding:6px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid button{font-size:11px;min-height:42px;padding:4px}header small{display:none}}
 @media(max-width:175px){.grid,.actions{grid-template-columns:1fr}header,.row{flex-wrap:wrap}}
 </style></head><body>
-<header><strong>Six<span>Cast</span></strong><small>Match Controls</small><button id="exit" hidden>Sign Out</button></header>
+<header><strong>Six<span>Cast</span></strong><small>Mini Controller</small><span class="badge">EXTRA CARDS</span><button id="exit" hidden>Sign Out</button></header>
 <div id="streams" hidden><div class="row"><select id="slot" aria-label="Select Stream"></select><button id="reload">Refresh</button></div><div id="match"></div></div>
 <div id="status" role="status">Connecting to SixCast…</div>
 <section id="login" hidden><form id="form">
