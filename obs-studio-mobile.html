@@ -330,7 +330,7 @@ var scSaved=null;
 try{scSaved=JSON.parse(localStorage.getItem('scDemoStudio')||'null');}catch(e){}
 var scTplName='', scAnimName='Orbit';
 if(scSaved){
-  if(typeof scSaved.link==='string')input.value=/obs-live\.html/.test(scSaved.link)?((scSaved.link.match(/[?&]tid=(\d{3,15})/)||[])[1]?'https://cricheroes.com/tournament/'+(scSaved.link.match(/[?&]tid=(\d{3,15})/)||[])[1]:(localStorage.getItem('scTid')?'https://cricheroes.com/tournament/'+localStorage.getItem('scTid'):'')):scSaved.link;
+  if(typeof scSaved.link==='string')input.value=scSaved.link;
   if(scSaved.tpl)tpl=scSaved.tpl;
   if(scSaved.tplName)scTplName=scSaved.tplName;
   if(scSaved.anim)anim=scSaved.anim;
@@ -340,7 +340,7 @@ if(scSaved){
 }
 function scSaveState(){
   try{localStorage.setItem('scDemoStudio',JSON.stringify({
-    link:/obs-live\.html/.test(input.value||'')?((JSON.parse(localStorage.getItem('scDemoStudio')||'{}').link||'').match(/obs-live\.html/)?(localStorage.getItem('scTid')?'https://cricheroes.com/tournament/'+localStorage.getItem('scTid'):''):(JSON.parse(localStorage.getItem('scDemoStudio')||'{}').link||'')):(input.value||''),tpl:tpl,tplName:scTplName,anim:anim,
+    link:input.value||'',tpl:tpl,tplName:scTplName,anim:anim,
     animName:scAnimName,animOn:animOn,matchId:matchId||''}));}catch(e){}
 }
 input.addEventListener('input',function(){
@@ -538,7 +538,6 @@ function scPost(body){
   })).then(function(rs){return rs[0];});
 }
 window.scSyncStream=function(){ if(matchId)scPost({}).catch(function(){}); };
-window.scSetMatch=function(id){matchId=String(id||'');buildLink();scSaveState();if(matchId&&window.scSyncStream)scSyncStream();if(window.scRefreshMini)scRefreshMini();};
 /* 27 Dec fix (animation OFF bina kuch kiye band): purane page par OFF
    click sirf localStorage me gaya tha, stream tak gaya hi nahi. Ab Studio
    khulte/refresh hote hi saved selection (animation OFF samet) khud
@@ -819,36 +818,9 @@ if(miniBtns.length){
      try{var s=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');
        s.tpl='obs-tsa-aqua';s.tplName='Aqua • The Style Adda';
        localStorage.setItem('scDemoStudio',JSON.stringify(s));}catch(err){}
-     if(window.scApplySelection){var _ss=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');scApplySelection({tpl:_ss.tpl,tplName:_ss.tplName},true);}
+     location.reload();
    },true);
    first.parentNode.insertBefore(card,first.nextSibling);
- }
- var ATV_ALLOW=['atvcricketoffice@gmail.com','selgoyt@gmail.com'];
- function showATV(){
-   if(document.querySelector('[data-template-id="obs-atv-royal-shield"]'))return;
-   var first=document.querySelector('.template-card[data-template-id="obs-club-t10"]')||document.querySelector('.template-card');
-   if(!first)return;
-   var card=first.cloneNode(true);
-   card.setAttribute('data-template-id','obs-atv-royal-shield');
-   card.setAttribute('data-template-name','A TV Cricket \u2022 Royal Shield');
-   card.querySelectorAll('*').forEach(function(el){
-     if(el.children.length===0){
-       if(/SixCast Club T10/.test(el.textContent))el.textContent='A TV Cricket \u2022 Royal Shield';
-       if(/New Ultra Pack/.test(el.textContent))el.textContent='Private Pack';
-     }});
-   var badge=card.querySelector('.club-badge'); if(badge)badge.remove();
-   var img=card.querySelector('img'); if(img){img.alt='A TV Cricket Royal Shield score strip';img.removeAttribute('src');
-     var ps=document.createElement('script');ps.src='sc-atv/assets.js?v=1';
-     ps.onload=function(){if(window.ATV_ASSETS&&ATV_ASSETS['thumb.webp'])img.src=ATV_ASSETS['thumb.webp'];};
-     document.head.appendChild(ps);}
-   card.addEventListener('click',function(e){
-     e.preventDefault();e.stopPropagation();
-     try{var s=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');
-       s.tpl='obs-atv-royal-shield';s.tplName='A TV Cricket \u2022 Royal Shield';
-       localStorage.setItem('scDemoStudio',JSON.stringify(s));}catch(err){}
-     if(window.scApplySelection){var _ss=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');scApplySelection({tpl:_ss.tpl,tplName:_ss.tplName},true);}
-   },true);
-   first.parentNode.insertBefore(card,first);
  }
  function init(){
    if(!window.firebase)return;
@@ -860,7 +832,6 @@ if(miniBtns.length){
      firebase.auth().getRedirectResult().catch(function(){});
      firebase.auth().onAuthStateChanged(function(u){
        if(u&&u.email&&ALLOW.indexOf(u.email.toLowerCase())>-1)showAqua();
-       if(u&&u.email&&ATV_ALLOW.indexOf(u.email.toLowerCase())>-1)showATV();
      });
      document.querySelectorAll('a,button').forEach(function(el){
        var t=(el.textContent||'').trim();
@@ -897,8 +868,8 @@ if(miniBtns.length){
    card.style.cursor='pointer';
    card.addEventListener('click',function(){
      try{var s=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');
-       s.tpl=m[1];s.tplName=m[0];localStorage.setItem('scDemoStudio',JSON.stringify(s));}catch(err){}
-     if(window.scApplySelection){var _ss=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');scApplySelection({tpl:_ss.tpl,tplName:_ss.tplName},true);}
+       s.tpl=m[1];s.tplName=m[0];localStorage.setItem('scDemoStudio',JSON.stringify(s));}catch(e){}
+     location.reload();
    });
  });
  var grid=document.getElementById('anim-preview-grid');
@@ -960,7 +931,7 @@ if(miniBtns.length){
  function esc(t){return String(t==null?'':t);}
  function save(matchId,link){
    try{var s=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');
-     if(matchId)s.matchId=String(matchId); if(link&&!/obs-live\.html/.test(link))s.link=link; if(matchId&&window.scSetMatch)scSetMatch(matchId);
+     if(matchId)s.matchId=String(matchId); if(link)s.link=link;
      localStorage.setItem('scDemoStudio',JSON.stringify(s));}catch(e){}
    var _tm=String(link||'').match(/tournament\/(\d{3,15})/);
    if(_tm){try{localStorage.setItem('scTid',_tm[1])}catch(e){}}
@@ -970,7 +941,7 @@ if(miniBtns.length){
      if(_tm&&!/[?&]tid=/.test(u))u+='&tid='+_tm[1];
      linkEl.textContent=u;}
  }
- function detail(matchId,link,reload,title){
+ function detail(matchId,link,reload){
    return fetch('https://auction.sixcast.in/api/score-detail?matchId='+encodeURIComponent(matchId),{cache:'no-store'})
     .then(function(r){return r.json()}).then(function(d){
       if(!d||!d.loaded)throw new Error('no detail');
@@ -979,13 +950,7 @@ if(miniBtns.length){
                  :((d.battingTeam||'Team')+' '+d.score+'/'+d.wickets+' ('+(d.overs||'0')+' OV) vs '+(d.bowlingTeam||''));
       show('Match scanned: '+txt+(d.needLine?' — '+d.needLine:'')+'. Now click Start Match.');
       save(matchId,link);
-      /* auto-refresh band: match yahi bana rahega */
-    }).catch(function(){
-      /* score-detail 502 ho to bhi live match save, scan ruke nahi */
-      if(!reload)throw new Error('no detail');
-      show('Match scanned'+(title?': '+title:'')+'. Now click Start Match.');
-      save(matchId,link);
-      /* auto-refresh band */
+      if(reload)setTimeout(function(){location.reload();},1200);
     });
  }
  function tournament(tid,link){
@@ -993,7 +958,7 @@ if(miniBtns.length){
     .then(function(r){return r.json()}).then(function(j){
       if(j&&j.live&&j.live.length&&j.live[0].matchId){
         show('Live match found in your tournament. Loading score…');
-        return detail(String(j.live[0].matchId),'https://cricheroes.com/tournament/'+tid,true,j.live[0].title||'');
+        return detail(String(j.live[0].matchId),'https://cricheroes.com/tournament/'+tid,true);
       }
       show('No live match right now in this tournament. When the next match starts, click Scan Match again.');
       save('','https://cricheroes.com/tournament/'+tid);
@@ -1001,7 +966,6 @@ if(miniBtns.length){
  }
  function doScan(){
    var v=input.value.trim();
-   if(/obs-live\.html/.test(v)){var _tid=(v.match(/[?&]tid=(\d{3,15})/)||[])[1]||localStorage.getItem('scTid')||'';var _mid=(v.match(/[?&]m=(\d{5,15})/)||[])[1]||'';if(_tid){v='https://cricheroes.com/tournament/'+_tid;input.value=v;}else if(_mid){detail(_mid,'',true).catch(function(){save(_mid,'');show('Match scanned. Now click Start Match.');});return;}else{input.value='';show('Please paste your CricHeroes match / tournament link first.');return;}}
    if(!v){show('Please paste your match / tournament link first.');return;}
    show('Scanning match… please wait.');
    var tm=v.match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);
@@ -1057,7 +1021,7 @@ if(miniBtns.length){
     c.addEventListener("click",function(){
       try{var s=JSON.parse(localStorage.getItem("scDemoStudio")||"{}");
         s.tpl=t.id;s.tplName=t.name;localStorage.setItem("scDemoStudio",JSON.stringify(s));}catch(e){}
-      if(window.scApplySelection){var _ss=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');scApplySelection({tpl:_ss.tpl,tplName:_ss.tplName},true);}});
+      location.reload();});
     grid.appendChild(c);
   });
  }
@@ -1285,7 +1249,7 @@ if(miniBtns.length){
   if(!input)return;
   /* saved link wapas box me, scan/refresh ke baad bhi link wahi rahe */
   try{var s=JSON.parse(localStorage.getItem('scDemoStudio')||'null');
-    if(s&&s.link&&!/obs-live\.html/.test(s.link)&&input.value.trim()!==s.link)input.value=s.link;}catch(e){}
+    if(s&&s.link&&input.value.trim()!==s.link)input.value=s.link;}catch(e){}
   var label=input.closest('label');
   var wrap=label?label.parentElement:input.parentElement;
   if(wrap){wrap.style.display='flex';wrap.style.flexDirection='column';
@@ -1325,9 +1289,7 @@ if(miniBtns.length){
    saaf dikhe. Login na ho to Login button, login ho to naam/email +
    Logout button. Design Stitch wala hi, gold button style waisa hi. */
 (function(){
- function cachedUser(){try{var c=JSON.parse(localStorage.getItem('scAuthUser')||'null');return (c&&(c.displayName||c.email))?c:null;}catch(e){return null;}}
  function render(user){
-  try{if(user)localStorage.setItem('scAuthUser',JSON.stringify({displayName:user.displayName||'',email:user.email||''}));}catch(e){}
   var wrap=document.getElementById('sc-auth-wrap');
   if(!wrap){
    var header=document.querySelector('header');
@@ -1348,7 +1310,7 @@ if(miniBtns.length){
    out.type='button';out.id='sc-logout-btn';out.textContent='Logout';
    out.style.cssText='padding:10px 22px;border-radius:999px;border:1px solid rgba(255,209,101,.6);background:transparent;color:#FFD165;font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap';
    out.addEventListener('click',function(){
-     try{localStorage.removeItem('scAuthUser');}catch(e){} if(window.firebase&&firebase.apps.length)firebase.auth().signOut().then(function(){render(null);});
+     if(window.firebase&&firebase.apps.length)firebase.auth().signOut().then(function(){render(null);});
      else render(null);
    });
    wrap.appendChild(out);
@@ -1371,12 +1333,11 @@ if(miniBtns.length){
   }
  }
  function init(loginNow){
-  render(cachedUser());
+  render(null);
   if(!window.firebase)return;
   function hook(){
-   try{firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function(){});}catch(e){}
    try{firebase.auth().getRedirectResult().catch(function(){});}catch(e){}
-   firebase.auth().onAuthStateChanged(function(u){if(!u){try{localStorage.removeItem('scAuthUser');}catch(e){}}render(u||null);});
+   firebase.auth().onAuthStateChanged(function(u){render(u||null);});
    if(loginNow){var p=new firebase.auth.GoogleAuthProvider();
      firebase.auth().signInWithPopup(p).catch(function(){firebase.auth().signInWithRedirect(p);});}
   }
@@ -1445,7 +1406,7 @@ if(miniBtns.length){
     var b=e.target&&e.target.closest?e.target.closest('button'):null;
     if(!b)return;
     var tx=(b.textContent||'').trim();
-    if(/Scan Match/.test(tx)){/* purana match bana rahe, naya aane par badlega */}
+    if(/Scan Match/.test(tx)){clearStale('Scanning new match…');}
     else if(/Start Match/.test(tx)){
       paintMini();
       if(!window.scDetail&&window.matchId){
@@ -1599,7 +1560,7 @@ if(miniBtns.length){
    b.style.cssText='padding:9px 18px;border-radius:999px;border:2px solid #FFD165;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap;'+(on?'background:#FFD165;color:#111':'background:transparent;color:#FFD165');
    b.addEventListener('click',function(){
     if(i===slot)return;
-    var inp=inputEl();if(inp)if(!/obs-live\.html/.test(inp.value))streams[slot].link=inp.value.trim();
+    var inp=inputEl();if(inp)streams[slot].link=inp.value.trim();
     slot=i;apply(true);
    });
    bar.appendChild(b);
@@ -1610,7 +1571,7 @@ if(miniBtns.length){
    add.style.cssText='padding:9px 18px;border-radius:999px;border:2px dashed #FFD165;background:transparent;color:#FFD165;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap';
    add.addEventListener('click',function(){
     if(streams.length>=MAX)return;
-    var inp=inputEl();if(inp)if(!/obs-live\.html/.test(inp.value))streams[slot].link=inp.value.trim();
+    var inp=inputEl();if(inp)streams[slot].link=inp.value.trim();
     streams.push({token:gen(),link:''});
     slot=streams.length-1;apply(true);
    });
@@ -1804,9 +1765,9 @@ if(miniBtns.length){
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
 })();
 </script>
-<!--sc-build:minireload3-20261227--><script>/* 27 Dec appfix: Windows app views load once and stay open for hours, so an old Studio/Mini page kept running and Mini buttons did nothing while the website worked. This guard checks for a newer build and reloads itself when hidden or stale (>10 min), no new download needed. */
-(function(){var cur='minireload3-20261227',born=Date.now(),done=false;
-function check(){if(done)return;fetch(location.pathname+'?scchk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/sc-build:([a-z0-9-]+)/);if(m&&m[1]!==cur&&(document.hidden||Date.now()-born>600000)){done=true;/* auto-refresh band (Bhanu bhai order) */}}).catch(function(){});}
+<!--sc-build:emaillogin1-20261227--><script>/* 27 Dec appfix: Windows app views load once and stay open for hours, so an old Studio/Mini page kept running and Mini buttons did nothing while the website worked. This guard checks for a newer build and reloads itself when hidden or stale (>10 min), no new download needed. */
+(function(){var cur='emaillogin1-20261227',born=Date.now(),done=false;
+function check(){if(done)return;fetch(location.pathname+'?scchk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/sc-build:([a-z0-9-]+)/);if(m&&m[1]!==cur&&(document.hidden||Date.now()-born>600000)){done=true;location.reload();}}).catch(function(){});}
 setInterval(check,45000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-born>600000)check();});
 })();</script></body></html>

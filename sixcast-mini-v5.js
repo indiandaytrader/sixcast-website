@@ -1,7 +1,6 @@
 'use strict';
 (()=>{
  const $=id=>document.getElementById(id), buttons=[...document.querySelectorAll('[data-k]')]
- let atvEnabled=false
  const mode=SCPlus.transport();mode.reset()
  const settings='https://sixcast-obs-assets.sixcast.workers.dev/settings/'
  const scores='https://sixcast-obs-score.sixcast.workers.dev/api/obs-score?matchId='
@@ -25,7 +24,7 @@
  const note=(s,c='')=>{$('status').textContent=s;$('status').className=c}
  const guide=()=>{const el=$('status');el.className='bad';el.innerHTML='Open <a href="https://sixcast.in/obs-studio.html" target="_blank" rel="noopener" style="color:#ffca27;font-weight:700">Studio</a> &gt; Copy Mini Link &gt; Paste Full Personal Link Here. Plain Link Will Not Work Inside OBS.'}
  function clear(){
-  if(atvEnabled)ATVModel.detach();atvEnabled=false;mode.reset();++epoch;clearTimeout(pollTimer);state=null;active=null;stamp=feedback=0
+  mode.reset();++epoch;clearTimeout(pollTimer);state=null;active=null;stamp=feedback=0
   $('panel').hidden=true;$('match').textContent=''
  }
  async function request(url,options={}){
@@ -42,15 +41,6 @@
  }
  setInterval(()=>{if(!busy&&state&&Date.now()-stamp>10000)paint()},1000)
  function paint(){
-  if(atvEnabled){
-   for(const b of buttons){
-    const ok=Date.now()-stamp<=10000&&ATVModel.ready(b.dataset.k,state)
-    b.hidden=false;b.disabled=busy||!ok;b.style.opacity=ok?'':'.36'
-    b.setAttribute('aria-disabled',String(b.disabled))
-   }
-   for(const sec of document.querySelectorAll('#panel section'))sec.hidden=false
-   return
-  }
   for(const b of buttons){
    const ok=Date.now()-stamp<=10000&&SCComplete.ready(b.dataset.k,state)
    b.hidden=false;b.disabled=busy||!ok;b.style.opacity=ok?'':'.36'
@@ -67,23 +57,19 @@
    if(bannedData(d)){showBanned();return}
    if(!valid(d,a)){state=null;$('panel').hidden=true;note('Connect your match and press Start Now in Studio.','bad');return}
    if(a.mid&&d.matchId&&a.mid!==String(d.matchId)){state=null;stamp=0;mode.reset();paint()}
-   a.mid=String(d.matchId||a.mid||linkMatch);mode.sync(d,a.mid);
-   if(atvEnabled!==(d.template==='obs-atv-royal-shield')){state=null;stamp=0;ATVModel.detach()}
-   atvEnabled=d.template==='obs-atv-royal-shield'
-   if(atvEnabled)ATVModel.bind(a.mid,d)
-   if(d.channel)a.channel=d.channel
-   if(!atvEnabled)SCBoardBots.bind(a.mid,d)
+   a.mid=String(d.matchId||a.mid||linkMatch);mode.sync(d,a.mid);if(d.channel)a.channel=d.channel
+   SCBoardBots.bind(a.mid,d)
    const _tm=String(d.matchLink||'').match(/tournament\/(\d{3,15})/);
    if(_tm&&window.SCClubBot&&SCClubBot.state.tournamentId!==_tm[1]){SCClubBot.state.tournamentId=_tm[1];SCClubBot.state.at=0;SCClubBot.refresh().catch(()=>{})}
    $('panel').hidden=false
    const s=await request(scores+a.mid)
    if(id!==epoch)return
    if(!s||(s.error&&!s.upcoming)||(s.matchId&&String(s.matchId)!==a.mid))throw Error('score')
-   state=atvEnabled?ATVModel.model(s,state):SCComplete.shape(SCData.build(s,state),s);stamp=Date.now()
-   $('match').textContent=s.matchTitle||[s.battingTeam,s.bowlingTeam].filter(Boolean).join(' vs ')||'Match '+a.mid;try{localStorage.setItem('scMiniMatch-'+a.token,JSON.stringify({mid:a.mid,title:$('match').textContent}))}catch(e){}
+   state=SCComplete.shape(SCData.build(s,state),s);stamp=Date.now()
+   $('match').textContent=s.matchTitle||[s.battingTeam,s.bowlingTeam].filter(Boolean).join(' vs ')||'Match '+a.mid
    paint()
    if(!busy&&Date.now()>feedback)note(buttons.some(b=>!b.hidden)?'●  Ready  ·  Match '+a.mid:'Waiting for match data',buttons.some(b=>!b.hidden)?'good':'')
-  }catch{if(id===epoch){if(!state)paint();note('Data unavailable. Retrying…','bad')}}
+  }catch{if(id===epoch){state=null;paint();note('Data unavailable. Retrying…','bad')}}
   finally{if(id===epoch)pollTimer=setTimeout(()=>poll(id),4000)}
  }
  async function select(){
@@ -101,7 +87,6 @@
     if(d.uid&&!linkUid&&user&&d.uid!==user.uid){note('This stream belongs to another account.','bad');return}
    }catch(e){if(id!==epoch)return}
   }
-  if(!/^\d{5,15}$/.test(a.mid)){try{var _lm=JSON.parse(localStorage.getItem('scMiniMatch-'+a.token)||'null');if(_lm&&/^\d{5,15}$/.test(_lm.mid||'')){a.mid=String(_lm.mid);if(_lm.title)$('match').textContent=_lm.title;$('panel').hidden=false}}catch(e){}}
   if(!/^\d{5,15}$/.test(a.mid)){note('Connect your match and press Start Now in Studio.');return}
   active=a;note('Checking Stream '+(a.i+1)+'…');poll(epoch)
  }
@@ -110,7 +95,7 @@
   const cap=free?9999:Math.max(4,limits[String(p.obsPlan||p.plan||'').toLowerCase()]||1) /* FREE: Stream 1-4 sabko */
   const rows=p.streams?.length?p.streams:[{}]
   const next=rows.slice(0,cap).map((r,i)=>{const st=r.settings||(!i?p.settings:null)||{};const mid=String(st.matchId||(String(st.matchLink||'').match(/scorecard\/(\d{5,})/)||[])[1]||(!i?linkMatch:'')||'');return{i,token:r.token||p.token,mid,channel:p.channel||r.channel||st.channel||''}}).filter(a=>/^[a-zA-Z0-9_-]{16,128}$/.test(a.token||''))
-  if(active&&next.length===slots.length&&next.every((a,i)=>a.token===slots[i].token&&a.i===slots[i].i)){next.forEach((a,i)=>{if(a.mid)slots[i].mid=a.mid;if(a.channel)slots[i].channel=a.channel});return}
+  if(active&&JSON.stringify(next)===JSON.stringify(slots))return
   const old=active?.i
   slots=next;$('streams').hidden=false
   $('slot').replaceChildren(...slots.map(a=>new Option('Stream '+(a.i+1),a.i)))
@@ -122,7 +107,7 @@
   if(busy&&k==='hide'){waitingHide=true;return}
   const a=active,id=epoch
   if(!a||busy||(!user&&!tokenMode)||$('panel').hidden)return
-  if(!['hide','replay','hold','strip','auto'].includes(k)&&(!(atvEnabled?ATVModel.ready(k,state):SCComplete.ready(k,state))||Date.now()-stamp>10000)){note('Wait for fresh match data.');return}
+  if(!['hide','replay','hold','strip','auto'].includes(k)&&(!SCComplete.ready(k,state)||Date.now()-stamp>10000)){note('Wait for fresh match data.');return}
   busy=true;for(const b of document.querySelectorAll("#panel button"))b.disabled=b.id!=='hide';note('Sending…')
   try{
    const d=await request(settings+a.token)
