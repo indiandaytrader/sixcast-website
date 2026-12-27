@@ -38,6 +38,10 @@ let now={},prior={},age=1
   return {...s,inningsList:[...list,{innings:s.innings}]}
  }
  function pages(id,k,d){
+   if(k==='points')return Math.max(1,Math.min(10,(d.clubT10?.points||[]).length))
+   if(k==='bestbat'||k==='topscorer')return Math.max(1,(d.clubT10?.batting||[]).length)
+   if(k==='bestbowl')return Math.max(1,(d.clubT10?.bowling||[]).length)
+   if(k==='mvp')return Math.max(1,(d.clubT10?.fielding||[]).length)
    if(k==='ticker')return 6
    if(k==='summary')return 1+Object.keys(d.innings||{}).length
    if(k==='preview')return 2
@@ -61,6 +65,10 @@ let now={},prior={},age=1
    if(v)return ['Match Summary',v.title,v.team,v.score,[fmt(v.overs,'Overs'),fmt('Extras',v.extras),fmt('CRR',v.crr)]]
    return ['Match Summary',d.tournament,d.result,null,[rows.slice(0,2).map(v=>fmt(v.team,v.score)).filter(Boolean).join('   \u2022   ')||vs]]
   }
+  if(k==='points'){let r=(d.clubT10?.points||[])[page]||{};return ['Points Table',d.clubT10?.tournament||d.tournament,r.team,fmt(r.points,'Pts'),[fmt('M',r.played),fmt('W',r.won),fmt('L',r.lost),fmt('NRR',r.nrr)]]}
+  if(k==='bestbat'||k==='topscorer'){let r=(d.clubT10?.batting||[])[page]||{};return [k==='bestbat'?'Best Batsman':'Top Scorer',r.team,r.name,fmt(r.runs,'Runs'),[fmt('Inn',r.matches),d.clubT10?.tournament||d.tournament]]}
+  if(k==='bestbowl'){let r=(d.clubT10?.bowling||[])[page]||{};return ['Best Bowler',r.team,r.name,fmt(r.wickets,'Wkts'),[fmt('Inn',r.matches),d.clubT10?.tournament||d.tournament]]}
+  if(k==='mvp'){let r=(d.clubT10?.fielding||[])[page]||{};return ['MVP / Best Fielder',r.team,r.name,fmt(r.total??r.catches,'Dismissals'),[fmt('Inn',r.matches),d.clubT10?.tournament||d.tournament]]}
   if(k==='potm')return ['Player Of The Match',p.team,p.name,p.stat,[p.detail||d.tournament||vs]]
   if(k==='ticker')return [['Toss',d.toss],['Tournament',info(d.tournament,d.ground)],['Partnership',info(fmt(a.a,a.aRuns),fmt(a.b,a.bRuns),fmt(a.runs,'Runs'))],['Boundaries',info(d.battingTeam,fmt(d.fours+d.sixes,'Boundaries'))],['Fours & Sixes',info(d.battingTeam,fmt(d.fours,'Fours'),fmt(d.sixes,'Sixes'))],['Bowler Analysis',info(b.name,figures(b),fmt(asOvers(b.balls),'Overs'))]][page]
  }
