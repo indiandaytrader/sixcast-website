@@ -511,84 +511,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </div>
     </main>
 
-    <!-- Bottom Live TV Cricket Score Strip Preview -->
-    <footer id="preview" class="bg-surface-dim border-t border-outline-variant px-gutter-lg py-gutter-md">
-      <div class="max-w-7xl mx-auto flex flex-col gap-gutter-sm">
-        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
-          <div class="flex items-center gap-gutter-sm">
-            <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">tv</span>
-            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Live TV Score Strip Preview</span>
-            <span id="preview-template-label" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant"></span>
-          </div>
-          <div class="flex items-center gap-gutter-sm">
-            <span data-component-id="badge-live" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-live text-on-live">
-              <span class="live-dot w-1.5 h-1.5 rounded-full bg-on-live"></span>
-              <span data-design-text-token="label-sm" class="font-label text-label-sm">LIVE</span>
-            </span>
-            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">1920×1080 Safe Area</span>
-          </div>
-        </div>
-
-        <!-- TV Broadcast Lower-Third Bar -->
-        <div class="relative rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-sm overflow-hidden">
-          <!-- Animated Extra Card Stinger Banner (Hidden by default, shown on Mini Controller click) -->
-          <div id="tv-stinger" hidden class="animate-stinger mb-2 rounded-sm px-gutter-md py-2 flex items-center justify-between gap-gutter-md bg-primary text-on-primary">
-            <div class="flex items-center gap-gutter-sm">
-              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">leaderboard</span>
-              <span id="tv-stinger-title" data-design-text-token="headline-md" class="font-headline text-headline-md">TOURNAMENT POINTS TABLE</span>
-            </div>
-            <span id="tv-stinger-sub" data-design-text-token="body-sm" class="font-body text-body-sm">Tournament standings &amp; stats ready for stream</span>
-          </div>
-
-          <!-- Broadcast Score Strip --><div id="sc-real-preview" style="position:relative;width:100%;aspect-ratio:16/9;background:#07101f;border-radius:8px;overflow:hidden"><iframe id="sc-real-preview-frame" title="Live Score Strip Preview" style="position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none" loading="lazy"></iframe></div>
-          <div id="tv-score-strip" style="display:none" class="rounded-sm bg-surface-dim border border-outline-variant flex flex-wrap lg:flex-nowrap items-center justify-between gap-gutter-md px-gutter-md py-2.5">
-            <!-- Team & Score Block -->
-            <div class="flex items-center gap-gutter-md">
-              <div id="tv-team-badge" class="px-3 py-1.5 rounded-sm bg-primary-container text-on-primary-container font-headline text-headline-md">
-                <span data-design-text-token="headline-md">MUM</span>
-              </div>
-              <div class="flex items-baseline gap-gutter-sm">
-                <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface tabular-nums">168/4</span>
-                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-primary tabular-nums">17.4 OV</span>
-              </div>
-            </div>
-
-            <!-- Batters Block -->
-            <div class="flex items-center gap-gutter-lg border-l border-outline-variant pl-gutter-md">
-              <div class="flex items-baseline gap-gutter-xs">
-                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">R. Sharma*</span>
-                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-primary tabular-nums">74 (43)</span>
-              </div>
-              <div class="flex items-baseline gap-gutter-xs">
-                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">S. Yadav</span>
-                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">38 (21)</span>
-              </div>
-            </div>
-
-            <!-- Bowler & Target Block -->
-            <div class="flex items-center gap-gutter-lg border-l border-outline-variant pl-gutter-md">
-              <div class="flex items-baseline gap-gutter-xs">
-                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">M. Starc</span>
-                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">2-31 (3.4)</span>
-              </div>
-              <div id="tv-rrr-block" class="hidden sm:flex items-center gap-gutter-xs px-2.5 py-1 rounded-sm bg-surface-container">
-                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-secondary tabular-nums">NEED 26 OFF 14</span>
-              </div>
-            </div>
-
-            <!-- Last 6 Balls Block -->
-            <div id="tv-balls-block" class="flex items-center gap-1.5 border-l border-outline-variant pl-gutter-md">
-              <span class="w-6 h-6 rounded-full bg-surface-container-high text-on-surface font-mono text-mono-sm flex items-center justify-center tabular-nums">1</span>
-              <span class="w-6 h-6 rounded-full bg-success text-on-success font-mono text-mono-sm flex items-center justify-center tabular-nums">4</span>
-              <span class="w-6 h-6 rounded-full bg-surface-container-high text-on-surface-variant font-mono text-mono-sm flex items-center justify-center tabular-nums">0</span>
-              <span class="w-6 h-6 rounded-full bg-primary text-on-primary font-mono text-mono-sm flex items-center justify-center tabular-nums">6</span>
-              <span class="w-6 h-6 rounded-full bg-live text-on-live font-mono text-mono-sm flex items-center justify-center tabular-nums">W</span>
-              <span class="w-6 h-6 rounded-full bg-surface-container-high text-on-surface font-mono text-mono-sm flex items-center justify-center tabular-nums">2</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </footer>
 
   </div>
 
@@ -609,18 +531,18 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       const copyIcon = document.getElementById('copy-obs-icon');
       const copyLabel = document.getElementById('copy-obs-label');
       const startMatchBtn = document.getElementById('start-match-btn');
-      const previewTemplateLabel = document.getElementById('preview-template-label');
-      const tvTeamBadge = document.getElementById('tv-team-badge');
-      const tvScoreStrip = document.getElementById('tv-score-strip');
-      const tvStinger = document.getElementById('tv-stinger');
-      const tvStingerTitle = document.getElementById('tv-stinger-title');
-      const tvStingerSub = document.getElementById('tv-stinger-sub');
+      const previewTemplateLabel = ((document.getElementById('preview-template-label')||document.createElement('div'))||document.createElement('div'));
+      const tvTeamBadge = ((document.getElementById('tv-team-badge')||document.createElement('div'))||document.createElement('div'));
+      const tvScoreStrip = ((document.getElementById('tv-score-strip')||document.createElement('div'))||document.createElement('div'));
+      const tvStinger = ((document.getElementById('tv-stinger')||document.createElement('div'))||document.createElement('div'));
+      const tvStingerTitle = ((document.getElementById('tv-stinger-title')||document.createElement('div'))||document.createElement('div'));
+      const tvStingerSub = ((document.getElementById('tv-stinger-sub')||document.createElement('div'))||document.createElement('div'));
       const controllerStatus = document.getElementById('controller-status');
       const clearStingerBtn = document.getElementById('clear-stinger-btn');
       const toggleBalls = document.getElementById('toggle-balls');
       const toggleRrr = document.getElementById('toggle-rrr');
-      const tvBallsBlock = document.getElementById('tv-balls-block');
-      const tvRrrBlock = document.getElementById('tv-rrr-block');
+      const tvBallsBlock = ((document.getElementById('tv-balls-block')||document.createElement('div'))||document.createElement('div'));
+      const tvRrrBlock = ((document.getElementById('tv-rrr-block')||document.createElement('div'))||document.createElement('div'));
 
       let currentTemplate = 'royal-gold';
       let currentAnim = 'orbit';
@@ -1085,7 +1007,7 @@ window.scApplySelection=function(o,sync){
   if(sync&&window.scSyncStream)scSyncStream();
 };
 function scCardPreview(name,sub){
-  var t=document.getElementById('tv-stinger'),tt=document.getElementById('tv-stinger-title'),ts=document.getElementById('tv-stinger-sub');
+  var t=((document.getElementById('tv-stinger')||document.createElement('div'))||document.createElement('div')),tt=((document.getElementById('tv-stinger-title')||document.createElement('div'))||document.createElement('div')),ts=((document.getElementById('tv-stinger-sub')||document.createElement('div'))||document.createElement('div'));
   if(tt)tt.textContent=name.toUpperCase();
   if(ts)ts.textContent=sub||'';
   if(t){t.style.display='flex';t.classList.remove('hidden');}
@@ -1612,7 +1534,7 @@ if(miniBtns.length){
      s.tpl=id;s.tplName=name;localStorage.setItem('scDemoStudio',JSON.stringify(s));}catch(e){}
    if(window.scApplySelection)scApplySelection({tpl:id,tplName:name},false);
    normalize(); fixLinkText();
-   var lab=document.getElementById('preview-template-label');
+   var lab=((document.getElementById('preview-template-label')||document.createElement('div'))||document.createElement('div'));
    if(lab)lab.textContent='• '+name;
  }
 
@@ -1859,7 +1781,7 @@ if(miniBtns.length){
     var el=miniDetailEl(); if(el)el.textContent=msg||'Scanning new match…';
     var st=document.getElementById('controller-status');
     if(st)st.textContent='None active — click a card to show';
-    var tg=document.getElementById('tv-stinger'); if(tg)tg.style.display='none';
+    var tg=((document.getElementById('tv-stinger')||document.createElement('div'))||document.createElement('div')); if(tg)tg.style.display='none';
     if(window.scRefreshMini)scRefreshMini();
   }
   document.addEventListener('click',function(e){
@@ -1946,7 +1868,7 @@ if(miniBtns.length){
   var saved=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');
   var tok=localStorage.getItem('scDemoToken')||'';
   var tpl=saved.tpl||'obs-ispl-01-gold',mid=saved.matchId||'';
-  var lab=document.getElementById('preview-template-label');
+  var lab=((document.getElementById('preview-template-label')||document.createElement('div'))||document.createElement('div'));
   if(lab)lab.textContent='\u2022 '+(saved.tplName||tpl);
   var key=tok+'|'+tpl+'|'+mid;
   if(key!==last&&tok){last=key;var fr=document.getElementById('sc-real-preview-frame');
