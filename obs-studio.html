@@ -288,7 +288,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               </button>
             </div>
 
-            <div style="background:rgba(255,209,101,.14);border:1px solid #FFD165;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.5;color:#FFE9A8"><strong>Note:</strong> Paste your tournament link only once. You do not need to paste the link again and again. When a new match starts, just click <strong>Scan Match</strong>, then click <strong>Start Match</strong> — that's it.</div>
+            <div style="background:rgba(255,209,101,.14);border:1px solid #FFD165;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.5;color:#FFE9A8"><strong>Note:</strong> Open the match that is live right now on CricHeroes, copy its match link and paste it here. Then click <strong>Scan Match</strong>, then click <strong>Start Match</strong> — that's it.</div>
 
             <!-- Connected Match Status Bar -->
             <div class="flex flex-wrap items-center justify-between gap-gutter-sm px-gutter-md py-2.5 rounded bg-surface-dim border border-success/40">
@@ -1185,7 +1185,7 @@ if(miniBtns.length){
   var scMain=['Points Table','Playing XI','Best Batsman','Best Bowler','MVP / Best Fielder','Top Scorer','▶ Replay','Hide Card'];
   var scOrdered=scMain.concat(miniNames.filter(function(n){return scMain.indexOf(n)<0;}));
   var scNotice=document.createElement('div'); scNotice.id='sc-mini-notice';
-  scNotice.textContent='NOTICE: Paste your TOURNAMENT link (not match link) in Studio to unlock all Mini Panel buttons.';
+  scNotice.textContent='NOTICE: Paste the link of the match that is live right now here. Use the match link, not the tournament link.';
   scNotice.style.cssText='margin:0 0 8px;padding:9px 11px;border:1px solid rgba(255,209,101,.45);border-radius:12px;background:rgba(255,209,101,.10);color:#ffe9b0;font:700 12.5px/1.45 system-ui';
   miniParent.parentElement.insertBefore(scNotice,miniParent);
   miniParent.style.cssText='display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px';
@@ -1659,7 +1659,7 @@ if(miniBtns.length){
   var box=document.getElementById('sc-scan-detail');
   var note=null;
   document.querySelectorAll('div').forEach(function(d){
-    var tx=(d.textContent||'').trim();if(!note&&tx.indexOf('Note:')===0&&tx.length<350&&/Paste your tournament link only once/.test(tx))note=d;});
+    var tx=(d.textContent||'').trim();if(!note&&tx.indexOf('Note:')===0&&tx.length<350&&/copy its match link/.test(tx))note=d;});
   var anchor=wrap||input;
   if(box&&anchor.parentNode){
     box.style.width='100%';box.style.boxSizing='border-box';
