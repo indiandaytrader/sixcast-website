@@ -1392,7 +1392,7 @@ if(miniBtns.length){
      if(_tm&&!/[?&]tid=/.test(u))u+='&tid='+_tm[1];
      linkEl.textContent=u;}
  }
- function detail(matchId,link,reload){
+ function detail(matchId,link,reload,title){
    return fetch('https://auction.sixcast.in/api/score-detail?matchId='+encodeURIComponent(matchId),{cache:'no-store'})
     .then(function(r){return r.json()}).then(function(d){
       if(!d||!d.loaded)throw new Error('no detail');
@@ -1402,6 +1402,12 @@ if(miniBtns.length){
       show('Match scanned: '+txt+(d.needLine?' — '+d.needLine:'')+'. Now click Start Match.');
       save(matchId,link);
       if(reload)setTimeout(function(){location.reload();},1200);
+    }).catch(function(){
+      /* score-detail 502 ho to bhi live match save, scan ruke nahi */
+      if(!reload)throw new Error('no detail');
+      show('Match scanned'+(title?': '+title:'')+'. Now click Start Match.');
+      save(matchId,link);
+      setTimeout(function(){location.reload();},1200);
     });
  }
  function tournament(tid,link){
@@ -1409,7 +1415,7 @@ if(miniBtns.length){
     .then(function(r){return r.json()}).then(function(j){
       if(j&&j.live&&j.live.length&&j.live[0].matchId){
         show('Live match found in your tournament. Loading score…');
-        return detail(String(j.live[0].matchId),'https://cricheroes.com/tournament/'+tid,true);
+        return detail(String(j.live[0].matchId),'https://cricheroes.com/tournament/'+tid,true,j.live[0].title||'');
       }
       show('No live match right now in this tournament. When the next match starts, click Scan Match again.');
       save('','https://cricheroes.com/tournament/'+tid);
