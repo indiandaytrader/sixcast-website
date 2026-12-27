@@ -1,0 +1,146 @@
+<!doctype html><meta charset="utf-8"><title>SixCast Bridge Bot</title>
+<body style="font-family:sans-serif;background:#0b1220;color:#fff;padding:16px">
+<h2>SixCast Bridge Bot — sab customers</h2>
+<p>Ye page open rakho, close mat karo. Studio me jo bhi match link dalegi,
+uski patti yahan register hogi aur bot apne aap data deta rahega.</p>
+<pre id="log"></pre>
+<script>
+const API_KEY=(location.hash.match(/k=([^&]+)/)||[])[1]||localStorage.getItem("scBridgeKey")||"";
+if(API_KEY)localStorage.setItem("scBridgeKey",API_KEY);
+const $=id=>document.getElementById(id);
+const log=m=>{$("log").textContent=new Date().toLocaleTimeString()+" "+m+"\n"+$("log").textContent.slice(0,4000)};
+let prevNames={};
+const careerCache=JSON.parse(localStorage.getItem("scCareerCache")||"{}");
+async function careerFor(name,playerId){
+  if(!name) return null;
+  if(careerCache[name]) return careerCache[name];       // ek baar dekha, dobara nahi
+  if(!playerId) return null;                            // page par id nahi to fake nahi
+  try{
+    const r=await fetch("https://sixcast-obs-score.sixcast.workers.dev/api/player-career?playerId="+encodeURIComponent(playerId));
+    if(!r.ok) return null;
+    const d=await r.json(); const c=d.career||d;
+    if(c&&(c.matches||c.runs||c.wickets)){
+      careerCache[name]={name,matches:c.matches||null,runs:c.runs||null,wickets:c.wickets||null};
+      localStorage.setItem("scCareerCache",JSON.stringify(careerCache));
+      return careerCache[name];
+    }
+  }catch(e){}
+  return null;
+}
+const num=v=>{const n=parseInt(v);return isNaN(n)?0:n};
+</script>
+<script>
+/* Chhota MD5 (RFC 1321) - bridge key ke liye */
+function md5(s){function L(x,c){return(x<<c)|(x>>>(32-c))}
+function A(x,y){const l=(x&0xffff)+(y&0xffff),m=(x>>16)+(y>>16)+(l>>16);return(m<<16)|(l&0xffff)}
+const K=[];for(let i=0;i<64;i++)K[i]=Math.floor(Math.abs(Math.sin(i+1))*4294967296);
+const S=[7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+const bytes=[...new TextEncoder().encode(s)];const bitLen=bytes.length*8;
+bytes.push(0x80);while(bytes.length%64!==56)bytes.push(0);
+for(let i=0;i<8;i++)bytes.push(i<4?(bitLen>>>(8*i))&255:0);
+let a0=0x67452301,b0=0xefcdab89,c0=0x98badcfe,d0=0x10325476;
+for(let o=0;o<bytes.length;o+=64){const M=[];for(let i=0;i<16;i++)
+M[i]=bytes[o+4*i]|(bytes[o+4*i+1]<<8)|(bytes[o+4*i+2]<<16)|(bytes[o+4*i+3]<<24);
+let A1=a0,B1=b0,C1=c0,D1=d0;
+for(let i=0;i<64;i++){let F,g;
+if(i<16){F=(B1&C1)|(~B1&D1);g=i}else if(i<32){F=(D1&B1)|(~D1&C1);g=(5*i+1)%16}
+else if(i<48){F=B1^C1^D1;g=(3*i+5)%16}else{F=C1^(B1|~D1);g=(7*i)%16}
+F=A(A(A(F,A1),K[i]),M[g]);A1=D1;D1=C1;C1=B1;B1=A(B1,L(F,S[i]));}
+a0=A(a0,A1);b0=A(b0,B1);c0=A(c0,C1);d0=A(d0,D1);}
+return[a0,b0,c0,d0].map(x=>[0,8,16,24].map(sh=>((x>>>sh)&255).toString(16).padStart(2,"0")).join("")).join("");}
+
+</script>
+<script>
+async function normalize(mid,sc){
+  const data=sc.data||{}; if(!data.current_inning&&!data.team_a) return null;
+  const cur=num(data.current_inning)||1;
+  let batting=null,bowlingName="";
+  for(const k of ["team_a","team_b"]){const t=data[k]||{};
+    for(const inn of t.innings||[]) if(num(inn.inning)===cur) batting={name:t.name||t.team_name||"",team:t,inn};}
+  if(!batting) return null;
+  for(const k of ["team_a","team_b"]){const t=data[k]||{};const n=t.name||t.team_name||"";
+    if(n&&n!==batting.name) bowlingName=n;}
+  const inn=batting.inn, score=num(inn.total_run??inn.runs), wkts=num(inn.total_wicket??inn.wickets);
+  const overs=String(inn.overs_played??inn.overs??"0"), maxOvers=num(data.overs);
+  const balls=num(overs.split(".")[0])*6+(overs.includes(".")?num(overs.split(".")[1]):0);
+  const card=(batting.team.scorecard||[]).find(c=>num(c.inning)===num(inn.inning))||{};
+  let batsmen=[];
+  for(const b of card.batting||inn.batting||[]){
+    const out=String(b.how_to_out||"").toLowerCase();
+    if(["not out","batting",""].includes(out)&&b.name)
+      batsmen.push({name:b.name,runs:num(b.runs),balls:num(b.balls??b.ball),
+        fours:num(b.fours),sixes:num(b.sixes),striker:!!(b.is_striker||b.striker),
+        playerId:b.player_id||b.id||null});
+  }
+  batsmen=batsmen.slice(0,2);
+  const bowlTeam=[data.team_a,data.team_b].find(t=>(t&&(t.name||t.team_name))===bowlingName)||{};
+  const bcard=(bowlTeam.scorecard||[]).find(c=>num(c.inning)===num(inn.inning)&&c.bowling)||{};
+  const bowlers=(bcard.bowling||[]).map(b=>({name:b.name||"",overs:String(b.overs??""),
+    runs:num(b.runs),wickets:num(b.wickets),current:!!(b.is_bowler||b.current),
+    playerId:b.player_id||b.id||null}));
+  const bowler=bowlers.find(b=>b.current)||bowlers[bowlers.length-1]||null;
+  // career naam se mila do (ek baar profile, cache se)
+  for(const b of batsmen){const c=await careerFor(b.name,b.playerId); if(c)b.career=c;}
+  if(bowler){const c=await careerFor(bowler.name,bowler.playerId); if(c)bowler.career=c;}
+  let thisOver=inn.this_over||data.this_over||[];
+  if(typeof thisOver==="string") thisOver=thisOver.split(/\s+/).filter(Boolean);
+  const target=num(data.target)||null; let needLine="",projected=null;
+  if(cur>=2&&target){const need=target-score,left=maxOvers*6-balls;
+    needLine=need>0?("Need "+need+" off "+left+" balls"):"Target reached";}
+  else if(maxOvers&&balls){projected=Math.round(score/balls*maxOvers*6);needLine="Projected "+projected;}
+  const pn=prevNames[mid]||{batsmen:new Set(),bowler:""};const names=new Set(batsmen.map(b=>b.name));
+  const newBat=[...names].filter(n=>pn.batsmen.size&&!pn.batsmen.has(n))[0]||"";
+  const newBowl=bowler&&pn.bowler&&pn.bowler!==bowler.name?bowler.name:"";
+  prevNames[mid]={batsmen:names,bowler:bowler?bowler.name:""};
+  const finished=!!(data.result||data.match_status==="completed"||data.status==="completed");
+  return {loaded:true,matchId:mid,innings:cur,battingTeam:batting.name,bowlingTeam:bowlingName,
+    score,wickets:wkts,overs,balls,maxOvers:maxOvers||null,target,batsmen,bowler,
+    thisOver:thisOver.map(String).slice(0,12),needLine,projected,
+    newBatsman:newBat,newBowler:newBowl,finished,
+    resultText:data.result||"",observedAtMs:Date.now()};
+}
+
+async function postBridge(mid,event,card){
+  const k=md5("sixcast-bridge-"+mid);
+  await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+k,{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({matchId:mid,event,eventAt:Date.now(),card,updatedAt:Date.now()})});
+}
+async function tick(mid){
+  try{
+    const r=await fetch("https://api.cricheroes.in/api/v1/scorecard/v2/get-scorecard/"+mid,{
+      headers:{"api-key":API_KEY,"Cache-Control":"no-cache"}});
+    if(!r.ok){log(mid+" score nahi mila HTTP "+r.status);return false;}
+    const s=await normalize(mid,await r.json());
+    if(!s){log(mid+" data khali");return false;}
+    await postBridge(mid,"SCBRIDGE1:"+JSON.stringify(s),"bridge");
+    log(mid+" "+s.battingTeam+" "+s.score+"/"+s.wickets+" ("+s.overs+" ov) patti par bheja");
+    if(s.finished){await postBridge(mid,"","bridge-ended");log(mid+" match khatm, link hata diya");return true;}
+  }catch(e){log(mid+" error "+e.message);}
+  return false;
+}
+const active=new Map();
+async function pollQueue(){
+  try{
+    const qk=md5("sixcast-bridge-queue");
+    const r=await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+qk,{cache:"no-store"});
+    let list=[];
+    if(r.ok){const d=await r.json();const ev=String(d.event||"");
+      if(ev.startsWith("SCQUEUE1:"))list=JSON.parse(ev.slice(9))||[];}
+    const now=Date.now();
+    list=list.filter(x=>x&&x.id&&now-(x.at||0)<6*3600*1000);
+    for(const x of list){
+      const mid=String(x.id);
+      if(!active.has(mid)){
+        log("Naya match register: "+mid);
+        const run=async()=>{const done=await tick(mid);
+          if(done){clearInterval(active.get(mid));active.delete(mid);}};
+        run();active.set(mid,setInterval(run,2000));
+      }
+    }
+    log("Queue me "+list.length+" match, chalu "+active.size);
+  }catch(e){log("queue error "+e.message);}
+}
+if(!API_KEY)log("Key nahi mili — page #k=KEY ke saath kholo");
+else{pollQueue();setInterval(pollQueue,5000);}
+</script></body>

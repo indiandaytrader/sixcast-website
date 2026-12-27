@@ -245,8 +245,20 @@ else if(i<48){F=B1^C1^D1;g=(3*i+5)%16}else{F=C1^(B1|~D1);g=(7*i)%16}
 F=A(A(A(F,A1),K[i]),M[g]);A1=D1;D1=C1;C1=B1;B1=A(B1,L(F,S[i]));}
 a0=A(a0,A1);b0=A(b0,B1);c0=A(c0,C1);d0=A(d0,D1);}
 return[a0,b0,c0,d0].map(x=>[0,8,16,24].map(sh=>((x>>>sh)&255).toString(16).padStart(2,"0")).join("")).join("");}
-let bridgeLastAt=0,bridgeCache=null;
+let bridgeLastAt=0,bridgeCache=null,bridgeRegAt=0;
+async function registerBridge(id){const now=Date.now();if(now-bridgeRegAt<60000)return;bridgeRegAt=now;
+ try{const qk=scMd5("sixcast-bridge-queue");let list=[];
+  try{const r=await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+qk,{cache:"no-store"});
+   if(r.ok){const d=await r.json();const ev=String(d.event||"");
+    if(ev.startsWith("SCQUEUE1:"))list=JSON.parse(ev.slice(9))||[];}}catch(e){}
+  list=list.filter(x=>x&&x.id&&now-(x.at||0)<6*3600*1000&&String(x.id)!==String(id));
+  list.push({id:String(id),at:now});list=list.slice(-50);
+  await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+qk,{method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({matchId:"queue",event:"SCQUEUE1:"+JSON.stringify(list),eventAt:now,card:"bridge-queue",updatedAt:now})});
+ }catch(e){}}
 async function fetchBridgeScore(id){
+ registerBridge(id);
  const now=Date.now();
  if(bridgeCache&&String(bridgeCache.matchId)===String(id)&&now-bridgeLastAt<1000)return bridgeCache;
  bridgeLastAt=now;
