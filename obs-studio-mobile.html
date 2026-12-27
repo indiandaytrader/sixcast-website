@@ -1200,4 +1200,49 @@ if(miniBtns.length){
  setTimeout(normalize,600); setTimeout(normalize,1800);
 })();
 </script>
+
+<script>
+/* Fix 27 Dec 2026 (Bhanu bhai screenshot 09:57 IST): link box hamesha upar
+   CLEAR dikhe, scanned match detail uske neeche. Button row link ko daba
+   rahi thi isliye link gayab lagti thi. Design Stitch wala hi hai. */
+(function(){
+ function fix(){
+  var input=document.getElementById('match-url-input')||document.querySelector('input[type=url]');
+  if(!input)return;
+  /* saved link wapas box me, scan/refresh ke baad bhi link wahi rahe */
+  try{var s=JSON.parse(localStorage.getItem('scDemoStudio')||'null');
+    if(s&&s.link&&input.value.trim()!==s.link)input.value=s.link;}catch(e){}
+  var label=input.closest('label');
+  var wrap=label?label.parentElement:input.parentElement;
+  if(wrap){wrap.style.display='flex';wrap.style.flexDirection='column';
+    wrap.style.alignItems='stretch';wrap.style.width='100%';}
+  if(label){label.style.width='100%';label.style.flex='none';label.style.minWidth='0';}
+  input.style.display='block';input.style.width='100%';input.style.minWidth='0';
+  input.style.boxSizing='border-box';input.style.visibility='visible';input.style.opacity='1';
+  /* Scan + Start button row link ke neeche, poori width */
+  var start=document.getElementById('sc-start-match-visible');
+  var row=start?start.parentElement:null;
+  if(row&&wrap&&row.parentElement!==wrap)wrap.appendChild(row);
+  if(row){row.style.display='flex';row.style.gap='10px';row.style.width='100%';row.style.flex='none';}
+  /* scanned detail link/buttons ke neeche, note se upar */
+  var box=document.getElementById('sc-scan-detail');
+  var note=null;
+  document.querySelectorAll('div').forEach(function(d){
+    var tx=(d.textContent||'').trim();if(!note&&tx.indexOf('Note:')===0&&tx.length<350&&/Paste your tournament link only once/.test(tx))note=d;});
+  var anchor=wrap||input;
+  if(box&&anchor.parentNode){
+    box.style.width='100%';box.style.boxSizing='border-box';
+    if(box.previousElementSibling!==anchor)anchor.parentNode.insertBefore(box,anchor.nextSibling);
+  }
+  if(note&&box&&note.previousElementSibling!==box&&box.parentNode)
+    box.parentNode.insertBefore(note,box.nextSibling);
+  /* duplicate detail wali purani status bar band — detail sirf ek jagah */
+  var st=document.getElementById('match-status-text');
+  if(st){var bar=st.parentElement&&st.parentElement.parentElement;
+    if(bar&&bar!==box)bar.style.display='none';}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fix);else fix();
+ setTimeout(fix,300);setTimeout(fix,1200);
+})();
+</script>
 </body></html>
