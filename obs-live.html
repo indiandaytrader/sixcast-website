@@ -1008,7 +1008,9 @@ async function applySettings(d){
  }
  const wasBanned=blockedReason==="banned";
  if(wasBanned)setBlocked("");
- try{localStorage.setItem("obsSettings",JSON.stringify({matchId:d.matchId||settings.matchId,template:normTpl(d.template)||settings.template,animation:d.animation||settings.animation,animOn:d.animOn}));}catch(e){}
+ /* Animation OFF update/reload ke baad bhi OFF rahe (27 Dec 2026):
+    poll me animOn na aaye to purani setting hi save rakho, reset kabhi nahi. */
+ try{localStorage.setItem("obsSettings",JSON.stringify({matchId:d.matchId||settings.matchId,template:normTpl(d.template)||settings.template,animation:d.animation||settings.animation,animOn:d.animOn!==undefined?d.animOn:settings.animOn}));}catch(e){}
  /* selgoyt ONLY - NO restrictions anywhere: his links never show Link
     Changed / Locked / Limit / Expired, whatever old flags say. The only
     stop is his own Disable/Delete switch (linkDisabled), which he asked
@@ -1035,7 +1037,7 @@ async function applySettings(d){
  if(d.matchId&&String(d.matchId)!==String(settings.matchId)){
   if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();settings.matchId=String(d.matchId);score=null;prev=null;cancelAuto();changed=true;}
  if(d.template&&normTpl(d.template)!==settings.template&&normTpl(d.template)!=="obs-club-t10"){
-  const p=new URLSearchParams(location.search);p.set("tpl",normTpl(d.template));location.replace("obs-live.html?"+p.toString());return;}
+  const p=new URLSearchParams(location.search);p.set("tpl",normTpl(d.template));p.set("animOn",settings.animOn===false?"0":"1");location.replace("obs-live.html?"+p.toString());return;}
  if(d.template&&normTpl(d.template)!==settings.template){
   const prevSeven=SCSeven.isSeven(tplId());
   window.SCMotion?.stop();SCManual.clear();window.SCLeague?.stop();window.SCPremiumPro?.stop();settings.template=normTpl(d.template);
