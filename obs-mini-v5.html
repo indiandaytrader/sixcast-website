@@ -83,7 +83,7 @@ label{font-size:12px}input,form button,#google{width:100%;margin:5px 0 9px}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="sc-manual/data.js?v=bots1"></script>
+<script src="sc-manual/data.js?v=bots2"></script>
 <script src="sc-seven/normalize.js?v=701"></script>
 <script>SC7Data.controls()</script>
 <script src="sc-slim/controls.js?v=playercards1"></script>
@@ -92,13 +92,13 @@ label{font-size:12px}input,form button,#google{width:100%;margin:5px 0 9px}
    me hain, Windows Mini me gayab the. Inka data tournament bot stream par
    khud uthata hai; yahan match data ready ho tabhi button dabega. */
 (function(){var extra={points:1,bestbat:1,bestbowl:1,mvp:1,topscorer:1},old=SCData.ready;
-SCData.ready=function(k,d){return old(k,d)};})();
+SCData.ready=function(k,d){return extra[k]?!!d:old(k,d)};})();
 </script>
-<script src="sc-club-t10/bot.js?v=ct10-1"></script>
+<script src="sc-club-t10/bot.js?v=ct10-2"></script>
 <script>
 /* Extra Cards asal tournament bot se: score ke saath bot snapshot jodo,
    taaki Points/Best/MVP button data ho tabhi dabey, fake kabhi nahi. */
 (function(){var old=SCData.build;SCData.build=function(s,prev){try{if(window.SCClubBot&&s)SCClubBot.attach(s)}catch(e){}return old(s,prev)};})();
 </script>
-<script src="sixcast-mini-v5.js?v=mini-bridge-20261227"></script>
+<script src="sixcast-mini-v5.js?v=mini-bridge2-20261227"></script>
 </body></html>

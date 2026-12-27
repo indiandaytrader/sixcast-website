@@ -1480,6 +1480,8 @@ if(miniBtns.length){
   }
   var tries=0;
   (function waitAuth(){ if(hookAuth())return; if(++tries<40)setTimeout(waitAuth,1000); })();
+  /* Bridge khud judta rahe: har 30s account+Browser token sync, customer ko kuch na karna pade */
+  window.scBridgeTimer=setInterval(function(){if(window.scAccountToken&&window.scSyncStream)scSyncStream();},30000);
 })();
 </script>
 <script>

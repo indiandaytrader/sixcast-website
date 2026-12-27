@@ -53,6 +53,8 @@
    if(!valid(d,a)){state=null;$('panel').hidden=true;note('Connect your match and press Start Now in Studio.','bad');return}
    if(a.mid&&d.matchId&&a.mid!==String(d.matchId)){state=null;stamp=0;mode.reset();paint()}
    a.mid=String(d.matchId||a.mid||linkMatch);mode.sync(d,a.mid);if(d.channel)a.channel=d.channel
+   const _tm=String(d.matchLink||'').match(/tournament\/(\d{3,15})/);
+   if(_tm&&window.SCClubBot&&SCClubBot.state.tournamentId!==_tm[1]){SCClubBot.state.tournamentId=_tm[1];SCClubBot.state.at=0;SCClubBot.refresh().catch(()=>{})}
    $('panel').hidden=false
    const s=await request(scores+a.mid)
    if(id!==epoch)return
@@ -108,7 +110,7 @@
    if(!valid(d,a)||String(d.matchId)!==a.mid){select();return}
    serial=Math.max(Date.now(),serial+1)
    const patch=k==='replay'?{event:'REPLAY',eventAt:serial}:mode.make(k,d,a.mid,serial)
-   const body={uid:ownerUid(),...patch,updatedAt:serial,noLock:true,channel:d.channel||'',channelId:d.channelId||'',channelLock:false,deviceLock:false,revoked:false,linkDisabled:false} /* lock hata: Mini Panel bhi noLock stamp bhejega, ban check upar preserve hai */
+   const body={uid:ownerUid(),...patch,matchId:a.mid,matchLink:d.matchLink||'',tournamentUrl:d.tournamentUrl||'',template:d.template||'',animation:d.animation||'',animOn:d.animOn!==false,updatedAt:serial,noLock:true,channel:d.channel||'',channelId:d.channelId||'',channelLock:false,deviceLock:false,revoked:false,linkDisabled:false} /* lock hata: Mini Panel bhi noLock stamp bhejega, ban check upar preserve hai */
    /* 27 Dec fix: Browser Link wala token alag hota hai (Studio scDemoToken),
       patti usi par sunti hai. Studio account settings me tournamentUrl
       'bt:<browserToken>' likhta hai — command dono token par bhejo,

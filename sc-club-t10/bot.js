@@ -189,7 +189,7 @@ function attach(score) {
   if (!score || score.error) return score;
   const mid = String(score.matchId || state.matchId || '');
   if (mid && mid !== state.matchId) { state.matchId = mid; state.detail = null; state.at = 0; }
-  if (!state.at || Date.now() - state.at > 15000) refresh(mid).catch(() => {});
+  if (!state.at || Date.now() - state.at > ((state.snapshot&&state.snapshot.points&&state.snapshot.points.length)?15000:6000)) refresh(mid).catch(() => {});
   score.clubT10 = buildSnapshot(score);
   state.snapshot = score.clubT10;
   return score;
