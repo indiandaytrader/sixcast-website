@@ -382,17 +382,58 @@ function bowlCard(s){let c=s.bowlingCard||s.bowling||s.bowlers||[];
    Bowler card ka pichla over record ho sake. Naye over ki pehli
    wide/no-ball (legal 0) kabhi saaf nahi hogi. Result/final over par
    chips waise hi rahenge. */
+/* THIS OVER monotonic guard (27 Dec 2026, Bhanu bhai order): naya over
+   shuru hokar ek ball padne ke baad bhi feed kabhi purane over ke chips
+   bhej deta tha (score/balls naya, chips purane) aur THIS OVER me last
+   over wapas aa jata tha, kabhi 2-3 baar. Niyam: current over me jitni
+   legal ball padi hain (balls%6), chips me usse zyada legal ball hon to
+   woh chips purane over ke hain - THIS OVER me kabhi mat dikhao, current
+   over ke aakhri sahi chips hi rakho. Same over me chips peeche jayein
+   (khaali/kam) to bhi sahi chips tike rahenge. Over sirf aage badhega,
+   peeche kabhi nahi. */
+let thisOverGuard={key:"",over:-1,balls:-1,chips:[]};
 function normalizeThisOver(s){
  if(!s||s.error)return s;
  const om=String(s.overs??"").match(/^(\d+)(?:\.([0-5]))?$/);
  const balls=num(s.balls)??(om?+om[1]*6+Number(om[2]||0):null);
  const chips=Array.isArray(s.thisOver)?s.thisOver:[];
- const legal=chips.filter(c=>!/^(WD|NB)$/i.test(String(c?.label??c).trim())).length;
+ const legal=chips.filter(c=>!/(WD|NB)/i.test(String(c?.label??c).trim())).length;
  const max=num(s.maxOvers)||num(s.totalOvers)||0;
+ const key=String(s.matchId||settings.matchId||"")+"|"+(Number(s.innings)||1);
+ const inOver=balls===null?null:balls%6;
+ const overIdx=balls===null||balls===0?null:(inOver===0?balls/6-1:Math.floor(balls/6));
+ const guardChips=()=>thisOverGuard.key===key&&thisOverGuard.over===overIdx?[...thisOverGuard.chips]:[];
+ if(thisOverGuard.key===key&&balls!==null&&balls<thisOverGuard.balls){
+  /* Balls peeche gaya = purana data: THIS OVER current over par tika rahe. */
+  s.thisOver=[...thisOverGuard.chips];
+  return s;
+ }
  if(balls>0&&balls%6===0&&legal>=6&&!s.resultText&&!(max&&balls>=max*6)){
   s.lastOverChips=chips.map(c=>String(c?.label??c));
   s.thisOver=[];
+  thisOverGuard={key,over:overIdx,balls,chips:[]};
+  return s;
  }
+ if(balls!==null&&balls>0&&inOver>0&&legal>inOver){
+  /* Chips purane over ke hain: lastOverChips me rakho, THIS OVER me
+     current over ke sahi chips hi dikhenge (na hon to khaali). */
+  s.lastOverChips=chips.map(c=>String(c?.label??c));
+  s.thisOver=guardChips();
+  return s;
+ }
+ if(thisOverGuard.key===key&&overIdx!==null&&overIdx<thisOverGuard.over){
+  /* Poora data purane over ka hai: THIS OVER peeche nahi jayega. */
+  s.thisOver=[...thisOverGuard.chips];
+  return s;
+ }
+ if(thisOverGuard.key===key&&overIdx!==null&&overIdx===thisOverGuard.over&&
+    legal<thisOverGuard.chips.filter(c=>!/(WD|NB)/i.test(String(c?.label??c).trim())).length){
+  /* Same over me chips peeche/khaali aaye (stale source): sahi chips rakho. */
+  s.thisOver=[...thisOverGuard.chips];
+  return s;
+ }
+ if(balls!==null&&(thisOverGuard.key!==key||balls>=thisOverGuard.balls))
+  thisOverGuard={key,over:overIdx===null?thisOverGuard.over:(inOver===0&&balls>0?overIdx+1:overIdx),balls,chips:[...chips]};
  return s;
 }
 function values(s){
