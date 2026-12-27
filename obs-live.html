@@ -224,6 +224,42 @@ async function fetchScoreFast(id){
   setTimeout(startBackup,900);
  });
 }
+
+/* BROWSER BRIDGE (27 Dec 2026): purana score bot ban/fail ho to browser
+   page se aaya data assets worker KV se padho. Key md5(sixcast-bridge-id),
+   event me SCBRIDGE1:+JSON. Sirf fresh (90s) data, design/score logic same. */
+function scMd5(s){function L(x,c){return(x<<c)|(x>>>(32-c))}
+function A(x,y){const l=(x&0xffff)+(y&0xffff),m=(x>>16)+(y>>16)+(l>>16);return(m<<16)|(l&0xffff)}
+const K=[];for(let i=0;i<64;i++)K[i]=Math.floor(Math.abs(Math.sin(i+1))*4294967296);
+const S=[7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+const bytes=[...new TextEncoder().encode(s)];const bitLen=bytes.length*8;
+bytes.push(0x80);while(bytes.length%64!==56)bytes.push(0);
+for(let i=0;i<8;i++)bytes.push(i<4?(bitLen>>>(8*i))&255:0);
+let a0=0x67452301,b0=0xefcdab89,c0=0x98badcfe,d0=0x10325476;
+for(let o=0;o<bytes.length;o+=64){const M=[];for(let i=0;i<16;i++)
+M[i]=bytes[o+4*i]|(bytes[o+4*i+1]<<8)|(bytes[o+4*i+2]<<16)|(bytes[o+4*i+3]<<24);
+let A1=a0,B1=b0,C1=c0,D1=d0;
+for(let i=0;i<64;i++){let F,g;
+if(i<16){F=(B1&C1)|(~B1&D1);g=i}else if(i<32){F=(D1&B1)|(~D1&C1);g=(5*i+1)%16}
+else if(i<48){F=B1^C1^D1;g=(3*i+5)%16}else{F=C1^(B1|~D1);g=(7*i)%16}
+F=A(A(A(F,A1),K[i]),M[g]);A1=D1;D1=C1;C1=B1;B1=A(B1,L(F,S[i]));}
+a0=A(a0,A1);b0=A(b0,B1);c0=A(c0,C1);d0=A(d0,D1);}
+return[a0,b0,c0,d0].map(x=>[0,8,16,24].map(sh=>((x>>>sh)&255).toString(16).padStart(2,"0")).join("")).join("");}
+let bridgeLastAt=0,bridgeCache=null;
+async function fetchBridgeScore(id){
+ const now=Date.now();
+ if(bridgeCache&&String(bridgeCache.matchId)===String(id)&&now-bridgeLastAt<1000)return bridgeCache;
+ bridgeLastAt=now;
+ try{
+  const r=await fetch("https://sixcast-obs-assets.sixcast.workers.dev/"+"settings/"+scMd5("sixcast-bridge-"+id),{cache:"no-store"});
+  if(!r.ok)return null; const d=await r.json();
+  const ev=String(d.event||""); if(!ev.startsWith("SCBRIDGE1:"))return null;
+  const s=JSON.parse(ev.slice(10));
+  if(String(s.matchId)!==String(id))return null;
+  if(!s.observedAtMs||Date.now()-s.observedAtMs>90000)return null;
+  bridgeCache=s; return s;
+ }catch(e){return null;}
+}
 const sevenStarted=Date.now();
 let lastSevenCommand=0;
 let POLL_MS=250, scoreFailStreak=0; const ASSETS="https://sixcast-obs-assets.sixcast.workers.dev/";
@@ -944,7 +980,7 @@ async function fetchScore(){
  try{
   let s=null;
   if(window.SCCricAce&&SCCricAce.isCricAceId(id)){try{s=await SCCricAce.fetchScore(id);if(s&&!s.error){presenceWorker="CricAce Direct";presenceScoreAt=Date.now();}}catch(e){}}
-  else{try{s=await fetchScoreFast(id);}catch(e){}}
+  else{try{s=await fetchScoreFast(id);}catch(e){} if(!s||s.error||s.loaded===false){const bs=await fetchBridgeScore(id); if(bs){s=bs;presenceWorker="Browser Bridge";presenceScoreAt=Date.now();}}}
   normalizeThisOver(s);
   /* First-innings NEED fix (24 Dec 2026): feed/demo kabhi pehli innings me
      target/needLine bhej deta tha, patti par galat NEED aa jata tha.
