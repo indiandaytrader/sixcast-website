@@ -154,7 +154,7 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="sc-cricace.js?v=2"></script>
-<script src="sc-manual/data.js?v=outslot1"></script>
+<script src="sc-manual/data.js?v=xi1"></script>
 <script src="sc-manual/packs.js?v=191"></script>
 <script src="sc-manual/assets-data.js?v=191"></script>
 <script src="sc-manual/cards.js?v=playercards1"></script>
@@ -1138,7 +1138,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="thisover-animoff-20261227";
+const SC_BUILD="mini-xi-20261227";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  async function check(){try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;const html=await r.text();

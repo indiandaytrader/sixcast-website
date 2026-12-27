@@ -419,9 +419,19 @@ function scoreDetail(d){window.scDetail=d;if(window.scRefreshMini)scRefreshMini(
   showDetail(team,score,d.needLine||(d.target?('TARGET '+d.target):'Match scanned'));
 }
 function fetchScore(id,fallback){
-  fetch('https://auction.sixcast.in/api/score-detail?matchId='+encodeURIComponent(id),{cache:'no-store'})
-   .then(function(r){return r.json()}).then(function(d){if(d&&d.loaded){scoreDetail(d)}else throw 0})
-   .catch(function(){ if(fallback)fallback(); else showDetail('Match details could not be loaded.','','Please click Scan Match again.'); });
+  /* Asal bot ke dono raste (27 Dec): score-detail + obs-score worker race,
+     jo pehle poora data de wahi Mini button kholega. Ek fail ho to dusra. */
+  var done=false;
+  var urls=['https://auction.sixcast.in/api/score-detail?matchId=','https://sixcast-obs-score.sixcast.workers.dev/api/obs-score?matchId=','https://sixcast-obs-score-backup.sixcast.workers.dev/api/obs-score?matchId='];
+  var left=urls.length;
+  urls.forEach(function(u){
+    fetch(u+encodeURIComponent(id),{cache:'no-store'})
+     .then(function(r){return r.json()}).then(function(d){
+       if(done)return;
+       if(d&&d.loaded){done=true;scoreDetail(d);}
+       else if(--left===0){if(fallback)fallback();else showDetail('Match details could not be loaded.','','Please click Scan Match again.');}
+     }).catch(function(){if(!done&&--left===0){if(fallback)fallback();else showDetail('Match details could not be loaded.','','Please click Scan Match again.');}});
+  });
 }
 if(scanBtn)scanBtn.addEventListener('click',function(){
   var v=input.value.trim(); if(!v){showDetail('Please paste your match / tournament link first.','','');return;}

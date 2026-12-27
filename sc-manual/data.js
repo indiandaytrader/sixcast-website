@@ -161,7 +161,7 @@ window.SCData=(()=>{
    aRuns:number(p.aRuns??p.batter1?.runs)??striker?.runs,bRuns:number(p.bRuns??p.batter2?.runs)??partner?.runs,
    runs:number(p.runs)??(score>=baseline?score-baseline:undefined),balls:number(p.balls)??(used>=start?used-start:undefined)}
   if(stand.a&&stand.b&&norm(stand.a)===norm(stand.b))stand.runs=undefined
-  const teamA=s.teamA||s.team1||archive[1]?.team||s.battingTeam,teamB=s.teamB||s.team2||archive[1]?.versus||s.bowlingTeam,xi=s.playingXI||{}
+  const teamA=s.teamA||s.team1||archive[1]?.team||s.battingTeam,teamB=s.teamB||s.team2||archive[1]?.versus||s.bowlingTeam,xi=s.playingXI||s.cards?.playingXI||{} /* asal bot Playing XI cards.playingXI me bhejta hai (27 Dec fix): pehli innings me dusri team ke 11 naam wahi se aayenge, warna button faded rehta tha */
   const squad=(t,k)=>list(s['xi'+k]||xi['team'+k]||xi[t]||Object.values(archive).find(a=>a.team===t)?.batting).map(player)
   const sum=k=>bat.length&&bat.every(x=>x[k]>=0)?bat.reduce((a,x)=>a+x[k],0):undefined
   const target=number(s.target),max=number(s.maxOvers??s.totalOvers),award=s.playerOfTheMatch||s.potm
@@ -180,7 +180,7 @@ window.SCData=(()=>{
   if(['bowler','last','newbowl','retbowl'].includes(k))return has(r?.name,r?.runs,r?.wickets,r?.balls)&&(k!=='last'||norm(r)!==norm(d.bowler))
   if(/^i[1-4]$/.test(k)){
    const a=d.innings[k[1]]
-   return has(a?.team,a?.score,a?.overs)&&a.batting.length>0&&a.bowling.length>0&&a.batting.every(x=>has(x.name,x.runs,x.balls))&&a.bowling.every(x=>has(x.name,x.runs,x.wickets,x.overs))
+   return has(a?.team,a?.score,a?.overs)&&a.batting.length>0&&a.batting.every(x=>has(x.name))&&(a.bowling.length===0||a.bowling.every(x=>has(x.name))) /* yet-to-bat/bowl rows me figures na hon to bhi scorecard chalega (27 Dec) */
   }
   switch(k){
    case 'preview':return i?has(d.ground,d.date):has(d.teamA,d.teamB)&&(present(d.stage)||present(d.tournament))
