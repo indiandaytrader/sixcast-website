@@ -2180,4 +2180,60 @@ if(miniBtns.length){
 function check(){if(done)return;fetch(location.pathname+'?scchk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/sc-build:([a-z0-9-]+)/);if(m&&m[1]!==cur&&(document.hidden||Date.now()-born>600000)){done=true;location.reload();}}).catch(function(){});}
 setInterval(check,45000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-born>600000)check();});
-})();</script></body></html>
+})();</script>
+<script>
+/* 27 Dec 18:54 IST Bhanu bhai: Selected Design button premium (patti preview
+   + naam + Change pill) aur Match scanned box LIVE badge ke saath team-score
+   alag; Note box waisa hi. Sirf dikhawa badla, click/kaam wahi. */
+(function(){
+ function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+ /* --- Selected Design button --- */
+ var lastName='';
+ function paintFold(){
+   var f=document.getElementById('sc-change-design'); if(!f)return;
+   var m=(f.textContent||'').match(/Selected Design:\s*(.+?)\s*—\s*Change Design/);
+   var name=m?m[1].trim():(f.getAttribute('data-sc-name')||'');
+   if(!name||name===lastName&&f.querySelector('.sc-sel-thumb'))return;
+   lastName=name; f.setAttribute('data-sc-name',name);
+   var img='';
+   document.querySelectorAll('.template-card[data-template-id]').forEach(function(c){
+     if(!img&&c.getAttribute('data-template-name')===name){var i=c.querySelector('img');if(i)img=i.getAttribute('src')||'';}
+   });
+   f.style.cssText='display:'+(f.style.display==='none'?'none':'flex')+';width:100%;align-items:center;gap:14px;text-align:left;padding:12px 14px;margin-top:12px;border-radius:14px;border:1px solid rgba(255,209,101,.65);background:linear-gradient(135deg,#16265c,#0d173d 60%,#1a2a63);box-shadow:0 6px 22px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,209,101,.35);color:#fff;cursor:pointer';
+   f.innerHTML=(img?'<span class="sc-sel-thumb" style="flex:0 0 auto;width:150px;max-width:38vw;height:44px;border-radius:8px;background:#0a1230;border:1px solid rgba(255,209,101,.4);display:flex;align-items:center;overflow:hidden"><img src="'+esc(img)+'" alt="" style="width:100%;height:100%;object-fit:contain;display:block"></span>':'')
+     +'<span style="flex:1 1 auto;min-width:0"><span style="display:block;font-size:11px;font-weight:800;letter-spacing:.14em;color:#FFD165">SELECTED DESIGN</span>'
+     +'<span style="display:block;font-size:18px;font-weight:800;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(name)+'</span></span>'
+     +'<span style="flex:0 0 auto;padding:9px 16px;border-radius:999px;background:linear-gradient(180deg,#ffe08a,#f5b301);color:#231a00;font-weight:800;font-size:14px;box-shadow:0 3px 10px rgba(245,179,1,.45)">Change Design</span>';
+ }
+ /* --- Match scanned box --- */
+ var lastScan='';
+ function teamRow(t){
+   var m=t.trim().match(/^(.*?)\s+(\d+\/\d+)(?:\s*\(([^)]*)\))?$/);
+   if(!m)return '<div style="font-size:16px;font-weight:700">'+esc(t.trim())+'</div>';
+   return '<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="flex:1 1 auto;min-width:0;font-size:16px;font-weight:800;color:#fff">'+esc(m[1])+'</span>'
+     +'<span style="font-size:20px;font-weight:900;color:#FFD165">'+esc(m[2])+'</span>'
+     +(m[3]?'<span style="font-size:12px;font-weight:700;color:#b9c6ff">('+esc(m[3])+')</span>':'')+'</div>';
+ }
+ function paintScan(){
+   var box=document.getElementById('sc-scan-detail'); if(!box)return;
+   var txt=(box.textContent||'').trim();
+   if(txt===lastScan||!/^Match scanned:/.test(txt))return;
+   lastScan=txt;
+   var body=txt.replace(/^Match scanned:\s*/,'').replace(/\.\s*Now click Start Match\.?$/,'');
+   var need=''; var nm=body.match(/\s+—\s+(.+)$/); if(nm){need=nm[1];body=body.slice(0,nm.index);}
+   var parts=body.split(/\s+vs\s+/i);
+   box.style.cssText='display:block;margin-top:10px;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,209,101,.7);background:linear-gradient(135deg,#14245c,#0b1538 65%,#182a66);box-shadow:0 8px 26px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,209,101,.35);color:#fff';
+   box.innerHTML='<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">'
+     +'<span style="display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:#e11d2e;color:#fff;font-size:11px;font-weight:900;letter-spacing:.12em"><span style="width:7px;height:7px;border-radius:50%;background:#fff"></span>LIVE</span>'
+     +'<span style="font-size:11px;font-weight:800;letter-spacing:.14em;color:#FFD165">MATCH SCANNED</span></div>'
+     +teamRow(parts[0]||'')
+     +(parts[1]?'<div style="margin:6px 0;font-size:11px;font-weight:900;letter-spacing:.2em;color:#8fa3e8">VS</div>'+teamRow(parts[1]):'')
+     +(need?'<div style="margin-top:10px;font-size:13px;font-weight:700;color:#ffe9a8">'+esc(need)+'</div>':'')
+     +'<div style="margin-top:8px;font-size:13px;font-weight:800;color:#FFD165">Now click Start Match →</div>';
+ }
+ function paint(){paintFold();paintScan();}
+ paint();
+ new MutationObserver(function(){paint();}).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['style']});
+})();
+</script>
+</body></html>
