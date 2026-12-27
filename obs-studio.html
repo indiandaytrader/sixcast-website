@@ -888,7 +888,7 @@ var linkEl=document.getElementById('obs-url-output');
 if(!linkEl)document.querySelectorAll('*').forEach(function(el){if(el.children.length===0&&/stream\.sixcast\.io/.test(el.textContent))linkEl=el;});
 var scToken=localStorage.getItem('scDemoToken')||'';if(!/^[a-f0-9]{32}$/.test(scToken)){var _b=new Uint8Array(16);(window.crypto||{}).getRandomValues?crypto.getRandomValues(_b):_b.forEach(function(_,i){_b[i]=Math.floor(Math.random()*256)});scToken=Array.prototype.map.call(_b,function(x){return ('0'+x.toString(16)).slice(-2)}).join('');try{localStorage.setItem('scDemoToken',scToken)}catch(e){}}
 function buildLink(){
-  var u=location.href.replace(/obs-studio(-mobile)?\.html.*$/,'obs-live.html')+'?t='+encodeURIComponent(scToken)+'&tpl='+encodeURIComponent(tpl)+'&animOn='+animOn+'&anim='+encodeURIComponent(anim)+'&sv=2&prism=1';
+  var u=location.href.replace(/obs-studio(-mobile)?\.html.*$/,'obs-live.html')+'?t='+encodeURIComponent(window.scStreamToken||scToken)+'&tpl='+encodeURIComponent(tpl)+'&animOn='+animOn+'&anim='+encodeURIComponent(anim)+'&sv=2&prism=1';
   if(matchId)u+='&m='+encodeURIComponent(matchId); var _tm=(input.value||'').match(/tournament\/(\d{3,15})/); var _tid2=_tm?_tm[1]:(localStorage.getItem('scTid')||''); if(_tid2)u+='&tid='+_tid2;
   if(linkEl)linkEl.textContent=u; return u;
 }
@@ -1055,13 +1055,13 @@ var SETTINGS='https://sixcast-obs-assets.sixcast.workers.dev/settings/';
 var scBits=0, scKey='idle', scWhen=0, scSerial=0;
 function scPost(body){
   body.matchId=matchId||body.matchId||''; body.template=tpl; body.animation=anim; body.animOn=animOn!==0;
-  body.noLock=true; body.updatedAt=Date.now(); body.tournamentUrl='bt:'+scToken;
+  body.noLock=true; body.updatedAt=Date.now(); body.tournamentUrl='bt:'+(window.scStreamToken||scToken);
   var _tid=((input.value||'').match(/tournament\/(\d{3,15})/)||[])[1]||localStorage.getItem('scTid')||'';
   if(_tid){body.matchLink='https://cricheroes.com/tournament/'+_tid;try{localStorage.setItem('scTid',_tid)}catch(e){}}
   /* 27 Dec fix: settings Browser Link wale token AUR login account token
      dono par bhejo - OBS me jo link laga hai usi par animation OFF pahunche,
      Mini Panel account token par padhta hai use bhi wahi setting mile */
-  var toks=[scToken];
+  var toks=[window.scStreamToken||scToken];
   if(window.scAccountToken&&window.scAccountToken!==scToken)toks.push(window.scAccountToken);
   return Promise.all(toks.map(function(tk){
     return fetch(SETTINGS+encodeURIComponent(tk),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'})
@@ -1955,8 +1955,121 @@ if(miniBtns.length){
  tick();setInterval(tick,2000);
 })();
 </script>
-<!--sc-build:loginfix1-20261227--><script>/* 27 Dec appfix: Windows app views load once and stay open for hours, so an old Studio/Mini page kept running and Mini buttons did nothing while the website worked. This guard checks for a newer build and reloads itself when hidden or stale (>10 min), no new download needed. */
-(function(){var cur='loginfix1-20261227',born=Date.now(),done=false;
+
+<script>
+/* 27 Dec 2026 Bhanu bhai order: Stream 1-4 create/select option saaf dikhe.
+   Har stream ka apna Browser Link token; + Add Stream se naya banta hai
+   (max 4). Stream 1 purana wala link hi hai, kuch nahi badla. Login ho to
+   streams account profile me save hote hain taaki Mini me bhi dikhen. */
+(function(){
+ var MAX=4;
+ function gen(){var b=new Uint8Array(16);(window.crypto||{}).getRandomValues?crypto.getRandomValues(b):b.forEach(function(_,i){b[i]=Math.floor(Math.random()*256)});return Array.prototype.map.call(b,function(x){return ('0'+x.toString(16)).slice(-2)}).join('');}
+ function load(){
+  var arr=null;try{arr=JSON.parse(localStorage.getItem('scStreamsV2')||'null')}catch(e){}
+  if(!Array.isArray(arr)||!arr.length){
+   var t=localStorage.getItem('scDemoToken')||'';
+   if(!/^[a-f0-9]{32}$/.test(t))t=gen();
+   arr=[{token:t,link:''}];
+  }
+  arr=arr.filter(function(s){return s&&/^[a-zA-Z0-9_-]{16,128}$/.test(s.token||'')}).slice(0,MAX);
+  if(!arr.length)arr=[{token:gen(),link:''}];
+  return arr;
+ }
+ var streams=load();
+ var slot=parseInt(localStorage.getItem('scStreamSlot')||'0',10);
+ if(!(slot>=0&&slot<streams.length))slot=0;
+ function save(){try{localStorage.setItem('scStreamsV2',JSON.stringify(streams));localStorage.setItem('scStreamSlot',String(slot));localStorage.setItem('scDemoToken',streams[slot].token);}catch(e){} saveProfile();}
+ function saveProfile(){
+  if(!window.firebase||!firebase.apps.length)return;
+  var u=firebase.auth().currentUser;if(!u)return;
+  try{localStorage.setItem('obsStreams-'+u.uid,JSON.stringify(streams.map(function(s){return{token:s.token,settings:{matchLink:s.link||''}}})));}catch(e){}
+  fetch('admin.html',{cache:'no-store'}).then(function(r){return r.text()}).then(function(html){
+   var m=html.match(/projectId\s*:\s*"([^"]+)"/);if(!m)return;
+   return u.getIdToken().then(function(idt){
+    var val={arrayValue:{values:streams.map(function(s){return{mapValue:{fields:{token:{stringValue:s.token},settings:{mapValue:{fields:{matchLink:{stringValue:s.link||''}}}}}}};})}};
+    return fetch('https://firestore.googleapis.com/v1/projects/'+m[1]+'/databases/(default)/documents/obsUsers/'+encodeURIComponent(u.uid)+'?updateMask.fieldPaths=streams',
+     {method:'PATCH',headers:{Authorization:'Bearer '+idt,'Content-Type':'application/json'},body:JSON.stringify({fields:{streams:val}})});
+   });
+  }).catch(function(){});
+ }
+ function inputEl(){return document.getElementById('match-url-input')||document.querySelector('input[type=url]');}
+ function apply(switching){
+  window.scStreamToken=streams[slot].token;
+  window.scAccountToken=streams[slot].token;
+  save();
+  var linkEl=document.getElementById('obs-url-output');
+  if(linkEl&&linkEl.textContent.indexOf('t=')>-1)
+   linkEl.textContent=linkEl.textContent.replace(/([?&]t=)[^&]+/,'$1'+encodeURIComponent(streams[slot].token));
+  if(switching){
+   var inp=inputEl();
+   if(inp&&streams[slot].link)inp.value=streams[slot].link;
+   if(window.scSyncStream)scSyncStream();
+  }
+  render();
+ }
+ function render(){
+  var bar=document.getElementById('sc-stream-bar');if(!bar)return;
+  bar.innerHTML='';
+  var lab=document.createElement('span');lab.textContent='Your Streams:';
+  lab.style.cssText='font-size:14px;font-weight:800;color:#FFD165;white-space:nowrap';
+  bar.appendChild(lab);
+  streams.forEach(function(s,i){
+   var b=document.createElement('button');b.type='button';b.id='sc-stream-btn-'+(i+1);
+   b.textContent='Stream '+(i+1);
+   var on=i===slot;
+   b.style.cssText='padding:9px 18px;border-radius:999px;border:2px solid #FFD165;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap;'+(on?'background:#FFD165;color:#111':'background:transparent;color:#FFD165');
+   b.addEventListener('click',function(){
+    if(i===slot)return;
+    var inp=inputEl();if(inp)streams[slot].link=inp.value.trim();
+    slot=i;apply(true);
+   });
+   bar.appendChild(b);
+  });
+  if(streams.length<MAX){
+   var add=document.createElement('button');add.type='button';add.id='sc-add-stream-btn';
+   add.textContent='+ Add Stream';
+   add.style.cssText='padding:9px 18px;border-radius:999px;border:2px dashed #FFD165;background:transparent;color:#FFD165;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap';
+   add.addEventListener('click',function(){
+    if(streams.length>=MAX)return;
+    var inp=inputEl();if(inp)streams[slot].link=inp.value.trim();
+    streams.push({token:gen(),link:''});
+    slot=streams.length-1;apply(true);
+   });
+   bar.appendChild(add);
+  }else{
+   var mx=document.createElement('span');mx.textContent='Max 4 Streams';
+   mx.style.cssText='font-size:12px;opacity:.75;white-space:nowrap';bar.appendChild(mx);
+  }
+ }
+ function init(){
+  var header=document.querySelector('header');if(!header)return;
+  var bar=document.createElement('div');bar.id='sc-stream-bar';
+  bar.style.cssText='display:flex;align-items:center;gap:10px;margin-top:8px;width:100%;flex-wrap:wrap';
+  header.appendChild(bar);
+  apply(false);
+  /* Login hote hi profile wale streams milao (dusre laptop ke bane hue) */
+  var tries=0;
+  (function wait(){
+   if(window.firebase&&firebase.apps.length){
+    firebase.auth().onAuthStateChanged(function(u){
+     if(!u)return;
+     var ls=null;try{ls=JSON.parse(localStorage.getItem('obsStreams-'+u.uid)||'null')}catch(e){}
+     if(Array.isArray(ls)&&ls.length>streams.length){
+      streams=ls.slice(0,MAX).map(function(s){return{token:s.token,link:(s.settings&&s.settings.matchLink)||''}});
+      if(slot>=streams.length)slot=0;
+      apply(false);
+     }else saveProfile();
+    });
+    return;
+   }
+   if(++tries<40)setTimeout(wait,1000);
+  })();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+<!--sc-build:streamfix1-20261227--><script>/* 27 Dec appfix: Windows app views load once and stay open for hours, so an old Studio/Mini page kept running and Mini buttons did nothing while the website worked. This guard checks for a newer build and reloads itself when hidden or stale (>10 min), no new download needed. */
+(function(){var cur='streamfix1-20261227',born=Date.now(),done=false;
 function check(){if(done)return;fetch(location.pathname+'?scchk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/sc-build:([a-z0-9-]+)/);if(m&&m[1]!==cur&&(document.hidden||Date.now()-born>600000)){done=true;location.reload();}}).catch(function(){});}
 setInterval(check,45000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-born>600000)check();});

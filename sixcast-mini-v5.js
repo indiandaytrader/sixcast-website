@@ -92,7 +92,7 @@
  }
  function account(p){
   const free=selgoytUser()||String(p.email||'').toLowerCase()==='selgoyt@gmail.com'
-  const cap=free?9999:(limits[String(p.obsPlan||p.plan||'').toLowerCase()]||1)
+  const cap=free?9999:Math.max(4,limits[String(p.obsPlan||p.plan||'').toLowerCase()]||1) /* FREE: Stream 1-4 sabko */
   const rows=p.streams?.length?p.streams:[{}]
   const next=rows.slice(0,cap).map((r,i)=>{const st=r.settings||(!i?p.settings:null)||{};const mid=String(st.matchId||(String(st.matchLink||'').match(/scorecard\/(\d{5,})/)||[])[1]||(!i?linkMatch:'')||'');return{i,token:r.token||p.token,mid,channel:p.channel||r.channel||st.channel||''}}).filter(a=>/^[a-zA-Z0-9_-]{16,128}$/.test(a.token||''))
   if(active&&JSON.stringify(next)===JSON.stringify(slots))return
