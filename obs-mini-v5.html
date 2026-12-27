@@ -2,10 +2,12 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
-<title>SixCast Mini Controller</title><meta http-equiv="Cache-Control" content="no-store">
+<title>SixCast Mini Controller</title><meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate"><meta http-equiv="Pragma" content="no-cache">
 <style>
-/* 27 Dec 2026: NAYA Stitch design wala Mini Controller (Windows app + OBS dock).
-   Logic/IDs purane wale hi hain (sixcast-mini-v5.js), sirf design naya hai. */
+/* 27 Dec 2026 (Bhanu bhai screenshot 10:54 IST): Windows app Mini Panel me
+   Studio wala NAYA Mini Controller same-to-same — main 8 button upar 2-col
+   bade, baaki 24 neeche 3-col, kul 32 button (Extra Cards samet).
+   Logic/IDs purane wale hi hain (sixcast-mini-v5.js). */
 :root{color-scheme:dark;font:14px Inter,system-ui,sans-serif;background:#0a1428;color:#f4f7ff;--gold:#ffd165;--line:rgba(255,209,101,.28);--surface:#111e38;--surface2:#16264a}
 *{box-sizing:border-box}body{margin:0 auto;max-width:760px;padding:12px;background:radial-gradient(120% 60% at 50% 0%,#16264a 0%,#0a1428 60%)}
 [hidden],.hidden{display:none!important}
@@ -23,14 +25,14 @@ button:disabled{opacity:.55;cursor:wait}#exit,#reload{min-height:29px;font-size:
 #status{color:#b4c6dc;font-size:12px;line-height:1.4;margin:5px 0 10px}#status.good{color:#57e5ad}#status.bad{color:#ffaba1}
 label{font-size:12px}input,form button,#google{width:100%;margin:5px 0 9px}
 .gold,.gold:hover{background:var(--gold);border-color:var(--gold);color:#111;font-weight:800}
-.actions{position:sticky;top:0;background:#0a1428;padding:5px 0;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mini-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.mini-grid button{grid-column:span 2;padding:5px 2px;font-size:10.5px;line-height:1.2;min-height:28px;overflow-wrap:anywhere}
+.mini-grid button.main{grid-column:span 3;padding:8px 4px;font-size:12px;min-height:34px;font-weight:800}
+.mini-grid button.extra{border-color:rgba(255,209,101,.55);background:linear-gradient(180deg,#1a2c52,#111e38)}
+#panel button[hidden]{display:block!important;opacity:.35;pointer-events:none;cursor:not-allowed}
 #hide{background:#351e2c;color:#ffbdc1;border-color:#834254}
-h2{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--gold);margin:12px 0 6px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr));gap:6px}
-.grid button{line-height:1.14;overflow-wrap:anywhere}.grid button:only-child{grid-column:1/-1}
 #help{font-size:11px;color:#9fb4cf;margin-top:12px;line-height:1.45}
-@media(max-width:255px){body{padding:6px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid button{font-size:11px;min-height:42px;padding:4px}header small{display:none}}
-@media(max-width:175px){.grid,.actions{grid-template-columns:1fr}header,.row{flex-wrap:wrap}}
+@media(max-width:255px){body{padding:6px}.mini-grid button{font-size:10px}header small{display:none}}
 </style></head><body>
 <header><strong>Six<span>Cast</span></strong><small>Mini Controller</small><span class="badge">EXTRA CARDS</span><button id="exit" hidden>Sign Out</button></header>
 <div id="streams" hidden><div class="row"><select id="slot" aria-label="Select Stream"></select><button id="reload">Refresh</button></div><div id="match"></div></div>
@@ -41,13 +43,41 @@ h2{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--gold
 <button class="gold">Sign In</button></form><button id="google">Continue With Google</button>
 <small>If You Are Signed In To Studio In This Browser, This Panel Signs In Automatically. Inside OBS, Use Your Personal Mini Panel Link From Studio — No Separate Login Needed.</small></section>
 <main id="panel" hidden>
-<div class="actions"><button id="hide">Hide Card</button><button id="replay" class="gold">▶ Replay</button><button type="button" data-switch="hold">Auto Hide</button><button type="button" data-switch="strip">Hide Strip</button><button type="button" data-switch="auto">Auto Player Cards ON</button></div>
-<section><h2>Match</h2><div class="grid">
-<button data-k="preview">Match Preview</button><button data-k="xi">Playing XI</button><button data-k="need">Runs Needed</button><button data-k="stand">Partnership</button><button data-k="ticker">Bottom Ticker</button><button data-k="duck">DUCK</button><button type="button" data-k="recent">Last Wicket</button><button type="button" data-k="overnow">This Over</button></div></section>
-<section><h2>Players</h2><div class="grid"><button data-k="striker">Striker</button><button data-k="partner">Non-Striker</button><button data-k="bowler">Current Bowler</button><button data-k="last">Previous Bowler</button><button data-k="newbat">New Batsman Career</button><button data-k="out">Batsman Out</button><button data-k="newbowl">New Bowler Career</button><button data-k="retbowl">Returning Bowler</button></div></section>
-<section><h2>Batting &amp; Bowling</h2><div class="grid"><button data-k="i1">1st Innings</button><button data-k="i2">2nd Innings</button><button data-k="i3">3rd Innings</button><button data-k="i4">4th Innings</button></div></section>
-<section><h2>Result</h2><div class="grid"><button data-k="summary">Match Summary</button><button data-k="potm">Player Of The Match</button></div></section>
-<div id="help">Only available cards appear. Press again to hide in the seven new packs or to page through older packs.</div></main>
+<section><div class="mini-grid">
+<button type="button" class="main extra" data-k="points">Points Table</button>
+<button type="button" class="main" data-k="xi">Playing XI</button>
+<button type="button" class="main extra" data-k="bestbat">Best Batsman</button>
+<button type="button" class="main extra" data-k="bestbowl">Best Bowler</button>
+<button type="button" class="main extra" data-k="mvp">MVP / Best Fielder</button>
+<button type="button" class="main extra" data-k="topscorer">Top Scorer</button>
+<button type="button" class="main gold" id="replay">▶ Replay</button>
+<button type="button" class="main" id="hide">Hide Card</button>
+<button type="button" data-switch="hold">Auto Hide</button>
+<button type="button" data-switch="strip">Hide Strip</button>
+<button type="button" data-switch="auto">Auto Player Cards ON</button>
+<button type="button" data-k="preview">Match Preview</button>
+<button type="button" data-k="need">Runs Needed</button>
+<button type="button" data-k="stand">Partnership</button>
+<button type="button" data-k="ticker">Bottom Ticker</button>
+<button type="button" data-k="duck">DUCK</button>
+<button type="button" data-k="recent">Last Wicket</button>
+<button type="button" data-k="overnow">This Over</button>
+<button type="button" data-k="striker">Striker</button>
+<button type="button" data-k="partner">Non-Striker</button>
+<button type="button" data-k="bowler">Current Bowler</button>
+<button type="button" data-k="last">Previous Bowler</button>
+<button type="button" data-k="newbat">New Batsman Career</button>
+<button type="button" data-k="out">Batsman Out</button>
+<button type="button" data-k="newbowl">New Bowler Career</button>
+<button type="button" data-k="retbowl">Returning Bowler</button>
+<button type="button" data-k="i1">1st Innings</button>
+<button type="button" data-k="i2">2nd Innings</button>
+<button type="button" data-k="i3">3rd Innings</button>
+<button type="button" data-k="i4">4th Innings</button>
+<button type="button" data-k="summary">Match Summary</button>
+<button type="button" data-k="potm">Player Of The Match</button>
+</div></section>
+<div id="help">Data hoga wahi button dabega. Press again to hide in the seven new packs or to page through older packs.</div></main>
 <script>if(/[?&#;]t=/.test(location.href)){document.getElementById('exit').hidden=true;document.getElementById('login').hidden=true;document.getElementById('status').textContent='Connecting to your stream…'}</script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -56,5 +86,12 @@ h2{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--gold
 <script src="sc-seven/normalize.js?v=701"></script>
 <script>SC7Data.controls()</script>
 <script src="sc-slim/controls.js?v=playercards1"></script>
-<script src="sixcast-mini-v5.js?v=ban-lock1"></script>
+<script>
+/* Extra Cards (Points/Best Batsman/Best Bowler/MVP/Top Scorer) Studio Mini
+   me hain, Windows Mini me gayab the. Inka data tournament bot stream par
+   khud uthata hai; yahan match data ready ho tabhi button dabega. */
+(function(){var extra={points:1,bestbat:1,bestbowl:1,mvp:1,topscorer:1},old=SCData.ready;
+SCData.ready=function(k,d){return extra[k]?!!d:old(k,d)};})();
+</script>
+<script src="sixcast-mini-v5.js?v=mini32-20261227"></script>
 </body></html>
