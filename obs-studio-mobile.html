@@ -368,7 +368,7 @@ if(!linkEl)document.querySelectorAll('*').forEach(function(el){if(el.children.le
 var scToken=localStorage.getItem('scDemoToken')||'';if(!/^[a-f0-9]{32}$/.test(scToken)){var _b=new Uint8Array(16);(window.crypto||{}).getRandomValues?crypto.getRandomValues(_b):_b.forEach(function(_,i){_b[i]=Math.floor(Math.random()*256)});scToken=Array.prototype.map.call(_b,function(x){return ('0'+x.toString(16)).slice(-2)}).join('');try{localStorage.setItem('scDemoToken',scToken)}catch(e){}}
 function buildLink(){
   var u=location.href.replace(/obs-studio(-mobile)?\.html.*$/,'obs-live.html')+'?t='+encodeURIComponent(scToken)+'&tpl='+encodeURIComponent(tpl)+'&animOn='+animOn+'&anim='+encodeURIComponent(anim)+'&sv=2&prism=1';
-  if(matchId)u+='&m='+encodeURIComponent(matchId); var _tm=(input.value||'').match(/tournament\/(\d{3,15})/); if(_tm)u+='&tid='+_tm[1];
+  if(matchId)u+='&m='+encodeURIComponent(matchId); var _tm=(input.value||'').match(/tournament\/(\d{3,15})/); var _tid2=_tm?_tm[1]:(localStorage.getItem('scTid')||''); if(_tid2)u+='&tid='+_tid2;
   if(linkEl)linkEl.textContent=u; return u;
 }
 buildLink();
@@ -535,6 +535,8 @@ var scBits=0, scKey='idle', scWhen=0, scSerial=0;
 function scPost(body){
   body.matchId=matchId||body.matchId||''; body.template=tpl; body.animation=anim; body.animOn=animOn!==0;
   body.noLock=true; body.updatedAt=Date.now(); body.tournamentUrl='bt:'+scToken;
+  var _tid=((input.value||'').match(/tournament\/(\d{3,15})/)||[])[1]||localStorage.getItem('scTid')||'';
+  if(_tid){body.matchLink='https://cricheroes.com/tournament/'+_tid;try{localStorage.setItem('scTid',_tid)}catch(e){}}
   /* 27 Dec fix: settings Browser Link wale token AUR login account token
      dono par bhejo - OBS me jo link laga hai usi par animation OFF pahunche,
      Mini Panel account token par padhta hai use bhi wahi setting mile */
@@ -573,7 +575,7 @@ function scParsePoints(p){
   var i=p.indexOf('Team M W L'); if(i<0)return '';
   var body=p.slice(i).replace(/^Team M W L T NR Pt\. NRR /,'');
   var rows=[],re=/(.+?) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (-?[\d.]+)(?= [A-Z0-9]| Your tournament|$)/g,m;
-  while((m=re.exec(body))&&rows.length<6){rows.push(m[1].trim()+' — '+m[7]+' pts (M '+m[2]+' W '+m[3]+' L '+m[4]+', NRR '+m[8]+')');}
+  while((m=re.exec(body))&&rows.length<10){rows.push(m[1].trim()+' — '+m[7]+' pts (M '+m[2]+' W '+m[3]+' L '+m[4]+', NRR '+m[8]+')');}
   return rows.join('  •  ');
 }
 function scParseLeader(lb){
@@ -583,7 +585,7 @@ function scParseLeader(lb){
   return m?(m[1].trim()+' ('+m[2]+') — '+m[4]+' runs'):'';
 }
 function scTournamentData(cb){
-  var v=input.value||'',tm=v.match(/tournament\/(\d{3,15})/);
+  var v=input.value||'',tm=v.match(/tournament\/(\d{3,15})/)||(localStorage.getItem('scTid')?['',localStorage.getItem('scTid')]:null);
   if(!tm){cb(null);return;}
   var cached=window.scTournament;
   if(cached&&String(cached.tournamentId)===tm[1]&&(scParsePoints(cached.pointsTable)||scParseLeader(cached.leaderboard))){cb(cached);return;}
@@ -604,7 +606,7 @@ function scTournamentData(cb){
 var scBotRoles=['collection','verification','mapping','validation','failover-recovery'];
 var scBotCards=['points','bestbat','bestbowl','mvp','topscorer'];
 var scBotState={}; scBotCards.forEach(function(k){scBotState[k]={ready:false,lines:[],title:'',at:0,bots:scBotRoles.map(function(r,i){return{role:r,ok:false,ms:null}})}});
-function scTid(){var m=(input.value||'').match(/tournament\/(\d{3,15})/);return m?m[1]:'';}
+function scTid(){var m=(input.value||'').match(/tournament\/(\d{3,15})/);return m?m[1]:(localStorage.getItem('scTid')||'');}
 function scFetchJson(u){return fetch(u,{cache:'no-store'}).then(function(r){return r.json()});}
 function scBotSources(){
   var tid=scTid(),src=[];
@@ -686,13 +688,13 @@ window.scRefreshMini=function(){
   var hasPoints=!!scParsePoints(tj.pointsTable);
   var hasLeader=!!scParseLeader(tj.leaderboard);
   var avail={
-   'Points Table':hasPoints,
+   'Points Table':hasPoints||!!(input.value||'').match(/tournament\/(\d{3,15})/)||!!localStorage.getItem('scTid'),
    'Best Batsman':hasLeader||bat.length>0,
    'Best Bowler':bowl.some(function(x){return (x.wickets||0)>0}),
    'MVP / Best Fielder':bat.length>0&&bowl.length>0,
    'Top Scorer':hasLeader||bat.length>0,
    'Hide Card':hasMatch,'▶ Replay':hasMatch,'Auto Hide':hasMatch,'Hide Strip':hasMatch,'Auto Player Cards ON':hasMatch,
-   'Match Preview':hasMatch,'Playing XI':bat.length>0,'Runs Needed':hasMatch&&!!(d.needLine||d.target),
+   'Match Preview':hasMatch,'Playing XI':bat.length>0,'Runs Needed':hasMatch&&(d.innings||1)>=2&&!!d.target,
    'Partnership':hasMatch,'Bottom Ticker':hasMatch,'DUCK':fow.length>0,'Last Wicket':fow.length>0,
    'This Over':hasMatch,'Striker':!!(d.batsmen&&d.batsmen.length),'Non-Striker':!!(d.batsmen&&d.batsmen.length>1),
    'Current Bowler':!!d.bowler,'Previous Bowler':bowl.length>1,'New Batsman Career':bat.length>0,
@@ -941,9 +943,12 @@ if(miniBtns.length){
    try{var s=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');
      if(matchId)s.matchId=String(matchId); if(link)s.link=link;
      localStorage.setItem('scDemoStudio',JSON.stringify(s));}catch(e){}
+   var _tm=String(link||'').match(/tournament\/(\d{3,15})/);
+   if(_tm){try{localStorage.setItem('scTid',_tm[1])}catch(e){}}
    var linkEl=document.getElementById('obs-url-output');
    if(linkEl&&matchId){var u=linkEl.textContent;
      u=/[?&]m=/.test(u)?u.replace(/([?&]m=)[^&]*/,'$1'+matchId):u+'&m='+matchId;
+     if(_tm&&!/[?&]tid=/.test(u))u+='&tid='+_tm[1];
      linkEl.textContent=u;}
  }
  function detail(matchId,link,reload){
@@ -1053,7 +1058,7 @@ if(miniBtns.length){
          fetch('https://sixcast-obs-assets.sixcast.workers.dev/settings/'+encodeURIComponent(tk),
            {method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
             body:JSON.stringify({matchId:String(saved.matchId),template:saved.tpl||'obs-five-royal-garnet',
-              animation:saved.anim||'D02',animOn:saved.animOn!==0,noLock:true,updatedAt:Date.now(),tournamentUrl:'bt:'+token})}).catch(function(){});
+              animation:saved.anim||'D02',animOn:saved.animOn!==0,noLock:true,updatedAt:Date.now(),tournamentUrl:'bt:'+token,matchLink:(function(){var t=((saved.link||'').match(/tournament\/(\d{3,15})/)||[])[1]||localStorage.getItem('scTid')||'';return t?'https://cricheroes.com/tournament/'+t:''})()})}).catch(function(){});
        });
      }
      var target=document.getElementById('obs-url-output')||document.getElementById('obs-url-box');

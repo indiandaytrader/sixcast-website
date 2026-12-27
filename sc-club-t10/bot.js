@@ -168,7 +168,7 @@ async function refresh(matchId) {
     for (const r of rs) {
       if (r.status !== 'fulfilled' || !r.value) continue;
       if (r.value.pointsTable !== undefined || r.value.leaderboard !== undefined) {
-        if (!bad(r.value.pointsTable) || !bad(r.value.leaderboard) || !state.tournament) state.tournament = r.value;
+        const prev=state.tournament||{};state.tournament={...prev,...r.value,pointsTable:!bad(r.value.pointsTable)?r.value.pointsTable:(prev.pointsTable||''),leaderboard:!bad(r.value.leaderboard)?r.value.leaderboard:(prev.leaderboard||'')};
       }
       if (r.value.battingCard !== undefined || r.value.bowlingCard !== undefined) state.detail = r.value;
     }

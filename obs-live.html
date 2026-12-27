@@ -154,10 +154,10 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="sc-cricace.js?v=2"></script>
-<script src="sc-manual/data.js?v=bots1"></script>
+<script src="sc-manual/data.js?v=bots2"></script>
 <script src="sc-manual/packs.js?v=191"></script>
 <script src="sc-manual/assets-data.js?v=191"></script>
-<script src="sc-manual/cards.js?v=top10-20261227"></script>
+<script src="sc-manual/cards.js?v=top10b-20261227"></script>
 <script src="sc-four/four.js?v=needfix1"></script>
 <script src="sc-diamond/diamond.js?v=playercards1"></script>
 <script src="sc-motion/motion.js?v=lagfix1"></script>
@@ -178,10 +178,10 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <script src="sc-tsa-aqua/art.js?v=aqua1"></script>
 <script src="sc-tsa-aqua/live.js?v=aqua1"></script>
 <script src="sc-club-t10/art.js?v=ct10-3"></script>
-<script src="sc-club-t10/bot.js?v=ct10-1"></script>
+<script src="sc-club-t10/bot.js?v=ct10-2"></script>
 <script src="sc-club-t10/live.js?v=ct10-3"></script>
 <script src="sc-club-t10/manual-live.js?v=bots1"></script>
-<script src="sc-board-bots.js?v=1"></script>
+<script src="sc-board-bots.js?v=2"></script>
 <script src="sc-seven/normalize.js?v=playercards1"></script>
 <script src="sc-seven/art.js?v=playercards1"></script>
 <script src="sc-seven/live.js?v=playercards1"></script>
@@ -1027,7 +1027,7 @@ async function applySettings(d){
  if(wasBanned)setBlocked("");
  /* Animation OFF update/reload ke baad bhi OFF rahe (27 Dec 2026):
     poll me animOn na aaye to purani setting hi save rakho, reset kabhi nahi. */
- try{localStorage.setItem("obsSettings",JSON.stringify({matchId:d.matchId||settings.matchId,template:normTpl(d.template)||settings.template,animation:d.animation||settings.animation,animOn:d.animOn!==undefined?d.animOn:settings.animOn}));}catch(e){}
+ try{localStorage.setItem("obsSettings",JSON.stringify({matchLink:d.matchLink||"",matchId:d.matchId||settings.matchId,template:normTpl(d.template)||settings.template,animation:d.animation||settings.animation,animOn:d.animOn!==undefined?d.animOn:settings.animOn}));}catch(e){}
  /* selgoyt ONLY - NO restrictions anywhere: his links never show Link
     Changed / Locked / Limit / Expired, whatever old flags say. The only
     stop is his own Disable/Delete switch (linkDisabled), which he asked
@@ -1050,6 +1050,8 @@ async function applySettings(d){
  if((blockedReason==="revoked"&&d.revoked===false)||blockedReason==="expired"||blockedReason==="limit")setBlocked("");
  if(d.matchLink!==undefined){const isT=/cricheroes\.(?:com|in)\/tournament\/\d{3,15}/i.test(String(d.matchLink||""));
   const nu=isT?String(d.matchLink):"";
+  if(nu){window.__scTournamentUrl=nu;const _tm=nu.match(/tournament\/(\d{3,15})/);
+   if(_tm&&window.SCClubBot&&SCClubBot.state.tournamentId!==_tm[1]){SCClubBot.state.tournamentId=_tm[1];SCClubBot.state.at=0;SCClubBot.refresh().catch(()=>{});}}
   if(nu!==autoTournamentUrl){autoTournamentUrl=nu;autoPendingId="";autoPendingCount=0;if(nu)setTimeout(autoTournamentTick,500);}}
  if(d.matchId&&String(d.matchId)!==String(settings.matchId)){
   if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();settings.matchId=String(d.matchId);score=null;prev=null;cancelAuto();changed=true;}

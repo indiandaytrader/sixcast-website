@@ -8,7 +8,7 @@
 window.SCBoardBots=(()=>{
  const data={},status={};
  const mid=()=>String((window.settings&&settings.matchId)||new URLSearchParams(location.search).get('m')||'');
- const turl=()=>window.__scTournamentUrl||'';
+ const turl=()=>window.__scTournamentUrl||(()=>{const t=new URLSearchParams(location.search).get('tid');return t?'https://cricheroes.com/tournament/'+t:''})();
  async function get(url,ms){
   const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||4000);
   try{const r=await fetch(url,{cache:'no-store',signal:c.signal});

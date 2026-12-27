@@ -184,14 +184,14 @@ window.SCData=(()=>{
   }
   switch(k){
    case 'preview':return i?has(d.ground,d.date):has(d.teamA,d.teamB)&&(present(d.stage)||present(d.tournament))
-   case 'xi':return has(d.teamA,d.teamB)&&[d.xiA,d.xiB].every(x=>x?.length===11&&x.every(present)&&new Set(x.map(norm)).size===11)
+   case 'xi':return has(d.teamA,d.teamB)&&[d.xiA,d.xiB].every(x=>x?.length>=11&&x.every(present)) /* squad 11 se zyada ho to bhi XI board chalega, page-wise (27 Dec Manda test) */
 
    case 'duck':return d.out?.confirmed===true&&d.out.runs===0&&has(d.out.name)
    case 'out':return d.out?.confirmed===true&&has(d.out.name,d.out.runs,d.out.balls)
 
    case 'stand':return has(d.stand?.a,d.stand?.b,d.stand?.aRuns,d.stand?.bRuns,d.stand?.runs)
    case 'need':return d.inn>=2&&has(d.need,d.remaining,d.battingTeam)&&d.remaining>0&&!present(d.result)
-   case 'summary':return present(d.result)&&(i?has(Object.values(d.innings||{})[i-1]?.score,Object.values(d.innings||{})[i-1]?.team):true)
+   case 'summary':return (present(d.result)||Object.values(d.innings||{}).some(a=>has(a?.score,a?.team)))&&(i?has(Object.values(d.innings||{})[i-1]?.score,Object.values(d.innings||{})[i-1]?.team):true) /* live match me bhi summary: ab tak ki innings */
    case 'potm':return has(d.potm?.name)
    case 'points':return (d.clubT10?.points||[]).length>0
    case 'bestbat':case 'topscorer':return (d.clubT10?.batting||[]).length>0

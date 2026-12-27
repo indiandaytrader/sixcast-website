@@ -27,7 +27,7 @@ const lines=(d,k)=>{
  case 'bestbat':case 'topscorer':return (d.clubT10?.batting||[]).map(r=>[labels[k],r.name,r.team,fmt(r.runs,'Runs'),fmt('Inn',r.matches),d.clubT10?.tournament])
  case 'bestbowl':return (d.clubT10?.bowling||[]).map(r=>['Best Bowler',r.name,r.team,fmt(r.wickets,'Wkts'),fmt('Inn',r.matches),d.clubT10?.tournament])
  case 'mvp':return (d.clubT10?.fielding||[]).map(r=>['MVP / Best Fielder',r.name,r.team,fmt(r.total??r.catches,'Dismissals'),fmt('Inn',r.matches),d.clubT10?.tournament])
- case 'summary':return [[labels[k],d.result,d.tournament,d.margin],...Object.values(d.innings||{}).map((a,i)=>[labels[k],a.team,a.versus,a.score,fmt(a.overs,'Overs'),a.title])]
+ case 'summary':return [[labels[k],d.result||d.tournament,d.tournament,d.margin||'Live'],...Object.values(d.innings||{}).filter(a=>a.score).map((a,i)=>[labels[k],a.team,a.versus,a.score,fmt(a.overs,'Overs'),a.title])]
  default:return (Array.isArray(d[k])&&d[k].length?d[k]:[{}]).map(x=>[labels[k],x.name,x.team,x.stat,x.detail||d.tournament])
  }}
 function pages(id,k,d={}){
@@ -38,7 +38,7 @@ function pages(id,k,d={}){
   const A=Math.max(1,Math.ceil((s.batting?.length||0)/(p.slim?5:11))),B=Math.max(1,Math.ceil((s.bowling?.length||0)/(p.slim?3:p.ultra?11:5)))
   return p.ultra?A+B:Math.max(A,B)
  }
- if(k==='xi')return p.slim?2:1
+ if(k==='xi')return p.slim?2:Math.max(1,Math.ceil(Math.max(d.xiA?.length||0,d.xiB?.length||0)/11))
  return ['striker','partner','bowler','last','out','newbat','newbowl','retbowl'].includes(k)?1:lines(d,k).length
 }
 async function render(canvas,id,k,d={},page=0){
@@ -206,7 +206,8 @@ async function render(canvas,id,k,d={},page=0){
     if(U){put('bat.wide.status',d.teamB,{x:990,w:595});put('bat.column.status',d.teamB,{x:990,w:595})}
     else put('@batting',d.teamB,{x:616,w:335,color:F['@bat.r'][4],align:'left'})
     for(let i=1;i<=11;i++){
-     put('bat'+i+'.no',i);put('bat'+i+'.name',val(A[i-1]),{w:U?720:395,h:U?30:32});put('bat'+i+'.name',val(B[i-1]),{x:U?990:616,w:U?695:395,h:U?30:32,align:'left'})
+     const j=page*11+i-1;
+     put('bat'+i+'.no',A[j]||B[j]?j+1:null);put('bat'+i+'.name',val(A[j]),{w:U?720:395,h:U?30:32});put('bat'+i+'.name',val(B[j]),{x:U?990:616,w:U?695:395,h:U?30:32,align:'left'})
     }
     if(!U){
      put('@bowling','Details',{w:150})
