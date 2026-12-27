@@ -6,7 +6,7 @@ const groups={
  'Players':{striker:'Striker',partner:'Non-Striker',bowler:'Current Bowler',last:'Previous Bowler',duck:'DUCK',out:'Out Batsman',newbat:'New Batsman',newbowl:'New Bowler',retbowl:'Returning Bowler'},
  'Live Match':{recent:'Last Wicket',overnow:'This Over',stand:'Current Partnership',need:'Runs Needed',ticker:'Bottom Ticker'},
  'Scorecards':{i1:'1st Innings',i2:'2nd Innings',i3:'3rd Innings',i4:'4th Innings'},
- 'Result':{summary:'Match Summary',potm:'Player Of The Match'}}
+ 'Result':{summary:'Match Summary',potm:'Player Of The Match'},'Tournament':{points:'Points Table',bestbat:'Best Batsman',bestbowl:'Best Bowler',mvp:'MVP / Best Fielder',topscorer:'Top Scorer'}}
 const labels=Object.assign({},...Object.values(groups)),images=new Map(),fonts=new Map()
 const ok=x=>typeof x==='string'?!!x.trim():Number.isFinite(x),val=x=>ok(x)?x:NA
 const fmt=(...v)=>v.every(ok)?v.join(' '):NA
@@ -23,6 +23,10 @@ const lines=(d,k)=>{
  case 'duck':return [['DUCK',d.out?.confirmed===true&&d.out?.runs===0?d.out.name:NA,d.out?.confirmed===true&&d.out?.runs===0?fmt(d.out.balls,'Balls'):NA,d.out?.confirmed===true&&d.out?.runs===0?0:null]]
  case 'out':return [['Batsman Out',d.out?.name,fmt(d.out?.balls,'Balls'),d.out?.runs,d.out?.how||(d.out?.status&&d.out.status!=='OUT'?d.out.status:NA),fmt('Fall',d.out?.fall)]]
  case 'potm':return [['Player Of The Match',d.potm?.name,d.potm?.team,d.potm?.stat,d.potm?.detail]]
+ case 'points':return (d.clubT10?.points||[]).map(r=>['Points Table',r.team,fmt('M',r.played,'W',r.won,'L',r.lost),fmt(r.points,'Pts'),fmt('NRR',r.nrr),d.clubT10?.tournament])
+ case 'bestbat':case 'topscorer':return (d.clubT10?.batting||[]).map(r=>[labels[k],r.name,r.team,fmt(r.runs,'Runs'),fmt('Inn',r.matches),d.clubT10?.tournament])
+ case 'bestbowl':return (d.clubT10?.bowling||[]).map(r=>['Best Bowler',r.name,r.team,fmt(r.wickets,'Wkts'),fmt('Inn',r.matches),d.clubT10?.tournament])
+ case 'mvp':return (d.clubT10?.fielding||[]).map(r=>['MVP / Best Fielder',r.name,r.team,fmt(r.total??r.catches,'Dismissals'),fmt('Inn',r.matches),d.clubT10?.tournament])
  case 'summary':return [[labels[k],d.result,d.tournament,d.margin],...Object.values(d.innings||{}).map((a,i)=>[labels[k],a.team,a.versus,a.score,fmt(a.overs,'Overs'),a.title])]
  default:return (Array.isArray(d[k])&&d[k].length?d[k]:[{}]).map(x=>[labels[k],x.name,x.team,x.stat,x.detail||d.tournament])
  }}

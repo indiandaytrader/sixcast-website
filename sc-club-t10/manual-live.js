@@ -56,7 +56,7 @@ window.SCManual=(()=>{
  }
  function update(s,id){
   if(match!==id||state&&state.inn!==(tplId()==="obs-league" ? (Number(s.innings)||undefined) : Number(s.innings)))reset()
-  match=id;state=SCData.build(s,state);updated=Date.now()
+  match=id;state=SCData.build(s,state);if(state&&s.clubT10)state.clubT10=s.clubT10;updated=Date.now()
   if(window.SCClub?.has(SCData.ids[tplId()]))SCClub.enrich(s,state)
   if(window.SCAqua?.has(SCData.ids[tplId()]))SCAqua.enrich(s,state)
   if(window.SCFive?.has(SCData.ids[tplId()]))SCFive.enrich(s,state)

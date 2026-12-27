@@ -745,6 +745,10 @@ if(miniBtns.length){
      PC side panel me poora controller chhota dikhe, scroll kam pade */
   var scMain=['Points Table','Playing XI','Best Batsman','Best Bowler','MVP / Best Fielder','Top Scorer','▶ Replay','Hide Card'];
   var scOrdered=scMain.concat(miniNames.filter(function(n){return scMain.indexOf(n)<0;}));
+  var scNotice=document.createElement('div'); scNotice.id='sc-mini-notice';
+  scNotice.textContent='NOTICE: Paste your TOURNAMENT link (not match link) in Studio to unlock all Mini Panel buttons.';
+  scNotice.style.cssText='margin:0 0 8px;padding:9px 11px;border:1px solid rgba(255,209,101,.45);border-radius:12px;background:rgba(255,209,101,.10);color:#ffe9b0;font:700 12.5px/1.45 system-ui';
+  miniParent.parentElement.insertBefore(scNotice,miniParent);
   miniParent.style.cssText='display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px';
   scOrdered.forEach(function(n,i){
     var main=i<scMain.length;

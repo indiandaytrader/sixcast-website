@@ -166,7 +166,7 @@ window.SCData=(()=>{
   const sum=k=>bat.length&&bat.every(x=>x[k]>=0)?bat.reduce((a,x)=>a+x[k],0):undefined
   const target=number(s.target),max=number(s.maxOvers??s.totalOvers),award=s.playerOfTheMatch||s.potm
   const result=s.resultText||s.result?.text||(typeof s.result==='string'?s.result:undefined)
-  return {inn,w,outs,out,retbowl:bowler&&bowler.balls>=6?bowler:last,teamA,teamB,xiA:squad(teamA,'A'),xiB:squad(teamB,'B'),innings:archive,striker,partner,bowler,last,stand,
+  return {inn,w,outs,out,clubT10:s.clubT10||prev?.clubT10,newbat:striker?.balls===0?striker:partner?.balls===0?partner:striker,newbowl:bowler,retbowl:bowler&&bowler.balls>=6?bowler:last,teamA,teamB,xiA:squad(teamA,'A'),xiB:squad(teamB,'B'),innings:archive,striker,partner,bowler,last,stand,
    stage:s.stage||s.matchTitle,tournament:s.tournamentName||s.tournament?.name||s.tournament,ground:s.groundName||s.ground||s.venue,date:s.matchDate||s.date,time:s.startTime,
    toss:s.tossText||s.toss?.text||s.toss,battingTeam:s.battingTeam,opponent:s.bowlingTeam,target:inn>=2?target:undefined,
    need:inn>=2&&target>score&&!result?target-score:undefined,remaining:max>0&&used!=null?Math.max(0,max*6-used):number(s.ballsLeft),
@@ -193,6 +193,10 @@ window.SCData=(()=>{
    case 'need':return d.inn>=2&&has(d.need,d.remaining,d.battingTeam)&&d.remaining>0&&!present(d.result)
    case 'summary':return present(d.result)&&(i?has(Object.values(d.innings||{})[i-1]?.score,Object.values(d.innings||{})[i-1]?.team):true)
    case 'potm':return has(d.potm?.name)
+   case 'points':return (d.clubT10?.points||[]).length>0
+   case 'bestbat':case 'topscorer':return (d.clubT10?.batting||[]).length>0
+   case 'bestbowl':return (d.clubT10?.bowling||[]).length>0
+   case 'mvp':return (d.clubT10?.fielding||[]).length>0||!!d.clubT10?.bestFielder
    case 'ticker':return [has(d.toss),has(d.tournament),valid('stand',d),has(d.fours,d.sixes,d.battingTeam),has(d.fours,d.sixes,d.battingTeam),valid('bowler',d)][i]
 
    default:return false
