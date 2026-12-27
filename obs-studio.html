@@ -1275,6 +1275,33 @@ if(miniBtns.length){
    },true);
    first.parentNode.insertBefore(card,first.nextSibling);
  }
+ var ATV_ALLOW=['atvcricketoffice@gmail.com','selgoyt@gmail.com'];
+ function showATV(){
+   if(document.querySelector('[data-template-id="obs-atv-royal-shield"]'))return;
+   var first=document.querySelector('.template-card[data-template-id="obs-club-t10"]')||document.querySelector('.template-card');
+   if(!first)return;
+   var card=first.cloneNode(true);
+   card.setAttribute('data-template-id','obs-atv-royal-shield');
+   card.setAttribute('data-template-name','A TV Cricket \u2022 Royal Shield');
+   card.querySelectorAll('*').forEach(function(el){
+     if(el.children.length===0){
+       if(/SixCast Club T10/.test(el.textContent))el.textContent='A TV Cricket \u2022 Royal Shield';
+       if(/New Ultra Pack/.test(el.textContent))el.textContent='Private Pack';
+     }});
+   var badge=card.querySelector('.club-badge'); if(badge)badge.remove();
+   var img=card.querySelector('img'); if(img){img.alt='A TV Cricket Royal Shield score strip';img.removeAttribute('src');
+     var ps=document.createElement('script');ps.src='sc-atv/assets.js?v=1';
+     ps.onload=function(){if(window.ATV_ASSETS&&ATV_ASSETS['thumb.webp'])img.src=ATV_ASSETS['thumb.webp'];};
+     document.head.appendChild(ps);}
+   card.addEventListener('click',function(e){
+     e.preventDefault();e.stopPropagation();
+     try{var s=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');
+       s.tpl='obs-atv-royal-shield';s.tplName='A TV Cricket \u2022 Royal Shield';
+       localStorage.setItem('scDemoStudio',JSON.stringify(s));}catch(err){}
+     location.reload();
+   },true);
+   first.parentNode.insertBefore(card,first);
+ }
  function init(){
    if(!window.firebase)return;
    fetch('admin.html',{cache:'no-store'}).then(function(r){return r.text()}).then(function(html){
@@ -1285,6 +1312,7 @@ if(miniBtns.length){
      firebase.auth().getRedirectResult().catch(function(){});
      firebase.auth().onAuthStateChanged(function(u){
        if(u&&u.email&&ALLOW.indexOf(u.email.toLowerCase())>-1)showAqua();
+       if(u&&u.email&&ATV_ALLOW.indexOf(u.email.toLowerCase())>-1)showATV();
      });
      document.querySelectorAll('a,button').forEach(function(el){
        var t=(el.textContent||'').trim();

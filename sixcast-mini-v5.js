@@ -1,6 +1,7 @@
 'use strict';
 (()=>{
  const $=id=>document.getElementById(id), buttons=[...document.querySelectorAll('[data-k]')]
+ let atvEnabled=false
  const mode=SCPlus.transport();mode.reset()
  const settings='https://sixcast-obs-assets.sixcast.workers.dev/settings/'
  const scores='https://sixcast-obs-score.sixcast.workers.dev/api/obs-score?matchId='
@@ -24,7 +25,7 @@
  const note=(s,c='')=>{$('status').textContent=s;$('status').className=c}
  const guide=()=>{const el=$('status');el.className='bad';el.innerHTML='Open <a href="https://sixcast.in/obs-studio.html" target="_blank" rel="noopener" style="color:#ffca27;font-weight:700">Studio</a> &gt; Copy Mini Link &gt; Paste Full Personal Link Here. Plain Link Will Not Work Inside OBS.'}
  function clear(){
-  mode.reset();++epoch;clearTimeout(pollTimer);state=null;active=null;stamp=feedback=0
+  if(atvEnabled)ATVModel.detach();atvEnabled=false;mode.reset();++epoch;clearTimeout(pollTimer);state=null;active=null;stamp=feedback=0
   $('panel').hidden=true;$('match').textContent=''
  }
  async function request(url,options={}){
@@ -41,6 +42,15 @@
  }
  setInterval(()=>{if(!busy&&state&&Date.now()-stamp>10000)paint()},1000)
  function paint(){
+  if(atvEnabled){
+   for(const b of buttons){
+    const ok=Date.now()-stamp<=10000&&ATVModel.ready(b.dataset.k,state)
+    b.hidden=false;b.disabled=busy||!ok;b.style.opacity=ok?'':'.36'
+    b.setAttribute('aria-disabled',String(b.disabled))
+   }
+   for(const sec of document.querySelectorAll('#panel section'))sec.hidden=false
+   return
+  }
   for(const b of buttons){
    const ok=Date.now()-stamp<=10000&&SCComplete.ready(b.dataset.k,state)
    b.hidden=false;b.disabled=busy||!ok;b.style.opacity=ok?'':'.36'
@@ -57,15 +67,19 @@
    if(bannedData(d)){showBanned();return}
    if(!valid(d,a)){state=null;$('panel').hidden=true;note('Connect your match and press Start Now in Studio.','bad');return}
    if(a.mid&&d.matchId&&a.mid!==String(d.matchId)){state=null;stamp=0;mode.reset();paint()}
-   a.mid=String(d.matchId||a.mid||linkMatch);mode.sync(d,a.mid);if(d.channel)a.channel=d.channel
-   SCBoardBots.bind(a.mid,d)
+   a.mid=String(d.matchId||a.mid||linkMatch);mode.sync(d,a.mid);
+   if(atvEnabled!==(d.template==='obs-atv-royal-shield')){state=null;stamp=0;ATVModel.detach()}
+   atvEnabled=d.template==='obs-atv-royal-shield'
+   if(atvEnabled)ATVModel.bind(a.mid,d)
+   if(d.channel)a.channel=d.channel
+   if(!atvEnabled)SCBoardBots.bind(a.mid,d)
    const _tm=String(d.matchLink||'').match(/tournament\/(\d{3,15})/);
    if(_tm&&window.SCClubBot&&SCClubBot.state.tournamentId!==_tm[1]){SCClubBot.state.tournamentId=_tm[1];SCClubBot.state.at=0;SCClubBot.refresh().catch(()=>{})}
    $('panel').hidden=false
    const s=await request(scores+a.mid)
    if(id!==epoch)return
    if(!s||(s.error&&!s.upcoming)||(s.matchId&&String(s.matchId)!==a.mid))throw Error('score')
-   state=SCComplete.shape(SCData.build(s,state),s);stamp=Date.now()
+   state=atvEnabled?ATVModel.model(s,state):SCComplete.shape(SCData.build(s,state),s);stamp=Date.now()
    $('match').textContent=s.matchTitle||[s.battingTeam,s.bowlingTeam].filter(Boolean).join(' vs ')||'Match '+a.mid
    paint()
    if(!busy&&Date.now()>feedback)note(buttons.some(b=>!b.hidden)?'●  Ready  ·  Match '+a.mid:'Waiting for match data',buttons.some(b=>!b.hidden)?'good':'')
@@ -107,7 +121,7 @@
   if(busy&&k==='hide'){waitingHide=true;return}
   const a=active,id=epoch
   if(!a||busy||(!user&&!tokenMode)||$('panel').hidden)return
-  if(!['hide','replay','hold','strip','auto'].includes(k)&&(!SCComplete.ready(k,state)||Date.now()-stamp>10000)){note('Wait for fresh match data.');return}
+  if(!['hide','replay','hold','strip','auto'].includes(k)&&(!(atvEnabled?ATVModel.ready(k,state):SCComplete.ready(k,state))||Date.now()-stamp>10000)){note('Wait for fresh match data.');return}
   busy=true;for(const b of document.querySelectorAll("#panel button"))b.disabled=b.id!=='hide';note('Sending…')
   try{
    const d=await request(settings+a.token)

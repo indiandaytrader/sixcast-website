@@ -190,6 +190,9 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <script src="sc-render.js?v=boards3"></script>
 <script src="sc-route.js?v=boards3"></script>
 <script src="sc-seven/live.js?v=boards3"></script>
+<script src="sc-atv/model.js?v=1"></script>
+<script src="sc-atv/assets.js?v=1"></script>
+<script src="sc-atv/royal.js?v=1"></script>
 <script>
 "use strict";
 /* SixCast OBS Live - real premium/ultra template plates + layout.json text,
@@ -232,7 +235,7 @@ const q=new URLSearchParams(location.search);
 if(window.SCFour)SCFour.install();
 if(window.SCDiamond)SCDiamond.install();
 if(window.SCMotion)SCMotion.install();
-const PREMIUM=["obs-league",...window.SCPremiumPro.ids,...Object.keys(window.SCMotion?.ids||{}),...Object.keys(window.SCDiamond?.ids||{}),...SC7Data.ids,...Object.keys(window.SCFour?.ids||{}),"aurora","crimson","imperial","jade","platinum","plum","sapphire","solar","stealth","titanium","volt"];
+const PREMIUM=["obs-atv-royal-shield","obs-league",...window.SCPremiumPro.ids,...Object.keys(window.SCMotion?.ids||{}),...Object.keys(window.SCDiamond?.ids||{}),...SC7Data.ids,...Object.keys(window.SCFour?.ids||{}),"aurora","crimson","imperial","jade","platinum","plum","sapphire","solar","stealth","titanium","volt"];
 const ULTRA=["ultra-cobalt","ultra-emerald","ultra-glacier","ultra-indigo","ultra-nova","ultra-ruby","ultra-volt"];
 const LEGACY={"premium-classic":"imperial","solar-alloy":"solar","crimson-carbon":"crimson",
  "ultra":"ultra-cobalt","premium":"imperial"};
@@ -256,7 +259,7 @@ const overlaySessionId=(()=>{try{
   return Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");}})();
 function setBlocked(reason,title,text){
  if(blockedReason===reason)return;blockedReason=reason;
- if(reason){window.SCMotion?.stop();window.SCPremiumPro?.stop();window.SCLeague?.stop();SCManual.reset();SCSeven.reset();cancelAuto();score=null;prev=null;
+ if(reason){if(atvSelected())ATVRoyal.reset();window.SCMotion?.stop();window.SCPremiumPro?.stop();window.SCLeague?.stop();SCManual.reset();SCSeven.reset();cancelAuto();score=null;prev=null;
   if(reason==="banned"){$("blocked").classList.remove("show");}
   else{$("blockedTitle").textContent=title;$("blockedText").textContent=text;$("blocked").classList.add("show");}
   $("cv").style.display="none";
@@ -332,6 +335,7 @@ async function sendPresence(){
 let score=null,prev=null,layout=null,layoutTpl="",cardMode="",
  cardUntil=0,cardCtx={},animTimer=null,animGen=0,animDur={},lastCardAt=0,lastEventAt=0,fontsReady=false;
 const imgCache={};
+const atvSelected=()=>tplId()==="obs-atv-royal-shield";
 function tplId(){let t=String(settings.template||"imperial").toLowerCase();t=LEGACY[t]||t;
  return (PREMIUM.includes(t)||ULTRA.includes(t))?t:"obs-ispl-01-gold";}
 function isUltra(){return ULTRA.includes(tplId());}
@@ -348,10 +352,11 @@ async function loadFonts(){
   await ff.load();document.fonts.add(ff);}catch(e){}}));
  fontsReady=true;}
 async function loadLayout(){
+ if(atvSelected()){ATVRoyal.preload();return null}
  const t=tplId();if(t==="obs-league"||window.SCPremiumPro.isPro(t))return null;if(window.SCMotion?.ids[t]||SCSeven.isSeven(t)||window.SCFour?.ids[t]||window.SCDiamond?.ids[t])return null;scFourBuffer=null;if(layout&&layoutTpl===t)return layout;
  try{layout=await (await fetch(ASSETS+t+"/layout.json",{cache:"no-cache"})).json();layoutTpl=t;}
  catch(e){layout=null;} return layout;}
-function preloadAnim(){if(tplId()==="obs-league"||window.SCClub?.has(tplId()))return;EVENTS.forEach(e=>{const i=new Image();i.src=ASSETS+"anim/"+pack()+"/"+e+".webp";});
+function preloadAnim(){if(atvSelected())return;if(tplId()==="obs-league"||window.SCClub?.has(tplId()))return;EVENTS.forEach(e=>{const i=new Image();i.src=ASSETS+"anim/"+pack()+"/"+e+".webp";});
  fetch(ASSETS+"anim/manifest.json").then(r=>r.json()).then(m=>{
   const walk=o=>{if(!o||typeof o!=="object")return;
    for(const k in o){const v=o[k];
@@ -639,6 +644,7 @@ let renderGen=0,scFourBuffer=null,lastRenderSig="",lastRenderAt=0;
 function renderSig(){const s=score||{};return JSON.stringify([tplId(),cardMode,cardCtx?.batsman?.name,cardCtx?.bowler?.name,s.innings,s.score,s.wickets,s.balls,s.overs,s.target,s.resultText,s.needLine,s.batsmen,s.bowler,s.thisOver,s.battingTeam,s.bowlingTeam]);}
 async function render(force){
  if(blockedReason)return;
+ if(atvSelected()){ATVRoyal.motion(settings.animOn!==false);return}
  if(SCSeven.isSeven(tplId())){SCSeven.paint();return}
  if(!score||score.loaded===false){
   /* PRISM V2: ek baar score aa gaya to feed ke transient down par
@@ -694,6 +700,7 @@ async function render(force){
 function hideAnim(){animGen++;clearTimeout(animTimer);const img=$("anim");
  img.onload=null;img.onerror=null;img.classList.remove("show");img.removeAttribute("src");}
 function showEvent(kind){
+ if(atvSelected()){ATVRoyal.show(kind);return}
  if(blockedReason)return;
  /* Streamer turned Event Animation OFF in OBS Studio: no auto/manual/
     replay animation. Score strip and cards are untouched. */
@@ -795,7 +802,7 @@ function pumpAuto(){
    autoQueue.shift();pumpAuto();return;}
   if(item.name&&(k==="newbowl"||k==="retbowl")&&score&&normP(score.bowler?.name)!==item.name){
    autoQueue.shift();pumpAuto();return;}
-  const ok=SCSeven.isSeven(tplId())?SCSeven.auto(k,item.rawName,item.career,item.extra):SCManual.auto(k,item.rawName,item.career,item.extra);
+  const ok=atvSelected()?ATVRoyal.auto(k,item.rawName,item.career):SCSeven.isSeven(tplId())?SCSeven.auto(k,item.rawName,item.career,item.extra):SCManual.auto(k,item.rawName,item.career,item.extra);
   if(ok){autoQueue.shift();autoBusyUntil=Date.now()+(["newbat","out","newbowl","retbowl"].includes(k)?(tplId()==="obs-league"?8120:7200):4700);}
   else if(++item.tries>14)autoQueue.shift();
   else item.at=Date.now()+1500;
@@ -898,6 +905,7 @@ function detect(s){
  }
  clubCtx={id:clubDeliveryId(s)};
  if(mile&&kind!=="wicket"&&!(tplId()==="obs-league"&&kind)&&!clubSelected())kind=mile;
+ if(atvSelected())kind=ATVRoyal.delivery(s,prev,kind);
  if(kind)showEvent(kind);
  if(wicket){
   const gone=(prev.batsmen||[]).find(b=>normP(b.name)&&!pair.some(n=>normP(n.name)===normP(b.name)));
@@ -976,6 +984,13 @@ async function fetchScore(){
   if(s.loaded===false&&score&&score.loaded!==false)return;
   if(isStaleScore(s))return;
   if(window.SCBoardBots&&SCBoardBots.match!==String(id))SCBoardBots.bind(id,{matchLink:autoTournamentUrl})/* purana score naye ko peeche nahi karega */
+  if(atvSelected()){
+   if(!ATVModel.bound(id))ATVModel.bind(id,{matchLink:autoTournamentUrl})
+   if(s.stale)return
+   score=s;ATVRoyal.update(s,id)
+   if(s.loaded!==false&&id===settings.matchId&&!blockedReason)detect(s)
+   return
+  }
   if(SCSeven.isSeven(tplId())){
    score=s;window.SCCardBots?.update(s);SCSeven.update(s,id);if(s.loaded!==false&&id===settings.matchId&&!blockedReason)detect(s);return
   }
@@ -1061,11 +1076,12 @@ async function applySettings(d){
    if(_tm&&window.SCClubBot&&SCClubBot.state.tournamentId!==_tm[1]){SCClubBot.state.tournamentId=_tm[1];SCClubBot.state.at=0;SCClubBot.refresh().catch(()=>{});}}
   if(nu!==autoTournamentUrl){autoTournamentUrl=nu;autoPendingId="";autoPendingCount=0;if(nu)setTimeout(autoTournamentTick,500);}}
  if(d.matchId&&String(d.matchId)!==String(settings.matchId)){
+  if(atvSelected())ATVRoyal.reset();
   if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();settings.matchId=String(d.matchId);score=null;prev=null;cancelAuto();changed=true;}
  if(d.template&&normTpl(d.template)!==settings.template&&normTpl(d.template)!=="obs-club-t10"){
   const p=new URLSearchParams(location.search);p.set("tpl",normTpl(d.template));p.set("animOn",settings.animOn===false?"0":"1");location.replace("obs-live.html?"+p.toString());return;}
  if(d.template&&normTpl(d.template)!==settings.template){
-  const prevSeven=SCSeven.isSeven(tplId());
+  if(atvSelected())ATVRoyal.reset();const prevSeven=SCSeven.isSeven(tplId());
   window.SCMotion?.stop();SCManual.clear();window.SCLeague?.stop();window.SCPremiumPro?.stop();settings.template=normTpl(d.template);
   if(tplId()==="obs-league")hideAnim();
   if(prevSeven||SCSeven.isSeven(tplId())){
@@ -1076,14 +1092,16 @@ async function applySettings(d){
   settings.animation=d.animation;preloadAnim();changed=true;}
  if(d.animOn!==undefined){
   const v=d.animOn!==false;
-  if(v!==settings.animOn){settings.animOn=v;
+  if(v!==settings.animOn){settings.animOn=v;if(atvSelected())ATVRoyal.motion(v);
    if(!v)hideAnim();}}
+ if(atvSelected()&&d.cardAt)ATVRoyal.modes(d);
  if(d.cardAt&&+d.cardAt>lastSevenCommand){
    const freshPress=+d.cardAt>=sevenStarted-2000;
    if(freshPress)cancelAuto();
    if(+d.cardAt<=Date.now()+5000)lastSevenCommand=+d.cardAt;
    if(freshPress){
-    if(SCSeven.isSeven(tplId()))SCSeven.receive(d);
+    if(atvSelected())ATVRoyal.receive(d);
+    else if(SCSeven.isSeven(tplId()))SCSeven.receive(d);
     else SCManual.receive(d);}
   }
  if(d.eventAt&&d.eventAt!==lastEventAt){lastEventAt=d.eventAt;
@@ -1115,7 +1133,7 @@ async function autoTournamentTick(){
     if(!settings.matchId||autoPendingCount>=2){
       autoPendingId="";autoPendingCount=0;
       if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();
-      settings.matchId=target;score=null;prev=null;cancelAuto();lastRenderSig="";
+      if(atvSelected())ATVRoyal.reset();settings.matchId=target;score=null;prev=null;cancelAuto();lastRenderSig="";
       await loadLayout();fetchScore();render(true);
     }
   }else{autoPendingId="";autoPendingCount=0;}
@@ -1128,7 +1146,7 @@ async function pollSettings(){
  const token=q.get("t");if(!token)return;
  try{const r=await fetch(ASSETS+"settings/"+encodeURIComponent(token),{cache:"no-store"});
   if(!r.ok)return;const d=await r.json();
-  if(d.updatedAt&&d.updatedAt===lastSettingsAt&&!blockedReason&&!SCSeven.isSeven(tplId())&&!SCSeven.isSeven(d.template))return;
+  if(d.updatedAt&&d.updatedAt===lastSettingsAt&&!atvSelected()&&!blockedReason&&!SCSeven.isSeven(tplId())&&!SCSeven.isSeven(d.template))return;
   lastSettingsAt=d.updatedAt||0;applySettings(d);}catch(e){}}
 
 /* OBS browser-source API: if this source is placed in a Replay scene and
