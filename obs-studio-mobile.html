@@ -197,9 +197,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">1. Connect Match Feed</span>
           <span class="px-2 py-0.5 rounded bg-surface-container-high border border-primary/40 font-label text-label-sm text-primary">CricHeroes</span>
         </div>
-        <input id="match-url-input" type="url" placeholder="Paste LIVE match link here — https://cricheroes.com/scorecard/..." inputmode="url" aria-label="Match URL" class="w-full rounded bg-surface-dim border border-outline text-on-surface font-mono text-mono-sm px-3 py-2.5">
+        <input id="match-url-input" type="url" placeholder="Paste LIVE match or tournament link here — https://cricheroes.com/..." inputmode="url" aria-label="Match URL" class="w-full rounded bg-surface-dim border border-outline text-on-surface font-mono text-mono-sm px-3 py-2.5">
         <button type="button" class="w-full py-3 rounded bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-lg cursor-pointer">Sync Match</button>
-        <div style="background:rgba(255,209,101,.14);border:1px solid #FFD165;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.5;color:#FFE9A8"><strong>STEP 1:</strong> Paste your <strong>LIVE match link</strong> in the box below. Use the <strong>match link only</strong> — not the tournament link.<br><strong>STEP 2:</strong> Tap <strong>Scan Match</strong>. &nbsp;<strong>STEP 3:</strong> Tap <strong>Start Match</strong>.</div>
+        <div style="background:rgba(255,209,101,.14);border:1px solid #FFD165;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.5;color:#FFE9A8"><strong>STEP 1:</strong> Paste your <strong>LIVE match link or tournament link</strong> in the box below. The live match will be found automatically from your tournament link.<br><strong>STEP 2:</strong> Tap <strong>Scan Match</strong>. &nbsp;<strong>STEP 3:</strong> Tap <strong>Start Match</strong>.</div>
       </section>
 
       <!-- Step 2: Score Strip Template -->
@@ -407,7 +407,7 @@ if(scanBtn)scanBtn.addEventListener('click',function(){
   showDetail('Scanning match…','','');
   var tm=v.match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);
   if(tm){
-    fetch('https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId='+encodeURIComponent(tm[1])+'&tournamentUrl='+encodeURIComponent(v),{cache:'no-store'})
+    fetch('https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?fast=1&tournamentId='+encodeURIComponent(tm[1])+'&tournamentUrl='+encodeURIComponent(v),{cache:'no-store'})
      .then(function(r){return r.json()}).then(function(j){window.scTournament=j;if(window.scRefreshMini)scRefreshMini();if(window.scBotsRefresh)scBotsRefresh();
        if(j&&j.live&&j.live.length){var lv=j.live[0];matchId=String(lv.matchId||matchId);buildLink();scSaveState();if(window.scSyncStream)scSyncStream();
          fetchScore(matchId,function(){showDetail(esc(lv.title||'Live match'),'','Live match found in your tournament.');});
@@ -566,7 +566,7 @@ function scTournamentData(cb){
   if(cached&&String(cached.tournamentId)===tm[1]&&(scParsePoints(cached.pointsTable)||scParseLeader(cached.leaderboard))){cb(cached);return;}
   var tries=0;
   (function go(){
-    fetch('https://auction.sixcast.in/api/tournament-live?tournamentId='+tm[1],{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+    fetch('https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?tournamentId='+tm[1],{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
       if(scParsePoints(j.pointsTable)||scParseLeader(j.leaderboard)){window.scTournament=j;if(window.scRefreshMini)scRefreshMini();cb(j);}
       else if(++tries<3)setTimeout(go,2500);
       else cb(j);
@@ -585,8 +585,8 @@ function scTid(){var m=(input.value||'').match(/tournament\/(\d{3,15})/);return 
 function scFetchJson(u){return fetch(u,{cache:'no-store'}).then(function(r){return r.json()});}
 function scBotSources(){
   var tid=scTid(),src=[];
-  if(tid){src.push(scFetchJson('https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId='+tid));
-          src.push(scFetchJson('https://auction.sixcast.in/api/tournament-live?tournamentId='+tid));}
+  if(tid){src.push(scFetchJson('https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?fast=1&tournamentId='+tid));
+          src.push(scFetchJson('https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?tournamentId='+tid));}
   if(matchId)src.push(scFetchJson('https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId='+encodeURIComponent(matchId)));
   if(window.scTournament)src.push(Promise.resolve(window.scTournament));
   if(window.scDetail)src.push(Promise.resolve(window.scDetail));
@@ -716,7 +716,7 @@ if(miniBtns.length){
   var scMain=['Points Table','Playing XI','Best Batsman','Best Bowler','MVP / Best Fielder','Top Scorer','▶ Replay','Hide Card'];
   var scOrdered=scMain.concat(miniNames.filter(function(n){return scMain.indexOf(n)<0;}));
   var scNotice=document.createElement('div'); scNotice.id='sc-mini-notice';
-  scNotice.textContent='Paste your LIVE match link above (match link only, not tournament link), then tap Scan Match, then Start Match.';
+  scNotice.textContent='Paste your LIVE match link or tournament link above, then tap Scan Match, then Start Match.';
   scNotice.style.cssText='margin:0 0 8px;padding:9px 11px;border:1px solid rgba(255,209,101,.45);border-radius:12px;background:rgba(255,209,101,.10);color:#ffe9b0;font:700 12.5px/1.45 system-ui';
   miniParent.parentElement.insertBefore(scNotice,miniParent);
   miniParent.style.cssText='display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px';
@@ -971,7 +971,7 @@ if(miniBtns.length){
     });
  }
  function tournament(tid,link){
-   return fetch('https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId='+encodeURIComponent(tid)+'&tournamentUrl='+encodeURIComponent(link),{cache:'no-store'})
+   return fetch('https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?fast=1&tournamentId='+encodeURIComponent(tid)+'&tournamentUrl='+encodeURIComponent(link),{cache:'no-store'})
     .then(function(r){return r.json()}).then(function(j){
       if(j&&j.live&&j.live.length&&j.live[0].matchId){
         var lv=j.live[0], ttl=lv.title||'Live match';
@@ -1816,7 +1816,7 @@ if(miniBtns.length){
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
 })();
 </script>
-<!--sc-build:emaillogin1-20261227-->
+<!--sc-build:tournament1-20261228-->
 <script>
 /* 28 Dec 2026: copy ka asal kaam upar wale capture handler me hai
    (wahi sabse pehle chalta hai). Yahan sirf match-link input focus. */
