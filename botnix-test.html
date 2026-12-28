@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SixCast — Botnix Complete Test</title>
+<style>
+*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;background:#0b1220;color:#fff;margin:0;padding:16px}
+main{max-width:980px;margin:auto}h1{font-size:24px;margin:4px 0}h2{font-size:18px;margin:18px 0 8px}
+small,.hint{color:#aab6cc}.card{background:#16213a;border:1px solid #26365e;border-radius:14px;padding:16px;margin:12px 0}
+input{width:100%;padding:14px;font-size:16px;border-radius:10px;border:1px solid #445;background:#0e1830;color:#fff}
+button{padding:13px 16px;font-size:16px;font-weight:700;border:0;border-radius:10px;background:#f5b301;color:#111;cursor:pointer}
+button.alt{background:#24365e;color:#fff}button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.row button{flex:1;min-width:150px}
+#status{white-space:pre-wrap;word-break:break-word;line-height:1.55;font-size:15px}
+.ok{color:#4ade80}.bad{color:#f87171}.warn{color:#fbbf24}
+/* strip preview */
+#stage{position:relative;background:linear-gradient(180deg,#12351f,#0a2415);border-radius:14px;min-height:230px;overflow:hidden;padding:14px}
+#cardBox{position:absolute;left:50%;top:16px;transform:translateX(-50%);width:min(92%,720px);background:rgba(8,14,30,.96);border:2px solid #f5b301;border-radius:14px;padding:14px 18px;display:none;z-index:5;max-height:78%;overflow:auto}
+#cardBox h3{margin:0 0 8px;color:#f5b301;font-size:19px}#cardBody{white-space:pre-wrap;line-height:1.6;font-size:16px}
+#replayBox{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:54px;font-weight:900;letter-spacing:3px;color:#f5b301;text-shadow:0 3px 14px #000;z-index:6}
+#strip{position:absolute;left:10px;right:10px;bottom:34px;background:linear-gradient(90deg,#101d3a,#1d2f5e 55%,#101d3a);border:1px solid #f5b301;border-radius:12px;padding:10px 14px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#strip .score{font-size:30px;font-weight:900}#strip .team{font-size:17px;font-weight:700}
+#strip .sub{font-size:13px;color:#cdd8f2}#balls{display:flex;gap:5px}.ball{min-width:26px;height:26px;border-radius:50%;background:#24365e;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;padding:0 4px}
+.ball.w{background:#b91c1c}.ball.b{background:#15803d}
+#ticker{position:absolute;left:0;right:0;bottom:0;background:#f5b301;color:#111;font-weight:700;padding:6px 12px;display:none;white-space:nowrap;overflow:hidden}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.grid button{background:#24365e;color:#fff;font-size:14px;padding:12px 8px}.grid button.on{background:#f5b301;color:#111}
+#log{white-space:pre-wrap;word-break:break-word;line-height:1.55;font-size:13px;color:#cdd8f2;max-height:260px;overflow:auto}
+.kv{display:flex;gap:14px;flex-wrap:wrap}.kv div{background:#0e1830;border-radius:10px;padding:10px 14px}.kv b{color:#f5b301}
+</style></head><body><main>
+<h1>SixCast — Botnix Complete Test</h1>
+<p class="hint">Ye alag TEST page hai. Main website / Studio / chal raha score isse nahi badlega.
+Tournament ya live match link paste karo, Scan dabao, phir Start Match dabao.
+Neeche strip preview + poora Scoring Control Panel chalega.</p>
+
+<div class="card">
+<label><b>Tournament / Live Match Link</b></label>
+<input id="link" placeholder="https://chshare.link/tournament/... ya cricheroes match/tournament link">
+<div class="row">
+<button id="scanBtn">1) SCAN MATCH</button>
+<button id="startBtn" class="alt" disabled>2) START MATCH</button>
+<button id="stopBtn" class="alt" disabled>STOP</button>
+</div>
+<div class="row">
+<button id="copyBtn" class="alt">COPY TEST LINK (browser me paste karke check karo)</button>
+</div>
+<p id="status">Link paste karke SCAN dabao.</p>
+<div class="kv">
+<div>Match ID: <b id="kvMatch">—</b></div>
+<div>Tournament ID: <b id="kvTid">—</b></div>
+<div>MQTT: <b id="kvMqtt">band</b></div>
+<div>Push count: <b id="kvPush">0</b></div>
+<div>Last update: <b id="kvAge">—</b></div>
+<div>Scan time: <b id="kvScan">—</b></div>
+</div>
+</div>
+
+<h2>Strip Preview (test)</h2>
+<div id="stage">
+<div id="cardBox"><h3 id="cardTitle"></h3><div id="cardBody"></div></div>
+<div id="replayBox">REPLAY</div>
+<div id="strip"><div><div class="team" id="stTeam">Match start karo</div><div class="sub" id="stSub">Batsman / bowler yahan aayega</div></div>
+<div><div class="score" id="stScore">—</div><div class="sub" id="stOver"></div></div>
+<div><div class="sub">THIS OVER</div><div id="balls"></div></div></div>
+<div id="ticker"></div>
+</div>
+
+<h2>Scoring Control Panel (sab button use karke check karo)</h2>
+<div class="card"><div class="grid" id="panel"></div>
+<p class="hint">Button dabane par card upar preview me aayega. Data na ho to button par saaf likha aayega — fake data nahi dikhega.</p></div>
+
+<h2>Timing / Log</h2>
+<div class="card"><div id="log">—</div></div>
+</main>
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var S={link:"",tid:"",matchId:"",title:"",tournament:null,data:null,score:null,running:false,
+push:0,lastAt:0,autoHide:false,hideTimer:null,scanMs:null,sockets:[]};
+function log(m){var el=$("log");var t=new Date().toLocaleTimeString("en-IN",{hour12:false});
+ el.textContent=(el.textContent==="—"?"":el.textContent+"\n")+"["+t+"] "+m;el.scrollTop=el.scrollHeight;}
+function status(m,cls){var el=$("status");el.textContent=m;el.className=cls||"";}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+async function timedFetch(url){var t0=performance.now();var r=await fetch(url,{cache:"no-store"});
+ var txt=await r.text();var ms=Math.round(performance.now()-t0);var j=null;try{j=JSON.parse(txt)}catch(e){}
+ return{ms:ms,status:r.status,txt:txt,json:j};}
+function parseIds(v){
+ var m=v.match(/tournament\/(\d+)/);if(m)return{tid:m[1],matchId:""};
+ m=v.match(/scorecard\/(\d+)/)||v.match(/match\/(\d+)/);if(m)return{tid:"",matchId:m[1]};
+ if(/^\d{5,}$/.test(v))return{tid:"",matchId:v};
+ return{tid:"",matchId:""};}
+async function scan(){
+ var v=$("link").value.trim();if(!v){status("Pehle link paste karo.","warn");return;}
+ S.link=v;var ids=parseIds(v);S.tid=ids.tid;S.matchId=ids.matchId;S.title="";
+ $("scanBtn").disabled=true;status("Scan chal raha hai…");
+ var t0=performance.now();
+ try{
+  if(!S.tid&&!S.matchId){
+   log("Link resolve kar raha hai (Botnix/auction route)…");
+   var rr=await timedFetch("https://auction.sixcast.in/api/resolve-link?url="+encodeURIComponent(v));
+   log("Resolve: "+rr.status+" | "+(rr.ms/1000).toFixed(2)+"s");
+   if(rr.json){S.tid=rr.json.tournamentId||"";S.matchId=rr.json.matchId||"";}
+  }
+  if(S.tid){
+   log("Tournament live match dhoondh raha hai (Botnix route)…");
+   var tr=await timedFetch("https://auction.sixcast.in/api/tournament-live?tournamentId="+encodeURIComponent(S.tid));
+   log("Tournament data: "+tr.status+" | "+(tr.ms/1000).toFixed(2)+"s");
+   S.tournament=tr.json;
+   var live=(tr.json&&tr.json.live)||[];
+   if(live.length){S.matchId=String(live[0].matchId);S.title=live[0].title||"";}
+   else if(!S.matchId){status("Tournament mil gaya ("+S.tid+"), par abhi live match nahi hai. Match shuru hote hi dobara SCAN dabao.","warn");}
+  }
+  S.scanMs=Math.round(performance.now()-t0);
+  $("kvMatch").textContent=S.matchId||"—";$("kvTid").textContent=S.tid||"—";
+  $("kvScan").textContent=(S.scanMs/1000).toFixed(2)+"s";
+  if(S.matchId){
+   status("Scan ho gaya ✓\n"+(S.title||"Live match")+"\nMatch ID: "+S.matchId+"\nAb START MATCH dabao.","ok");
+   $("startBtn").disabled=false;
+  }else if(S.tid){$("startBtn").disabled=true;}
+  else status("Link samajh nahi aaya. Tournament ya match link paste karo.","bad");
+ }catch(e){
+  status("Scan fail: "+e+"\nNote: ye page rawcdn link se khulega tabhi data route chalega (browser security).","bad");
+  log("Scan error: "+e);
+ }
+ $("scanBtn").disabled=false;
+}
+/* ---------- score data ---------- */
+function battingTeam(d){if(!d)return null;var inn=d.current_inning||1;
+ var a=d.team_a,b=d.team_b;
+ function has(t){return t&&t.innings&&t.innings.some(function(i){return i.inning===inn&&(i.total_run>0||i.overs_played!=="0")})}
+ if(has(a)&&!has(b))return a;if(has(b)&&!has(a))return b;
+ return inn===2?b:a;}
+function innOf(t,d){if(!t||!t.innings)return null;var inn=(d&&d.current_inning)||1;
+ return t.innings.filter(function(i){return i.inning===inn})[0]||t.innings[0]||null;}
+function renderStrip(){
+ var d=S.data,sc=S.score;
+ if(sc&&sc.loaded){
+  $("stTeam").textContent=sc.battingTeam||S.title||"Live";
+  $("stScore").textContent=sc.score+"/"+sc.wickets;
+  $("stOver").textContent=sc.overs+" OV • "+(sc.needLine||"");
+  var bt=(sc.batsmen||[]).map(function(x){return (x.striker?"★ ":"")+x.name+" "+x.runs+" ("+x.balls+")"}).join("  •  ");
+  $("stSub").textContent=bt+(sc.bowler?"  |  "+sc.bowler.name+" "+sc.bowler.wickets+"-"+sc.bowler.runs+" ("+sc.bowler.overs+")":"");
+  ballsHtml(sc.thisOver||[]);return;
+ }
+ if(!d)return;
+ var t=battingTeam(d),inn=innOf(t,d);
+ $("stTeam").textContent=(t&&t.name)||S.title||"Live";
+ if(inn)$("stScore").textContent=inn.total_run+"/"+inn.total_wicket;
+ if(inn)$("stOver").textContent=inn.overs_played+" OV"+(d.projected_score?" • PROJECTED "+d.projected_score:"")+
+  (d.match_summary&&d.match_summary.target&&d.match_summary.target!=="-"?" • TARGET "+d.match_summary.target:"");
+ var parts=[];
+ if(d.batsmen){["sb","nsb"].forEach(function(k){var x=d.batsmen[k];if(x&&x.name)parts.push((k==="sb"?"★ ":"")+x.name+" "+x.runs+" ("+x.balls+")")});}
+ if(d.bowlers&&d.bowlers.sb&&d.bowlers.sb.name)parts.push(d.bowlers.sb.name+" "+d.bowlers.sb.wickets+"-"+d.bowlers.sb.runs+" ("+d.bowlers.sb.overs+")");
+ $("stSub").textContent=parts.join("  •  ")||"Batsman data aa raha hai…";
+ var ro=String(d.recent_over||"").split("|").pop().trim().split(/\s+/).filter(Boolean);
+ ballsHtml(ro);
+}
+function ballsHtml(arr){$("balls").innerHTML=arr.map(function(x){
+ var c=/^W/i.test(x)?"ball w":(x==="4"||x==="6")?"ball b":"ball";
+ return '<span class="'+c+'">'+esc(x)+"</span>"}).join("")||'<span class="sub">—</span>';}
+async function pollScore(){
+ if(!S.running||!S.matchId)return;
+ try{var r=await timedFetch("https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId="+encodeURIComponent(S.matchId));
+  if(r.json&&r.json.loaded){S.score=r.json;S.lastAt=Date.now();renderStrip();
+   log("Score poll OK "+r.status+" | "+(r.ms/1000).toFixed(2)+"s | "+r.json.score+"/"+r.json.wickets+" ("+r.json.overs+")");}
+  else log("Score poll: "+r.status+" data nahi (MQTT push chalega)");
+ }catch(e){log("Score poll browser-blocked (MQTT push chalega): "+e);}
+}
+/* ---------- MQTT direct (ball aate hi push) ---------- */
+function encStr(s){var b=new TextEncoder().encode(s);var o=new Uint8Array(2+b.length);
+ o[0]=b.length>>8;o[1]=b.length&255;o.set(b,2);return o;}
+function encLen(n){var o=[];do{var d=n%128;n=Math.floor(n/128);if(n>0)d|=128;o.push(d);}while(n>0);return new Uint8Array(o);}
+function packet(t,p){var l=encLen(p.length);var o=new Uint8Array(1+l.length+p.length);
+ o[0]=t;o.set(l,1);o.set(p,1+l.length);return o;}
+function concat(a,b){var o=new Uint8Array(a.length+b.length);o.set(a);o.set(b,a.length);return o;}
+function mqttConnect(broker){
+ var ws=new WebSocket(broker,"mqtt");ws.binaryType="arraybuffer";var buf=new Uint8Array(0);
+ S.sockets.push(ws);
+ ws.onopen=function(){log("MQTT khula: "+broker.split("//")[1].split(".")[0]);
+  var p=concat(encStr("MQTT"),new Uint8Array([4,2,0,60]));
+  p=concat(p,encStr("sixcast-test-"+Math.random().toString(36).slice(2,9)));
+  ws.send(packet(0x10,p));};
+ ws.onerror=function(){log("MQTT error: "+broker);};
+ ws.onclose=function(){if(S.running)log("MQTT band: "+broker.split("//")[1].split(".")[0]);};
+ ws.onmessage=function(ev){
+  buf=concat(buf,new Uint8Array(ev.data));
+  while(buf.length>1){
+   var type=buf[0],m=1,len=0,i=1,d;
+   do{if(i>=buf.length)return;d=buf[i++];len+=(d&127)*m;m*=128;}while(d&128);
+   if(i+len>buf.length)return;
+   var payload=buf.slice(i,i+len);buf=buf.slice(i+len);
+   var kind=type>>4;
+   if(kind===2){
+    $("kvMqtt").textContent="connected ✓";
+    var h=new Uint8Array([0,1]);
+    var p=concat(h,encStr("miniscorecard-"+S.matchId));p=concat(p,new Uint8Array([0]));
+    p=concat(p,encStr("scorecard-"+S.matchId));p=concat(p,new Uint8Array([0]));
+    ws.send(packet(0x82,p));
+    log("MQTT connected, match topic subscribe ho gaya.");
+   }else if(kind===3){
+    var tl=(payload[0]<<8)|payload[1];
+    var topic=new TextDecoder().decode(payload.slice(2,2+tl));
+    var body=new TextDecoder().decode(payload.slice(2+tl));
+    try{var j=JSON.parse(body);var data=j.data||j;
+     if(String(data.match_id)===String(S.matchId)){
+      S.push++;S.lastAt=Date.now();$("kvPush").textContent=S.push;
+      if(topic.indexOf("miniscorecard")===0||!S.data)S.data=data;
+      else if(S.data){S.data.team_a=data.team_a;S.data.team_b=data.team_b;}
+      renderStrip();
+      var t=battingTeam(S.data),inn=innOf(t,S.data);
+      log("MQTT PUSH "+topic+" | "+(inn?inn.total_run+"/"+inn.total_wicket+" ("+inn.overs_played+" OV)":""));
+     }}catch(e){}
+   }
+  }
+ };
+}
+function start(){
+ if(!S.matchId){status("Pehle SCAN karo.","warn");return;}
+ S.running=true;$("startBtn").disabled=true;$("stopBtn").disabled=false;
+ status("Match START ho gaya ✓\nStrip neeche chalegi, ball aate hi MQTT push se update hogi.\nControl Panel ke button dabakar card check karo.","ok");
+ log("START match "+S.matchId);
+ pollScore();
+ mqttConnect("wss://ajpqtrpkadas99.cricheroes.in:8884/mqtt");
+ mqttConnect("wss://axkvj8kbcq.cricheroes.in:8884/mqtt");
+ S.pollTimer=setInterval(pollScore,15000);
+ S.tourTimer=setInterval(async function(){
+  if(!S.tid)return;
+  try{var tr=await timedFetch("https://auction.sixcast.in/api/tournament-live?tournamentId="+encodeURIComponent(S.tid));
+   if(tr.json){S.tournament=tr.json;var live=tr.json.live||[];
+    if(live.length&&String(live[0].matchId)!==String(S.matchId)){
+     log("Naya live match mila: "+live[0].matchId+" — auto switch");
+     S.matchId=String(live[0].matchId);S.title=live[0].title||"";S.data=null;S.score=null;
+     $("kvMatch").textContent=S.matchId;stopSockets();
+     mqttConnect("wss://ajpqtrpkadas99.cricheroes.in:8884/mqtt");
+     mqttConnect("wss://axkvj8kbcq.cricheroes.in:8884/mqtt");pollScore();
+    }}}catch(e){}
+ },30000);
+}
+function stopSockets(){S.sockets.forEach(function(ws){try{ws.close()}catch(e){}});S.sockets=[];}
+function stop(){S.running=false;stopSockets();clearInterval(S.pollTimer);clearInterval(S.tourTimer);
+ $("startBtn").disabled=!S.matchId;$("stopBtn").disabled=true;$("kvMqtt").textContent="band";
+ status("Stop ho gaya. Dobara chalana ho to START dabao.");log("STOP");}
+setInterval(function(){if(S.lastAt)$("kvAge").textContent=Math.max(0,Math.round((Date.now()-S.lastAt)/1000))+"s pehle";},1000);
+$("scanBtn").onclick=scan;$("startBtn").onclick=start;$("stopBtn").onclick=stop;
+$("copyBtn").onclick=async function(){
+ var base=location.href.split("?")[0];
+ var url=base+(S.link?"?link="+encodeURIComponent(S.link):"");
+ try{await navigator.clipboard.writeText(url);status("Test link copy ho gaya ✓\n"+url+"\nBrowser me paste karke kholo, match auto scan+start hoga.","ok");}
+ catch(e){status("Copy nahi hua, ye link haath se copy karo:\n"+url,"warn");}
+ log("Test link: "+url);
+};
+/* ---------- Scoring Control Panel ---------- */
+var PANEL=["Points Table","Best Batsman","Best Bowler","MVP / Best Fielder","Top Scorer",
+"Hide Card","▶ Replay","Auto Hide","Hide Strip","Auto Player Cards ON","Match Preview",
+"Playing XI","Runs Needed","Partnership","Bottom Ticker","DUCK","Last Wicket","This Over",
+"Striker","Non-Striker","Current Bowler","Previous Bowler","New Batsman Career","Batsman Out",
+"New Bowler Career","Returning Bowler","1st Innings","2nd Innings","3rd Innings","4th Innings",
+"Match Summary","Player Of The Match"];
+function showCard(title,body){
+ $("cardTitle").textContent=title;$("cardBody").textContent=body;
+ $("cardBox").style.display="block";
+ clearTimeout(S.hideTimer);
+ if(S.autoHide)S.hideTimer=setTimeout(hideCard,5000);
+ log("Card: "+title);
+}
+function hideCard(){$("cardBox").style.display="none";}
+function noData(name){showCard(name,"Is card ka data abhi nahi aaya.\nMatch START karke ball aane do, phir dabao. Fake data nahi dikhaya jayega.");}
+function batLine(x){return x?x.name+" — "+x.runs+" ("+x.balls+")  4s:"+x["4s"]+" 6s:"+x["6s"]+"  SR:"+x.strike_rate:"";}
+function bowlLine(x){return x?x.name+" — "+x.wickets+"-"+x.runs+" ("+x.overs+" OV)  Econ:"+x.economy_rate:"";}
+function teamInn(n){
+ var d=S.data;if(!d)return null;
+ var teams=[d.team_a,d.team_b];
+ for(var i=0;i<teams.length;i++){var t=teams[i];if(!t||!t.innings)continue;
+  for(var j=0;j<t.innings.length;j++)if(t.innings[j].inning===n)return{t:t,inn:t.innings[j]};}
+ return null;}
+function cardFor(name){
+ var d=S.data,sc=S.score,t=S.tournament;
+ switch(name){
+ case "Hide Card":hideCard();log("Card hide");return;
+ case "▶ Replay":var r=$("replayBox");r.style.display="flex";
+  setTimeout(function(){r.style.display="none"},2500);log("Replay animation");return;
+ case "Auto Hide":S.autoHide=!S.autoHide;
+  showCard("Auto Hide",S.autoHide?"ON — card 5 second me khud hide hoga.":"OFF — card tab tak rahega jab tak Hide Card na dabao.");return;
+ case "Hide Strip":var st=$("strip");var off=st.style.display!=="none";
+  st.style.display=off?"none":"flex";log("Strip "+(off?"hide":"show"));return;
+ case "Auto Player Cards ON":showCard(name,"ON — naya batsman/bowler aane par card strip ke saath check karo.\n(Striker / Current Bowler button se abhi bhi dekh sakte ho.)");return;
+ case "Bottom Ticker":var tk=$("ticker");
+  if(tk.style.display==="block"){tk.style.display="none";}
+  else{tk.textContent=(d?d.tournament_name+"  •  ":"")+(S.title||"Live Match")+
+   (d&&d.match_summary?"  •  "+d.match_summary.summary:"");tk.style.display="block";}
+  log("Ticker toggle");return;
+ case "Points Table":
+  if(t&&t.pointsTable&&t.pointsTable.length>30&&!/rate limited/i.test(t.pointsTable))
+   showCard(name,t.pointsTable.slice(0,1500));
+  else showCard(name,"Points table data abhi route se nahi aaya (rate-limit ho sakta hai). Thodi der baad phir dabao.");
+  return;
+ case "Best Batsman":case "Best Bowler":case "MVP / Best Fielder":case "Top Scorer":
+  if(t&&t.leaderboard&&t.leaderboard.length>30)
+   showCard(name,t.leaderboard.slice(0,1500));
+  else noData(name);return;
+ case "Match Preview":
+  if(d)showCard(name,(d.team_a?d.team_a.name:"")+" vs "+(d.team_b?d.team_b.name:"")+
+   "\n"+(d.tournament_name||"")+"\n"+(d.ground_name||"")+" "+(d.city_name||"")+
+   "\n"+(d.toss_details||"")+"\n"+d.overs+" overs");
+  else if(S.title)showCard(name,S.title);else noData(name);return;
+ case "Playing XI":
+  if(sc&&sc.cards&&sc.cards.playingXI)showCard(name,JSON.stringify(sc.cards.playingXI,null,1).slice(0,1200));
+  else if(d&&d.team_a&&d.team_a.scorecard)showCard(name,"Batting card se naam:\n"+
+   ((battingTeam(d).scorecard||[])[0]||{batting:[]}).batting.map(function(x){return x.name}).join("\n"));
+  else noData(name);return;
+ case "Runs Needed":
+  if(sc&&sc.cards&&sc.cards.runsNeeded)showCard(name,JSON.stringify(sc.cards.runsNeeded));
+  else if(d&&d.match_summary&&d.match_summary.target&&d.match_summary.target!=="-")
+   showCard(name,"Target: "+d.match_summary.target+"\n"+(d.match_summary.summary||""));
+  else showCard(name,"Abhi chase nahi hai (1st innings) — Runs Needed sirf 2nd innings me aayega.");return;
+ case "Partnership":
+  if(d&&(d.current_partnership&&d.current_partnership!=="-"))showCard(name,String(d.current_partnership));
+  else if(d&&d.fall_of_wicket)showCard(name,String(d.fall_of_wicket));
+  else noData(name);return;
+ case "DUCK":
+  if(sc&&sc.cards&&sc.cards.duck)showCard(name,sc.cards.duck.trigger?"DUCK!":"Abhi duck nahi hua.");
+  else showCard(name,"Duck data abhi nahi aaya.");return;
+ case "Last Wicket":
+  if(d&&d.last_wicket&&d.last_wicket!=="-")showCard(name,String(d.last_wicket));
+  else if(d&&d.fall_of_wicket)showCard(name,String(d.fall_of_wicket));
+  else noData(name);return;
+ case "This Over":
+  if(sc&&sc.thisOver)showCard(name,sc.thisOver.join("  ")||"Over shuru nahi hua");
+  else if(d&&d.recent_over)showCard(name,String(d.recent_over));
+  else noData(name);return;
+ case "Striker":case "New Batsman Career":
+  if(d&&d.batsmen&&d.batsmen.sb&&d.batsmen.sb.name)showCard(name,batLine(d.batsmen.sb));
+  else if(d&&d.batsmen&&d.batsmen.nsb)showCard(name,"Striker ka data abhi khaali hai (naya batsman aa raha hoga).\nNon-striker: "+batLine(d.batsmen.nsb));
+  else noData(name);return;
+ case "Non-Striker":
+  if(d&&d.batsmen&&d.batsmen.nsb&&d.batsmen.nsb.name)showCard(name,batLine(d.batsmen.nsb));
+  else noData(name);return;
+ case "Current Bowler":case "New Bowler Career":
+  if(d&&d.bowlers&&d.bowlers.sb&&d.bowlers.sb.name)showCard(name,bowlLine(d.bowlers.sb));
+  else noData(name);return;
+ case "Previous Bowler":case "Returning Bowler":
+  if(d&&d.bowlers&&d.bowlers.nsb&&d.bowlers.nsb.name)showCard(name,bowlLine(d.bowlers.nsb));
+  else noData(name);return;
+ case "Batsman Out":
+  if(d&&d.last_wicket&&d.last_wicket!=="-")showCard(name,String(d.last_wicket));
+  else if(d&&d.fall_of_wicket)showCard(name,String(d.fall_of_wicket));
+  else noData(name);return;
+ case "1st Innings":case "2nd Innings":case "3rd Innings":case "4th Innings":
+  var n=parseInt(name),r=teamInn(n);
+  if(r)showCard(name,r.t.name+"\n"+r.inn.total_run+"/"+r.inn.total_wicket+" ("+r.inn.overs_played+" OV)  Extras:"+r.inn.total_extra);
+  else showCard(name,name+" abhi shuru nahi hui.");return;
+ case "Match Summary":
+  if(d&&d.match_summary)showCard(name,(d.match_summary.summary||"")+"\n"+
+   (d.team_a?d.team_a.name+" "+d.team_a.summary:"")+"\n"+
+   (d.team_b?d.team_b.name+" "+d.team_b.summary:"")+
+   (d.match_result?"\n"+d.match_result:""));
+  else noData(name);return;
+ case "Player Of The Match":
+  if(sc&&sc.cards&&sc.cards.playerOfTheMatch)showCard(name,JSON.stringify(sc.cards.playerOfTheMatch));
+  else showCard(name,"Match khatm hone par Player Of The Match aayega.");return;
+ }
+ noData(name);
+}
+PANEL.forEach(function(name){
+ var b=document.createElement("button");b.type="button";b.textContent=name;
+ b.onclick=function(){document.querySelectorAll("#panel button").forEach(function(x){x.classList.remove("on")});
+  b.classList.add("on");cardFor(name);};
+ $("panel").appendChild(b);
+});
+/* auto-open from copied link */
+(function(){var q=new URLSearchParams(location.search);var link=q.get("link");
+ if(link){$("link").value=link;scan().then(function(){if(S.matchId)start();});}})();
+</script>
+</body></html>
