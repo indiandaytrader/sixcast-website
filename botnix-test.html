@@ -328,14 +328,14 @@ function cardFor(name){
   else if(d&&d.recent_over)showCard(name,String(d.recent_over));
   else noData(name);return;
  case "Striker":case "New Batsman Career":
-  if(d&&d.batsmen&&d.batsmen.sb&&d.batsmen.sb.name)showCard(name,batLine(d.batsmen.sb));
+  if(d&&d.batsmen&&d.batsmen.sb&&d.batsmen.sb.name)showCard(name,batLine(d.batsmen.sb)+"\n(Test page: ye is match ke stats hain, career data is route par nahi aaya)");
   else if(d&&d.batsmen&&d.batsmen.nsb)showCard(name,"Striker ka data abhi khaali hai (naya batsman aa raha hoga).\nNon-striker: "+batLine(d.batsmen.nsb));
   else noData(name);return;
  case "Non-Striker":
   if(d&&d.batsmen&&d.batsmen.nsb&&d.batsmen.nsb.name)showCard(name,batLine(d.batsmen.nsb));
   else noData(name);return;
  case "Current Bowler":case "New Bowler Career":
-  if(d&&d.bowlers&&d.bowlers.sb&&d.bowlers.sb.name)showCard(name,bowlLine(d.bowlers.sb));
+  if(d&&d.bowlers&&d.bowlers.sb&&d.bowlers.sb.name)showCard(name,bowlLine(d.bowlers.sb)+"\n(Test page: ye is match ke stats hain, career data is route par nahi aaya)");
   else noData(name);return;
  case "Previous Bowler":case "Returning Bowler":
   if(d&&d.bowlers&&d.bowlers.nsb&&d.bowlers.nsb.name)showCard(name,bowlLine(d.bowlers.nsb));
