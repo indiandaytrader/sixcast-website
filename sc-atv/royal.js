@@ -358,6 +358,7 @@ function tick(){
 function syncCard(){
  if(!active)return
  const a=active,k=a.key
+ if(['newbat','newbowl','retbowl'].includes(k)&&now()-a.start<3)return
  if(!ready(k,view)||a.inn!==view.inn||/^i[1-4]$/.test(k)&&a.page>=ATVModel.C.pages(k,view)){active=null;return}
  if(['newbat','newbowl','retbowl'].includes(k)&&view[k]?.name!==a.name){active=null;return}
  const material=ATVModel.C.extra.includes(k)?view.clubT10:k==='ticker'?ticker(view):k==='summary'?view.innings:k==='xi'?[view.xiA,view.xiB]:/^i[1-4]$/.test(k)?view.innings[k[1]]:k==='duck'?view.out:view[k]
@@ -393,7 +394,7 @@ function press(k,auto=false){
  let count=/^i[1-4]$/.test(k)?ATVModel.C.pages(k,view):k==='ticker'?ticker(view).length:1
  let page=(!auto&&k===old&&now()-lastPress<30)?(lastPage+1)%count:0
  lastPage=page;lastPress=now();old=k
- const length=/^i[1-4]$|^(points|xi|topscorer|summary)$/.test(k)?12:6
+ const length=/^i[1-4]$|^(points|xi|topscorer|summary)$/.test(k)?12:['newbat','newbowl','retbowl'].includes(k)?3:6
  active={key:k,page,auto,inn:view.inn,name:view[k]?.name,start:now(),end:now()+length,length}
  syncCard();wake();return true
 }
