@@ -155,7 +155,7 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="sc-cricace.js?v=boards3"></script>
-<script src="sc-manual/data.js?v=naamfix1"></script>
+<script src="sc-manual/data.js?v=boards3"></script>
 <script src="sc-manual/packs.js?v=boards3"></script>
 <script src="sc-manual/assets-data.js?v=boards3"></script>
 <script src="sc-manual/cards.js?v=boards3"></script>
@@ -1026,7 +1026,7 @@ async function fetchScore(){
    }
    if(left!==null)s.ballsLeft=left;
   }
-  if(s&&!s.error&&!isStaleScore(s))try{localStorage.setItem("obsLastScore:"+(q.get("t")||""),JSON.stringify({id,s,at:Date.now()}));}catch(e){}
+  if(s&&!s.error&&!isStaleScore(s))try{localStorage.setItem("obsLastScore",JSON.stringify({id,s,at:Date.now()}));}catch(e){}
   if(blockedReason||id!==settings.matchId||seq<=scoreApplied)return
   scoreApplied=seq
   if(!s)return;/* FAILOVER: dono bot band - purana score tika rahega */
@@ -1057,7 +1057,7 @@ async function fetchScore(){
  }catch(e){window.SCCardBots?.feedFailed();/* FAILOVER: dono raste band - aakhri score patti par tika rahega, reset nahi hoga */}
 }
 async function loadSettings(){
- const local=JSON.parse(localStorage.getItem("obsSettings:"+(q.get("t")||""))||"{}"); /* purana global obsSettings dusre stream ka purana match (Marud) le aata tha */
+ const local=JSON.parse(localStorage.getItem("obsSettings")||"{}");
  if(!q.get("tpl")&&local.template)settings.template=normTpl(local.template);
  if(!q.get("anim")&&local.animation)settings.animation=local.animation;
  if(q.get("animOn")===null&&local.animOn===false)settings.animOn=false;
@@ -1070,33 +1070,14 @@ async function loadSettings(){
   if(!cfg.apiKey)return;
   if(!firebase.apps.length)firebase.initializeApp(cfg);
   firebase.firestore().collection("obsLive").doc(token).onSnapshot(snap=>{
-   if(snap.exists)applySettings(snap.data(),"firestore");},()=>{});}catch(e){}}
+   if(snap.exists)applySettings(snap.data());},()=>{});}catch(e){}}
 /* Live settings: permanent link never changes. Studio Start Now writes
    match/template/animation to Worker KV; overlay polls and swaps the WHOLE
    pack (strip + batsman/team/bowler/this-over/innings plates all load from
    tplId()) with no OBS refresh. URL params are only the initial fallback. */
 let settingsAppliedOnce=false;
-/* PATTI FLIP FIX (28 Dec 2026 raat, Mini hata kar pehle wala update):
-   settings do jagah se aati thi — Worker (Studio Start/select yahi
-   likhta hai) aur purani Firestore copy jisme purani patti + purane
-   match pade the. Dono baari-baari flip karte the: kabhi sahi match,
-   kabhi dusri patti, teen-chaar match alag-alag. Ab Worker hi final
-   hai; Worker setting milne ke baad Firestore patti/match nahi palat
-   sakta. Bina stamp/purani stamp wali setting bhi flip nahi karegi. */
-let scWorkerSettingsSeen=false,lastAppliedSettingsAt=0;
-try{scWorkerSettingsSeen=localStorage.getItem("scWorkerSeen:"+(q.get("t")||""))==="1";lastAppliedSettingsAt=+localStorage.getItem("scSettingsAt:"+(q.get("t")||""))||0;}catch(e){}
-if(lastAppliedSettingsAt>Date.now()+300000)lastAppliedSettingsAt=0;
-async function applySettings(d,src){
- if(!d||!Object.keys(d).length)return;
- if(src==="worker"){scWorkerSettingsSeen=true;try{localStorage.setItem("scWorkerSeen:"+(q.get("t")||""),"1");}catch(e){}}
- if(src==="firestore"&&scWorkerSettingsSeen){d={...d};delete d.template;delete d.matchId;delete d.matchLink;delete d.tournamentUrl;delete d.animation;delete d.animOn;}
- const _tplFlip=d.template&&normTpl(d.template)!==settings.template;
- const _matchFlip=d.matchId&&settings.matchId&&String(d.matchId)!==String(settings.matchId);
- if((_tplFlip||_matchFlip)&&(!d.updatedAt||(lastAppliedSettingsAt&&+d.updatedAt<=lastAppliedSettingsAt))){
-  d={...d};delete d.template;delete d.matchId;delete d.matchLink;delete d.tournamentUrl;
- }
- if(d.updatedAt&&+d.updatedAt>lastAppliedSettingsAt){lastAppliedSettingsAt=+d.updatedAt;try{localStorage.setItem("scSettingsAt:"+(q.get("t")||""),String(lastAppliedSettingsAt));}catch(e){}}
- settingsKnown=true;let changed=false;
+async function applySettings(d){
+ if(!d||!Object.keys(d).length)return;settingsKnown=true;let changed=false;
  /* Live Links presence ke liye owner/channel meta yaad rakho (jo field
     aaya sirf wahi update; Worker poll channelId nahi bhejta, Firestore
     snapshot bhejta hai - dono milkar meta poora rehta hai). */
@@ -1121,7 +1102,7 @@ async function applySettings(d,src){
  if(wasBanned)setBlocked("");
  /* Animation OFF update/reload ke baad bhi OFF rahe (27 Dec 2026):
     poll me animOn na aaye to purani setting hi save rakho, reset kabhi nahi. */
- try{localStorage.setItem("obsSettings:"+(q.get("t")||""),JSON.stringify({matchLink:d.matchLink||"",matchId:d.matchId||settings.matchId,template:normTpl(d.template)||settings.template,animation:d.animation||settings.animation,animOn:d.animOn!==undefined?d.animOn:settings.animOn}));}catch(e){}
+ try{localStorage.setItem("obsSettings",JSON.stringify({matchLink:d.matchLink||"",matchId:d.matchId||settings.matchId,template:normTpl(d.template)||settings.template,animation:d.animation||settings.animation,animOn:d.animOn!==undefined?d.animOn:settings.animOn}));}catch(e){}
  /* selgoyt ONLY - NO restrictions anywhere: his links never show Link
     Changed / Locked / Limit / Expired, whatever old flags say. The only
     stop is his own Disable/Delete switch (linkDisabled), which he asked
@@ -1220,7 +1201,7 @@ async function pollSettings(){
  try{const r=await fetch(ASSETS+"settings/"+encodeURIComponent(token),{cache:"no-store"});
   if(!r.ok)return;const d=await r.json();
   if(d.updatedAt&&d.updatedAt===lastSettingsAt&&!atvSelected()&&!blockedReason&&!SCSeven.isSeven(tplId())&&!SCSeven.isSeven(d.template))return;
-  lastSettingsAt=d.updatedAt||0;applySettings(d,"worker");}catch(e){}}
+  lastSettingsAt=d.updatedAt||0;applySettings(d);}catch(e){}}
 
 /* OBS browser-source API: if this source is placed in a Replay scene and
    becomes visible/active again after first load, play REPLAY animation first. */
@@ -1255,7 +1236,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="purana-match-naam-fix-20261228";
+const SC_BUILD="atv-career-card-2s-20261228";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  async function check(){try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;const html=await r.text();

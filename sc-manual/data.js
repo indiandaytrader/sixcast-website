@@ -35,8 +35,7 @@ window.SCData=(()=>{
    if(m.balls==null)m.balls=0
    return m
   }
-  let notOut=bat.filter(x=>x.name&&!isOut(x)&&x.status==='NOT_OUT');
-  if(!notOut.length)notOut=bat.filter(x=>x.name&&!isOut(x)&&x.status!=='YET_TO_BAT'&&(number(x.balls)>0||number(x.runs)>0)).slice(-2) /* feed batsmen khaali + card status na ho to naam blank rehta tha */
+  const notOut=bat.filter(x=>x.name&&!isOut(x)&&x.status==='NOT_OUT')
   // Candidate chain: feed ka striker/nonStriker kabhi purana OUT batsman
   // chipka reh jata hai — merge use drop karta hai, lekin purani || chain
   // me fallback kabhi chalta hi nahi tha, isliye naya batsman NOT_OUT
@@ -101,7 +100,7 @@ window.SCData=(()=>{
    if(scoreNow!=null&&usedNow!=null)strikeBots[key]={score:scoreNow,used:usedNow,wickets:number(s.wickets)??0,
     striker:striker.name,fig:Object.fromEntries(pair.map(x=>[norm(x),{runs:x.runs,balls:x.balls}]))}
   }
-  let bowler=merge(s.bowler,bowl,s.bowlingTeam)||merge((()=>{const u=number(s.balls)??balls(s.overs);const rows=bowl.filter(x=>x.name&&(number(x.balls)??balls(x.overs))>0);return rows.find(x=>u!=null&&u%6!==0&&((number(x.balls)??balls(x.overs))%6)===u%6)||rows.at(-1)})(),bowl,s.bowlingTeam) /* bowler naam feed me na ho to bowling card se */
+  let bowler=merge(s.bowler,bowl,s.bowlingTeam)
   // Bowler delta bot: bowling card me jis bowler ki balls badhi, wahi
   // current bowler hai — feed ka bowler naam purana chipka ho (S Khan
   // vs asal JSP Barmer) to delta use sudhaar deta hai. Over break par

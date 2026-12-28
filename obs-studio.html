@@ -704,7 +704,7 @@ if(scSaved){
   if(scSaved.anim)anim=scSaved.anim;
   if(scSaved.animName)scAnimName=scSaved.animName;
   if(scSaved.animOn===0||scSaved.animOn===1)animOn=scSaved.animOn;
-  if(scSaved.matchId&&!/tournament\//i.test(scSaved.link||''))matchId=String(scSaved.matchId); /* tournament link par purana match (Marud 69/2) wapas nahi */
+  if(scSaved.matchId)matchId=String(scSaved.matchId);
 }
 function scSaveState(){
   try{var _p=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');
@@ -787,7 +787,7 @@ function fetchScore(id,fallback){
 }
 if(scanBtn)scanBtn.addEventListener('click',function(){
   var v=input.value.trim(); if(!v){showDetail('Please paste your match / tournament link first.','','');return;}
-  var m=v.match(/(\d{5,})/); matchId=/tournament\//i.test(v)?'':(m?m[1]:''); buildLink(); scSaveState();
+  var m=v.match(/(\d{5,})/); matchId=m?m[1]:''; buildLink(); scSaveState();
   showDetail('Scanning match…','','');
   var tm=v.match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);
   if(tm){
@@ -795,7 +795,7 @@ if(scanBtn)scanBtn.addEventListener('click',function(){
      .then(function(r){return r.json()}).then(function(j){window.scTournament=j;if(window.scRefreshMini)scRefreshMini();if(window.scBotsRefresh)scBotsRefresh();
        if(j&&j.live&&j.live.length){var lv=j.live[0];matchId=String(lv.matchId||matchId);buildLink();scSaveState();if(window.scSyncStream)scSyncStream();
          fetchScore(matchId,function(){showDetail(esc(lv.title||'Live match'),'','Live match found in your tournament.');});
-       }else{matchId='';buildLink();scSaveState();showDetail('No live match right now.','','When the next match of your tournament starts, come here once and click Scan Match.');}
+       }else showDetail('No live match right now.','','When the next match of your tournament starts, come here once and click Scan Match.');
      }).catch(function(){showDetail('Match details could not be loaded.','','Please click Scan Match again.');});
     return;
   }
@@ -911,7 +911,7 @@ window.scSyncStream=function(){ if(!matchId){try{matchId=String(JSON.parse(local
    click sirf localStorage me gaya tha, stream tak gaya hi nahi. Ab Studio
    khulte/refresh hote hi saved selection (animation OFF samet) khud
    stream par sync ho jayegi, streamer ko dobara kuch dabana nahi padega. */
-/* PATTI FLIP FIX: page khulte hi purani saved setting silent sync band. */
+if(matchId)scSyncStream();
 /* 27 Dec fix (animation OFF): dusra selection script click rok kar sirf
    localStorage badalta tha, isliye asal anim/animOn purana rehta tha aur
    stream par OFF kabhi gaya hi nahi. Ye bridge asal state badal kar
@@ -1842,7 +1842,7 @@ if(miniBtns.length){
   var tries=0;
   (function waitAuth(){ if(hookAuth())return; if(++tries<40)setTimeout(waitAuth,1000); })();
   /* Bridge khud judta rahe: har 30s account+Browser token sync, customer ko kuch na karna pade */
-  /* PATTI FLIP FIX 28 Dec: har 30s purani tab setting fresh stamp se dobara bhejti thi, sahi patti/match palat jata tha. Silent re-post band; select/Start sync pehle jaisa. */
+  window.scBridgeTimer=setInterval(function(){if(window.scAccountToken&&window.scSyncStream)scSyncStream();},30000);
 })();
 </script>
 <script>
@@ -2132,7 +2132,7 @@ if(miniBtns.length){
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
 })();
 </script>
-<!--sc-build:purana-match-naam-fix-20261228-->
+<!--sc-build:tournament1-20261228-->
 <script>
 /* 28 Dec 2026: copy ka asal kaam upar wale capture handler me hai
    (wahi sabse pehle chalta hai). Yahan sirf match-link input focus. */
@@ -2141,5 +2141,4 @@ if(miniBtns.length){
  if(inp){inp.addEventListener('focus',function(){try{inp.select();}catch(e){}});}
 })();
 </script>
-<script>/* Purani khuli tab (Mini Panel wali) khud taaza ho jaye */
-(function(){var mine='purana-match-naam-fix-20261228';function chk(){fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(h){var m=h.match(/sc-build:([a-z0-9-]+)/);if(m&&m[1]!==mine){var last=+sessionStorage.getItem('scStudioReloadAt')||0;if(Date.now()-last>120000){sessionStorage.setItem('scStudioReloadAt',String(Date.now()));location.reload();}}}).catch(function(){});}setInterval(chk,45000);})();</script></body></html>
+</body></html>
