@@ -693,7 +693,7 @@ let renderGen=0,scFourBuffer=null,lastRenderSig="",lastRenderAt=0;
 function renderSig(){const s=score||{};return JSON.stringify([tplId(),cardMode,cardCtx?.batsman?.name,cardCtx?.bowler?.name,s.innings,s.score,s.wickets,s.balls,s.overs,s.target,s.resultText,s.needLine,s.batsmen,s.bowler,s.thisOver,s.battingTeam,s.bowlingTeam]);}
 async function render(force){
  if(blockedReason)return;
- if(atvSelected()){ATVRoyal.motion(settings.animOn!==false);return}
+ if(atvSelected()){$("waiting").classList.remove("show");ATVRoyal.motion(settings.animOn!==false);return}
   if(SCSeven.isSeven(tplId())){SCSeven.paint();return}
  if(!score||score.loaded===false){
   /* PRISM V2: ek baar score aa gaya to feed ke transient down par
@@ -1075,9 +1075,17 @@ async function loadSettings(){
    match/template/animation to Worker KV; overlay polls and swaps the WHOLE
    pack (strip + batsman/team/bowler/this-over/innings plates all load from
    tplId()) with no OBS refresh. URL params are only the initial fallback. */
-let settingsAppliedOnce=false;
+let settingsAppliedOnce=false,lastAppliedSettingsAt=0;
 async function applySettings(d){
- if(!d||!Object.keys(d).length)return;settingsKnown=true;let changed=false;
+ if(!d||!Object.keys(d).length)return;
+ /* PATTI AA-JA / LOADING FIX (28 Dec 2026): do settings source
+    (Firestore snapshot + Worker poll) purani template baari-baari
+    bhejkar strip ko ATV<->purple flip + reload loop me daal rahe
+    the (Waiting For Match flash). Purana updatedAt wala settings
+    ab ignore hoga, naya wala hi lagega. */
+ if(d.updatedAt&&lastAppliedSettingsAt&&+d.updatedAt<lastAppliedSettingsAt)return;
+ if(d.updatedAt)lastAppliedSettingsAt=Math.max(lastAppliedSettingsAt,+d.updatedAt);
+ settingsKnown=true;let changed=false;
  /* Live Links presence ke liye owner/channel meta yaad rakho (jo field
     aaya sirf wahi update; Worker poll channelId nahi bhejta, Firestore
     snapshot bhejta hai - dono milkar meta poora rehta hai). */
@@ -1137,6 +1145,7 @@ async function applySettings(d){
  if(d.template&&normTpl(d.template)!==settings.template){
    if(atvSelected())ATVRoyal.reset();const prevSeven=SCSeven.isSeven(tplId());
   window.SCMotion?.stop();SCManual.clear();window.SCLeague?.stop();window.SCPremiumPro?.stop();settings.template=normTpl(d.template);
+  try{const _c2=$("cv");_c2.getContext("2d").clearRect(0,0,1920,1080);_c2.style.visibility="";$("waiting").classList.remove("show");}catch(e){}
   if(tplId()==="obs-league")hideAnim();
   if(prevSeven||SCSeven.isSeven(tplId())){
    ++renderGen;SCSeven.switchPack();prev=null;
@@ -1236,7 +1245,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="atv-career-card-2s-20261228";
+const SC_BUILD="patti-aa-ja-fix-20261228";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  async function check(){try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;const html=await r.text();
