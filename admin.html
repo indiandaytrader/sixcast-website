@@ -412,6 +412,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Points &amp; MVP Worker</span>
                 <span class="font-mono text-mono-sm text-primary tabular-nums">4/4 Nodes Active</span>
               </div>
+              <div class="flex items-center justify-between px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <span class="font-body text-body-sm text-on-surface">PC Score Bot</span>
+                <span id="pc-bot-health" class="font-mono text-mono-sm text-primary tabular-nums">Checking…</span>
+              </div>
             </div>
             <div class="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant">
               <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">1s polling interval</span>
@@ -1110,6 +1114,20 @@ function ping(url,label,old){
 ping('https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId=2328219','Tournament','99.98% \u2022 18ms');
 ping('https://sixcast-live-score.majisacctv.workers.dev/api/obs-score','Score','99.4% \u2022 34ms');
 ping('https://sixcast.in/version.json','Studio','4/4 Nodes Active');
+/* PC score bot health: asal live data Worker route se (28 Dec 2026) */
+(function(){
+  var el=document.getElementById('pc-bot-health');if(!el)return;
+  function ago(ms){if(ms==null)return '';if(ms<1000)return 'hit '+ms+'ms ago';return 'hit '+Math.round(ms/1000)+'s ago';}
+  function check(){
+    fetch('https://sixcast-live-score.majisacctv.workers.dev/api/pc-bot-health',{cache:'no-store'})
+    .then(function(r){return r.json();}).then(function(d){
+      if(d&&d.online){el.textContent='Online \u2022 '+d.watcherMatches+' watcher \u2022 '+ago(d.scLastHitAgoMs)+' \u2022 '+d.ms+'ms';el.className='font-mono text-mono-sm text-success tabular-nums';}
+      else{el.textContent='Offline \u2022 '+(d&&d.ms!=null?d.ms+'ms':'no response');el.className='font-mono text-mono-sm text-error tabular-nums';}
+    }).catch(function(){el.textContent='Offline / blocked';el.className='font-mono text-mono-sm text-error tabular-nums';});
+  }
+  check();setInterval(check,15000);
+})();
+
 /* Counting bot heartbeat (demo): platform ginna shuru, purana data invent nahi */
 try{
   var plat=/Android/i.test(navigator.userAgent)?'Android':/Windows/i.test(navigator.userAgent)?'Windows':'Web';
