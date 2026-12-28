@@ -1057,7 +1057,14 @@ async function fetchScore(){
  }catch(e){window.SCCardBots?.feedFailed();/* FAILOVER: dono raste band - aakhri score patti par tika rahega, reset nahi hoga */}
 }
 async function loadSettings(){
- const local=JSON.parse(localStorage.getItem("obsSettings")||"{}");
+ /* REFRESH PURANA DATA FIX (28 Dec 2026 raat): token wali permanent
+    link par refresh hote hi localStorage ki purani copy (purana match,
+    purani patti) pehle uth jati thi, sahi Worker setting baad me aati
+    thi — screen par pehle purana match dikhta tha. Ab token ho to
+    local copy bilkul nahi uthegi; URL tpl/m hi initial rahega aur
+    asli setting Worker se aayegi. Bina token (demo/direct) pehle jaisa. */
+ const local=q.get("t")?{}:JSON.parse(localStorage.getItem("obsSettings")||"{}");
+ if(q.get("t"))try{localStorage.removeItem("obsLastScore");}catch(e){}
  if(!q.get("tpl")&&local.template)settings.template=normTpl(local.template);
  if(!q.get("anim")&&local.animation)settings.animation=local.animation;
  if(q.get("animOn")===null&&local.animOn===false)settings.animOn=false;
@@ -1070,14 +1077,31 @@ async function loadSettings(){
   if(!cfg.apiKey)return;
   if(!firebase.apps.length)firebase.initializeApp(cfg);
   firebase.firestore().collection("obsLive").doc(token).onSnapshot(snap=>{
-   if(snap.exists)applySettings(snap.data());},()=>{});}catch(e){}}
+   if(snap.exists)applySettings(snap.data(),"firestore");},()=>{});}catch(e){}}
 /* Live settings: permanent link never changes. Studio Start Now writes
    match/template/animation to Worker KV; overlay polls and swaps the WHOLE
    pack (strip + batsman/team/bowler/this-over/innings plates all load from
    tplId()) with no OBS refresh. URL params are only the initial fallback. */
 let settingsAppliedOnce=false;
-async function applySettings(d){
- if(!d||!Object.keys(d).length)return;settingsKnown=true;let changed=false;
+/* REFRESH PURANA DATA FIX: Studio Start/select Worker par likhta hai,
+   Firestore me purani copy (purana match/patti) padi reh sakti hai.
+   Refresh par Firestore snapshot Worker poll se pehle aa jaye to
+   purana data pehle dikh jata tha, phir sahi wala aata tha. Ab
+   Firestore ke template/match/link/animation fields tab tak nahi
+   lagenge jab tak Worker setting na aa jaye; Worker 10 second tak
+   bilkul na mile tabhi Firestore fallback chalega (purani link
+   khaali na rahe). Banned/meta/card Firestore se pehle jaise. */
+let scWorkerSettingsSeen=false,scSettingsStartedAt=Date.now(),scPendingFirestore=null;
+async function applySettings(d,src){
+ if(!d||!Object.keys(d).length)return;
+ if(src==="worker"&&(d.matchId||d.template))scWorkerSettingsSeen=true;
+ if(src==="firestore"&&q.get("t")&&!scWorkerSettingsSeen&&Date.now()-scSettingsStartedAt<10000){
+  scPendingFirestore=d;
+  d={...d};delete d.template;delete d.matchId;delete d.matchLink;delete d.tournamentUrl;delete d.animation;delete d.animOn;
+ }else if(src==="firestore"&&q.get("t")&&scWorkerSettingsSeen){
+  d={...d};delete d.template;delete d.matchId;delete d.matchLink;delete d.tournamentUrl;delete d.animation;delete d.animOn;
+ }
+ settingsKnown=true;let changed=false;
  /* Live Links presence ke liye owner/channel meta yaad rakho (jo field
     aaya sirf wahi update; Worker poll channelId nahi bhejta, Firestore
     snapshot bhejta hai - dono milkar meta poora rehta hai). */
@@ -1102,7 +1126,7 @@ async function applySettings(d){
  if(wasBanned)setBlocked("");
  /* Animation OFF update/reload ke baad bhi OFF rahe (27 Dec 2026):
     poll me animOn na aaye to purani setting hi save rakho, reset kabhi nahi. */
- try{localStorage.setItem("obsSettings",JSON.stringify({matchLink:d.matchLink||"",matchId:d.matchId||settings.matchId,template:normTpl(d.template)||settings.template,animation:d.animation||settings.animation,animOn:d.animOn!==undefined?d.animOn:settings.animOn}));}catch(e){}
+ if(src!=="firestore"||!scWorkerSettingsSeen)try{localStorage.setItem("obsSettings",JSON.stringify({matchLink:d.matchLink||"",matchId:d.matchId||settings.matchId,template:normTpl(d.template)||settings.template,animation:d.animation||settings.animation,animOn:d.animOn!==undefined?d.animOn:settings.animOn}));}catch(e){}
  /* selgoyt ONLY - NO restrictions anywhere: his links never show Link
     Changed / Locked / Limit / Expired, whatever old flags say. The only
     stop is his own Disable/Delete switch (linkDisabled), which he asked
@@ -1201,7 +1225,7 @@ async function pollSettings(){
  try{const r=await fetch(ASSETS+"settings/"+encodeURIComponent(token),{cache:"no-store"});
   if(!r.ok)return;const d=await r.json();
   if(d.updatedAt&&d.updatedAt===lastSettingsAt&&!atvSelected()&&!blockedReason&&!SCSeven.isSeven(tplId())&&!SCSeven.isSeven(d.template))return;
-  lastSettingsAt=d.updatedAt||0;applySettings(d);}catch(e){}}
+  lastSettingsAt=d.updatedAt||0;applySettings(d,"worker");}catch(e){}}
 
 /* OBS browser-source API: if this source is placed in a Replay scene and
    becomes visible/active again after first load, play REPLAY animation first. */
@@ -1219,6 +1243,7 @@ async function pollSettings(){
   window.addEventListener("obsSourceVisibleChanged",e=>onVis(!!(e.detail&&e.detail.visible)));
   window.addEventListener("obsSourceActiveChanged",e=>onVis(!!(e.detail&&e.detail.active)));}
  document.addEventListener("visibilitychange",()=>onVis(!document.hidden));})();
+setTimeout(()=>{if(!scWorkerSettingsSeen&&scPendingFirestore)applySettings(scPendingFirestore,"firestore");},10500);
 loadSettings().then(()=>{pollSettings().then(()=>{claimSession();sendPresence();});if(q.get("event"))setTimeout(()=>showEvent(q.get("event")),700);});
 setInterval(pollSettings,2000);
 setInterval(claimSession,5000);
@@ -1236,7 +1261,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="atv-career-card-2s-20261228";
+const SC_BUILD="refresh-purana-data-fix-20261228";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  async function check(){try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;const html=await r.text();
