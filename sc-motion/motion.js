@@ -418,7 +418,10 @@ function frame(r,ms){
 }
 async function update(cv,key,s,allowed){
  const data=model(s),index=keys.indexOf(key)
- if(index<0||!data){stop();cv.getContext('2d').clearRect(0,0,1920,1080);return}
+ /* PATTI FLICKER FIX (28 Dec 2026): data ek pal invalid aaye to
+    purani patti tiki rahe, stop/clear nahi. Sirf pehli baar
+    (koi patti lagi hi nahi) khaali rahega. */
+ if(index<0||!data){if(run&&run.cv===cv){run.allowed=allowed;return}stop();cv.getContext('2d').clearRect(0,0,1920,1080);return}
  const signature=JSON.stringify(data)
  if(run&&run.index===index&&run.inn===s.innings&&run.match===s.matchId&&run.cv===cv){
   if(signature!==run.signature){

@@ -38,12 +38,18 @@ async function update(cv,s,allowed=()=>true){
  const scope=[s?.matchId,s?.innings,s?.battingTeam].join('|')
  if(live&&(live.cv!==cv||live.scope!==scope))stop()
  if(!live)host.stop()
+ /* PATTI FLICKER FIX (28 Dec 2026): allowed pehle badlo, art.ready()
+    ke baad nahi. Pehle ready ka wait chalte tick purane allowed ko
+    false dekhkar stop()+canvas clear kar deta tha, phir ye update
+    bhi seq mismatch par ruk jata tha — patti aa-ja hoti thi. */
  else live.allowed=allowed
  const seq=++version
  await art.ready()
  if(seq!==version||!allowed())return
  const d=s&&art.enrich(s,SCData.build(s,live?.d))
- if(!d||!d.innings?.[d.inn]?.score){stop();cv.getContext('2d').clearRect(0,0,1920,1080);return}
+ /* Data ek pal khaali/invalid aaye to purani patti tiki rahe,
+    canvas clear kabhi nahi. Naya sahi data aate hi wahi chalega. */
+ if(!d||!d.innings?.[d.inn]?.score){if(live){live.allowed=allowed;tick(live)}return}
  const ms=performance.now()
  if(!live){
  cv.width=1920;cv.height=1080
