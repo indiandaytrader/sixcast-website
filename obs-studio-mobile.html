@@ -320,7 +320,7 @@ if(scSaved){
   if(scSaved.anim)anim=scSaved.anim;
   if(scSaved.animName)scAnimName=scSaved.animName;
   if(scSaved.animOn===0||scSaved.animOn===1)animOn=scSaved.animOn;
-  if(scSaved.matchId)matchId=String(scSaved.matchId);
+  if(scSaved.matchId&&!/tournament\//i.test(scSaved.link||''))matchId=String(scSaved.matchId); /* tournament link par purana match (Marud 69/2) wapas nahi */
 }
 function scSaveState(){
   try{var _p=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');
@@ -403,7 +403,7 @@ function fetchScore(id,fallback){
 }
 if(scanBtn)scanBtn.addEventListener('click',function(){
   var v=input.value.trim(); if(!v){showDetail('Please paste your match / tournament link first.','','');return;}
-  var m=v.match(/(\d{5,})/); matchId=m?m[1]:''; buildLink(); scSaveState();
+  var m=v.match(/(\d{5,})/); matchId=/tournament\//i.test(v)?'':(m?m[1]:''); buildLink(); scSaveState();
   showDetail('Scanning match…','','');
   var tm=v.match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);
   if(tm){
@@ -411,7 +411,7 @@ if(scanBtn)scanBtn.addEventListener('click',function(){
      .then(function(r){return r.json()}).then(function(j){window.scTournament=j;if(window.scRefreshMini)scRefreshMini();if(window.scBotsRefresh)scBotsRefresh();
        if(j&&j.live&&j.live.length){var lv=j.live[0];matchId=String(lv.matchId||matchId);buildLink();scSaveState();if(window.scSyncStream)scSyncStream();
          fetchScore(matchId,function(){showDetail(esc(lv.title||'Live match'),'','Live match found in your tournament.');});
-       }else showDetail('No live match right now.','','When the next match of your tournament starts, come here once and click Scan Match.');
+       }else{matchId='';buildLink();scSaveState();showDetail('No live match right now.','','When the next match of your tournament starts, come here once and click Scan Match.');}
      }).catch(function(){showDetail('Match details could not be loaded.','','Please click Scan Match again.');});
     return;
   }
@@ -1819,7 +1819,7 @@ if(miniBtns.length){
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
 })();
 </script>
-<!--sc-build:tournament1-20261228-->
+<!--sc-build:purana-match-naam-fix-20261228-->
 <script>
 /* 28 Dec 2026: copy ka asal kaam upar wale capture handler me hai
    (wahi sabse pehle chalta hai). Yahan sirf match-link input focus. */
@@ -1828,4 +1828,5 @@ if(miniBtns.length){
  if(inp){inp.addEventListener('focus',function(){try{inp.select();}catch(e){}});}
 })();
 </script>
-</body></html>
+<script>/* Purani khuli tab (Mini Panel wali) khud taaza ho jaye */
+(function(){var mine='purana-match-naam-fix-20261228';function chk(){fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(h){var m=h.match(/sc-build:([a-z0-9-]+)/);if(m&&m[1]!==mine){var last=+sessionStorage.getItem('scStudioReloadAt')||0;if(Date.now()-last>120000){sessionStorage.setItem('scStudioReloadAt',String(Date.now()));location.reload();}}}).catch(function(){});}setInterval(chk,45000);})();</script></body></html>

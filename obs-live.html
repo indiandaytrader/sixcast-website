@@ -155,7 +155,7 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="sc-cricace.js?v=boards3"></script>
-<script src="sc-manual/data.js?v=boards3"></script>
+<script src="sc-manual/data.js?v=naamfix1"></script>
 <script src="sc-manual/packs.js?v=boards3"></script>
 <script src="sc-manual/assets-data.js?v=boards3"></script>
 <script src="sc-manual/cards.js?v=boards3"></script>
@@ -1026,7 +1026,7 @@ async function fetchScore(){
    }
    if(left!==null)s.ballsLeft=left;
   }
-  if(s&&!s.error&&!isStaleScore(s))try{localStorage.setItem("obsLastScore",JSON.stringify({id,s,at:Date.now()}));}catch(e){}
+  if(s&&!s.error&&!isStaleScore(s))try{localStorage.setItem("obsLastScore:"+(q.get("t")||""),JSON.stringify({id,s,at:Date.now()}));}catch(e){}
   if(blockedReason||id!==settings.matchId||seq<=scoreApplied)return
   scoreApplied=seq
   if(!s)return;/* FAILOVER: dono bot band - purana score tika rahega */
@@ -1057,7 +1057,7 @@ async function fetchScore(){
  }catch(e){window.SCCardBots?.feedFailed();/* FAILOVER: dono raste band - aakhri score patti par tika rahega, reset nahi hoga */}
 }
 async function loadSettings(){
- const local=JSON.parse(localStorage.getItem("obsSettings")||"{}");
+ const local=JSON.parse(localStorage.getItem("obsSettings:"+(q.get("t")||""))||"{}"); /* purana global obsSettings dusre stream ka purana match (Marud) le aata tha */
  if(!q.get("tpl")&&local.template)settings.template=normTpl(local.template);
  if(!q.get("anim")&&local.animation)settings.animation=local.animation;
  if(q.get("animOn")===null&&local.animOn===false)settings.animOn=false;
@@ -1121,7 +1121,7 @@ async function applySettings(d,src){
  if(wasBanned)setBlocked("");
  /* Animation OFF update/reload ke baad bhi OFF rahe (27 Dec 2026):
     poll me animOn na aaye to purani setting hi save rakho, reset kabhi nahi. */
- try{localStorage.setItem("obsSettings",JSON.stringify({matchLink:d.matchLink||"",matchId:d.matchId||settings.matchId,template:normTpl(d.template)||settings.template,animation:d.animation||settings.animation,animOn:d.animOn!==undefined?d.animOn:settings.animOn}));}catch(e){}
+ try{localStorage.setItem("obsSettings:"+(q.get("t")||""),JSON.stringify({matchLink:d.matchLink||"",matchId:d.matchId||settings.matchId,template:normTpl(d.template)||settings.template,animation:d.animation||settings.animation,animOn:d.animOn!==undefined?d.animOn:settings.animOn}));}catch(e){}
  /* selgoyt ONLY - NO restrictions anywhere: his links never show Link
     Changed / Locked / Limit / Expired, whatever old flags say. The only
     stop is his own Disable/Delete switch (linkDisabled), which he asked
@@ -1255,7 +1255,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="mini-hata-flip-fix-20261228";
+const SC_BUILD="purana-match-naam-fix-20261228";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  async function check(){try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;const html=await r.text();
