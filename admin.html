@@ -1094,17 +1094,11 @@ function ping(url,label,old){
       var r=o.r, ms=o.ms;
       if((r.ok||r.status===400)){
         els.forEach(function(e){txt(e,'Online \u2022 '+ms+'ms cached');});
-      }else if(attempt<4){
-        els.forEach(function(e){txt(e,'Checking\u2026');});
-        setTimeout(function(){measure(attempt+1);},3000);
       }else{
-        els.forEach(function(e){txt(e,'HTTP '+r.status+' \u2022 '+ms+'ms cached');});
+        els.forEach(function(e){txt(e,(r.status===502?'No live data':'HTTP '+r.status)+' \u2022 '+ms+'ms');});
       }
     }).catch(function(){
-      if(attempt<4){
-        els.forEach(function(e){txt(e,'Checking\u2026');});
-        setTimeout(function(){measure(attempt+1);},3000);
-      }else els.forEach(function(e){txt(e,'Offline / blocked');});
+      els.forEach(function(e){txt(e,'Offline / blocked');});
     });
   }
   function cycle(){

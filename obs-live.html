@@ -221,7 +221,8 @@ async function fetchScoreFast(id){
    fetchScoreVia(SCORE_BACKUP_URL,id,2500).then(s=>finish(s,"Backup")).catch(()=>finish(null,"Backup"));};
   fetchScoreVia(SCORE_PROXY_URL,id,2000).then(s=>{if(!s||s.error)startBackup();finish(s,"Primary");})
    .catch(()=>{startBackup();finish(null,"Primary");});
-  setTimeout(startBackup,900);
+  /* Backup duplicate hit band (28 Dec): primary slow ho to bhi dusri
+     ek jaisi hit takrati thi, purana score wapas aata tha. */
  });
 }
 
@@ -692,7 +693,7 @@ async function render(force){
   /* PRISM V2: ek baar score aa gaya to feed ke transient down par
      waiting box patti ke upar flash nahi hoga, purani patti tiki
      rahegi. OBS/vMix me pehle jaisa. */
-  if(!(window.__scPrism&&window.__scHadScore))$("waiting").classList.add("show");
+  if(!window.__scHadScore)$("waiting").classList.add("show");else $("waiting").classList.remove("show");
   return;}
  window.__scHadScore=1;
  $("waiting").classList.remove("show");
@@ -928,7 +929,7 @@ function detect(s){
  let kind="";
  if(wicket)kind="wicket";
  const chips=s.thisOver||[],old=prev.thisOver||[];
- if(!kind&&(chips.length>old.length||(tplId()==="obs-league"&&chips.length&&s.balls>prev.balls&&Math.ceil(s.balls/6)>Math.ceil(prev.balls/6)))){
+ if(!kind&&chips.length&&(chips.length>old.length||(s.balls??0)>(prev.balls??0))){
   const chip=chips[chips.length-1],c=tplId()==="obs-league"?String(chip?.label??chip).toUpperCase():chip;
   if(c==="4")kind="four";else if(c==="6")kind="six";
   else if(c==="NB")kind="noball";else if(c==="WD")kind="";
