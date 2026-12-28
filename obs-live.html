@@ -195,10 +195,10 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 /* SixCast OBS Live - real premium/ultra template plates + layout.json text,
    real animation packs (animated WebP), card system. Settings from Firestore
    obsLive/{token}, URL params m/tpl/anim/card/event, localStorage fallback. */
-const SCORE_PROXY_URL="https://score.email-8ca.workers.dev/api/obs-score";
+const SCORE_PROXY_URL="https://sixcast-live-score.majisacctv.workers.dev/api/obs-score";
 /* FAILOVER (21 Dec 2026): primary score bot band ho to backup bot apne aap
    chalega; dono band hon to aakhri score patti par tika rahega, gayab nahi. */
-const SCORE_BACKUP_URL="https://score.email-8ca.workers.dev/api/obs-score";
+const SCORE_BACKUP_URL="https://sixcast-live-score.majisacctv.workers.dev/api/obs-score";
 async function fetchScoreVia(url,id,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
  try{/* 25 Dec lag fix: Worker CDN stale-while-revalidate=5 purana score
     5s tak de sakta tha. 1-second bucket se har second fresh key,
@@ -1154,7 +1154,7 @@ function autoTournamentId(){const m=String(autoTournamentUrl||"").match(/cricher
 async function autoTournamentTick(){
  const tid=autoTournamentId();if(!tid||autoBusy||blockedReason)return;autoBusy=true;
  try{
-  const urls=["https://auction.sixcast.in/api/tournament-live","https://score.email-8ca.workers.dev/api/tournament-live","https://score.email-8ca.workers.dev/api/tournament-live"];
+  const urls=["https://auction.sixcast.in/api/tournament-live","https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live","https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live"];
   let live=null;
   for(const u of urls){try{const r=await fetch(u+"?fast=1&tournamentId="+encodeURIComponent(tid)+"&tournamentUrl="+encodeURIComponent(autoTournamentUrl),{cache:"no-store"});
     if(r.ok){const j=await r.json();if(j&&Array.isArray(j.live)){live=j.live;break;}}}catch(e){}}

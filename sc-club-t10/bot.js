@@ -157,7 +157,7 @@ async function refresh(matchId) {
     jobs.push(fetchJson('https://auction.sixcast.in/api/tournament-live?tournamentId=' +
       encodeURIComponent(state.tournamentId), 'verification'));
   }
-  if (state.matchId) jobs.push(fetchJson('https://score.email-8ca.workers.dev/api/obs-score?matchId=' +
+  if (state.matchId) jobs.push(fetchJson('https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId=' +
     encodeURIComponent(state.matchId), 'mapping'));
   if (state.tournament || state.detail) {
     state.roles.validation = {ok:true, at:Date.now()};
@@ -175,7 +175,7 @@ async function refresh(matchId) {
     const snap = buildSnapshot(null);
     if ((!snap.points.length || !snap.batting.length) && state.tournamentId) {
       try {
-        const j = await fetchJson('https://score.email-8ca.workers.dev/api/tournament-live?tournamentId=' +
+        const j = await fetchJson('https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?tournamentId=' +
           encodeURIComponent(state.tournamentId), 'failover-recovery');
         if (j && (j.pointsTable !== undefined || j.leaderboard !== undefined)) state.tournament = j;
       } catch (e) {}
