@@ -318,7 +318,7 @@ function tick(){
  let t=now(),on=settings.animOn!==false,alive=t-stamp<=10
  if(!on||!alive){action=bonus=null;promo=t+145;thanksAt=t+210}
  if(hidden){bonus=null;promo=t+145;thanksAt=t+210;if(action?.index!==5)action=null}
- if(active&&(!alive||(!held&&t>=active.end)))active=null
+ if(active&&(!alive||t>=active.end&&(!held||['newbat','newbowl','retbowl'].includes(active.key))))active=null
  const age=action?t-action.t:0
  if(age>=2.3)action=null
  if(bonus&&t-bonus.t>.8)bonus=null
@@ -357,10 +357,11 @@ function tick(){
 }
 function syncCard(){
  if(!active)return
- const a=active,k=a.key
- if(['newbat','newbowl','retbowl'].includes(k)&&now()-a.start<3)return
- if(!ready(k,view)||a.inn!==view.inn||/^i[1-4]$/.test(k)&&a.page>=ATVModel.C.pages(k,view)){active=null;return}
- if(['newbat','newbowl','retbowl'].includes(k)&&view[k]?.name!==a.name){active=null;return}
+ const a=active,k=a.key,career=['newbat','newbowl','retbowl'].includes(k)
+ if(!career||now()-a.start>=2){
+  if(!ready(k,view)||a.inn!==view.inn||/^i[1-4]$/.test(k)&&a.page>=ATVModel.C.pages(k,view)){active=null;return}
+  if(career&&view[k]?.name!==a.name){active=null;return}
+ }
  const material=ATVModel.C.extra.includes(k)?view.clubT10:k==='ticker'?ticker(view):k==='summary'?view.innings:k==='xi'?[view.xiA,view.xiB]:/^i[1-4]$/.test(k)?view.innings[k[1]]:k==='duck'?view.out:view[k]
  const sig='card@'+JSON.stringify([material,view.result,view.teamA,view.teamB,view.remaining,view.ground,view.date,view.tournament,view.target,view.inn,a.page])
  if(a.sig!==sig){a.sig=sig;a.art=null}
@@ -394,8 +395,9 @@ function press(k,auto=false){
  let count=/^i[1-4]$/.test(k)?ATVModel.C.pages(k,view):k==='ticker'?ticker(view).length:1
  let page=(!auto&&k===old&&now()-lastPress<30)?(lastPage+1)%count:0
  lastPage=page;lastPress=now();old=k
- const length=/^i[1-4]$|^(points|xi|topscorer|summary)$/.test(k)?12:['newbat','newbowl','retbowl'].includes(k)?3:6
+ const length=/^i[1-4]$|^(points|xi|topscorer|summary)$/.test(k)?12:['newbat','newbowl','retbowl'].includes(k)?2:6
  active={key:k,page,auto,inn:view.inn,name:view[k]?.name,start:now(),end:now()+length,length}
+ if(['newbat','newbowl','retbowl'].includes(k)){const mine=active;setTimeout(()=>{if(active===mine){active=null;drawn=null;try{document.getElementById('cv')?.getContext('2d').clearRect(0,0,1920,1080)}catch{}wake()}},2000)}
  syncCard();wake();return true
 }
 function receive(d){
@@ -403,7 +405,7 @@ function receive(d){
  if(blockedReason||tplId()!==id||!cmd.at||cmd.at<=lastAt||cmd.at>Date.now()+5000||d.matchId&&String(d.matchId)!==String(settings.matchId))return
  if(cmd.key==='idle'&&!String(d.card).startsWith('sc4:'+settings.matchId+':'))return
  lastAt=cmd.at;hidden=!!(cmd.bits&2)
- if(active&&held&&!(cmd.bits&1))active.end=now()+active.length
+ if(active&&held&&!(cmd.bits&1)&&!['newbat','newbowl','retbowl'].includes(active.key))active.end=now()+active.length
  held=!!(cmd.bits&1);window.__scAutoCards=!(cmd.bits&4)
  if(!window.__scAutoCards&&active?.auto)active=null
  wake()

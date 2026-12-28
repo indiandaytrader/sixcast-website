@@ -192,7 +192,7 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <script src="sc-seven/live.js?v=boards3"></script>
  <script src="sc-atv/model.js?v=1"></script>
  <script src="sc-atv/assets.js?v=1"></script>
- <script src="sc-atv/royal.js?v=2"></script>
+ <script src="sc-atv/royal.js?v=3"></script>
 <script>
 "use strict";
 /* SixCast OBS Live - real premium/ultra template plates + layout.json text,
@@ -1236,7 +1236,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="atv-career-card-3s-20261228";
+const SC_BUILD="atv-career-card-2s-20261228";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  async function check(){try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;const html=await r.text();
