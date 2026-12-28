@@ -830,7 +830,10 @@ if(miniBtns.length){
      try{var s=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');
        s.tpl='obs-atv-royal-shield';s.tplName='A TV Cricket \u2022 Royal Shield';
        localStorage.setItem('scDemoStudio',JSON.stringify(s));}catch(err){}
-     location.reload();
+     /* 28 Dec ATV fix: reload par purani (gold) settings stream/preview par
+        jaakar yellow strip dikhati thi, phir ATV aata tha. Aqua ki tarah
+        turant sync karo, reload nahi. */
+     if(window.scApplySelection){var _ss=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');scApplySelection({tpl:_ss.tpl,tplName:_ss.tplName},true);}
    },true);
    first.parentNode.insertBefore(card,first);
  }

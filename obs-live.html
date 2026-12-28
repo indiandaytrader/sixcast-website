@@ -1133,7 +1133,7 @@ async function applySettings(d){
    if(atvSelected())ATVRoyal.reset();
   if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();settings.matchId=String(d.matchId);score=null;prev=null;cancelAuto();changed=true;}
  if(d.template&&normTpl(d.template)!==settings.template&&normTpl(d.template)!=="obs-club-t10"){
-  const p=new URLSearchParams(location.search);p.set("tpl",normTpl(d.template));p.set("animOn",settings.animOn===false?"0":"1");location.replace("obs-live.html?"+p.toString());return;}
+  const p=new URLSearchParams(location.search);p.set("tpl",normTpl(d.template));p.set("animOn",settings.animOn===false?"0":"1");try{const _c=$("cv");_c.getContext("2d").clearRect(0,0,1920,1080);_c.style.visibility="hidden";$("waiting").classList.remove("show");}catch(e){}location.replace("obs-live.html?"+p.toString());return;}
  if(d.template&&normTpl(d.template)!==settings.template){
    if(atvSelected())ATVRoyal.reset();const prevSeven=SCSeven.isSeven(tplId());
   window.SCMotion?.stop();SCManual.clear();window.SCLeague?.stop();window.SCPremiumPro?.stop();settings.template=normTpl(d.template);
@@ -1236,7 +1236,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="score-aic-route-20261228b";
+const SC_BUILD="atv-strip-fix-20261228";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  async function check(){try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;const html=await r.text();
