@@ -406,7 +406,7 @@ function fetchScore(id,fallback){
   /* Asal bot ke dono raste (27 Dec): score-detail + obs-score worker race,
      jo pehle poora data de wahi Mini button kholega. Ek fail ho to dusra. */
   var done=false;
-  var urls=['https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/obs-score?matchId=','https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/obs-score?matchId=','https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/obs-score?matchId='];
+  var urls=['https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId=','https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId=','https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId='];
   var left=urls.length;
   urls.forEach(function(u){
     fetch(u+encodeURIComponent(id),{cache:'no-store'})
@@ -603,7 +603,7 @@ function scBotSources(){
   var tid=scTid(),src=[];
   if(tid){src.push(scFetchJson('https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId='+tid));
           src.push(scFetchJson('https://auction.sixcast.in/api/tournament-live?tournamentId='+tid));}
-  if(matchId)src.push(scFetchJson('https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/obs-score?matchId='+encodeURIComponent(matchId)));
+  if(matchId)src.push(scFetchJson('https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId='+encodeURIComponent(matchId)));
   if(window.scTournament)src.push(Promise.resolve(window.scTournament));
   if(window.scDetail)src.push(Promise.resolve(window.scDetail));
   return src;
@@ -662,7 +662,7 @@ function scExtraDataSlow(name,statusEl,done){
     return;
   }
   if(!matchId){done('Scan Match first');return;}
-  fetch('https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/obs-score?matchId='+encodeURIComponent(matchId),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+  fetch('https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId='+encodeURIComponent(matchId),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
     var bat=(d.battingCard||d.batsmen||[]).slice(),bowl=(d.bowlingCard||d.bowlers||[]).slice();
     bat.sort(function(a,b){return (b.runs||0)-(a.runs||0)}); bowl.sort(function(a,b){return (b.wickets||0)-(a.wickets||0)||(a.runs||0)-(b.runs||0)});
     var nm=function(x){return x?(x.name||x.playerName||''):''};
@@ -945,7 +945,7 @@ if(miniBtns.length){
  }
  function detail(matchId,link,reload,title){
    save(matchId,link,title||'');
-   return fetch('https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/obs-score?matchId='+encodeURIComponent(matchId),{cache:'no-store'})
+   return fetch('https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId='+encodeURIComponent(matchId),{cache:'no-store'})
     .then(function(r){return r.json()}).then(function(d){
       if(!d||!d.loaded)throw new Error('no detail');
       var inn=(d.inningsList&&d.inningsList.length>1)?d.inningsList:null;
@@ -1449,7 +1449,7 @@ if(miniBtns.length){
     else if(/Start Match/.test(tx)){
       paintMini();
       if(!window.scDetail&&window.matchId){
-        fetch('https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/obs-score?matchId='+encodeURIComponent(window.matchId),{cache:'no-store'})
+        fetch('https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId='+encodeURIComponent(window.matchId),{cache:'no-store'})
           .then(function(r){return r.json()}).then(function(d){if(d&&d.loaded){window.scDetail=d;paintMini();if(window.scRefreshMini)scRefreshMini();}}).catch(function(){});
       }
     }

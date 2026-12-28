@@ -33,7 +33,7 @@ window.SCBoardBots=(()=>{
   if(old&&Date.now()-old.at<(old.data?300000:20000))return normalize(old.data)
   const row={at:Date.now()};records.set(id,row)
   const rev=epoch
-  get('https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/player-career?playerId='+id).then(j=>{
+  get('https://sixcast-live-score.majisacctv.workers.dev/api/player-career?playerId='+id).then(j=>{
    if(rev===epoch)row.data=j.career
   }).catch(()=>{})
   return null
@@ -55,8 +55,8 @@ window.SCBoardBots=(()=>{
    const d=await r.json()
    if(!d||d.error||d.stale||d.matchId&&url.includes('matchId=')&&String(d.matchId)!==match||d.tournamentId&&url.includes('tournamentId=')&&String(d.tournamentId)!==tid)throw Error('unavailable')
    return d}finally{clearTimeout(t)}}
- const scoreDetail=()=>get('https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/obs-score?matchId='+encodeURIComponent(mid()));
- const score=()=>get('https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/obs-score?matchId='+encodeURIComponent(mid()));
+ const scoreDetail=()=>get('https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId='+encodeURIComponent(mid()));
+ const score=()=>get('https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId='+encodeURIComponent(mid()));
  const tourney=()=>{const u=turl(),m=u.match(/tournament\/(\d{3,15})/);
   if(!m)return Promise.reject(Error('no-tournament-link'));
   return get('https://auction.sixcast.in/api/tournament-live?tournamentId='+m[1]+'&tournamentUrl='+encodeURIComponent(u),6000)};

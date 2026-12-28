@@ -26,7 +26,7 @@ window.SCPanel=(()=>{
    if(!current()||!mid){timer=setTimeout(poll,4000);return}
    readSettings(slot).then(d=>{if(run===generation&&current()&&String(d.matchId)===mid)mode.sync(d,mid)}).catch(()=>{})
    try{
-    const res=await fetch('https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/obs-score?matchId='+encodeURIComponent(mid),{cache:'no-store',signal:AbortSignal.timeout?.(5000)})
+    const res=await fetch('https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId='+encodeURIComponent(mid),{cache:'no-store',signal:AbortSignal.timeout?.(5000)})
     const s=res.ok?await res.json():null
     if(run!==generation||!current())return
     state=s&&(!s.error||s.upcoming)&&(!s.matchId||String(s.matchId)===mid)?SCData.build(s,state):null

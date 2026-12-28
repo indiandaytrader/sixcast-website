@@ -16,7 +16,7 @@ async function careerFor(name,playerId){
   if(careerCache[name]) return careerCache[name];       // ek baar dekha, dobara nahi
   if(!playerId) return null;                            // page par id nahi to fake nahi
   try{
-    const r=await fetch("https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/player-career?playerId="+encodeURIComponent(playerId));
+    const r=await fetch("https://sixcast-live-score.majisacctv.workers.dev/api/player-career?playerId="+encodeURIComponent(playerId));
     if(!r.ok) return null;
     const d=await r.json(); const c=d.career||d;
     if(c&&(c.matches||c.runs||c.wickets)){
