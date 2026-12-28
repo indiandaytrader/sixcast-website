@@ -182,7 +182,7 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <script src="sc-club-t10/bot.js?v=boards3"></script>
 <script src="sc-club-t10/live.js?v=pattifix1"></script>
 <script src="sc-club-t10/manual-live.js?v=boards3"></script>
-<script src="sc-board-bots.js?v=miniback20261228"></script>
+<script src="sc-board-bots.js?v=miniband20261228"></script>
 <script src="sc-seven/normalize.js?v=boards3"></script>
 <script src="sc-seven/art.js?v=boards3"></script>
 <script src="sc-premium-pro/manifest.js?v=boards3"></script>
@@ -693,7 +693,7 @@ let renderGen=0,scFourBuffer=null,lastRenderSig="",lastRenderAt=0;
 function renderSig(){const s=score||{};return JSON.stringify([tplId(),cardMode,cardCtx?.batsman?.name,cardCtx?.bowler?.name,s.innings,s.score,s.wickets,s.balls,s.overs,s.target,s.resultText,s.needLine,s.batsmen,s.bowler,s.thisOver,s.battingTeam,s.bowlingTeam]);}
 async function render(force){
  if(blockedReason)return;
- if(atvSelected()){$("waiting").classList.remove("show");ATVRoyal.motion(settings.animOn!==false);return}
+ if(atvSelected()){ATVRoyal.motion(settings.animOn!==false);return}
   if(SCSeven.isSeven(tplId())){SCSeven.paint();return}
  if(!score||score.loaded===false){
   /* PRISM V2: ek baar score aa gaya to feed ke transient down par
@@ -1070,33 +1070,32 @@ async function loadSettings(){
   if(!cfg.apiKey)return;
   if(!firebase.apps.length)firebase.initializeApp(cfg);
   firebase.firestore().collection("obsLive").doc(token).onSnapshot(snap=>{
-   if(snap.exists)applySettings(snap.data());},()=>{});}catch(e){}}
+   if(snap.exists)applySettings(snap.data(),"firestore");},()=>{});}catch(e){}}
 /* Live settings: permanent link never changes. Studio Start Now writes
    match/template/animation to Worker KV; overlay polls and swaps the WHOLE
    pack (strip + batsman/team/bowler/this-over/innings plates all load from
    tplId()) with no OBS refresh. URL params are only the initial fallback. */
 let settingsAppliedOnce=false;
-/* PATTI NAHI TIK RAHI FIX (28 Dec 2026 raat): pichla stale-guard sirf
-   page ki memory me tha — template badalte hi strip location.replace
-   se reload hoti hai aur guard 0 ho jata tha. Phir Firestore ki purani
-   (purple/second) setting phir flip, Worker ki nayi (ATV) phir flip —
-   patti tikti hi nahi thi. Ab aakhri lagi setting ka updatedAt
-   localStorage me token ke saath yaad rahega, reload ke baad bhi
-   purani setting patti nahi paltegi. Mini card command (template
-   wahi/absent) stale hone par bhi chalega, sirf purana template-flip
-   rukega. Design/score/Mini code nahi chheda. */
-const scSettingsAtKey="scSettingsAt:"+(q.get("t")||"");
-let lastAppliedSettingsAt=0;
-try{lastAppliedSettingsAt=+localStorage.getItem(scSettingsAtKey)||0;}catch(e){}
-if(lastAppliedSettingsAt>Date.now()+300000)lastAppliedSettingsAt=0;/* ghadi aage wali purani stamp lock na kare */
-async function applySettings(d){
+/* PATTI FLIP FIX (28 Dec 2026 raat, Mini hata kar pehle wala update):
+   settings do jagah se aati thi — Worker (Studio Start/select yahi
+   likhta hai) aur purani Firestore copy jisme purani patti + purane
+   match pade the. Dono baari-baari flip karte the: kabhi sahi match,
+   kabhi dusri patti, teen-chaar match alag-alag. Ab Worker hi final
+   hai; Worker setting milne ke baad Firestore patti/match nahi palat
+   sakta. Bina stamp/purani stamp wali setting bhi flip nahi karegi. */
+let scWorkerSettingsSeen=false,lastAppliedSettingsAt=0;
+try{scWorkerSettingsSeen=localStorage.getItem("scWorkerSeen:"+(q.get("t")||""))==="1";lastAppliedSettingsAt=+localStorage.getItem("scSettingsAt:"+(q.get("t")||""))||0;}catch(e){}
+if(lastAppliedSettingsAt>Date.now()+300000)lastAppliedSettingsAt=0;
+async function applySettings(d,src){
  if(!d||!Object.keys(d).length)return;
+ if(src==="worker"){scWorkerSettingsSeen=true;try{localStorage.setItem("scWorkerSeen:"+(q.get("t")||""),"1");}catch(e){}}
+ if(src==="firestore"&&scWorkerSettingsSeen){d={...d};delete d.template;delete d.matchId;delete d.matchLink;delete d.tournamentUrl;delete d.animation;delete d.animOn;}
  const _tplFlip=d.template&&normTpl(d.template)!==settings.template;
- if(_tplFlip&&d.updatedAt&&lastAppliedSettingsAt&&+d.updatedAt<=lastAppliedSettingsAt)return;
- if(d.updatedAt&&+d.updatedAt>lastAppliedSettingsAt){
-  lastAppliedSettingsAt=+d.updatedAt;
-  try{localStorage.setItem(scSettingsAtKey,String(lastAppliedSettingsAt));}catch(e){}
+ const _matchFlip=d.matchId&&settings.matchId&&String(d.matchId)!==String(settings.matchId);
+ if((_tplFlip||_matchFlip)&&(!d.updatedAt||(lastAppliedSettingsAt&&+d.updatedAt<=lastAppliedSettingsAt))){
+  d={...d};delete d.template;delete d.matchId;delete d.matchLink;delete d.tournamentUrl;
  }
+ if(d.updatedAt&&+d.updatedAt>lastAppliedSettingsAt){lastAppliedSettingsAt=+d.updatedAt;try{localStorage.setItem("scSettingsAt:"+(q.get("t")||""),String(lastAppliedSettingsAt));}catch(e){}}
  settingsKnown=true;let changed=false;
  /* Live Links presence ke liye owner/channel meta yaad rakho (jo field
     aaya sirf wahi update; Worker poll channelId nahi bhejta, Firestore
@@ -1157,7 +1156,6 @@ async function applySettings(d){
  if(d.template&&normTpl(d.template)!==settings.template){
    if(atvSelected())ATVRoyal.reset();const prevSeven=SCSeven.isSeven(tplId());
   window.SCMotion?.stop();SCManual.clear();window.SCLeague?.stop();window.SCPremiumPro?.stop();settings.template=normTpl(d.template);
-  try{const _c2=$("cv");_c2.getContext("2d").clearRect(0,0,1920,1080);_c2.style.visibility="";$("waiting").classList.remove("show");}catch(e){}
   if(tplId()==="obs-league")hideAnim();
   if(prevSeven||SCSeven.isSeven(tplId())){
    ++renderGen;SCSeven.switchPack();prev=null;
@@ -1222,7 +1220,7 @@ async function pollSettings(){
  try{const r=await fetch(ASSETS+"settings/"+encodeURIComponent(token),{cache:"no-store"});
   if(!r.ok)return;const d=await r.json();
   if(d.updatedAt&&d.updatedAt===lastSettingsAt&&!atvSelected()&&!blockedReason&&!SCSeven.isSeven(tplId())&&!SCSeven.isSeven(d.template))return;
-  lastSettingsAt=d.updatedAt||0;applySettings(d);}catch(e){}}
+  lastSettingsAt=d.updatedAt||0;applySettings(d,"worker");}catch(e){}}
 
 /* OBS browser-source API: if this source is placed in a Replay scene and
    becomes visible/active again after first load, play REPLAY animation first. */
@@ -1257,7 +1255,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="patti-nahi-tik-fix-20261228";
+const SC_BUILD="mini-hata-flip-fix-20261228";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  async function check(){try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;const html=await r.text();
