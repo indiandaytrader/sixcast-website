@@ -1,1 +1,95 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=obs-studio.html"><title>SixCast Studio</title></head><body><a href="obs-studio.html">SixCast Studio</a></body></html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>SixCast Mini Controller</title><meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate"><meta http-equiv="Pragma" content="no-cache">
+<style>
+/* 27 Dec 2026 (Bhanu bhai screenshot 10:54 IST): Windows app Mini Panel me
+   Studio wala NAYA Mini Controller same-to-same — main 8 button upar 2-col
+   bade, baaki 24 neeche 3-col, kul 32 button (Extra Cards samet).
+   Logic/IDs purane wale hi hain (sixcast-mini-v5.js). */
+:root{color-scheme:dark;font:14px Inter,system-ui,sans-serif;background:#0a1428;color:#f4f7ff;--gold:#ffd165;--line:rgba(255,209,101,.28);--surface:#111e38;--surface2:#16264a}
+*{box-sizing:border-box}body{margin:0 auto;max-width:760px;padding:12px;background:radial-gradient(120% 60% at 50% 0%,#16264a 0%,#0a1428 60%)}
+[hidden],.hidden{display:none!important}
+header,.row{display:flex;align-items:center;gap:7px;justify-content:space-between}
+header{padding:2px 0 10px}strong{font-size:21px;font-weight:900;letter-spacing:-.4px}strong span{color:var(--gold)}
+small{font:600 11px system-ui;color:#a8bcd4}
+.badge{padding:3px 9px;border-radius:999px;background:rgba(255,209,101,.14);border:1px solid var(--line);color:var(--gold);font:800 10px system-ui;letter-spacing:1.2px}
+button,select,input{font:600 13px system-ui;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:6px;min-width:0}
+button,select{cursor:pointer}button:hover{background:var(--surface2);border-color:var(--gold)}button:active{transform:translateY(1px)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold)}
+button:disabled{opacity:.55;cursor:wait}#exit,#reload{min-height:29px;font-size:11px;padding:4px 7px;background:transparent}
+#slot{flex:1}
+#match{font-size:14px;font-weight:800;overflow-wrap:anywhere;color:#fff;margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,209,101,.08)}
+#match:empty{display:none}
+#status{color:#b4c6dc;font-size:12px;line-height:1.4;margin:5px 0 10px}#status.good{color:#57e5ad}#status.bad{color:#ffaba1}
+label{font-size:12px}input,form button,#google{width:100%;margin:5px 0 9px}
+.gold,.gold:hover{background:var(--gold);border-color:var(--gold);color:#111;font-weight:800}
+.mini-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.mini-grid button{grid-column:span 2;padding:5px 2px;font-size:10.5px;line-height:1.2;min-height:28px;overflow-wrap:anywhere}
+.mini-grid button.main{grid-column:span 3;padding:8px 4px;font-size:12px;min-height:34px;font-weight:800}
+.mini-grid button.extra{border-color:rgba(255,209,101,.55);background:linear-gradient(180deg,#1a2c52,#111e38)}
+#panel button[hidden]{display:block!important;opacity:.35;pointer-events:none;cursor:not-allowed}
+#hide{background:#351e2c;color:#ffbdc1;border-color:#834254}
+#help{font-size:11px;color:#9fb4cf;margin-top:12px;line-height:1.45}
+@media(max-width:255px){body{padding:6px}.mini-grid button{font-size:10px}header small{display:none}}
+</style></head><body>
+<header><strong>Six<span>Cast</span></strong><small>Mini Controller</small><span class="badge">EXTRA CARDS</span><button id="exit" hidden>Sign Out</button></header>
+<div id="streams" hidden><div class="row"><select id="slot" aria-label="Select Stream"></select><button id="reload">Refresh</button></div><div id="match"></div></div>
+<div id="notice" style="margin:0 0 10px;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:rgba(255,209,101,.10);color:#ffe9b0;font:700 12.5px/1.45 system-ui">NOTICE: Paste the link of the match that is live right now here. Use the match link, not the tournament link.</div>
+<div id="status" role="status">Connecting to SixCast…</div>
+<section id="login" hidden><form id="form">
+<label>Email<input id="email" type="email" required autocomplete="username"></label>
+<label>Password<input id="password" type="password" required autocomplete="current-password"></label>
+<button class="gold">Sign In</button></form><button id="google">Continue With Google</button>
+<small>If You Are Signed In To Studio In This Browser, This Panel Signs In Automatically. Inside OBS, Use Your Personal Mini Panel Link From Studio — No Separate Login Needed.</small></section>
+<main id="panel" hidden>
+<section><div class="mini-grid">
+<button type="button" class="main extra" data-k="points">Points Table</button>
+<button type="button" class="main" data-k="xi">Playing XI</button>
+<button type="button" class="main extra" data-k="bestbat">Best Batsman</button>
+<button type="button" class="main extra" data-k="bestbowl">Best Bowler</button>
+<button type="button" class="main extra" data-k="mvp">MVP / Best Fielder</button>
+<button type="button" class="main extra" data-k="topscorer">Top Scorer</button>
+<button type="button" class="main gold" id="replay">▶ Replay</button>
+<button type="button" class="main" id="hide">Hide Card</button>
+<button type="button" data-switch="hold">Auto Hide</button>
+<button type="button" data-switch="strip">Hide Strip</button>
+<button type="button" data-switch="auto">Auto Player Cards ON</button>
+<button type="button" data-k="preview">Match Preview</button>
+<button type="button" data-k="need">Runs Needed</button>
+<button type="button" data-k="stand">Partnership</button>
+<button type="button" data-k="ticker">Bottom Ticker</button>
+<button type="button" data-k="duck">DUCK</button>
+<button type="button" data-k="recent">Last Wicket</button>
+<button type="button" data-k="overnow">This Over</button>
+<button type="button" data-k="striker">Striker</button>
+<button type="button" data-k="partner">Non-Striker</button>
+<button type="button" data-k="bowler">Current Bowler</button>
+<button type="button" data-k="last">Previous Bowler</button>
+<button type="button" data-k="newbat">New Batsman Career</button>
+<button type="button" data-k="out">Batsman Out</button>
+<button type="button" data-k="newbowl">New Bowler Career</button>
+<button type="button" data-k="retbowl">Returning Bowler</button>
+<button type="button" data-k="i1">1st Innings</button>
+<button type="button" data-k="i2">2nd Innings</button>
+<button type="button" data-k="i3">3rd Innings</button>
+<button type="button" data-k="i4">4th Innings</button>
+<button type="button" data-k="summary">Match Summary</button>
+<button type="button" data-k="potm">Player Of The Match</button>
+</div></section>
+<div id="help">Data hoga wahi button dabega. Press again to hide in the seven new packs or to page through older packs.</div></main>
+<script>if(/[?&#;]t=/.test(location.href)){document.getElementById('exit').hidden=true;document.getElementById('login').hidden=true;document.getElementById('status').textContent='Connecting to your stream…'}</script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="sc-manual/data.js?v=bots2"></script>
+<script src="sc-seven/normalize.js?v=701"></script>
+<script>SC7Data.controls()</script>
+<script src="sc-slim/controls.js?v=playercards1"></script>
+<script src="sc-complete.js?v=boards3"></script>
+<script src="sc-club-t10/bot.js?v=miniback20261228"></script>
+<script src="sc-board-bots.js?v=miniback20261228"></script>
+<script src="sixcast-mini-v5.js?v=miniback20261228"></script>
+<!--sc-build:appfix1-20261227--><!--sc-build:boards3-appfix2-20261227--></body></html>
+

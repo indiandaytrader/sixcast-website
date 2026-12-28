@@ -186,7 +186,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </svg>
           <div class="flex flex-col text-left leading-tight">
             <span data-design-text-token="label-lg" class="font-headline font-bold text-label-lg">Download for Windows</span>
-            <span data-design-text-token="body-sm" class="font-body text-body-sm opacity-90">Easy Setup</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm opacity-90">Easy Setup with Mini Controller</span>
           </div>
         </a>
       </section>
@@ -280,7 +280,24 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       
 
-    </main>
+    <!-- Mini Controller: Extra Cards ONLY -->
+      <section class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <div>
+            <span data-design-text-token="title-md" class="block font-title text-title-md text-on-surface">Mini Controller</span>
+            <span data-design-text-token="body-sm" class="block font-body text-body-sm text-on-surface-variant">Show extra cards on stream</span>
+          </div>
+          <span class="px-2 py-0.5 rounded bg-surface-container-high border border-primary/35 font-label text-label-sm text-primary">EXTRA CARDS</span>
+        </div>
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <button type="button" class="p-3 rounded-md bg-surface-container border border-outline-variant text-left font-title text-body-md text-on-surface cursor-pointer">Points Table</button>
+          <button type="button" class="p-3 rounded-md bg-surface-container border border-outline-variant text-left font-title text-body-md text-on-surface cursor-pointer">Best Batsman</button>
+          <button type="button" class="p-3 rounded-md bg-surface-container border border-outline-variant text-left font-title text-body-md text-on-surface cursor-pointer">Best Bowler</button>
+          <button type="button" class="p-3 rounded-md bg-surface-container border border-outline-variant text-left font-title text-body-md text-on-surface cursor-pointer">MVP / Fielder</button>
+          <button type="button" class="col-span-2 p-3 rounded-md bg-surface-container border border-outline-variant text-left font-title text-body-md text-on-surface cursor-pointer">Top Scorer</button>
+        </div>
+      </section>
+</main>
 
 
   </div>
