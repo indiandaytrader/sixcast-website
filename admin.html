@@ -176,6 +176,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">palette</span>
             <span data-design-text-token="label-sm">OBS Strips &amp; Auctions</span>
           </a>
+          <a href="#auction-requests" class="sidebar-link flex items-center justify-between gap-2 px-3 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">how_to_reg</span>
+              <span>Auction Requests</span>
+            </span>
+            <span id="auction-req-badge" class="px-1.5 py-0.5 rounded bg-error-container text-on-error-container font-mono text-mono-sm tabular-nums" hidden>0</span>
+          </a>
           <a href="#revenue-section" class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm transition-colors duration-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">payments</span>
             <span data-design-text-token="label-sm">Revenue &amp; Payments</span>
@@ -682,6 +689,24 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               </div>
             </div>
           </article>
+        </section>
+
+
+        <!-- Auction Account Requests (real, auction.sixcast.in) -->
+        <section id="auction-requests" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div>
+              <h2 class="font-headline text-title-lg text-on-surface">Auction Account Requests</h2>
+              <p class="font-body text-body-sm text-on-surface-variant">Customer auction account requests from auction.sixcast.in/register — Approve karte hi customer apne email aur password se login kar payega.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="auction-req-refresh" type="button" class="px-2.5 py-1 rounded bg-surface-container border border-outline-variant hover:border-primary text-primary font-label text-label-sm">Refresh</button>
+              <button id="auction-req-logout" type="button" class="px-2.5 py-1 rounded bg-surface-container border border-outline-variant hover:border-primary text-on-surface-variant font-label text-label-sm" hidden>Auction Logout</button>
+            </div>
+          </header>
+          <div id="auction-req-body" class="flex flex-col gap-2">
+            <p class="font-body text-body-sm text-on-surface-variant">Loading auction requests…</p>
+          </div>
         </section>
 
         <!-- Revenue / Payments -->
@@ -1314,6 +1339,88 @@ function openLogin(){
   statusEl.textContent='VPS Google screen khul rahi hai…';
   call('/api/quota-bot/start',{});
 }
+})();
+</script>
+
+
+<script>
+/* Auction Account Requests — real data from auction.sixcast.in (28 Dec 2026).
+   Owner apna auction admin password yahin dalta hai; password sirf auction
+   server ko jaata hai, kahin save/log nahi hota. Token is browser me rehta hai. */
+(function(){
+  var API='https://auction.sixcast.in';
+  var KEY='scAuctionAdminToken';
+  var body=document.getElementById('auction-req-body');
+  var badge=document.getElementById('auction-req-badge');
+  var logoutBtn=document.getElementById('auction-req-logout');
+  if(!body)return;
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function token(){try{return localStorage.getItem(KEY)||'';}catch(e){return '';}}
+  function setToken(t){try{t?localStorage.setItem(KEY,t):localStorage.removeItem(KEY);}catch(e){}}
+  function setBadge(n){if(!badge)return;badge.textContent=n;badge.hidden=!n;}
+  function api(path,payload){
+    var headers={'Content-Type':'application/json'};
+    if(token())headers['Authorization']='Bearer '+token();
+    return fetch(API+path,{method:'POST',headers:headers,body:JSON.stringify(payload||{})})
+      .then(function(r){return r.json().catch(function(){return{};}).then(function(d){if(!r.ok)throw new Error(d.error||('Error '+r.status));return d;});});
+  }
+  function showLogin(msg){
+    setBadge(0);logoutBtn.hidden=true;
+    body.innerHTML='<p class="font-body text-body-sm text-on-surface-variant">'+esc(msg||'Auction requests dekhne ke liye apna auction admin password dalo.')+'</p>'
+      +'<div class="flex flex-wrap items-center gap-2">'
+      +'<input id="auction-req-email" type="email" value="selgoyt@gmail.com" autocomplete="username" class="px-3 py-2 rounded bg-surface-container border border-outline-variant text-on-surface font-body text-body-sm">'
+      +'<input id="auction-req-pass" type="password" placeholder="Auction admin password" autocomplete="current-password" class="px-3 py-2 rounded bg-surface-container border border-outline-variant text-on-surface font-body text-body-sm">'
+      +'<button id="auction-req-login" type="button" class="px-3 py-2 rounded bg-primary text-on-primary font-label text-label-sm font-bold">Login &amp; Show Requests</button>'
+      +'</div>';
+    var pass=document.getElementById('auction-req-pass');
+    function go(){
+      var email=document.getElementById('auction-req-email').value.trim();
+      if(!pass.value){showLogin('Password dalo.');return;}
+      body.innerHTML='<p class="font-body text-body-sm text-on-surface-variant">Login ho raha hai…</p>';
+      api('/api/arena/login',{id:email,password:pass.value}).then(function(d){
+        if(!d.token)throw new Error('Login nahi hua');
+        setToken(d.token);load();
+      }).catch(function(e){showLogin(e.message);});
+    }
+    document.getElementById('auction-req-login').onclick=go;
+    pass.onkeydown=function(e){if(e.key==='Enter')go();};
+  }
+  function row(r){
+    var when=r.createdAt?new Date(r.createdAt).toLocaleString('en-IN'):'';
+    var btns=r.status==='pending'
+      ?'<button type="button" data-approve="'+esc(r.slug)+'" class="px-3 py-1.5 rounded bg-success-container text-on-success-container border border-success/60 font-label text-label-sm font-bold">Approve</button>'
+       +'<button type="button" data-reject="'+esc(r.slug)+'" class="px-3 py-1.5 rounded bg-error-container text-on-error-container border border-error/50 font-label text-label-sm font-bold">Reject</button>'
+      :'<button type="button" data-approve="'+esc(r.slug)+'" class="px-3 py-1.5 rounded bg-success-container text-on-success-container border border-success/60 font-label text-label-sm font-bold">Approve</button>';
+    return '<div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">'
+      +'<div><b class="text-on-surface">'+esc(r.name)+'</b> <span class="px-2 py-0.5 rounded bg-primary/15 border border-primary/40 text-primary font-label text-label-sm">'+esc(String(r.status||'').toUpperCase())+'</span><br>'
+      +'<span class="font-mono text-mono-sm text-on-surface-variant">'+esc(r.owner)+' · '+esc(r.email)+'<br>auction.sixcast.in/t/'+esc(r.slug)+(when?' · '+esc(when):'')+'</span></div>'
+      +'<div class="flex items-center gap-2">'+btns+'</div></div>';
+  }
+  function load(){
+    if(!token()){showLogin();return;}
+    logoutBtn.hidden=false;
+    body.innerHTML='<p class="font-body text-body-sm text-on-surface-variant">Loading auction requests…</p>';
+    api('/api/arena/account-requests',{}).then(function(d){
+      var reqs=d.requests||[];
+      var pend=reqs.filter(function(r){return r.status==='pending';});
+      var rej=reqs.filter(function(r){return r.status==='rejected';});
+      setBadge(pend.length);
+      body.innerHTML=(pend.length?pend.map(row).join(''):'<p class="font-body text-body-sm text-on-surface-variant">No pending auction account request.</p>')
+        +(rej.length?'<h3 class="font-headline text-title-md text-on-surface">Rejected</h3>'+rej.map(row).join(''):'');
+      Array.prototype.forEach.call(body.querySelectorAll('[data-approve]'),function(b){b.onclick=function(){act(b.getAttribute('data-approve'),true);};});
+      Array.prototype.forEach.call(body.querySelectorAll('[data-reject]'),function(b){b.onclick=function(){if(confirm('Reject this auction account request?'))act(b.getAttribute('data-reject'),false);};});
+    }).catch(function(e){
+      if(/log in|Only SixCast admin/i.test(e.message)){setToken('');showLogin('Auction login phir karo — '+e.message);}
+      else body.innerHTML='<p class="font-body text-body-sm text-error">Request load nahi hui: '+esc(e.message)+'</p>';
+    });
+  }
+  function act(slug,approve){
+    api('/api/arena/account-approve',{slug:slug,approve:!!approve}).then(function(){load();})
+      .catch(function(e){body.insertAdjacentHTML('afterbegin','<p class="font-body text-body-sm text-error">'+esc(e.message)+'</p>');});
+  }
+  document.getElementById('auction-req-refresh').onclick=load;
+  logoutBtn.onclick=function(){setToken('');showLogin('Auction logout ho gaya.');};
+  load();
 })();
 </script>
 
