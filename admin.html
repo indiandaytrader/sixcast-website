@@ -1069,7 +1069,7 @@ quotaReset();
    pehle se ready), dusra fetch wahi ready data naapta hai — user ko
    score bhi cache se turant milta hai. Har 25s keep-warm, cache thanda
    nahi padta. Fake ms nahi: dusre asal fetch ka time dikhta hai. */
-['https://auction.sixcast.in','https://sixcast-live-score.majisacctv.workers.dev'].forEach(function(h){
+['https://auction.sixcast.in','https://score.email-8ca.workers.dev'].forEach(function(h){
   var l=document.createElement('link');l.rel='preconnect';l.href=h;document.head.appendChild(l);
 });
 function ping(url,label,old){
@@ -1108,7 +1108,7 @@ function ping(url,label,old){
   setInterval(cycle,15000);
 }
 ping('https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId=2328219','Tournament','99.98% \u2022 18ms');
-ping('https://sixcast-live-score.majisacctv.workers.dev/api/obs-score','Score','99.4% \u2022 34ms');
+ping('https://score.email-8ca.workers.dev/api/obs-score','Score','99.4% \u2022 34ms');
 ping('https://sixcast.in/version.json','Studio','4/4 Nodes Active');
 /* Counting bot heartbeat (demo): platform ginna shuru, purana data invent nahi */
 try{

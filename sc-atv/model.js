@@ -85,7 +85,7 @@ function legacy(){
   if(old&&Date.now()-old.at<(old.data?300000:20000))return normalize(old.data)
   const row={at:Date.now()};records.set(id,row)
   const rev=epoch
-  get('https://sixcast-live-score.majisacctv.workers.dev/api/player-career?playerId='+id).then(j=>{
+  get('https://score.email-8ca.workers.dev/api/player-career?playerId='+id).then(j=>{
    if(rev===epoch)row.data=j.career
   }).catch(()=>{})
   return null
@@ -113,8 +113,8 @@ function legacy(){
   if(requests.size>12)requests.clear()
   const value=get(url,ms);requests.set(url,{at:Date.now(),value});return value
  }
- const scoreDetail=()=>shared('https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId='+encodeURIComponent(mid()));
- const score=()=>get('https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId='+encodeURIComponent(mid()));
+ const scoreDetail=()=>shared('https://score.email-8ca.workers.dev/api/obs-score?matchId='+encodeURIComponent(mid()));
+ const score=()=>get('https://score.email-8ca.workers.dev/api/obs-score?matchId='+encodeURIComponent(mid()));
  const tourney=()=>{const u=turl(),m=u.match(/tournament\/(\d{3,15})/);
   if(!m)return Promise.reject(Error('no-tournament-link'));
   return shared('https://auction.sixcast.in/api/tournament-live?tournamentId='+m[1]+'&tournamentUrl='+encodeURIComponent(u),6000)};
