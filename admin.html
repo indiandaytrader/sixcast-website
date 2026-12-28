@@ -1113,7 +1113,8 @@ function ping(url,label,old){
 }
 ping('https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId=2328219','Tournament','99.98% \u2022 18ms');
 ping('https://sixcast-live-score.majisacctv.workers.dev/api/obs-score','Score','99.4% \u2022 34ms');
-ping('https://sixcast.in/version.json','Studio','4/4 Nodes Active');
+/* Points & MVP Worker BAND (28 Dec 2026, Bhanu bhai order): koi ping nahi, koi hit nahi. Row asal sthiti dikhayegi: Off. */
+byText('4/4 Nodes Active').forEach(function(e){txt(e,'Off');e.className='font-mono text-mono-sm text-on-surface-variant tabular-nums';});
 /* PC score bot health: asal live data Worker route se (28 Dec 2026) */
 (function(){
   var el=document.getElementById('pc-bot-health');if(!el)return;
