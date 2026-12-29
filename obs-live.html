@@ -1205,7 +1205,8 @@ async function applySettings(d,src){
   const nu=isT?String(d.matchLink):"";
   if(nu){window.__scTournamentUrl=nu;const _tm=nu.match(/tournament\/(\d{3,15})/);
    if(_tm&&window.SCClubBot&&SCClubBot.state.tournamentId!==_tm[1]){SCClubBot.state.tournamentId=_tm[1];SCClubBot.state.at=0;SCClubBot.refresh().catch(()=>{});}}
-  if(nu!==autoTournamentUrl){autoTournamentUrl=nu;autoPendingId="";autoPendingCount=0;if(nu)setTimeout(autoTournamentTick,500);}}
+  if(nu!==autoTournamentUrl){autoTournamentUrl=nu;autoPendingId="";autoPendingCount=0;autoNoLiveSince=0;autoStopped=false;if(nu)setTimeout(autoTournamentTick,500);}
+  else if(nu&&d.updatedAt&&d.updatedAt!==autoSettingsAt){/* RESCAN: Studio se Scan/Start par nayi setting aayi, band bot wapas chalu */autoSettingsAt=d.updatedAt;if(autoStopped){autoStopped=false;autoNoLiveSince=0;setTimeout(autoTournamentTick,500);}}}
  if(d.matchId&&String(d.matchId)!==String(settings.matchId)){
    if(atvSelected())ATVRoyal.reset();
   if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();settings.matchId=String(d.matchId);score=null;prev=null;cancelAuto();changed=true;}
@@ -1244,15 +1245,35 @@ async function applySettings(d,src){
    baar pushti, koi live na ho to aakhri score tika rahe. Seedhi
    match link par ye band rehta hai, score logic jaisa tha waisa. */
 let autoTournamentUrl="",autoPendingId="",autoPendingCount=0,autoBusy=false;
+/* TOURNAMENT 1 GHANTA BAND NIYAM (29 Dec 2026, Bhanu bhai order):
+   tournament scan ke baad 1 ghante tak koi live match/response na
+   aaye, Waiting For Match hi rahe, to tournament bot khud band ho
+   jayega — faltu bot par bhaar nahi. User wapas Studio se rescan
+   (Scan/Start, nayi setting) kare tabhi bot wapas chalu hoga.
+   Chal raha live match beech me kabhi band nahi hoga: live match
+   list me ho ya patti par live score chal raha ho to ghadi reset. */
+const AUTO_NO_LIVE_LIMIT_MS=3600000;
+let autoNoLiveSince=0,autoStopped=false,autoSettingsAt=0;
+window.__scAutoTournamentState=function(){return{url:autoTournamentUrl,noLiveSince:autoNoLiveSince,stopped:autoStopped,limitMs:AUTO_NO_LIVE_LIMIT_MS};};
+function autoLiveScoreChalRaha(){return !!(settings.matchId&&score&&score.loaded!==false&&!scIsFinished(score)&&scFinishedMatchId!==String(settings.matchId));}
+function autoNoLiveNote(){
+ if(autoLiveScoreChalRaha()){autoNoLiveSince=0;return;}
+ const now=Date.now();
+ if(!autoNoLiveSince)autoNoLiveSince=now;
+ else if(now-autoNoLiveSince>=AUTO_NO_LIVE_LIMIT_MS){autoStopped=true;
+  /* Club/points bot bhi tournament har 15s check karta hai — woh bhi
+     band, rescan par setting se tournament id wapas mil jayega. */
+  try{if(window.SCClubBot&&!settings.matchId)SCClubBot.state.tournamentId="";}catch(e){}}
+}
 function autoTournamentId(){const m=String(autoTournamentUrl||"").match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);return m?m[1]:"";}
 async function autoTournamentTick(){
- const tid=autoTournamentId();if(!tid||autoBusy||blockedReason)return;autoBusy=true;
+ const tid=autoTournamentId();if(!tid||autoBusy||blockedReason||autoStopped)return;autoBusy=true;
  try{
   const urls=["https://auction.sixcast.in/api/tournament-live","https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live","https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live"];
   let live=null;
   for(const u of urls){try{const r=await fetch(u+"?fast=1&tournamentId="+encodeURIComponent(tid)+"&tournamentUrl="+encodeURIComponent(autoTournamentUrl),{cache:"no-store"});
     if(r.ok){const j=await r.json();if(j&&Array.isArray(j.live)){live=j.live;break;}}}catch(e){}}
-  if(live===null)return;
+  if(live===null){autoNoLiveNote();return;}
   const ids=live.map(x=>String(x.matchId));
   let target="";
   if(settings.matchId&&ids.includes(String(settings.matchId)))target=String(settings.matchId);
@@ -1270,6 +1291,7 @@ async function autoTournamentTick(){
       await loadLayout();fetchScore();render(true);
     }
   }else{autoPendingId="";autoPendingCount=0;}
+  if(ids.length||autoLiveScoreChalRaha())autoNoLiveSince=0;else autoNoLiveNote();
  }finally{autoBusy=false;}
 }
 setInterval(autoTournamentTick,10000);
@@ -1316,7 +1338,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="jad-fix-20261229";
+const SC_BUILD="tournament-1h-stop-20261229";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  async function check(){try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;const html=await r.text();
