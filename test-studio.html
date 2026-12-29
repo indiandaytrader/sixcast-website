@@ -606,6 +606,10 @@ var sb=$("sync-match-btn");if(sb)sb.onclick=scan;
 var st=$("start-match-btn");if(st)st.onclick=start;
 var cp=$("copy-obs-btn");if(cp)cp.onclick=async function(){var link=updateLink();
  try{await navigator.clipboard.writeText(link);status("Browser Link copy ho gaya")}catch(e){status("Link upar se copy karo")}};
+document.querySelectorAll("h2,p,span").forEach(function(el){
+ if(el.children.length===0&&el.textContent.indexOf("53")>=0)
+  el.textContent=el.textContent.replace("(01–53)","(01–10)").replace("53 broadcast","10 broadcast").replace("53 Designs Visible","10 Designs Visible");});
+status("Match ya tournament link dalo, Scan dabao");feed("Botnix test route");
 updateLink();
 log("Test Studio taiyar — Botnix score + Mini Panel test");
 })();
