@@ -774,7 +774,7 @@ function fetchScore(id,fallback){
   /* Asal bot ke dono raste (27 Dec): score-detail + obs-score worker race,
      jo pehle poora data de wahi Mini button kholega. Ek fail ho to dusra. */
   var done=false;
-  var urls=['https://auction.sixcast.in/api/score-detail?matchId=','https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId=','https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/obs-score?matchId='];
+  var urls=['https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId=','https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId=','https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId='];
   var left=urls.length;
   urls.forEach(function(u){
     fetch(u+encodeURIComponent(id),{cache:'no-store'})
@@ -791,7 +791,7 @@ if(scanBtn)scanBtn.addEventListener('click',function(){
   showDetail('Scanning match…','','');
   var tm=v.match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);
   if(tm){
-    fetch('https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId='+encodeURIComponent(tm[1])+'&tournamentUrl='+encodeURIComponent(v),{cache:'no-store'})
+    fetch('https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?fast=1&tournamentId='+encodeURIComponent(tm[1])+'&tournamentUrl='+encodeURIComponent(v),{cache:'no-store'})
      .then(function(r){return r.json()}).then(function(j){window.scTournament=j;if(window.scRefreshMini)scRefreshMini();if(window.scBotsRefresh)scBotsRefresh();
        if(j&&j.live&&j.live.length){var lv=j.live[0];matchId=String(lv.matchId||matchId);buildLink();scSaveState();if(window.scSyncStream)scSyncStream();
          fetchScore(matchId,function(){showDetail(esc(lv.title||'Live match'),'','Live match found in your tournament.');});
@@ -956,7 +956,7 @@ function scTournamentData(cb){
   if(cached&&String(cached.tournamentId)===tm[1]&&(scParsePoints(cached.pointsTable)||scParseLeader(cached.leaderboard))){cb(cached);return;}
   var tries=0;
   (function go(){
-    fetch('https://auction.sixcast.in/api/tournament-live?tournamentId='+tm[1],{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+    fetch('https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?tournamentId='+tm[1],{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
       if(scParsePoints(j.pointsTable)||scParseLeader(j.leaderboard)){window.scTournament=j;if(window.scRefreshMini)scRefreshMini();cb(j);}
       else if(++tries<3)setTimeout(go,2500);
       else cb(j);
@@ -975,12 +975,8 @@ function scTid(){var m=(input.value||'').match(/tournament\/(\d{3,15})/);return 
 function scFetchJson(u){return fetch(u,{cache:'no-store'}).then(function(r){return r.json()});}
 function scBotSources(){
   var tid=scTid(),src=[];
-  if(tid){src.push(scFetchJson('https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId='+tid));
-          src.push(scFetchJson('https://auction.sixcast.in/api/tournament-live?tournamentId='+tid));
-          /* SCAN RACE 29 Dec: VPS IP par Cloudflare restriction (1015) aaya,
-             PC route bhi kabhi slow - dono parallel, jo live match pehle
-             de wahi scan jeetega, streamer scan band nahi hoga. */
-          src.push(scFetchJson('https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?fast=1&tournamentId='+tid));}
+  if(tid){src.push(scFetchJson('https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?fast=1&tournamentId='+tid));
+          src.push(scFetchJson('https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?tournamentId='+tid));}
   if(matchId)src.push(scFetchJson('https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId='+encodeURIComponent(matchId)));
   if(window.scTournament)src.push(Promise.resolve(window.scTournament));
   if(window.scDetail)src.push(Promise.resolve(window.scDetail));
@@ -1337,7 +1333,7 @@ if(miniBtns.length){
     });
  }
  function tournament(tid,link){
-   return fetch('https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId='+encodeURIComponent(tid)+'&tournamentUrl='+encodeURIComponent(link),{cache:'no-store'})
+   return fetch('https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?fast=1&tournamentId='+encodeURIComponent(tid)+'&tournamentUrl='+encodeURIComponent(link),{cache:'no-store'})
     .then(function(r){return r.json()}).then(function(j){
       if(j&&j.live&&j.live.length&&j.live[0].matchId){
         var lv=j.live[0], ttl=lv.title||'Live match';
@@ -2237,48 +2233,6 @@ if(miniBtns.length){
 (function(){
  var inp=document.querySelector('input[type=url]');
  if(inp){inp.addEventListener('focus',function(){try{inp.select();}catch(e){}});}
-})();
-</script>
-<!--sc-studio-build:auto-refresh-20261229-1-->
-<script>
-/* AUTO-REFRESH 29 Dec 2026 (Bhanu bhai order): naya update aate hi Studio
-   page khud refresh, streamer ko refresh na karna pade. Match, patti,
-   link, login saved state se wapas aate hain — refresh se pehle input
-   ka link bhi bacha liya jata hai. Typing ke beech refresh nahi hoga. */
-(function(){
- var BUILD='auto-refresh-20261229-1', pending='';
- try{
-  var savedLink=sessionStorage.getItem('scAutoRefreshLink');
-  if(savedLink){sessionStorage.removeItem('scAutoRefreshLink');
-   var restore=function(){var inp=document.querySelector('input[type=url]')||document.querySelector('input');if(inp&&!inp.value)inp.value=savedLink;};
-   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restore);else restore();
-   setTimeout(restore,1500);}
- }catch(e){}
- function safe(){
-  var a=document.activeElement;
-  if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)))return false;
-  return true;
- }
- function doRefresh(){
-  try{
-   var last=sessionStorage.getItem('scAutoRefreshLast')||'';
-   if(last===pending+':'+BUILD)return; /* loop guard */
-   sessionStorage.setItem('scAutoRefreshLast',pending+':'+BUILD);
-   var inp=document.querySelector('input[type=url]')||document.querySelector('input');
-   if(inp&&inp.value)sessionStorage.setItem('scAutoRefreshLink',inp.value);
-  }catch(e){}
-  location.reload();
- }
- function tryRefresh(){ if(pending&&safe())doRefresh(); else if(pending)setTimeout(tryRefresh,5000); }
- function check(){
-  fetch(location.pathname+'?scver='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
-   var m=t.match(/sc-studio-build:([a-z0-9-]+)/);
-   if(m&&m[1]&&m[1]!==BUILD){pending=m[1];tryRefresh();}
-  }).catch(function(){});
- }
- window.__scAutoRefreshCheck=check;
- setInterval(check,60000);
- setTimeout(check,20000);
 })();
 </script>
 </body></html>

@@ -201,13 +201,7 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 const SCORE_PROXY_URL="https://sixcast-live-score.majisacctv.workers.dev/api/obs-score";
 /* FAILOVER (21 Dec 2026): primary score bot band ho to backup bot apne aap
    chalega; dono band hon to aakhri score patti par tika rahega, gayab nahi. */
-const SCORE_BACKUP_URL="https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/obs-score";
-/* WAITING3 FIX 29 Dec 2026: Studio score race me VPS score-detail tha
-   par patti sirf dono Worker se score leti thi. Naya match PC snapshot
-   me na ho to dono Worker 502 aur patti Waiting par atki rehti thi,
-   chahe VPS par score ho. Ab teesra rasta VPS score-detail bhi hai:
-   primary fail -> Android Worker -> VPS, jo pehle loaded de wahi. */
-const SCORE_VPS_URL="https://auction.sixcast.in/api/score-detail";
+const SCORE_BACKUP_URL="https://sixcast-live-score.majisacctv.workers.dev/api/obs-score";
 async function fetchScoreVia(url,id,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
  try{/* 25 Dec lag fix: Worker CDN stale-while-revalidate=5 purana score
     5s tak de sakta tha. 1-second bucket se har second fresh key,
@@ -223,26 +217,15 @@ async function fetchScoreFast(id){
     rokta hai, isliye backup ka purana jawab naye ko peeche nahi
     karega. Dono fail hon to agla poll 250ms me dobara koshish. */
  return new Promise(resolve=>{
-  let done=false,pending=3,backupStarted=false,vpsStarted=false;
+  let done=false,pending=2,backupStarted=false;
   const finish=(s,worker)=>{if(done)return;if(s&&!s.error&&s.loaded!==false){done=true;scoreFailStreak=0;POLL_MS=120;presenceWorker=worker;presenceScoreAt=Date.now();resolve(s);return;}
-   if(--pending<=0){scoreFailStreak++;
-    /* WAITING3: patti par score aaya hi nahi (Waiting) to retry dheere
-       mat karo - ball/snapshot aate hi 1-2s me patti aani chahiye.
-       Score tika ho to purana backoff hi rahega, bhaar nahi badhega. */
-    POLL_MS=!window.__scHadScore?1000:(scoreFailStreak<3?1000:(scoreFailStreak<8?5000:15000));resolve(s||null);}};
-  const startVps=()=>{if(vpsStarted||done)return;vpsStarted=true;
-   fetchScoreVia(SCORE_VPS_URL,id,2500).then(s=>finish(s,"VPS")).catch(()=>finish(null,"VPS"));};
+   if(--pending<=0){scoreFailStreak++;POLL_MS=scoreFailStreak<3?1000:(scoreFailStreak<8?5000:15000);resolve(s||null);}};
   const startBackup=()=>{if(backupStarted||done)return;backupStarted=true;
-   fetchScoreVia(SCORE_BACKUP_URL,id,2500).then(s=>{if(!s||s.error||s.loaded===false)startVps();finish(s,"Backup");})
-    .catch(()=>{startVps();finish(null,"Backup");});};
-  fetchScoreVia(SCORE_PROXY_URL,id,2000).then(s=>{if(!s||s.error||s.loaded===false)startBackup();else{pending-=2;}finish(s,"Primary");})
+   fetchScoreVia(SCORE_BACKUP_URL,id,2500).then(s=>finish(s,"Backup")).catch(()=>finish(null,"Backup"));};
+  fetchScoreVia(SCORE_PROXY_URL,id,2000).then(s=>{if(!s||s.error||s.loaded===false)startBackup();finish(s,"Primary");})
    .catch(()=>{startBackup();finish(null,"Primary");});
-  /* DELAY FIX 29 Dec: primary 502 dene me hi 2.6s leta tha, phir
-     backup 2.6s, phir VPS - ek poll cycle ~6s, patti utni hi late.
-     Ab primary 700ms me loaded na de to backup+VPS parallel chal
-     padte hain, jo pehle loaded de wahi jeetega. Purana score
-     isStaleScore guard rokta hai, peeche nahi jayega. */
-  setTimeout(()=>{if(!done){startBackup();startVps();}},700);
+  /* Backup duplicate hit band (28 Dec): primary slow ho to bhi dusri
+     ek jaisi hit takrati thi, purana score wapas aata tha. */
  });
 }
 
@@ -921,13 +904,7 @@ function bowlerCard(s,delay){
  }else queueAuto("newbowl",delay,name,{tag:"ov"+Math.floor((s.balls??0)/6)});}
 const spellBalls=b=>{const m=String(b?.overs??"").match(/^(\d+)(?:\.([0-5]))?$/);
  return m?+m[1]*6+Number(m[2]||0):null;};
-let scDetectKey="";
 function detect(s){
- /* CARD REPEAT FIX: ek hi ball state par detect dobara chale to
-    batsman/bowler card repeat hota tha (MQTT push + poll dono).
-    State badle tabhi detect, card ek baar hi aayega. */
- const dk=[settings.matchId,s.innings,s.balls,s.score,s.wickets,(s.thisOver||[]).map(c=>c?.label??c).join(","),(s.batsmen||[]).map(b=>normP(b.name)).join(","),normP(s.bowler?.name)].join("|");
- if(dk===scDetectKey)return;scDetectKey=dk;
  const pair=(s.batsmen||[]).filter(b=>normP(b.name));
  const bowlerName=normP(s.bowler?.name);
  if(!prev||s.innings!==prev.innings||detectInnings!==s.innings){
@@ -1228,8 +1205,7 @@ async function applySettings(d,src){
   const nu=isT?String(d.matchLink):"";
   if(nu){window.__scTournamentUrl=nu;const _tm=nu.match(/tournament\/(\d{3,15})/);
    if(_tm&&window.SCClubBot&&SCClubBot.state.tournamentId!==_tm[1]){SCClubBot.state.tournamentId=_tm[1];SCClubBot.state.at=0;SCClubBot.refresh().catch(()=>{});}}
-  if(nu!==autoTournamentUrl){autoTournamentUrl=nu;autoPendingId="";autoPendingCount=0;autoNoLiveSince=0;autoStopped=false;if(nu)setTimeout(autoTournamentTick,500);}
-  else if(nu&&d.updatedAt&&d.updatedAt!==autoSettingsAt){/* RESCAN: Studio se Scan/Start par nayi setting aayi, band bot wapas chalu */autoSettingsAt=d.updatedAt;if(autoStopped){autoStopped=false;autoNoLiveSince=0;setTimeout(autoTournamentTick,500);}}}
+  if(nu!==autoTournamentUrl){autoTournamentUrl=nu;autoPendingId="";autoPendingCount=0;if(nu)setTimeout(autoTournamentTick,500);}}
  if(d.matchId&&String(d.matchId)!==String(settings.matchId)){
    if(atvSelected())ATVRoyal.reset();
   if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();settings.matchId=String(d.matchId);score=null;prev=null;cancelAuto();changed=true;}
@@ -1268,35 +1244,15 @@ async function applySettings(d,src){
    baar pushti, koi live na ho to aakhri score tika rahe. Seedhi
    match link par ye band rehta hai, score logic jaisa tha waisa. */
 let autoTournamentUrl="",autoPendingId="",autoPendingCount=0,autoBusy=false;
-/* TOURNAMENT 1 GHANTA BAND NIYAM (29 Dec 2026, Bhanu bhai order):
-   tournament scan ke baad 1 ghante tak koi live match/response na
-   aaye, Waiting For Match hi rahe, to tournament bot khud band ho
-   jayega — faltu bot par bhaar nahi. User wapas Studio se rescan
-   (Scan/Start, nayi setting) kare tabhi bot wapas chalu hoga.
-   Chal raha live match beech me kabhi band nahi hoga: live match
-   list me ho ya patti par live score chal raha ho to ghadi reset. */
-const AUTO_NO_LIVE_LIMIT_MS=3600000;
-let autoNoLiveSince=0,autoStopped=false,autoSettingsAt=0;
-window.__scAutoTournamentState=function(){return{url:autoTournamentUrl,noLiveSince:autoNoLiveSince,stopped:autoStopped,limitMs:AUTO_NO_LIVE_LIMIT_MS};};
-function autoLiveScoreChalRaha(){return !!(settings.matchId&&score&&score.loaded!==false&&!scIsFinished(score)&&scFinishedMatchId!==String(settings.matchId));}
-function autoNoLiveNote(){
- if(autoLiveScoreChalRaha()){autoNoLiveSince=0;return;}
- const now=Date.now();
- if(!autoNoLiveSince)autoNoLiveSince=now;
- else if(now-autoNoLiveSince>=AUTO_NO_LIVE_LIMIT_MS){autoStopped=true;
-  /* Club/points bot bhi tournament har 15s check karta hai — woh bhi
-     band, rescan par setting se tournament id wapas mil jayega. */
-  try{if(window.SCClubBot&&!settings.matchId)SCClubBot.state.tournamentId="";}catch(e){}}
-}
 function autoTournamentId(){const m=String(autoTournamentUrl||"").match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);return m?m[1]:"";}
 async function autoTournamentTick(){
- const tid=autoTournamentId();if(!tid||autoBusy||blockedReason||autoStopped)return;autoBusy=true;
+ const tid=autoTournamentId();if(!tid||autoBusy||blockedReason)return;autoBusy=true;
  try{
   const urls=["https://auction.sixcast.in/api/tournament-live","https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live","https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live"];
   let live=null;
   for(const u of urls){try{const r=await fetch(u+"?fast=1&tournamentId="+encodeURIComponent(tid)+"&tournamentUrl="+encodeURIComponent(autoTournamentUrl),{cache:"no-store"});
     if(r.ok){const j=await r.json();if(j&&Array.isArray(j.live)){live=j.live;break;}}}catch(e){}}
-  if(live===null){autoNoLiveNote();return;}
+  if(live===null)return;
   const ids=live.map(x=>String(x.matchId));
   let target="";
   if(settings.matchId&&ids.includes(String(settings.matchId)))target=String(settings.matchId);
@@ -1314,7 +1270,6 @@ async function autoTournamentTick(){
       await loadLayout();fetchScore();render(true);
     }
   }else{autoPendingId="";autoPendingCount=0;}
-  if(ids.length||autoLiveScoreChalRaha())autoNoLiveSince=0;else autoNoLiveNote();
  }finally{autoBusy=false;}
 }
 setInterval(autoTournamentTick,10000);
@@ -1353,125 +1308,6 @@ window.addEventListener("pagehide",()=>{try{const t=q.get("t");if(!t||q.get("dem
    jabki Worker jawab 0.8-1.3s leta tha; overlap responses seq guard se
    discard hokar score aur late hota tha. Ab ek request khatm, phir
    250ms baad agla - overlap kabhi nahi. */
-
-/* MQTT PUSH PATTI PAR (29 Dec 2026, Bhanu bhai order): VPS score
-   raste me delay bahut tha. Ab patti seedha CricHeroes MQTT broker
-   se judti hai (dono broker), ball ka push aate hi score/wicket/
-   overs/batsman/bowler turant patti par, phir poora data race se
-   refresh. Poll backup barkarar hai. Design/Mini nahi chheda. */
-(function(){
- const hosts=["ajpqtrpkadas99.cricheroes.in","axkvj8kbcq.cricheroes.in"];
- let curId="",conns=[];
- const encStr=t=>{const b=new TextEncoder().encode(t);const h=new Uint8Array(2);h[0]=b.length>>8;h[1]=b.length&255;const o=new Uint8Array(2+b.length);o.set(h);o.set(b,2);return o;};
- const encLen=n=>{const o=[];do{let d=n%128;n=Math.floor(n/128);if(n>0)d|=0x80;o.push(d);}while(n>0);return new Uint8Array(o);};
- const pkt=(t,p)=>{const l=encLen(p.length);const o=new Uint8Array(1+l.length+p.length);o[0]=t;o.set(l,1);o.set(p,1+l.length);return o;};
- const cat=(...a)=>{let n=0;for(const x of a)n+=x.length;const o=new Uint8Array(n);let i=0;for(const x of a){o.set(x,i);i+=x.length;}return o;};
- function ballsOf(ov){const m=String(ov??"0").match(/^(\d+)(?:\.(\d))?/);return m?(+m[1])*6+(+m[2]||0):0;}
- /* THIS OVER FIX 29 Dec: mini push ke commentary me har ball hoti hai,
-    PC bot usi se chips banata tha, patti wala MQTT code commentary
-    phenk deta tha isliye This Over khaali/stale rehta tha (poll teeno
-    raste 502 the). Worker wala buildChips yahan same-to-same. */
- const chipFor=b=>{const run=parseInt(b.run)||0,ex=String(b.extra_type_code||""),xr=parseInt(b.extra_run)||0;
-  const out=b.is_out===true||b.is_out===1||b.is_out==="1"||b.is_out==="true";
-  if(out){if(ex==="WD"||ex==="NB")return "W";const t=run+xr;return t>0?t+"W":"W";}
-  if(ex==="WD")return "WD";if(ex==="NB")return "NB";
-  if(ex==="B"||ex==="LB")return xr>0?String(xr):"0";return String(run);};
- function chipsOf(commentary,inning){
-  const balls=(Array.isArray(commentary)?commentary:[]).filter(b=>b&&typeof b==="object"&&"ball_id" in b&&(parseInt(b.inning)||1)===inning);
-  if(!balls.length)return null;
-  const legalIdByPos=new Map();
-  for(const b of balls){const ex=String(b.extra_type_code||"");
-   if(ex!=="WD"&&ex!=="NB")legalIdByPos.set(ballsOf(b.ball??"0"),parseInt(b.ball_id)||0);}
-  const dels=[];
-  for(const b of balls){const ex=String(b.extra_type_code||""),la=ballsOf(b.ball??"0"),bid=parseInt(b.ball_id)||0;
-   let key;if(ex==="WD"||ex==="NB"){key=la+0.5;const lid=legalIdByPos.get(la);if(lid!=null&&bid<lid)key=la-0.5;}else key=la;
-   let over;if(la<=0)over=1;
-   else if((ex==="WD"||ex==="NB")&&la%6===0&&legalIdByPos.has(la)&&bid>legalIdByPos.get(la))over=la/6+1;
-   else over=Math.floor((la-1)/6)+1;
-   dels.push({over,key,bid,chip:chipFor(b)});}
-  if(!dels.length)return null;
-  const last=dels.reduce((a,b)=>b.key>a.key||b.key===a.key&&b.bid>a.bid?b:a);
-  return dels.filter(d=>d.over===last.over).sort((a,b)=>a.key-b.key||a.bid-b.bid).map(d=>d.chip);
- }
- let lastMiniAt=0,lastDetectKey="";
- function applyPush(j,kind){
-  /* CARD REPEAT FIX 29 Dec: scorecard push pehle aata hai (batsman/
-     bowler/ThisOver usme nahi), mini push 40-100ms baad. Dono par
-     render+detect hone se batsman/bowler card baar-baar aata tha.
-     PC setup jaisa: mini chal raha ho to scorecard push ignore,
-     sirf mini band 20s ho tab scorecard lagega. */
-  if(kind==="mini")lastMiniAt=Date.now();
-  else if(Date.now()-lastMiniAt<20000)return;
-  const d=j&&j.data;if(!d||!(d.team_a||d.current_inning))return;
-  if(!settings.matchId||String(settings.matchId)!==curId||blockedReason)return;
-  const ta=d.team_a||{},tb=d.team_b||{};
-  const innA=(ta.innings||[]),innB=(tb.innings||[]);
-  let pick=null,team=null,opp=null,inning=1;
-  const lastA=innA[innA.length-1],lastB=innB[innB.length-1];
-  if(lastB&&(lastB.total_run!==undefined||lastB.overs_played!==undefined)&&(!lastA||innB.length>=innA.length)){pick=lastB;team=tb;opp=ta;inning=2;}
-  else if(lastA){pick=lastA;team=ta;opp=tb;inning=innB.length?2:1;}
-  if(!pick)return;
-  const balls=ballsOf(pick.overs_played);
-  const base=(score&&score.loaded!==false)?score:{};
-  const sb=d.batsmen&&d.batsmen.sb,nsb=d.batsmen&&d.batsmen.nsb;
-  const batsmen=[sb,nsb].filter(b=>b&&b.name).map((b,i)=>({name:String(b.name),runs:+b.runs||0,balls:+b.balls||0,striker:i===0,...(+b.player_id>0?{playerId:+b.player_id}:{})}));
-  const bw=d.bowlers&&d.bowlers.sb;
-  const bowler=bw&&bw.name?{name:String(bw.name),overs:String(bw.overs??"0"),balls:ballsOf(bw.overs),maidens:+bw.maidens||0,runs:+bw.runs||0,wickets:+bw.wickets||0,...(+bw.player_id>0?{playerId:+bw.player_id}:{})}:base.bowler;
-  const chips=chipsOf(d.commentary,inning);
-  const next={...base,loaded:true,matchId:curId,innings:inning,
-   battingTeam:String(team.name||base.battingTeam||""),bowlingTeam:String(opp.name||base.bowlingTeam||""),
-   matchTitle:(ta.name&&tb.name)?ta.name+" vs "+tb.name:(base.matchTitle||""),
-   score:+pick.total_run||0,wickets:+pick.total_wicket||0,
-   overs:Math.floor(balls/6)+"."+(balls%6),balls,
-   batsmen:batsmen.length?batsmen:(base.batsmen||[]),bowler,
-   thisOver:chips||base.thisOver||[],maxOvers:+d.overs||base.maxOvers||10,
-   target:+(d.match_summary&&d.match_summary.target)||base.target||0};
-  if(isStaleScore(next))return;
-  normalizeThisOver(next);
-  score=next;window.__scHadScore=1;presenceWorker="MQTT Push";presenceScoreAt=Date.now();
-  render(true);
-  const dk=[next.innings,next.balls,next.score,next.wickets,(next.thisOver||[]).join(",")].join("|");
-  if(dk!==lastDetectKey){lastDetectKey=dk;detect(next);}
-  /* Poll loop peeche chal hi raha hai, alag fetchScore race nahi. */
- }
- function connect(host){
-  let ws;try{ws=new WebSocket("wss://"+host+":8884/mqtt","mqtt");}catch(e){return null;}
-  ws.binaryType="arraybuffer";let buf=new Uint8Array(0);
-  const conn={ws,host,ready:false};
-  ws.onopen=()=>{try{ws.send(pkt(0x10,cat(encStr("MQTT"),new Uint8Array([4,2,0,60]),encStr("sixcast-strip-"+Math.random().toString(36).slice(2,10)))));}catch(e){}};
-  ws.onmessage=ev=>{buf=cat(buf,new Uint8Array(ev.data));
-   while(buf.length>=2){const type=buf[0];let m=1,len=0,i=1,dd;
-    do{if(i>=buf.length)return;dd=buf[i++];len+=(dd&0x7f)*m;m*=128;}while(dd&0x80);
-    if(i+len>buf.length)break;
-    const pl=buf.subarray(i,i+len);buf=buf.subarray(i+len);
-    if(type===0x20&&pl[1]===0){conn.ready=true;subscribe(conn);
-     /* Keepalive 60s tha par PINGREQ kabhi jata hi nahi tha - broker
-        dedh guna samay par connection kaat deta, push ruk jata.
-        Har 30s ping, PC setup jaisa hamesha juda rahe. */
-     clearInterval(conn.ping);conn.ping=setInterval(()=>{try{ws.send(new Uint8Array([0xc0,0]));}catch(e){}},30000);}
-    else if((type&0xf0)===0x30){const tl=(pl[0]<<8)|pl[1];const topic=new TextDecoder().decode(pl.subarray(2,2+tl));
-     if(topic.endsWith("-"+curId)){try{applyPush(JSON.parse(new TextDecoder().decode(pl.subarray(2+tl))),topic.startsWith("miniscorecard-")?"mini":"score");}catch(e){}}}
-   }};
-  ws.onclose=()=>{conn.ready=false;clearInterval(conn.ping);conns=conns.filter(c=>c!==conn);
-   setTimeout(()=>{if(curId){const c=connect(host);if(c)conns.push(c);}},2000);};
-  ws.onerror=()=>{try{ws.close();}catch(e){}};
-  return conn;
- }
- function subscribe(conn){
-  if(!conn.ready||!curId)return;
-  const h=new Uint8Array([0,1]);
-  try{conn.ws.send(pkt(0x82,cat(h,encStr("miniscorecard-"+curId),new Uint8Array([0]),encStr("scorecard-"+curId),new Uint8Array([0]))));}catch(e){}
- }
- setInterval(()=>{
-  const id=settings.matchId?String(settings.matchId):"";
-  if(id===curId)return;
-  curId=id;
-  for(const c of conns){try{clearInterval(c.ping);c.ws.onclose=null;c.ws.close();}catch(e){}}
-  conns=[];
-  if(curId)for(const h of hosts){const c=connect(h);if(c)conns.push(c);}
- },1000);
- window.__scMqttState=()=>({matchId:curId,conns:conns.map(c=>({host:c.host,ready:c.ready}))});
-})();
 (async function scoreLoop(){for(;;){try{await fetchScore();}catch(e){}await new Promise(r=>setTimeout(r,POLL_MS));}})();
 setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";render(true);}},1000);
 
@@ -1480,7 +1316,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="mqtt-cardfix-20261229";
+const SC_BUILD="jad-fix-20261229";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  async function check(){try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;const html=await r.text();
