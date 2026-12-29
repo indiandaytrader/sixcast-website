@@ -1131,15 +1131,23 @@ let settingsAppliedOnce=false;
    final). Banned/meta/card Firestore se pehle jaise chalenge.
    Worker ki purani stamp wali copy (KV der se aayi) bhi nayi
    setting ko peeche nahi karegi. */
-let scWorkerSettingsSeen=false,scSettingsStartedAt=Date.now(),scPendingFirestore=null,scLastWorkerAt=0;
+let scWorkerSettingsSeen=false,scWorkerMatchSeen=false,scSettingsStartedAt=Date.now(),scPendingFirestore=null,scLastWorkerAt=0,scFirestoreFallbackTimer=0;
 async function applySettings(d,src){
  if(!d||!Object.keys(d).length)return;
  if(src==="worker"&&(d.matchId||d.template)){
    if(d.updatedAt&&scLastWorkerAt&&+d.updatedAt<scLastWorkerAt)return;
    if(d.updatedAt)scLastWorkerAt=+d.updatedAt;
-   scWorkerSettingsSeen=true;}
+   scWorkerSettingsSeen=true;if(d.matchId)scWorkerMatchSeen=true;}
  if(src==="firestore"&&q.get("t")){
    scPendingFirestore=d;
+   /* WAITING FIX 29 Dec 2026: Worker setting me sirf template ho aur
+      match khaali ho to purani link Waiting par atak jati thi (asal
+      match Firestore copy me tha). Worker match na mile to 3 second
+      me Firestore copy fallback lagegi; Worker match aate hi wahi
+      final, purana flip nahi hoga. */
+   if(!scWorkerMatchSeen&&!settings.matchId&&!scFirestoreFallbackTimer){
+     scFirestoreFallbackTimer=setTimeout(()=>{scFirestoreFallbackTimer=0;
+       if(!scWorkerMatchSeen&&!settings.matchId&&scPendingFirestore)applySettings(scPendingFirestore,"firestore-fallback");},3000);}
    d={...d};delete d.template;delete d.matchId;delete d.matchLink;delete d.tournamentUrl;delete d.animation;delete d.animOn;
  }
  settingsKnown=true;let changed=false;
@@ -1284,7 +1292,7 @@ async function pollSettings(){
   window.addEventListener("obsSourceVisibleChanged",e=>onVis(!!(e.detail&&e.detail.visible)));
   window.addEventListener("obsSourceActiveChanged",e=>onVis(!!(e.detail&&e.detail.active)));}
  document.addEventListener("visibilitychange",()=>onVis(!document.hidden));})();
-setTimeout(()=>{if(!scWorkerSettingsSeen&&scPendingFirestore)applySettings(scPendingFirestore,"firestore-fallback");},10500);
+setTimeout(()=>{if(!scWorkerMatchSeen&&scPendingFirestore)applySettings(scPendingFirestore,"firestore-fallback");},10500);
 loadSettings().then(()=>{pollSettings().then(()=>{claimSession();sendPresence();});if(q.get("event"))setTimeout(()=>showEvent(q.get("event")),700);});
 setInterval(pollSettings,2000);
 setInterval(claimSession,5000);
@@ -1302,7 +1310,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="purana-data-guard-finished-20261229";
+const SC_BUILD="waiting-fix-20261229";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  async function check(){try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;const html=await r.text();
