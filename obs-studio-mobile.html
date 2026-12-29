@@ -997,7 +997,7 @@ if(miniBtns.length){
       ke liye chipak jata tha, score aa jane par bhi nahi badalta tha.
       Ab dono Worker (OBS + Android, alag raste) race karenge aur
       kuch der tak dobara koshish hogi; score milte hi detail badlegi. */
-   var urls=['https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId=','https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/obs-score?matchId='];
+   var urls=['https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId=','https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId=']; /* PERMANENT DELETE: scan sirf OBS asal, Android purana kabhi nahi */
    function once(u){var c=(window.AbortController?new AbortController():null);var t=c?setTimeout(function(){c.abort();},2500):0;return fetch(u+encodeURIComponent(matchId),{cache:'no-store',signal:c?c.signal:undefined}).then(function(r){return r.json();}).then(function(d){if(t)clearTimeout(t);if(!d||!d.loaded)throw new Error('no detail');return d;}).catch(function(e){if(t)clearTimeout(t);throw e;});}
    /* 29 Dec scan-purana fix: pehla jawab jeet-ta tha, purana Worker
       pehle aa jaye to scan me purana chipak jata tha. Ab dono Worker
