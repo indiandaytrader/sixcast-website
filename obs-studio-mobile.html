@@ -390,7 +390,7 @@ function fetchScore(id,fallback){
   /* Asal bot ke dono raste (27 Dec): score-detail + obs-score worker race,
      jo pehle poora data de wahi Mini button kholega. Ek fail ho to dusra. */
   var done=false;
-  var urls=['https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId=','https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId=','https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId='];
+  var urls=['https://auction.sixcast.in/api/score-detail?matchId=','https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId=','https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/obs-score?matchId='];
   var left=urls.length;
   urls.forEach(function(u){
     fetch(u+encodeURIComponent(id),{cache:'no-store'})
@@ -407,7 +407,7 @@ if(scanBtn)scanBtn.addEventListener('click',function(){
   showDetail('Scanning match…','','');
   var tm=v.match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);
   if(tm){
-    fetch('https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?fast=1&tournamentId='+encodeURIComponent(tm[1])+'&tournamentUrl='+encodeURIComponent(v),{cache:'no-store'})
+    fetch('https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId='+encodeURIComponent(tm[1])+'&tournamentUrl='+encodeURIComponent(v),{cache:'no-store'})
      .then(function(r){return r.json()}).then(function(j){window.scTournament=j;if(window.scRefreshMini)scRefreshMini();if(window.scBotsRefresh)scBotsRefresh();
        if(j&&j.live&&j.live.length){var lv=j.live[0];matchId=String(lv.matchId||matchId);buildLink();scSaveState();if(window.scSyncStream)scSyncStream();
          fetchScore(matchId,function(){showDetail(esc(lv.title||'Live match'),'','Live match found in your tournament.');});
@@ -572,7 +572,7 @@ function scTournamentData(cb){
   if(cached&&String(cached.tournamentId)===tm[1]&&(scParsePoints(cached.pointsTable)||scParseLeader(cached.leaderboard))){cb(cached);return;}
   var tries=0;
   (function go(){
-    fetch('https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?tournamentId='+tm[1],{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+    fetch('https://auction.sixcast.in/api/tournament-live?tournamentId='+tm[1],{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
       if(scParsePoints(j.pointsTable)||scParseLeader(j.leaderboard)){window.scTournament=j;if(window.scRefreshMini)scRefreshMini();cb(j);}
       else if(++tries<3)setTimeout(go,2500);
       else cb(j);
@@ -591,8 +591,8 @@ function scTid(){var m=(input.value||'').match(/tournament\/(\d{3,15})/);return 
 function scFetchJson(u){return fetch(u,{cache:'no-store'}).then(function(r){return r.json()});}
 function scBotSources(){
   var tid=scTid(),src=[];
-  if(tid){src.push(scFetchJson('https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?fast=1&tournamentId='+tid));
-          src.push(scFetchJson('https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?tournamentId='+tid));}
+  if(tid){src.push(scFetchJson('https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId='+tid));
+          src.push(scFetchJson('https://auction.sixcast.in/api/tournament-live?tournamentId='+tid));}
   if(matchId)src.push(scFetchJson('https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId='+encodeURIComponent(matchId)));
   if(window.scTournament)src.push(Promise.resolve(window.scTournament));
   if(window.scDetail)src.push(Promise.resolve(window.scDetail));
@@ -979,7 +979,7 @@ if(miniBtns.length){
     });
  }
  function tournament(tid,link){
-   return fetch('https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?fast=1&tournamentId='+encodeURIComponent(tid)+'&tournamentUrl='+encodeURIComponent(link),{cache:'no-store'})
+   return fetch('https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId='+encodeURIComponent(tid)+'&tournamentUrl='+encodeURIComponent(link),{cache:'no-store'})
     .then(function(r){return r.json()}).then(function(j){
       if(j&&j.live&&j.live.length&&j.live[0].matchId){
         var lv=j.live[0], ttl=lv.title||'Live match';

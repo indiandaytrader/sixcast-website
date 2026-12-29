@@ -201,7 +201,7 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 const SCORE_PROXY_URL="https://sixcast-live-score.majisacctv.workers.dev/api/obs-score";
 /* FAILOVER (21 Dec 2026): primary score bot band ho to backup bot apne aap
    chalega; dono band hon to aakhri score patti par tika rahega, gayab nahi. */
-const SCORE_BACKUP_URL="https://sixcast-live-score.majisacctv.workers.dev/api/obs-score";
+const SCORE_BACKUP_URL="https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/obs-score";
 async function fetchScoreVia(url,id,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
  try{/* 25 Dec lag fix: Worker CDN stale-while-revalidate=5 purana score
     5s tak de sakta tha. 1-second bucket se har second fresh key,
