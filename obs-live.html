@@ -211,35 +211,16 @@ async function fetchScoreVia(url,id,ms){const c=new AbortController();const t=se
   const r=await fetch(url+"?matchId="+encodeURIComponent(id)+"&_="+bucket,{cache:"no-store",signal:c.signal});
   return r.ok?await r.json():null;}finally{clearTimeout(t);}}
 async function fetchScoreFast(id){
- /* Dono Worker race: jo score aage (innings/balls) wahi chalega.
-    Ek rasta atka/purana ho to dusra taza score turant lega,
-    purana overwrite kabhi nahi hoga. */
- const newer=(a,b)=>{
-  if(!a||a.error||a.loaded===false)return b;
-  if(!b||b.error||b.loaded===false)return a;
-  /* Scorer correction rewind: runs aage + balls peeche wala asal naya hai. */
-  if((Number(a.innings)||1)===(Number(b.innings)||1)){
-   if((num(a.score)??0)>(num(b.score)??0)&&(num(a.balls)??0)<(num(b.balls)??0))return a;
-   if((num(b.score)??0)>(num(a.score)??0)&&(num(b.balls)??0)<(num(a.balls)??0))return b;
-  }
-  const ka=[Number(a.innings)||1,num(a.balls)??0,num(a.score)??0];
-  const kb=[Number(b.innings)||1,num(b.balls)??0,num(b.score)??0];
-  for(let i=0;i<3;i++){if(ka[i]!==kb[i])return ka[i]>kb[i]?a:b;}
-  return a;
- };
+ /* PERMANENT DELETE (29 Dec 21:31): primary OBS Worker hi asal hai.
+    Android backup ka purana/aage chipka score primary ko kabhi
+    overwrite nahi karega; backup sirf primary fail ho tab. */
  const p1=fetchScoreVia(SCORE_PROXY_URL,id,2500).catch(()=>null);
- const p2=fetchScoreVia(SCORE_BACKUP_URL,id,2500).catch(()=>null);
- const first=await Promise.race([p1,p2]);
- if(first&&!first.error&&first.loaded!==false){
-  const other=await Promise.race([p1,p2,new Promise(r=>setTimeout(()=>r(null),350))]);
-  const best=newer(first,other);
-  scoreFailStreak=0;POLL_MS=120;presenceScoreAt=Date.now();
-  presenceWorker=best===first?"Primary":"Backup";
-  return best;
- }
+ const p2=Promise.resolve(null); /* Android purana rasta band */
+ const primary=await Promise.race([p1,new Promise(r=>setTimeout(()=>r(undefined),900))]);
+ if(primary&&!primary.error&&primary.loaded!==false){scoreFailStreak=0;POLL_MS=120;presenceScoreAt=Date.now();presenceWorker="Primary";return primary;}
  const both=await Promise.all([p1,p2]);
- const best=newer(both[0],both[1]);
- if(best&&!best.error&&best.loaded!==false){scoreFailStreak=0;POLL_MS=120;presenceScoreAt=Date.now();return best;}
+ const best=(both[0]&&!both[0].error&&both[0].loaded!==false)?both[0]:both[1];
+ if(best&&!best.error&&best.loaded!==false){scoreFailStreak=0;POLL_MS=120;presenceScoreAt=Date.now();presenceWorker=best===both[0]?"Primary":"Backup";return best;}
  scoreFailStreak++;POLL_MS=scoreFailStreak<3?500:2000;
  return best||both[0]||both[1]||null;
 }
@@ -512,10 +493,13 @@ function normalizeThisOver(s){
  const inOver=balls===null?null:balls%6;
  const overIdx=balls===null||balls===0?null:(inOver===0?balls/6-1:Math.floor(balls/6));
  const derivedChips=(balls!==null&&balls>=0)?scDerivedChips(s,balls,key):[];
+ if(overIdx!==null&&scDerivedOver.key===key){for(const k of Object.keys(scDerivedOver.overs))if(Number(k)!==overIdx)delete scDerivedOver.overs[k];}
  const guardChips=()=>thisOverGuard.key===key&&thisOverGuard.over===overIdx?[...thisOverGuard.chips]:[];
  if(thisOverGuard.key===key&&balls!==null&&balls<thisOverGuard.balls){
-  /* Balls peeche gaya = purana data: THIS OVER current over par tika rahe. */
-  s.thisOver=[...thisOverGuard.chips];
+  /* Scorer correction: purane chips delete, feed ke taaza chips hi. */
+  thisOverGuard={key,over:overIdx,balls,chips:[...chips]};
+  scDerivedOver={key,prev:null,overs:{}};
+  s.thisOver=[...chips];
   return s;
  }
  if(balls>0&&balls%6===0&&legal>=6&&!s.resultText&&!(max&&balls>=max*6)){
@@ -1044,24 +1028,13 @@ function detect(s){
  prev=s;}
 let scoreRequest=0,scoreApplied=0,staleScoreKey="",staleScoreSince=0
 function isStaleScore(s){
- /* Score kabhi peeche nahi jayega: same match+innings me balls/runs/
-    wickets kam wala response purana source hai, discard karo. Scorer
-    ki asal correction ho to wahi kam state lagatar 6s aane par accept
-    hoga; alternate primary/backup glitch me beech me naya state aakar
-    timer reset kar deta hai, isliye glitch accept nahi hota. */
+ /* PERMANENT DELETE: scorer correction (balls/runs/wicket kam) bhi
+    taaza asal hai, turant accept. Sirf dusra match / innings peeche
+    wala data purana hai. */
  if(!s||s.error||s.loaded===false||!score||score.loaded===false)return false;
  if(s.matchId&&score.matchId&&String(s.matchId)!==String(score.matchId))return true;
  if((Number(s.innings)||1)<(Number(score.innings)||1))return true;
- if((Number(s.innings)||1)!==(Number(score.innings)||1)){staleScoreKey="";return false;}
- /* Balls peeche = purana data, kabhi accept nahi (ek second sahi phir
-    purana wala flip isi se hota tha). Score/wicket correction balls
-    barabar/aage ho to chalegi. */
- if((num(s.balls)??0)<(num(score.balls)??0))return true;
- const back=(num(s.score)??0)<(num(score.score)??0)||(num(s.wickets)??0)<(num(score.wickets)??0);
- if(!back){staleScoreKey="";staleScoreSince=0;return false;}
- const key=[s.innings,s.score,s.wickets,s.balls].join("|"),now=Date.now();
- if(key!==staleScoreKey){staleScoreKey=key;staleScoreSince=now;return true;}
- return now-staleScoreSince<6000;
+ return false;
 }
 /* MATCH KHATM = DATA FORGET (29 Dec 2026, Bhanu bhai order): match
    khatm hote hi uska data bhool jao, purana data wapas dikhane ka
@@ -1206,7 +1179,7 @@ async function fetchScore(){
      setTimeout(()=>{if(String(settings.matchId)===String(id)&&scFinishedMatchId===String(id))scForgetFinished(id);},10000);}
    else if(Date.now()-scFinishedAt>=10000){scForgetFinished(id);return;}
   }
-  if(s&&!s.error&&!scFinished&&!isStaleScore(s))try{localStorage.setItem("obsLastScore",JSON.stringify({id,s,at:Date.now()}));}catch(e){}
+  try{localStorage.removeItem("obsLastScore");}catch(e){} /* purana score local me kabhi save nahi */
   if(blockedReason||id!==settings.matchId||seq<=scoreApplied)return
   scoreApplied=seq
   if(!s)return;/* FAILOVER: dono bot band - purana score tika rahega */
