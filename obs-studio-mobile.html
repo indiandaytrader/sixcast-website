@@ -510,7 +510,7 @@ var scBits=0, scKey='idle', scWhen=0, scSerial=0;
 function scPost(body){
   body.matchId=matchId||body.matchId||''; body.template=tpl; body.animation=anim; body.animOn=animOn!==0;
   body.noLock=true; body.updatedAt=Date.now(); body.tournamentUrl='bt:'+(window.scStreamToken||scToken);
-  var _tid=((input.value||'').match(/tournament\/(\d{3,15})/)||[])[1]||localStorage.getItem('scTid')||'';
+  var _tid=((input.value||'').match(/tournament\/(\d{3,15})/)||[])[1]||(!String(input.value||'').trim()?localStorage.getItem('scTid'):'')||''; /* PURANA DATA GUARD: direct match link ho to purana tournament chipka nahi rahega */
   if(_tid){body.matchLink='https://cricheroes.com/tournament/'+_tid;try{localStorage.setItem('scTid',_tid)}catch(e){}}
   /* 27 Dec fix: settings Browser Link wale token AUR login account token
      dono par bhejo - OBS me jo link laga hai usi par animation OFF pahunche,
@@ -527,7 +527,7 @@ window.scSyncStream=function(){ if(!matchId){try{matchId=String(JSON.parse(local
    click sirf localStorage me gaya tha, stream tak gaya hi nahi. Ab Studio
    khulte/refresh hote hi saved selection (animation OFF samet) khud
    stream par sync ho jayegi, streamer ko dobara kuch dabana nahi padega. */
-if(matchId)scSyncStream();
+/* PURANA DATA GUARD 29 Dec: page khulte hi purani saved setting silent sync BAND — purani tab/account purana match Worker par dobara likh deti thi, patti par purana data aata tha. Select/Start par sync pehle jaisa chalega, animation OFF select karne par wahi jayega. */
 /* 27 Dec fix (animation OFF): dusra selection script click rok kar sirf
    localStorage badalta tha, isliye asal anim/animOn purana rehta tha aur
    stream par OFF kabhi gaya hi nahi. Ye bridge asal state badal kar
@@ -1529,7 +1529,7 @@ if(miniBtns.length){
   var tries=0;
   (function waitAuth(){ if(hookAuth())return; if(++tries<40)setTimeout(waitAuth,1000); })();
   /* Bridge khud judta rahe: har 30s account+Browser token sync, customer ko kuch na karna pade */
-  window.scBridgeTimer=setInterval(function(){if(window.scAccountToken&&window.scSyncStream)scSyncStream();},30000);
+  /* PURANA DATA GUARD 29 Dec: har 30s silent re-post BAND — khuli purani Studio tab sahi patti/match palat deti thi. */
 })();
 </script>
 <script>
@@ -1544,7 +1544,7 @@ if(miniBtns.length){
   if(lab)lab.textContent='\u2022 '+(saved.tplName||tpl);
   var key=tok+'|'+tpl+'|'+mid;
   if(key!==last&&tok){last=key;var fr=document.getElementById('sc-real-preview-frame');
-   if(fr)fr.src='obs-live.html?t='+encodeURIComponent(tok)+'&tpl='+encodeURIComponent(tpl)+(mid?'&m='+encodeURIComponent(mid):'')+'&animOn='+(saved.animOn===0?0:1)+'&sv=2&preview=1';}
+   if(fr)fr.src='obs-live.html?t='+encodeURIComponent(tok)+'&tpl='+encodeURIComponent(tpl)/* preview bhi Worker setting se chalega, saved purana match force nahi hoga */+'&animOn='+(saved.animOn===0?0:1)+'&sv=2&preview=1';}
  }catch(e){}}
  tick();setInterval(tick,2000);
 })();
