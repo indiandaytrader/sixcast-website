@@ -118,8 +118,10 @@ async function tournamentFetch(tid){
  var fallbacks=[
   ["Worker cross-check","https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?tournamentId="],
   ["Android worker cross-check","https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/tournament-live?tournamentId="]];
+ var fres=await Promise.all(fallbacks.map(function(f){
+  return fetchTry(f[1]+encodeURIComponent(tid),f[0]);}));
  for(var k=0;k<fallbacks.length;k++){
-  var fr=await fetchTry(fallbacks[k][1]+encodeURIComponent(tid),fallbacks[k][0]);
+  var fr=fres[k];
   if(fr&&fr.json&&(fr.json.live||[]).length){
    var merged=fr.json;
    if(best&&best.pointsTable&&!merged.pointsTable)merged.pointsTable=best.pointsTable;
