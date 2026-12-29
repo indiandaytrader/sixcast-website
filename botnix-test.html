@@ -83,6 +83,52 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return
 async function timedFetch(url){var t0=performance.now();var r=await fetch(url,{cache:"no-store"});
  var txt=await r.text();var ms=Math.round(performance.now()-t0);var j=null;try{j=JSON.parse(txt)}catch(e){}
  return{ms:ms,status:r.status,txt:txt,json:j};}
+function sleep(ms){return new Promise(function(res){setTimeout(res,ms)});}
+/* Tournament fix (29 Dec): ek hi try par bharosa nahi. Botnix/auction
+   route kabhi "Access denied" dekar live list khaali de deta tha jabki
+   match live tha. Ab: primary route retry + worker route cross-check +
+   live na mile to auto-watch (dobara Scan dabana nahi padega). */
+function tourBlocked(j){
+ if(!j)return true;
+ var t=String(j.title||"");
+ if(/access denied|rate limit|too many/i.test(t))return true;
+ if(j.loaded===false)return true;
+ return false;}
+async function fetchTry(url,label){
+ try{var r=await timedFetch(url);
+  log(label+": "+r.status+" | "+(r.ms/1000).toFixed(2)+"s");
+  return r;
+ }catch(e){log(label+" fail (connection): "+e);return null;}}
+async function tournamentFetch(tid){
+ var primary="https://auction.sixcast.in/api/tournament-live?tournamentId="+encodeURIComponent(tid);
+ var best=null;
+ for(var i=1;i<=3;i++){
+  var r=await fetchTry(primary,"Tournament Botnix route try "+i);
+  if(r&&r.json){
+   if(!best||((r.json.live||[]).length&&!(best.live||[]).length))best=r.json;
+   if((r.json.live||[]).length)return{json:r.json,route:"Botnix"};
+   if(!tourBlocked(r.json))break; /* asal khaali lag raha hai, retry band */
+   log("Botnix route blocked/access-denied lag raha hai, dobara try…");
+  }
+  if(i<3)await sleep(1200*i);
+ }
+ /* Cross-check: primary khaali/blocked bole to worker route se pakka karo.
+    Note: worker route PC bot se juda hai, isliye ye sirf cross-check hai,
+    primary hamesha Botnix route hi rahega. */
+ var fallbacks=[
+  ["Worker cross-check","https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?tournamentId="],
+  ["Android worker cross-check","https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/tournament-live?tournamentId="]];
+ for(var k=0;k<fallbacks.length;k++){
+  var fr=await fetchTry(fallbacks[k][1]+encodeURIComponent(tid),fallbacks[k][0]);
+  if(fr&&fr.json&&(fr.json.live||[]).length){
+   var merged=fr.json;
+   if(best&&best.pointsTable&&!merged.pointsTable)merged.pointsTable=best.pointsTable;
+   if(best&&best.leaderboard&&!merged.leaderboard)merged.leaderboard=best.leaderboard;
+   log("Live match "+fallbacks[k][0]+" se mila (Botnix route khaali de raha tha).");
+   return{json:merged,route:fallbacks[k][0]};
+  }
+ }
+ return{json:best,route:"Botnix"};}
 function parseIds(v){
  var m=v.match(/tournament\/(\d+)/);if(m)return{tid:m[1],matchId:""};
  m=v.match(/scorecard\/(\d+)/)||v.match(/match\/(\d+)/);if(m)return{tid:"",matchId:m[1]};
@@ -91,23 +137,27 @@ function parseIds(v){
 async function scan(){
  var v=$("link").value.trim();if(!v){status("Pehle link paste karo.","warn");return;}
  S.link=v;var ids=parseIds(v);S.tid=ids.tid;S.matchId=ids.matchId;S.title="";
+ clearInterval(S.watchTimer);
  $("scanBtn").disabled=true;status("Scan chal raha hai…");
  var t0=performance.now();
  try{
   if(!S.tid&&!S.matchId){
    log("Link resolve kar raha hai (Botnix/auction route)…");
-   var rr=await timedFetch("https://auction.sixcast.in/api/resolve-link?url="+encodeURIComponent(v));
-   log("Resolve: "+rr.status+" | "+(rr.ms/1000).toFixed(2)+"s");
-   if(rr.json){S.tid=rr.json.tournamentId||"";S.matchId=rr.json.matchId||"";}
+   for(var ri=1;ri<=3&&!S.tid&&!S.matchId;ri++){
+    var rr=await fetchTry("https://auction.sixcast.in/api/resolve-link?url="+encodeURIComponent(v),"Resolve try "+ri);
+    if(rr&&rr.json){S.tid=rr.json.tournamentId||"";S.matchId=rr.json.matchId||"";}
+    if(!S.tid&&!S.matchId&&ri<3)await sleep(1000*ri);
+   }
   }
   if(S.tid){
-   log("Tournament live match dhoondh raha hai (Botnix route)…");
-   var tr=await timedFetch("https://auction.sixcast.in/api/tournament-live?tournamentId="+encodeURIComponent(S.tid));
-   log("Tournament data: "+tr.status+" | "+(tr.ms/1000).toFixed(2)+"s");
-   S.tournament=tr.json;
-   var live=(tr.json&&tr.json.live)||[];
-   if(live.length){S.matchId=String(live[0].matchId);S.title=live[0].title||"";}
-   else if(!S.matchId){status("Tournament mil gaya ("+S.tid+"), par abhi live match nahi hai. Match shuru hote hi dobara SCAN dabao.","warn");}
+   log("Tournament live match dhoondh raha hai (Botnix route pehle)…");
+   var tf=await tournamentFetch(S.tid);
+   S.tournament=tf.json;
+   var live=(tf.json&&tf.json.live)||[];
+   if(live.length){S.matchId=String(live[0].matchId);S.title=live[0].title||"";
+    log("Live match mila ("+tf.route+"): "+S.matchId);}
+   else if(!S.matchId){status("Tournament mil gaya ("+S.tid+"), par abhi live match nahi hai.\nAuto-watch ON hai — match shuru hote hi apne aap mil jayega, dobara SCAN dabana nahi padega.","warn");
+    startWatch();}
   }
   S.scanMs=Math.round(performance.now()-t0);
   $("kvMatch").textContent=S.matchId||"—";$("kvTid").textContent=S.tid||"—";
@@ -122,6 +172,25 @@ async function scan(){
   log("Scan error: "+e);
  }
  $("scanBtn").disabled=false;
+}
+/* Live match na mile to har 25s auto check — naya match apne aap milega */
+function startWatch(){
+ clearInterval(S.watchTimer);
+ S.watchTimer=setInterval(async function(){
+  if(!S.tid||S.matchId){clearInterval(S.watchTimer);return;}
+  log("Auto-watch: tournament me live match check…");
+  try{var tf=await tournamentFetch(S.tid);
+   if(tf.json)S.tournament=tf.json;
+   var live=(tf.json&&tf.json.live)||[];
+   if(live.length){
+    S.matchId=String(live[0].matchId);S.title=live[0].title||"";
+    clearInterval(S.watchTimer);
+    $("kvMatch").textContent=S.matchId;$("kvTid").textContent=S.tid;
+    status("Live match mil gaya ✓ ("+tf.route+")\n"+(S.title||"Live match")+"\nMatch ID: "+S.matchId+"\nAb START MATCH dabao.","ok");
+    $("startBtn").disabled=false;
+    if(S.autoStart&&!S.running)start();
+   }}catch(e){log("Auto-watch error: "+e);}
+ },25000);
 }
 /* ---------- score data ---------- */
 function battingTeam(d){if(!d)return null;var inn=d.current_inning||1;
@@ -158,12 +227,25 @@ function ballsHtml(arr){$("balls").innerHTML=arr.map(function(x){
  var c=/^W/i.test(x)?"ball w":(x==="4"||x==="6")?"ball b":"ball";
  return '<span class="'+c+'">'+esc(x)+"</span>"}).join("")||'<span class="sub">—</span>';}
 async function pollScore(){
- if(!S.running||!S.matchId)return;
- try{var r=await timedFetch("https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId="+encodeURIComponent(S.matchId));
-  if(r.json&&r.json.loaded){S.score=r.json;S.lastAt=Date.now();renderStrip();
-   log("Score poll OK "+r.status+" | "+(r.ms/1000).toFixed(2)+"s | "+r.json.score+"/"+r.json.wickets+" ("+r.json.overs+")");}
-  else log("Score poll: "+r.status+" data nahi (MQTT push chalega)");
- }catch(e){log("Score poll browser-blocked (MQTT push chalega): "+e);}
+ if(!S.running||!S.matchId||S.polling)return;
+ S.polling=true;
+ /* Poll fix: connection toote to retry + dusra worker route.
+    MQTT push iske bina bhi chalta rahega. */
+ var routes=[
+  ["Score poll","https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId="],
+  ["Score poll backup route","https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/obs-score?matchId="]];
+ try{
+  for(var k=0;k<routes.length;k++){
+   for(var i=1;i<=2;i++){
+    var r=await fetchTry(routes[k][1]+encodeURIComponent(S.matchId),routes[k][0]+" try "+i);
+    if(r&&r.json&&r.json.loaded){S.score=r.json;S.lastAt=Date.now();renderStrip();
+     log("Score poll OK | "+r.json.score+"/"+r.json.wickets+" ("+r.json.overs+")");
+     S.polling=false;return;}
+    if(i<2)await sleep(800);
+   }
+  }
+  log("Score poll data nahi aaya (MQTT push chalega)");
+ }finally{S.polling=false;}
 }
 /* ---------- MQTT direct (ball aate hi push) ---------- */
 function encStr(s){var b=new TextEncoder().encode(s);var o=new Uint8Array(2+b.length);
@@ -224,7 +306,7 @@ function start(){
  S.pollTimer=setInterval(pollScore,15000);
  S.tourTimer=setInterval(async function(){
   if(!S.tid)return;
-  try{var tr=await timedFetch("https://auction.sixcast.in/api/tournament-live?tournamentId="+encodeURIComponent(S.tid));
+  try{var tf=await tournamentFetch(S.tid);var tr={json:tf.json};
    if(tr.json){S.tournament=tr.json;var live=tr.json.live||[];
     if(live.length&&String(live[0].matchId)!==String(S.matchId)){
      log("Naya live match mila: "+live[0].matchId+" — auto switch");
@@ -236,7 +318,7 @@ function start(){
  },30000);
 }
 function stopSockets(){S.sockets.forEach(function(ws){try{ws.close()}catch(e){}});S.sockets=[];}
-function stop(){S.running=false;stopSockets();clearInterval(S.pollTimer);clearInterval(S.tourTimer);
+function stop(){S.running=false;stopSockets();clearInterval(S.pollTimer);clearInterval(S.tourTimer);clearInterval(S.watchTimer);
  $("startBtn").disabled=!S.matchId;$("stopBtn").disabled=true;$("kvMqtt").textContent="band";
  status("Stop ho gaya. Dobara chalana ho to START dabao.");log("STOP");}
 setInterval(function(){if(S.lastAt)$("kvAge").textContent=Math.max(0,Math.round((Date.now()-S.lastAt)/1000))+"s pehle";},1000);
@@ -368,6 +450,6 @@ PANEL.forEach(function(name){
 });
 /* auto-open from copied link */
 (function(){var q=new URLSearchParams(location.search);var link=q.get("link");
- if(link){$("link").value=link;scan().then(function(){if(S.matchId)start();});}})();
+ if(link){$("link").value=link;S.autoStart=true;scan().then(function(){if(S.matchId)start();});}})();
 </script>
 </body></html>
