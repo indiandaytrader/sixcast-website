@@ -516,7 +516,7 @@ function scPost(body){
      dono par bhejo - OBS me jo link laga hai usi par animation OFF pahunche,
      Mini Panel account token par padhta hai use bhi wahi setting mile */
   var toks=[window.scStreamToken||scToken];
-  if(window.scAccountToken&&window.scAccountToken!==scToken)toks.push(window.scAccountToken);
+  if((window.scStreamSlot||0)===0&&window.scAccountToken&&window.scAccountToken!==scToken)toks.push(window.scAccountToken); /* 29 Dec: Stream 2-4 ki setting Stream 1/account par nahi jayegi */
   return Promise.all(toks.map(function(tk){
     return fetch(SETTINGS+encodeURIComponent(tk),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'})
       .then(function(r){if(!r.ok)throw new Error('settings '+r.status);return r;});
@@ -1069,7 +1069,7 @@ if(miniBtns.length){
      if(token&&saved.matchId){
        /* 27 Dec fix: Start sync Browser Link token + account token dono par */
        var toks=[token];
-       if(window.scAccountToken&&window.scAccountToken!==token)toks.push(window.scAccountToken);
+       if((window.scStreamSlot||0)===0&&window.scAccountToken&&window.scAccountToken!==token)toks.push(window.scAccountToken);
        toks.forEach(function(tk){
          fetch('https://sixcast-obs-assets.sixcast.workers.dev/settings/'+encodeURIComponent(tk),
            {method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
@@ -1551,55 +1551,114 @@ if(miniBtns.length){
 </script>
 
 <script>
-/* 27 Dec 2026 Bhanu bhai order: Stream 1-4 create/select option saaf dikhe.
-   Har stream ka apna Browser Link token; + Add Stream se naya banta hai
-   (max 4). Stream 1 purana wala link hi hai, kuch nahi badla. Login ho to
-   streams account profile me save hote hain taaki Mini me bhi dikhen. */
+/* 27 Dec 2026 Stream 1-4 + 29 Dec 2026 fix (Bhanu bhai): har stream ki
+   alag secure Browser Link (alag token), alag match/template/animation.
+   Nayi stream fresh zero se banti hai, purana match copy nahi hota.
+   Stream 1 ki purani link wahi rehti hai. Ek stream badalne se dusri
+   nahi badalti (setting sirf usi stream ke token par jati hai). */
 (function(){
  var MAX=4;
  function gen(){var b=new Uint8Array(16);(window.crypto||{}).getRandomValues?crypto.getRandomValues(b):b.forEach(function(_,i){b[i]=Math.floor(Math.random()*256)});return Array.prototype.map.call(b,function(x){return ('0'+x.toString(16)).slice(-2)}).join('');}
+ function dedupe(arr){
+  var seen={};
+  return arr.map(function(s,i){
+   if(!s||!/^[a-zA-Z0-9_-]{16,128}$/.test(s.token||''))s={token:gen(),link:'',state:{}};
+   if(seen[s.token]){ /* duplicate token = same link wali gadbad, Stream 1 chhodkar naya secure token */
+    if(i>0)s={token:gen(),link:s.link||'',state:s.state||{}};
+   }
+   seen[s.token]=1;
+   if(!s.state)s.state=s.link?{link:s.link}:{};
+   if(s.state.link&&!s.link)s.link=s.state.link;
+   return s;
+  }).slice(0,MAX);
+ }
  function load(){
   var arr=null;try{arr=JSON.parse(localStorage.getItem('scStreamsV2')||'null')}catch(e){}
   if(!Array.isArray(arr)||!arr.length){
    var t=localStorage.getItem('scDemoToken')||'';
    if(!/^[a-f0-9]{32}$/.test(t))t=gen();
-   arr=[{token:t,link:''}];
+   arr=[{token:t,link:'',state:{}}];
   }
-  arr=arr.filter(function(s){return s&&/^[a-zA-Z0-9_-]{16,128}$/.test(s.token||'')}).slice(0,MAX);
-  if(!arr.length)arr=[{token:gen(),link:''}];
+  arr=dedupe(arr);
+  if(!arr.length)arr=[{token:gen(),link:'',state:{}}];
   return arr;
  }
  var streams=load();
  var slot=parseInt(localStorage.getItem('scStreamSlot')||'0',10);
  if(!(slot>=0&&slot<streams.length))slot=0;
- function save(){try{localStorage.setItem('scStreamsV2',JSON.stringify(streams));localStorage.setItem('scStreamSlot',String(slot));localStorage.setItem('scDemoToken',streams[slot].token);}catch(e){} saveProfile();}
+ window.scStreamSlot=slot;
+ window.scStreamToken=streams[slot].token;
+ function inputEl(){return document.getElementById('match-url-input')||document.querySelector('input[type=url]');}
+ function capture(){
+  try{
+   var s=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');
+   if(s&&s._slot!==undefined&&s._slot!==slot)return; /* dusri stream ka state isme mat dalo */
+   delete s._slot;
+   var inp=inputEl();
+   if(inp&&inp.value.trim()&&!/obs-live\.html/.test(inp.value))s.link=inp.value.trim();
+   var tid=localStorage.getItem('scTid')||'';
+   if(tid)s.tid=tid; else delete s.tid;
+   streams[slot].state=s;
+   streams[slot].link=s.link||'';
+  }catch(e){}
+ }
+ function save(localOnly){
+  try{localStorage.setItem('scStreamsV2',JSON.stringify(streams));localStorage.setItem('scStreamSlot',String(slot));localStorage.setItem('scDemoToken',streams[slot].token);}catch(e){}
+  if(!localOnly)saveProfile();
+ }
  function saveProfile(){
   if(!window.firebase||!firebase.apps.length)return;
   var u=firebase.auth().currentUser;if(!u)return;
-  try{localStorage.setItem('obsStreams-'+u.uid,JSON.stringify(streams.map(function(s){return{token:s.token,settings:{matchLink:s.link||''}}})));}catch(e){}
+  try{localStorage.setItem('obsStreams-'+u.uid,JSON.stringify(streams.map(function(s){return{token:s.token,settings:{matchLink:(s.state&&s.state.link)||s.link||''}}})));}catch(e){}
   fetch('admin.html',{cache:'no-store'}).then(function(r){return r.text()}).then(function(html){
    var m=html.match(/projectId\s*:\s*"([^"]+)"/);if(!m)return;
    return u.getIdToken().then(function(idt){
-    var val={arrayValue:{values:streams.map(function(s){return{mapValue:{fields:{token:{stringValue:s.token},settings:{mapValue:{fields:{matchLink:{stringValue:s.link||''}}}}}}};})}};
+    var val={arrayValue:{values:streams.map(function(s){return{mapValue:{fields:{token:{stringValue:s.token},settings:{mapValue:{fields:{matchLink:{stringValue:(s.state&&s.state.link)||s.link||''}}}}}}};})}};
     return fetch('https://firestore.googleapis.com/v1/projects/'+m[1]+'/databases/(default)/documents/obsUsers/'+encodeURIComponent(u.uid)+'?updateMask.fieldPaths=streams',
      {method:'PATCH',headers:{Authorization:'Bearer '+idt,'Content-Type':'application/json'},body:JSON.stringify({fields:{streams:val}})});
    });
   }).catch(function(){});
  }
- function inputEl(){return document.getElementById('match-url-input')||document.querySelector('input[type=url]');}
- function apply(switching){
-  window.scStreamToken=streams[slot].token;
-  window.scAccountToken=streams[slot].token;
-  save();
+ function applyState(){
+  var st=streams[slot].state||{};
+  try{
+   var out={};for(var k in st)out[k]=st[k];out._slot=slot;
+   localStorage.setItem('scDemoStudio',JSON.stringify(out));
+   if(st.tid)localStorage.setItem('scTid',st.tid);else localStorage.removeItem('scTid');
+  }catch(e){}
+  var inp=inputEl();if(inp)inp.value=st.link||'';
+ }
+ function rebuildLink(){
+  var st=streams[slot].state||{};
+  var u=location.href.replace(/obs-studio(-mobile)?\.html.*$/,'obs-live.html')
+   +'?t='+encodeURIComponent(streams[slot].token)
+   +'&tpl='+encodeURIComponent(st.tpl||'obs-five-royal-garnet')
+   +'&animOn='+(st.animOn===0?0:1)
+   +'&anim='+encodeURIComponent(st.anim||'D02')+'&sv=2&prism=1';
+  if(st.matchId)u+='&m='+encodeURIComponent(st.matchId);
+  var tm=String(st.link||'').match(/tournament\/(\d{3,15})/);
+  var tid=tm?tm[1]:(st.tid||'');
+  if(tid)u+='&tid='+tid;
   var linkEl=document.getElementById('obs-url-output');
-  if(linkEl&&linkEl.textContent.indexOf('t=')>-1)
-   linkEl.textContent=linkEl.textContent.replace(/([?&]t=)[^&]+/,'$1'+encodeURIComponent(streams[slot].token));
-  if(switching){
-   var inp=inputEl();
-   if(inp&&streams[slot].link)inp.value=streams[slot].link;
-   if(window.scSyncStream)scSyncStream();
-  }
+  if(linkEl)linkEl.textContent=u;
+  return u;
+ }
+ function apply(){
+  window.scStreamSlot=slot;
+  window.scStreamToken=streams[slot].token;
+  /* account token yahan mat badlo: setting sirf is stream ke token par
+     jayegi, dusri stream (account/Stream 1) nahi badlegi */
+  save(true);
+  rebuildLink();
   render();
+ }
+ function switchTo(i){
+  if(i===slot)return;
+  capture();
+  slot=i;
+  save();
+  applyState();
+  location.reload(); /* saare script is stream ke state se fresh uthenge */
  }
  function render(){
   var bar=document.getElementById('sc-stream-bar');if(!bar)return;
@@ -1612,11 +1671,7 @@ if(miniBtns.length){
    b.textContent='Stream '+(i+1);
    var on=i===slot;
    b.style.cssText='padding:9px 18px;border-radius:999px;border:2px solid #FFD165;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap;'+(on?'background:#FFD165;color:#111':'background:transparent;color:#FFD165');
-   b.addEventListener('click',function(){
-    if(i===slot)return;
-    var inp=inputEl();if(inp)streams[slot].link=inp.value.trim();
-    slot=i;apply(true);
-   });
+   b.addEventListener('click',function(){switchTo(i);});
    bar.appendChild(b);
   });
   if(streams.length<MAX){
@@ -1625,9 +1680,12 @@ if(miniBtns.length){
    add.style.cssText='padding:9px 18px;border-radius:999px;border:2px dashed #FFD165;background:transparent;color:#FFD165;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap';
    add.addEventListener('click',function(){
     if(streams.length>=MAX)return;
-    var inp=inputEl();if(inp)streams[slot].link=inp.value.trim();
-    streams.push({token:gen(),link:''});
-    slot=streams.length-1;apply(true);
+    capture();
+    streams.push({token:gen(),link:'',state:{}}); /* fresh zero, purana data copy nahi */
+    slot=streams.length-1;
+    save();
+    applyState();
+    location.reload();
    });
    bar.appendChild(add);
   }else{
@@ -1635,12 +1693,40 @@ if(miniBtns.length){
    mx.style.cssText='font-size:12px;opacity:.75;white-space:nowrap';bar.appendChild(mx);
   }
  }
+ function reconcile(){
+  var saved=null;try{saved=JSON.parse(localStorage.getItem('scDemoStudio')||'null')}catch(e){}
+  if(saved&&saved._slot!==undefined&&saved._slot!==slot){
+   /* global state dusri stream ka hai: use wahi rakho, is stream ka state lagao */
+   if(streams[saved._slot]&&!(streams[saved._slot].state&&Object.keys(streams[saved._slot].state).length)){
+    var cp={};for(var k in saved)if(k!=='_slot')cp[k]=saved[k];
+    streams[saved._slot].state=cp;streams[saved._slot].link=cp.link||'';
+   }
+   save(true);applyState();
+   var key=slot+':'+streams[slot].token;
+   try{
+    if(sessionStorage.getItem('scStreamFixReload')!==key){
+     sessionStorage.setItem('scStreamFixReload',key);
+     location.reload();return false;
+    }
+   }catch(e){}
+  }else{
+   capture();save(true);
+  }
+  return true;
+ }
  function init(){
   var header=document.querySelector('header');if(!header)return;
   var bar=document.createElement('div');bar.id='sc-stream-bar';
   bar.style.cssText='display:flex;align-items:center;gap:10px;margin-top:8px;width:100%;flex-wrap:wrap';
   header.appendChild(bar);
-  apply(false);
+  if(!reconcile())return;
+  apply();
+  /* match/template/animation badle to is stream ke state me save rahe */
+  var lastCap='';
+  setInterval(function(){
+   var cur='';try{cur=localStorage.getItem('scDemoStudio')||''}catch(e){}
+   if(cur&&cur!==lastCap){lastCap=cur;capture();save(true);rebuildLink();}
+  },1500);
   /* Login hote hi profile wale streams milao (dusre laptop ke bane hue) */
   var tries=0;
   (function wait(){
@@ -1649,9 +1735,16 @@ if(miniBtns.length){
      if(!u)return;
      var ls=null;try{ls=JSON.parse(localStorage.getItem('obsStreams-'+u.uid)||'null')}catch(e){}
      if(Array.isArray(ls)&&ls.length>streams.length){
-      streams=ls.slice(0,MAX).map(function(s){return{token:s.token,link:(s.settings&&s.settings.matchLink)||''}});
+      var oldToken=streams[slot].token;
+      var byToken={};streams.forEach(function(s){byToken[s.token]=s;});
+      streams=dedupe(ls.map(function(s){
+       var local=byToken[s.token];
+       return{token:s.token,link:(s.settings&&s.settings.matchLink)||'',state:local?local.state:((s.settings&&s.settings.matchLink)?{link:s.settings.matchLink}:{})};
+      }));
       if(slot>=streams.length)slot=0;
-      apply(false);
+      save();
+      if(streams[slot].token!==oldToken){applyState();location.reload();return;}
+      apply();
      }else saveProfile();
     });
     return;
