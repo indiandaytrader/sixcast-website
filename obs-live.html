@@ -1045,7 +1045,8 @@ function isStaleScore(s){
     hoga; alternate primary/backup glitch me beech me naya state aakar
     timer reset kar deta hai, isliye glitch accept nahi hota. */
  if(!s||s.error||s.loaded===false||!score||score.loaded===false)return false;
- if(String(s.matchId||settings.matchId)!==String(score.matchId||settings.matchId))return false;
+ if(s.matchId&&score.matchId&&String(s.matchId)!==String(score.matchId))return true;
+ if((Number(s.innings)||1)<(Number(score.innings)||1))return true;
  if((Number(s.innings)||1)!==(Number(score.innings)||1)){staleScoreKey="";return false;}
  /* Balls peeche = purana data, kabhi accept nahi (ek second sahi phir
     purana wala flip isi se hota tha). Score/wicket correction balls
