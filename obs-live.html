@@ -201,7 +201,7 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 const SCORE_PROXY_URL="https://sixcast-live-score.majisacctv.workers.dev/api/obs-score";
 /* FAILOVER (21 Dec 2026): primary score bot band ho to backup bot apne aap
    chalega; dono band hon to aakhri score patti par tika rahega, gayab nahi. */
-const SCORE_BACKUP_URL="https://sixcast-live-score.majisacctv.workers.dev/api/obs-score";
+const SCORE_BACKUP_URL="https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/obs-score"; /* 29 Dec Waiting fix: backup alag Worker/rasta, primary jaisa hi nahi */
 async function fetchScoreVia(url,id,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
  try{/* 25 Dec lag fix: Worker CDN stale-while-revalidate=5 purana score
     5s tak de sakta tha. 1-second bucket se har second fresh key,
@@ -219,11 +219,12 @@ async function fetchScoreFast(id){
  return new Promise(resolve=>{
   let done=false,pending=2,backupStarted=false;
   const finish=(s,worker)=>{if(done)return;if(s&&!s.error&&s.loaded!==false){done=true;scoreFailStreak=0;POLL_MS=120;presenceWorker=worker;presenceScoreAt=Date.now();resolve(s);return;}
-   if(--pending<=0){scoreFailStreak++;POLL_MS=scoreFailStreak<3?1000:(scoreFailStreak<8?5000:15000);resolve(s||null);}};
+   if(--pending<=0){scoreFailStreak++;POLL_MS=scoreFailStreak<3?500:2000 /* 29 Dec Waiting fix: score na mile to 15s tak soya nahi rahega, 2s me dobara dekhega */;resolve(s||null);}};
   const startBackup=()=>{if(backupStarted||done)return;backupStarted=true;
-   fetchScoreVia(SCORE_BACKUP_URL,id,2500).then(s=>finish(s,"Backup")).catch(()=>finish(null,"Backup"));};
+   fetchScoreVia(SCORE_BACKUP_URL,id,4000).then(s=>finish(s,"Backup")).catch(()=>finish(null,"Backup"));};
   fetchScoreVia(SCORE_PROXY_URL,id,2000).then(s=>{if(!s||s.error||s.loaded===false)startBackup();finish(s,"Primary");})
    .catch(()=>{startBackup();finish(null,"Primary");});
+  setTimeout(startBackup,1200); /* primary slow ho to alag backup rasta bhi chalega, Waiting lamba nahi hoga */
   /* Backup duplicate hit band (28 Dec): primary slow ho to bhi dusri
      ek jaisi hit takrati thi, purana score wapas aata tha. */
  });

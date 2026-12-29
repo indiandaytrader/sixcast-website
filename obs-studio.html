@@ -906,7 +906,7 @@ function scPost(body){
       .then(function(r){if(!r.ok)throw new Error('settings '+r.status);return r;});
   })).then(function(rs){return rs[0];});
 }
-window.scSyncStream=function(){ if(matchId)scPost({}).catch(function(){}); }; /* JAD FIX: localStorage ka purana match dobara nahi likhega */
+window.scSyncStream=function(){ if(!matchId)return Promise.resolve(); var n=0; function go(){return scPost({}).catch(function(e){ if(++n>=3)throw e; return new Promise(function(r){setTimeout(r,n*900);}).then(go); });} return go().catch(function(){}); }; /* 29 Dec Waiting fix: setting POST ek baar fail ho to dobara bhejo, OBS Waiting par na atke */ /* JAD FIX: localStorage ka purana match dobara nahi likhega */
 /* WAITING2 FIX 29 Dec 2026: Scan script scSetMatch bulata tha par ye
    tha hi nahi - scanned match sirf localStorage me rehta tha, asal
    matchId khaali rehta tha. Start/Copy par scSaveState saved match
@@ -1319,22 +1319,51 @@ if(miniBtns.length){
  }
  function detail(matchId,link,reload,title){
    save(matchId,link,title||'');
-   return fetch('https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId='+encodeURIComponent(matchId),{cache:'no-store'})
-    .then(function(r){return r.json()}).then(function(d){
-      if(!d||!d.loaded)throw new Error('no detail');
-      var inn=(d.inningsList&&d.inningsList.length>1)?d.inningsList:null;
-      var txt=inn?(inn[0].battingTeam+' '+inn[0].score+'/'+inn[0].wickets+' ('+inn[0].overs+' OV) vs '+inn[1].battingTeam+' '+inn[1].score+'/'+inn[1].wickets+' ('+(d.overs||inn[1].overs)+' OV)')
-                 :((d.battingTeam||'Team')+' '+d.score+'/'+d.wickets+' ('+(d.overs||'0')+' OV) vs '+(d.bowlingTeam||''));
-      show('Match scanned: '+txt+(d.needLine?' — '+d.needLine:'')+'. Now click Start Match.');
-      save(matchId,link,txt);
-    }).catch(function(){
-      show('Match scanned'+(title?': '+title:'')+'. Score loading… Now click Start Match.');
-      save(matchId,link,title||'');
-    });
+   /* 29 Dec Waiting fix: Scan hote hi match OBS setting par bhejo,
+      Start dabane ka wait nahi. Refresh-restore par ye nahi chalega
+      (__scScanSync sirf asal Scan click par set hota hai), isliye
+      purana data wapas likhne wala rasta band rehta hai. */
+   if(window.__scScanSync&&window.scSyncStream)scSyncStream();
+   /* 29 Dec Score-loading fix: pehle sirf OBS Worker ko EK baar
+      poochha jata tha; woh ek hit fail/502/connection-reset ho jaye
+      (29 Dec shaam asal me baar-baar hua) to 'Score loading' hamesha
+      ke liye chipak jata tha, score aa jane par bhi nahi badalta tha.
+      Ab dono Worker (OBS + Android, alag raste) race karenge aur
+      kuch der tak dobara koshish hogi; score milte hi detail badlegi. */
+   var urls=['https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId=','https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/obs-score?matchId='];
+   function once(u){var c=(window.AbortController?new AbortController():null);var t=c?setTimeout(function(){c.abort();},2500):0;return fetch(u+encodeURIComponent(matchId),{cache:'no-store',signal:c?c.signal:undefined}).then(function(r){return r.json();}).then(function(d){if(t)clearTimeout(t);if(!d||!d.loaded)throw new Error('no detail');return d;}).catch(function(e){if(t)clearTimeout(t);throw e;});}
+   /* Scan tez: OBS pehle, Android sirf 700ms slow/fail par; slow
+      502 wala rasta scan ko rokega nahi. */
+   function attempt(){return new Promise(function(resolve,reject){var done=false,failed=0,started=0;
+     function go(u){started++;once(u).then(function(d){if(!done){done=true;resolve(d);}}).catch(function(){failed++;if(!done&&started===1)go(urls[1]);else if(!done&&failed>=started)reject(new Error('no detail'));});}
+     go(urls[0]);setTimeout(function(){if(!done&&started===1)go(urls[1]);},700);});}
+   function tryN(n){
+     return attempt().then(function(d){
+       var inn=(d.inningsList&&d.inningsList.length>1)?d.inningsList:null;
+       var txt=inn?(inn[0].battingTeam+' '+inn[0].score+'/'+inn[0].wickets+' ('+inn[0].overs+' OV) vs '+inn[1].battingTeam+' '+inn[1].score+'/'+inn[1].wickets+' ('+(d.overs||inn[1].overs)+' OV)')
+                  :((d.battingTeam||'Team')+' '+d.score+'/'+d.wickets+' ('+(d.overs||'0')+' OV) vs '+(d.bowlingTeam||''));
+       show('Match scanned: '+txt+(d.needLine?' — '+d.needLine:'')+'. Now click Start Match.');
+       save(matchId,link,txt);
+       if(window.__scScanSync&&window.scSyncStream)scSyncStream();
+     }).catch(function(){
+       if(n>=5)throw new Error('no detail');
+       show('Match scanned'+(title?': '+title:'')+'. Score loading… Now click Start Match.');
+       return new Promise(function(r){setTimeout(r,[400,800,1200,2000,3000][n]);}).then(function(){return tryN(n+1);});
+     });
+   }
+   return tryN(0).catch(function(){
+     show('Match scanned'+(title?': '+title:'')+'. Score loading… Now click Start Match.');
+     save(matchId,link,title||'');
+   });
  }
  function tournament(tid,link){
-   return fetch('https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?fast=1&tournamentId='+encodeURIComponent(tid)+'&tournamentUrl='+encodeURIComponent(link),{cache:'no-store'})
-    .then(function(r){return r.json()}).then(function(j){
+   /* Scan tez: tournament ke dono raste race, jo pehle live match
+      de wahi; ek rasta 2s, dusra ~0.5s leta hai. */
+   var turls=['https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?fast=1&tournamentId='+encodeURIComponent(tid)+'&tournamentUrl='+encodeURIComponent(link),'https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId='+encodeURIComponent(tid)];
+   function tOnce(u){var c=(window.AbortController?new AbortController():null);var t=c?setTimeout(function(){c.abort();},4000):0;return fetch(u,{cache:'no-store',signal:c?c.signal:undefined}).then(function(r){return r.json();}).then(function(j){if(t)clearTimeout(t);if(!j||!Array.isArray(j.live))throw new Error('no tournament');return j;}).catch(function(e){if(t)clearTimeout(t);throw e;});}
+   return new Promise(function(resolve,reject){var done=false,left=turls.length,empty=null;
+     turls.forEach(function(u){tOnce(u).then(function(j){if(done)return;if(j.live.length){done=true;resolve(j);}else{empty=j;if(--left===0){done=true;resolve(empty);}}}).catch(function(){if(!done&&--left===0){if(empty){done=true;resolve(empty);}else reject(new Error('no tournament'));}});});})
+    .then(function(j){
       if(j&&j.live&&j.live.length&&j.live[0].matchId){
         var lv=j.live[0], ttl=lv.title||'Live match';
         var ov=String(lv.text||'').match(/\(([\d.]+)\)\s+[^()]+\(([\d.]+)\)\s*$/);
@@ -1347,6 +1376,7 @@ if(miniBtns.length){
     });
  }
  function doScan(){
+   window.__scScanSync=true; /* asal Scan click: match OBS par bhejna hai */
    var v=input.value.trim();
    if(!v){show('Please paste your match / tournament link first.');return;}
    show('Scanning match… please wait.');
@@ -1981,12 +2011,30 @@ if(miniBtns.length){
   lab.style.cssText='font-size:14px;font-weight:800;color:#FFD165;white-space:nowrap';
   bar.appendChild(lab);
   streams.forEach(function(s,i){
+   var wrap=document.createElement('span');
+   wrap.style.cssText='display:inline-flex;align-items:center;gap:4px;white-space:nowrap';
    var b=document.createElement('button');b.type='button';b.id='sc-stream-btn-'+(i+1);
    b.textContent='Stream '+(i+1);
    var on=i===slot;
    b.style.cssText='padding:9px 18px;border-radius:999px;border:2px solid #FFD165;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap;'+(on?'background:#FFD165;color:#111':'background:transparent;color:#FFD165');
    b.addEventListener('click',function(){switchTo(i);});
-   bar.appendChild(b);
+   wrap.appendChild(b);
+   if(streams.length>1){
+    var del=document.createElement('button');del.type='button';del.id='sc-delete-stream-btn-'+(i+1);
+    del.textContent='\u00d7';del.title='Delete Stream '+(i+1);del.setAttribute('aria-label','Delete Stream '+(i+1));
+    del.style.cssText='width:28px;height:28px;border-radius:999px;border:2px solid #FFD165;background:transparent;color:#FFD165;font-size:16px;font-weight:800;cursor:pointer;line-height:1;padding:0';
+    del.addEventListener('click',function(){
+     if(streams.length<=1)return;
+     if(!confirm('Delete Stream '+(i+1)+'? Its Browser Link will stop working.'))return;
+     capture();
+     streams.splice(i,1);
+     if(i<slot)slot--;
+     else if(i===slot)slot=Math.max(0,i-1);
+     save();applyState();location.reload();
+    });
+    wrap.appendChild(del);
+   }
+   bar.appendChild(wrap);
   });
   if(streams.length<MAX){
    var add=document.createElement('button');add.type='button';add.id='sc-add-stream-btn';
