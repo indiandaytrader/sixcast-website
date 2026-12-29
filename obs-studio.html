@@ -1353,7 +1353,7 @@ if(miniBtns.length){
       Ab dono Worker (OBS + Android, alag raste) race karenge aur
       kuch der tak dobara koshish hogi; score milte hi detail badlegi. */
    var urls=['https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId=','https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId=']; /* PERMANENT DELETE: scan sirf OBS asal, Android purana kabhi nahi */
-   function once(u){var c=(window.AbortController?new AbortController():null);var t=c?setTimeout(function(){c.abort();},2500):0;return fetch(u+encodeURIComponent(matchId),{cache:'no-store',signal:c?c.signal:undefined}).then(function(r){return r.json();}).then(function(d){if(t)clearTimeout(t);if(!d||!d.loaded)throw new Error('no detail');return d;}).catch(function(e){if(t)clearTimeout(t);throw e;});}
+   function once(u){var c=(window.AbortController?new AbortController():null);var t=c?setTimeout(function(){c.abort();},5500):0;return fetch(u+encodeURIComponent(matchId),{cache:'no-store',signal:c?c.signal:undefined}).then(function(r){return r.json();}).then(function(d){if(t)clearTimeout(t);if(!d||!d.loaded)throw new Error('no detail');return d;}).catch(function(e){if(t)clearTimeout(t);throw e;});}
    /* 29 Dec scan-purana fix: pehla jawab jeet-ta tha, purana Worker
       pehle aa jaye to scan me purana chipak jata tha. Ab dono Worker
       compare: innings aage, ya scorer-correction (runs aage balls
@@ -1372,7 +1372,7 @@ if(miniBtns.length){
        if(!timer)timer=setTimeout(fin,900);
        if(--left===0)fin();
      }).catch(function(){if(--left===0)fin();});});
-     setTimeout(fin,2800);});}
+     setTimeout(fin,6000);});}
    function tryN(n){
      return attempt().then(function(d){
        var inn=(d.inningsList&&d.inningsList.length>1)?d.inningsList:null;
@@ -1396,9 +1396,31 @@ if(miniBtns.length){
            }).catch(function(){});
          },4000);}
      }).catch(function(){
-       if(n>=5)throw new Error('no detail');
+       /* 29 Dec raat Score-loading chipka: 6 try ke baad ruk jata tha,
+          score route 502 (ready snapshot nahi, upstream 403) par
+          'Score loading' hamesha chipka rehta tha. Ab 15 minute tak
+          har 4s khud retry; tournament link ho to beech-beech me
+          tournament bhi dobara check — match khatm ho gaya ho to
+          purana Score loading nahi, saaf No live dikhega, naya
+          live aaya ho to wahi scan hoga. Start button design me
+          hamesha dikhta hai, score aate hi detail badal jayegi. */
+       if(n>=225||!window.__scScanSync)throw new Error('no detail');
        show('Match scanned'+(title?': '+title:'')+'. Score loading… Now click Start Match.');
-       return new Promise(function(r){setTimeout(r,[400,800,1200,2000,3000][n]);}).then(function(){return tryN(n+1);});
+       var delay=n<5?[400,800,1200,2000,3000][n]:4000;
+       return new Promise(function(r){setTimeout(r,delay);}).then(function(){
+         var tm=String(link||'').match(/tournament\/(\d{3,15})/);
+         if(tm&&n>=5&&n%5===0){
+           return fetch('https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?fast=1&tournamentId='+encodeURIComponent(tm[1]),{cache:'no-store'})
+            .then(function(r){return r.json();}).then(function(j){
+              if(j&&Array.isArray(j.live)){
+                if(!j.live.length){show('No live match right now in this tournament. It will keep checking for 15 minutes, then stop. After that, click Scan Match again.');save('','https://cricheroes.com/tournament/'+tm[1]);if(window.scSyncStream)scSyncStream();throw new Error('no live');}
+                if(String(j.live[0].matchId)!==String(matchId))return detail(String(j.live[0].matchId),'https://cricheroes.com/tournament/'+tm[1],false,j.live[0].title||'Live match');
+              }
+              return tryN(n+1);
+            }).catch(function(e){if(e&&e.message==='no live')throw e;return tryN(n+1);});
+         }
+         return tryN(n+1);
+       });
      });
    }
    return tryN(0).catch(function(){
