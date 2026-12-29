@@ -1352,11 +1352,25 @@ if(miniBtns.length){
       kuch der tak dobara koshish hogi; score milte hi detail badlegi. */
    var urls=['https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId=','https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/obs-score?matchId='];
    function once(u){var c=(window.AbortController?new AbortController():null);var t=c?setTimeout(function(){c.abort();},2500):0;return fetch(u+encodeURIComponent(matchId),{cache:'no-store',signal:c?c.signal:undefined}).then(function(r){return r.json();}).then(function(d){if(t)clearTimeout(t);if(!d||!d.loaded)throw new Error('no detail');return d;}).catch(function(e){if(t)clearTimeout(t);throw e;});}
-   /* Scan tez: OBS pehle, Android sirf 700ms slow/fail par; slow
-      502 wala rasta scan ko rokega nahi. */
-   function attempt(){return new Promise(function(resolve,reject){var done=false,failed=0,started=0;
-     function go(u){started++;once(u).then(function(d){if(!done){done=true;resolve(d);}}).catch(function(){failed++;if(!done&&started===1)go(urls[1]);else if(!done&&failed>=started)reject(new Error('no detail'));});}
-     go(urls[0]);setTimeout(function(){if(!done&&started===1)go(urls[1]);},700);});}
+   /* 29 Dec scan-purana fix: pehla jawab jeet-ta tha, purana Worker
+      pehle aa jaye to scan me purana chipak jata tha. Ab dono Worker
+      compare: innings aage, ya scorer-correction (runs aage balls
+      peeche), ya balls aage — asal aage wala hi scan me aayega. */
+   function ahead(a,b){if(!a)return b;if(!b)return a;
+     var ia=a.innings||1,ib=b.innings||1;if(ia!==ib)return ia>ib?a:b;
+     var ba=a.balls||0,bb=b.balls||0,sa=a.score||0,sb=b.score||0;
+     if(sa!==sb&&(ba-bb)*(sa-sb)<0)return sa>sb?a:b;
+     if(ba!==bb)return ba>bb?a:b;
+     if(sa!==sb)return sa>sb?a:b;
+     return (a.wickets||0)>=(b.wickets||0)?a:b;}
+   function attempt(){return new Promise(function(resolve,reject){
+     var best=null,left=urls.length,timer=0;
+     function fin(){if(timer)clearTimeout(timer);if(best)resolve(best);else reject(new Error('no detail'));}
+     urls.forEach(function(u){once(u).then(function(d){best=ahead(best,d);
+       if(!timer)timer=setTimeout(fin,900);
+       if(--left===0)fin();
+     }).catch(function(){if(--left===0)fin();});});
+     setTimeout(fin,2800);});}
    function tryN(n){
      return attempt().then(function(d){
        var inn=(d.inningsList&&d.inningsList.length>1)?d.inningsList:null;
@@ -1365,6 +1379,20 @@ if(miniBtns.length){
        show('Match scanned: '+txt+(d.needLine?' — '+d.needLine:'')+'. Now click Start Match.');
        save(matchId,link,txt);
        if(window.__scScanSync&&window.scSyncStream)scSyncStream();
+       /* Scan text purana chipka nahi rahega: asal score aate hi
+          har 4s me scan detail khud refresh, sirf aage wala. */
+       if(window.__scScanSync){if(window.__scScanRefresh)clearInterval(window.__scScanRefresh);
+         var _best=d,_n=0;
+         window.__scScanRefresh=setInterval(function(){
+           if(++_n>225||!window.__scScanSync){clearInterval(window.__scScanRefresh);return;}
+           attempt().then(function(nd){var w=ahead(_best,nd);if(w===_best&&nd!==_best)return;_best=w;
+             var inn2=(w.inningsList&&w.inningsList.length>1)?w.inningsList:null;
+             var txt2=inn2?(inn2[0].battingTeam+' '+inn2[0].score+'/'+inn2[0].wickets+' ('+inn2[0].overs+' OV) vs '+inn2[1].battingTeam+' '+inn2[1].score+'/'+inn2[1].wickets+' ('+(w.overs||inn2[1].overs)+' OV)')
+                        :((w.battingTeam||'Team')+' '+w.score+'/'+w.wickets+' ('+(w.overs||'0')+' OV) vs '+(w.bowlingTeam||''));
+             show('Match scanned: '+txt2+(w.needLine?' — '+w.needLine:'')+'. Now click Start Match.');
+             save(matchId,link,txt2);
+           }).catch(function(){});
+         },4000);}
      }).catch(function(){
        if(n>=5)throw new Error('no detail');
        show('Match scanned'+(title?': '+title:'')+'. Score loading… Now click Start Match.');
