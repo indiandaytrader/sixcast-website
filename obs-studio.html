@@ -1246,6 +1246,8 @@ if(miniBtns.length){
      if(window.scApplySelection){var _ss=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');scApplySelection({tpl:_ss.tpl,tplName:_ss.tplName},true);}
    },true);
    first.parentNode.insertBefore(card,first);
+   var vek=document.querySelector('[data-template-id="obs-vekra-sf-02"]');
+   if(vek)card.parentNode.insertBefore(vek,card.nextSibling); /* Vekra Semi Final public sabko, ATV ke baad dusri */
  }
  function init(){
    if(!window.firebase)return;
