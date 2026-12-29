@@ -1980,11 +1980,25 @@ if(miniBtns.length){
 (function(){
  var MINI_ALLOW=['atvcricketoffice@gmail.com','selgoyt@gmail.com'];
  var NAMES=['Playing XI','▶ Replay','Hide Card','Match Preview','Partnership','Runs Needed','This Over','Striker','Non-Striker','Current Bowler','Previous Bowler','New Batsman Career','Returning Bowler','New Bowler Career','Batsman Out','Last Wicket','DUCK','Bottom Ticker','1st Innings','2nd Innings','3rd Innings','4th Innings','Match Summary','Player Of The Match','Auto Player Cards ON','Auto Hide','Hide Strip'];
+ function placeMini(sec){
+  var tpl=document.getElementById('templates');
+  var card=document.querySelector('.template-card');
+  var host=card&&card.closest?card.closest('section'):null;
+  var connect=document.getElementById('step-connect');
+  var parent=null,ref=null;
+  if(tpl&&tpl.parentNode){parent=tpl.parentNode;ref=tpl;}
+  else if(host&&host.parentNode){parent=host.parentNode;ref=host;}
+  else if(connect&&connect.parentNode){parent=connect.parentNode;ref=connect.nextSibling;}
+  if(!parent){if(sec.parentNode!==document.body)document.body.appendChild(sec);return;}
+  if(sec.parentNode===parent&&sec.nextSibling===ref)return;
+  parent.insertBefore(sec,ref);
+ }
  function showMini(){
-  if(document.getElementById('sc-mini-control'))return;
+  var existing=document.getElementById('sc-mini-control');
+  if(existing){placeMini(existing);return;}
   var sec=document.createElement('section');
   sec.id='sc-mini-control';
-  sec.style.cssText='margin:18px auto;max-width:1100px;padding:16px;border:1px solid rgba(255,209,101,.45);border-radius:16px;background:rgba(255,209,101,.06)';
+  sec.style.cssText='display:block;margin:18px auto;max-width:1100px;width:calc(100% - 24px);box-sizing:border-box;padding:16px;border:1px solid rgba(255,209,101,.45);border-radius:16px;background:rgba(255,209,101,.06)';
   var h=document.createElement('div');
   h.innerHTML='<div style="font:800 18px system-ui;color:#FFD165">Mini Control</div><div style="font:600 12.5px system-ui;color:#ffe9b0;margin-top:2px">Private for your account — tap a card to show it on your stream.</div>';
   sec.appendChild(h);
@@ -2008,26 +2022,39 @@ if(miniBtns.length){
    grid.appendChild(b);
   });
   sec.appendChild(grid);
-  var anchor=null;
-  document.querySelectorAll('section').forEach(function(el){
-   if(!anchor&&/Score Strip Template/.test(el.textContent||''))anchor=el;
-  });
-  if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(sec,anchor.nextSibling);
-  else document.body.appendChild(sec);
+  /* 29 Dec visibility fix: desktop par 'Score Strip Template' text hai
+     hi nahi (heading 'Choose a Score Strip Design' hai), isliye section
+     page ke sabse neeche chala gaya tha aur dikha hi nahi. Mobile par
+     53 strip ke baad aata tha. Ab Mini hamesha Scan section ke theek
+     neeche, strip design se pehle aayega. */
+  placeMini(sec);
   if(window.scRefreshMini)try{scRefreshMini();}catch(e){}
+ }
+ var authBlocked=false;
+ function allowed(u){return !!(u&&u.email&&MINI_ALLOW.indexOf(u.email.toLowerCase())>-1);}
+ function checkMini(){
+  if(authBlocked)return;
+  try{
+   if(window.firebase&&firebase.apps&&firebase.apps.length&&allowed(firebase.auth().currentUser)){showMini();return;}
+  }catch(e){}
+  /* ATV Royal Shield card sirf ATV+selgoyt login par banta hai; wo
+     card page par hai to ye wahi account hai, Mini dikhao. */
+  if(document.querySelector('[data-template-id="obs-atv-royal-shield"]'))showMini();
  }
  function hook(){
   if(!window.firebase||!firebase.apps||!firebase.apps.length)return false;
   firebase.auth().onAuthStateChanged(function(u){
-   if(u&&u.email&&MINI_ALLOW.indexOf(u.email.toLowerCase())>-1)showMini();
+   if(allowed(u)){authBlocked=false;showMini();}
+   else{authBlocked=true;var el=document.getElementById('sc-mini-control');if(el)el.remove();}
   });
   return true;
  }
  function init(){
-  if(hook())return;
   var tries=0;
   var iv=setInterval(function(){
-   if(hook()||++tries>40){clearInterval(iv);if(tries>40)fallback();}
+   checkMini();
+   if(hook()){clearInterval(iv);var n=0;var iv2=setInterval(function(){checkMini();if(++n>60)clearInterval(iv2);},1000);}
+   else if(++tries>40){clearInterval(iv);fallback();}
   },500);
  }
  function fallback(){
@@ -2037,7 +2064,7 @@ if(miniBtns.length){
    var cfg={apiKey:pick('apiKey'),authDomain:pick('authDomain'),projectId:pick('projectId'),appId:pick('appId')};
    if(!cfg.apiKey||!cfg.projectId)return;
    if(!firebase.apps.length)firebase.initializeApp(cfg);
-   hook();
+   hook();var n=0;var iv2=setInterval(function(){checkMini();if(++n>60)clearInterval(iv2);},1000);
   }).catch(function(){});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
