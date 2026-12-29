@@ -710,7 +710,7 @@ function scSaveState(){
   try{var _p=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');
   localStorage.setItem('scDemoStudio',JSON.stringify({
     link:(input.value&&!/obs-live\.html/.test(input.value))?input.value:(_p.link||''),tpl:tpl,tplName:scTplName,anim:anim,
-    animName:scAnimName,animOn:animOn,matchId:matchId||'',matchTitle:_p.matchTitle||''}));}catch(e){}
+    animName:scAnimName,animOn:animOn,matchId:(!(input.value&&input.value.trim())?'':(matchId||_p.matchId||'')),matchTitle:_p.matchTitle||''}));}catch(e){}
 }
 input.addEventListener('input',function(){
   if(!input.value.trim()){matchId='';} /* khud khaali kiya = link gaya */
@@ -894,7 +894,7 @@ var scBits=0, scKey='idle', scWhen=0, scSerial=0;
 function scPost(body){
   body.matchId=matchId||body.matchId||''; body.template=tpl; body.animation=anim; body.animOn=animOn!==0;
   body.noLock=true; body.updatedAt=Date.now(); body.tournamentUrl='bt:'+(window.scStreamToken||scToken);
-  var _tid=((input.value||'').match(/tournament\/(\d{3,15})/)||[])[1]||''||''; /* PURANA DATA GUARD: direct match link ho to purana tournament chipka nahi rahega */
+  var _tid=((input.value||'').match(/tournament\/(\d{3,15})/)||[])[1]||(/scorecard\//.test(input.value||'')?'':(function(){try{return ((JSON.parse(localStorage.getItem('scDemoStudio')||'{}').link||'').match(/tournament\/(\d{3,15})/)||[])[1]||'';}catch(e){return '';}})())||''; /* PURANA DATA GUARD: direct match link ho to purana tournament chipka nahi rahega */
   body.matchLink=_tid?('https://cricheroes.com/tournament/'+_tid):''; if(_tid){body.matchLink='https://cricheroes.com/tournament/'+_tid;try{localStorage.setItem('scTid',_tid)}catch(e){}}
   /* 27 Dec fix: settings Browser Link wale token AUR login account token
      dono par bhejo - OBS me jo link laga hai usi par animation OFF pahunche,
@@ -907,6 +907,12 @@ function scPost(body){
   })).then(function(rs){return rs[0];});
 }
 window.scSyncStream=function(){ if(matchId)scPost({}).catch(function(){}); }; /* JAD FIX: localStorage ka purana match dobara nahi likhega */
+/* WAITING2 FIX 29 Dec 2026: Scan script scSetMatch bulata tha par ye
+   tha hi nahi - scanned match sirf localStorage me rehta tha, asal
+   matchId khaali rehta tha. Start/Copy par scSaveState saved match
+   mita deta tha, Worker setting me match gaya hi nahi, link khulte
+   hi Waiting For Match. Ab scan wala match asal state me aayega. */
+window.scSetMatch=function(id){matchId=id?String(id):'';buildLink();};
 /* 27 Dec fix (animation OFF bina kuch kiye band): purane page par OFF
    click sirf localStorage me gaya tha, stream tak gaya hi nahi. Ab Studio
    khulte/refresh hote hi saved selection (animation OFF samet) khud
@@ -1301,8 +1307,8 @@ if(miniBtns.length){
  function esc(t){return String(t==null?'':t);}
  function save(matchId,link,title){
    try{var s=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');
-     if(matchId)s.matchId=String(matchId); if(title)s.matchTitle=String(title); if(link&&!/obs-live\.html/.test(link))s.link=link;
-     if(matchId&&window.scSetMatch)scSetMatch(matchId);
+     if(matchId)s.matchId=String(matchId); else delete s.matchId; if(title)s.matchTitle=String(title); if(link&&!/obs-live\.html/.test(link))s.link=link;
+     if(window.scSetMatch)scSetMatch(matchId);
      localStorage.setItem('scDemoStudio',JSON.stringify(s));}catch(e){}
    var _tm=String(link||'').match(/tournament\/(\d{3,15})/);
    if(_tm){try{localStorage.setItem('scTid',_tm[1])}catch(e){}}
@@ -1386,7 +1392,7 @@ if(miniBtns.length){
          fetch('https://sixcast-obs-assets.sixcast.workers.dev/settings/'+encodeURIComponent(tk),
            {method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
             body:JSON.stringify({matchId:String(saved.matchId),template:saved.tpl||'obs-five-royal-garnet',
-              animation:saved.anim||'D02',animOn:saved.animOn!==0,noLock:true,updatedAt:Date.now(),tournamentUrl:'bt:'+token,matchLink:(function(){var t=((saved.link||'').match(/tournament\/(\d{3,15})/)||[])[1]||localStorage.getItem('scTid')||'';return t?'https://cricheroes.com/tournament/'+t:''})()})}).catch(function(){});
+              animation:saved.anim||'D02',animOn:saved.animOn!==0,noLock:true,updatedAt:Date.now(),tournamentUrl:'bt:'+token,matchLink:(function(){var t=((saved.link||'').match(/tournament\/(\d{3,15})/)||[])[1]||'';return t?'https://cricheroes.com/tournament/'+t:''})()})}).catch(function(){});
        });
      }
      var target=document.getElementById('obs-url-output')||document.getElementById('obs-url-box');
