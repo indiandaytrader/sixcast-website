@@ -190,6 +190,7 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <script src="sc-render.js?v=boards3"></script>
 <script src="sc-route.js?v=boards3"></script>
 <script src="sc-seven/live.js?v=boards3"></script>
+<script src="sc-vekra-sf/overlay.js?v=sf02a"></script>
  <script src="sc-atv/model.js?v=1"></script>
  <script src="sc-atv/assets.js?v=1"></script>
  <script src="sc-atv/royal.js?v=3"></script>
@@ -210,24 +211,32 @@ async function fetchScoreVia(url,id,ms){const c=new AbortController();const t=se
   const r=await fetch(url+"?matchId="+encodeURIComponent(id)+"&_="+bucket,{cache:"no-store",signal:c.signal});
   return r.ok?await r.json():null;}finally{clearTimeout(t);}}
 async function fetchScoreFast(id){
- /* 26 Dec connection fix: primary connection fail ho to backup ke
-    liye 1800ms rukna purana score rok raha tha. Ab primary fail/error
-    hote hi backup TURANT chalega, primary 900ms se zyada slow ho to
-    bhi backup chalega. Score peeche jaane se isStaleScore guard
-    rokta hai, isliye backup ka purana jawab naye ko peeche nahi
-    karega. Dono fail hon to agla poll 250ms me dobara koshish. */
- return new Promise(resolve=>{
-  let done=false,pending=2,backupStarted=false;
-  const finish=(s,worker)=>{if(done)return;if(s&&!s.error&&s.loaded!==false){done=true;scoreFailStreak=0;POLL_MS=120;presenceWorker=worker;presenceScoreAt=Date.now();resolve(s);return;}
-   if(--pending<=0){scoreFailStreak++;POLL_MS=scoreFailStreak<3?500:2000 /* 29 Dec Waiting fix: score na mile to 15s tak soya nahi rahega, 2s me dobara dekhega */;resolve(s||null);}};
-  const startBackup=()=>{if(backupStarted||done)return;backupStarted=true;
-   fetchScoreVia(SCORE_BACKUP_URL,id,4000).then(s=>finish(s,"Backup")).catch(()=>finish(null,"Backup"));};
-  fetchScoreVia(SCORE_PROXY_URL,id,2000).then(s=>{if(!s||s.error||s.loaded===false)startBackup();finish(s,"Primary");})
-   .catch(()=>{startBackup();finish(null,"Primary");});
-  setTimeout(startBackup,1200); /* primary slow ho to alag backup rasta bhi chalega, Waiting lamba nahi hoga */
-  /* Backup duplicate hit band (28 Dec): primary slow ho to bhi dusri
-     ek jaisi hit takrati thi, purana score wapas aata tha. */
- });
+ /* Dono Worker race: jo score aage (innings/balls) wahi chalega.
+    Ek rasta atka/purana ho to dusra taza score turant lega,
+    purana overwrite kabhi nahi hoga. */
+ const newer=(a,b)=>{
+  if(!a||a.error||a.loaded===false)return b;
+  if(!b||b.error||b.loaded===false)return a;
+  const ka=[Number(a.innings)||1,num(a.balls)??0,num(a.score)??0];
+  const kb=[Number(b.innings)||1,num(b.balls)??0,num(b.score)??0];
+  for(let i=0;i<3;i++){if(ka[i]!==kb[i])return ka[i]>kb[i]?a:b;}
+  return a;
+ };
+ const p1=fetchScoreVia(SCORE_PROXY_URL,id,2500).catch(()=>null);
+ const p2=fetchScoreVia(SCORE_BACKUP_URL,id,2500).catch(()=>null);
+ const first=await Promise.race([p1,p2]);
+ if(first&&!first.error&&first.loaded!==false){
+  const other=await Promise.race([p1,p2,new Promise(r=>setTimeout(()=>r(null),350))]);
+  const best=newer(first,other);
+  scoreFailStreak=0;POLL_MS=120;presenceScoreAt=Date.now();
+  presenceWorker=best===first?"Primary":"Backup";
+  return best;
+ }
+ const both=await Promise.all([p1,p2]);
+ const best=newer(both[0],both[1]);
+ if(best&&!best.error&&best.loaded!==false){scoreFailStreak=0;POLL_MS=120;presenceScoreAt=Date.now();return best;}
+ scoreFailStreak++;POLL_MS=scoreFailStreak<3?500:2000;
+ return best||both[0]||both[1]||null;
 }
 
 /* BROWSER BRIDGE (27 Dec 2026): purana score bot ban/fail ho to browser
@@ -285,7 +294,7 @@ const q=new URLSearchParams(location.search);
 if(window.SCFour)SCFour.install();
 if(window.SCDiamond)SCDiamond.install();
 if(window.SCMotion)SCMotion.install();
-const PREMIUM=["obs-atv-royal-shield","obs-league",...window.SCPremiumPro.ids,...Object.keys(window.SCMotion?.ids||{}),...Object.keys(window.SCDiamond?.ids||{}),...SC7Data.ids,...Object.keys(window.SCFour?.ids||{}),"aurora","crimson","imperial","jade","platinum","plum","sapphire","solar","stealth","titanium","volt"];
+const PREMIUM=["obs-vekra-sf-02","obs-atv-royal-shield","obs-league",...window.SCPremiumPro.ids,...Object.keys(window.SCMotion?.ids||{}),...Object.keys(window.SCDiamond?.ids||{}),...SC7Data.ids,...Object.keys(window.SCFour?.ids||{}),"aurora","crimson","imperial","jade","platinum","plum","sapphire","solar","stealth","titanium","volt"];
 const ULTRA=["ultra-cobalt","ultra-emerald","ultra-glacier","ultra-indigo","ultra-nova","ultra-ruby","ultra-volt"];
 const LEGACY={"premium-classic":"imperial","solar-alloy":"solar","crimson-carbon":"crimson",
  "ultra":"ultra-cobalt","premium":"imperial"};
@@ -309,7 +318,7 @@ const overlaySessionId=(()=>{try{
   return Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");}})();
 function setBlocked(reason,title,text){
  if(blockedReason===reason)return;blockedReason=reason;
- if(reason){if(atvSelected())ATVRoyal.reset();window.SCMotion?.stop();window.SCPremiumPro?.stop();window.SCLeague?.stop();SCManual.reset();SCSeven.reset();cancelAuto();score=null;prev=null;
+ if(reason){if(sfSelected())window.VekraSF?.reset();if(atvSelected())ATVRoyal.reset();window.SCMotion?.stop();window.SCPremiumPro?.stop();window.SCLeague?.stop();SCManual.reset();SCSeven.reset();cancelAuto();score=null;prev=null;
   if(reason==="banned"){$("blocked").classList.remove("show");}
   else{$("blockedTitle").textContent=title;$("blockedText").textContent=text;$("blocked").classList.add("show");}
   $("cv").style.display="none";
@@ -389,6 +398,14 @@ let score=null,prev=null,layout=null,layoutTpl="",cardMode="",
  cardUntil=0,cardCtx={},animTimer=null,animGen=0,animDur={},lastCardAt=0,lastEventAt=0,fontsReady=false;
 const imgCache={};
  const atvSelected=()=>tplId()==="obs-atv-royal-shield";
+function sfSelected(){return tplId()==="obs-vekra-sf-02"}
+function sfPaint(s,id){
+ if(!sfSelected()||blockedReason||!s||String(id)!==String(settings.matchId))return
+ const api=window.VekraSF
+ if(!api)return
+ const opt={animOn:settings.animOn!==false,owner:()=>!blockedReason&&sfSelected()&&String(id)===String(settings.matchId)}
+ if(api.update(s,id,opt)){score=s;window.__scHadScore=1}
+}
 function tplId(){let t=String(settings.template||"imperial").toLowerCase();t=LEGACY[t]||t;
  return (PREMIUM.includes(t)||ULTRA.includes(t))?t:"obs-ispl-01-gold";}
 function isUltra(){return ULTRA.includes(tplId());}
@@ -404,12 +421,12 @@ async function loadFonts(){
  await Promise.all(files.map(async f=>{try{const ff=new FontFace("SC-"+f,"url("+ASSETS+"fonts/"+f+")");
   await ff.load();document.fonts.add(ff);}catch(e){}}));
  fontsReady=true;}
-async function loadLayout(){
+async function loadLayout(){if(sfSelected()){window.VekraSF?.preload();return null}
   if(atvSelected()){ATVRoyal.preload();return null}
  const t=tplId();if(t==="obs-league"||window.SCPremiumPro.isPro(t))return null;if(window.SCMotion?.ids[t]||SCSeven.isSeven(t)||window.SCFour?.ids[t]||window.SCDiamond?.ids[t])return null;scFourBuffer=null;if(layout&&layoutTpl===t)return layout;
  try{layout=await (await fetch(ASSETS+t+"/layout.json",{cache:"no-cache"})).json();layoutTpl=t;}
  catch(e){layout=null;} return layout;}
-function preloadAnim(){if(atvSelected())return;if(tplId()==="obs-league"||window.SCClub?.has(tplId()))return;EVENTS.forEach(e=>{const i=new Image();i.src=ASSETS+"anim/"+pack()+"/"+e+".webp";});
+function preloadAnim(){if(sfSelected())return;if(atvSelected())return;if(tplId()==="obs-league"||window.SCClub?.has(tplId()))return;EVENTS.forEach(e=>{const i=new Image();i.src=ASSETS+"anim/"+pack()+"/"+e+".webp";});
  fetch(ASSETS+"anim/manifest.json").then(r=>r.json()).then(m=>{
   const walk=o=>{if(!o||typeof o!=="object")return;
    for(const k in o){const v=o[k];
@@ -456,6 +473,29 @@ function bowlCard(s){let c=s.bowlingCard||s.bowling||s.bowlers||[];
    (khaali/kam) to bhi sahi chips tike rahenge. Over sirf aage badhega,
    peeche kabhi nahi. */
 let thisOverGuard={key:"",over:-1,balls:-1,chips:[]};
+/* THIS OVER FIX (29 Dec 2026): feed ke commentary chips score se peeche
+   aate the, isliye This Over khali ya 1-2 ball par atka rehta tha.
+   Ab har ball par score/wicket ke badlav se chip khud banta hai.
+   Feed chips pure (legal == current over ki balls) hon to wahi rahenge,
+   kam hon to derived chips se This Over har ball bhara rahega. */
+let scDerivedOver={key:"",prev:null,overs:{}};
+function scDerivedChips(s,balls,key){
+ const score=num(s.score)??0,wk=num(s.wickets)??0;
+ const d=scDerivedOver;
+ if(d.key!==key){d.key=key;d.prev=null;d.overs={};}
+ const overIdx=balls>0&&balls%6===0?balls/6-1:Math.floor(balls/6);
+ if(d.prev&&balls===d.prev.balls&&score>d.prev.score){
+  const runs=score-d.prev.score;
+  (d.overs[overIdx]=d.overs[overIdx]||[]).push(runs>1?runs+"WD":"WD");
+ }else if(d.prev&&balls===d.prev.balls+1){
+  const runs=Math.max(0,score-d.prev.score),out=wk>d.prev.wk;
+  const oi=balls%6===0?balls/6-1:Math.floor(balls/6);
+  (d.overs[oi]=d.overs[oi]||[]).push(out?(runs>0?runs+"W":"W"):String(runs));
+ }
+ if(!d.prev||balls>=d.prev.balls)d.prev={balls,score,wk};
+ return d.overs[overIdx]||[];
+}
+
 function normalizeThisOver(s){
  if(!s||s.error)return s;
  const om=String(s.overs??"").match(/^(\d+)(?:\.([0-5]))?$/);
@@ -466,6 +506,7 @@ function normalizeThisOver(s){
  const key=String(s.matchId||settings.matchId||"")+"|"+(Number(s.innings)||1);
  const inOver=balls===null?null:balls%6;
  const overIdx=balls===null||balls===0?null:(inOver===0?balls/6-1:Math.floor(balls/6));
+ const derivedChips=(balls!==null&&balls>=0)?scDerivedChips(s,balls,key):[];
  const guardChips=()=>thisOverGuard.key===key&&thisOverGuard.over===overIdx?[...thisOverGuard.chips]:[];
  if(thisOverGuard.key===key&&balls!==null&&balls<thisOverGuard.balls){
   /* Balls peeche gaya = purana data: THIS OVER current over par tika rahe. */
@@ -473,7 +514,7 @@ function normalizeThisOver(s){
   return s;
  }
  if(balls>0&&balls%6===0&&legal>=6&&!s.resultText&&!(max&&balls>=max*6)){
-  s.lastOverChips=chips.map(c=>String(c?.label??c));
+  s.lastOverChips=chips.length?chips.map(c=>String(c?.label??c)):[...derivedChips];
   s.thisOver=[];
   thisOverGuard={key,over:overIdx,balls,chips:[]};
   return s;
@@ -482,7 +523,7 @@ function normalizeThisOver(s){
   /* Chips purane over ke hain: lastOverChips me rakho, THIS OVER me
      current over ke sahi chips hi dikhenge (na hon to khaali). */
   s.lastOverChips=chips.map(c=>String(c?.label??c));
-  s.thisOver=guardChips();
+  s.thisOver=derivedChips.filter(c=>!/(WD|NB)/i.test(String(c).trim())).length===inOver?[...derivedChips]:guardChips();
   return s;
  }
  if(thisOverGuard.key===key&&overIdx!==null&&overIdx<thisOverGuard.over){
@@ -498,6 +539,14 @@ function normalizeThisOver(s){
  }
  if(balls!==null&&(thisOverGuard.key!==key||balls>=thisOverGuard.balls))
   thisOverGuard={key,over:overIdx===null?thisOverGuard.over:(inOver===0&&balls>0?overIdx+1:overIdx),balls,chips:[...chips]};
+ /* Derived fill: feed chips kam/khaali hon to score-delta chips lagao. */
+ if(balls!==null&&balls>0){
+  const derived=derivedChips;
+  const feedLegal=(s.thisOver||[]).filter(c=>!/(WD|NB)/i.test(String(c?.label??c).trim())).length;
+  const derLegal=derived.filter(c=>!/(WD|NB)/i.test(String(c).trim())).length;
+  if(inOver>0&&feedLegal<inOver&&derLegal>feedLegal)s.thisOver=[...derived];
+  if(inOver===0&&!(s.lastOverChips||[]).length&&derived.length)s.lastOverChips=[...derived];
+ }
  return s;
 }
 function values(s){
@@ -695,7 +744,7 @@ function currentView(){
  return chase?"strip-need":"strip-projected";}
 let renderGen=0,scFourBuffer=null,lastRenderSig="",lastRenderAt=0;
 function renderSig(){const s=score||{};return JSON.stringify([tplId(),cardMode,cardCtx?.batsman?.name,cardCtx?.bowler?.name,s.innings,s.score,s.wickets,s.balls,s.overs,s.target,s.resultText,s.needLine,s.batsmen,s.bowler,s.thisOver,s.battingTeam,s.bowlingTeam]);}
-async function render(force){
+async function render(force){if(sfSelected()){if(!blockedReason)window.VekraSF?.wake();return}
  if(blockedReason)return;
  if(atvSelected()){ATVRoyal.motion(settings.animOn!==false);return}
   if(SCSeven.isSeven(tplId())){SCSeven.paint();return}
@@ -757,7 +806,7 @@ async function render(force){
 /* ---------- events / cards ---------- */
 function hideAnim(){animGen++;clearTimeout(animTimer);const img=$("anim");
  img.onload=null;img.onerror=null;img.classList.remove("show");img.removeAttribute("src");}
-function showEvent(kind){
+function showEvent(kind){if(sfSelected()){window.VekraSF?.show(kind);return}
   if(atvSelected()){ATVRoyal.show(kind);return}
  if(blockedReason)return;
  /* Streamer turned Event Animation OFF in OBS Studio: no auto/manual/
@@ -998,7 +1047,11 @@ function isStaleScore(s){
  if(!s||s.error||s.loaded===false||!score||score.loaded===false)return false;
  if(String(s.matchId||settings.matchId)!==String(score.matchId||settings.matchId))return false;
  if((Number(s.innings)||1)!==(Number(score.innings)||1)){staleScoreKey="";return false;}
- const back=(num(s.balls)??0)<(num(score.balls)??0)||(num(s.score)??0)<(num(score.score)??0)||(num(s.wickets)??0)<(num(score.wickets)??0);
+ /* Balls peeche = purana data, kabhi accept nahi (ek second sahi phir
+    purana wala flip isi se hota tha). Score/wicket correction balls
+    barabar/aage ho to chalegi. */
+ if((num(s.balls)??0)<(num(score.balls)??0))return true;
+ const back=(num(s.score)??0)<(num(score.score)??0)||(num(s.wickets)??0)<(num(score.wickets)??0);
  if(!back){staleScoreKey="";staleScoreSince=0;return false;}
  const key=[s.innings,s.score,s.wickets,s.balls].join("|"),now=Date.now();
  if(key!==staleScoreKey){staleScoreKey=key;staleScoreSince=now;return true;}
@@ -1158,6 +1211,7 @@ async function fetchScore(){
      to aakhri score hi tika rahega, chahe feed kitni der down rahe. */
   if(s.loaded===false&&score&&score.loaded!==false)return;
   if(isStaleScore(s))return;
+  if(sfSelected()){sfPaint(s,id);return}
   if(window.SCBoardBots)SCBoardBots.bind(id,{matchLink:autoTournamentUrl,mini:atvSelected()}) /* 29 Dec: Mini board bot sirf ATV patti par, baaki sab par band *//* purana score naye ko peeche nahi karega */
   if(atvSelected()){
     if(!ATVModel.bound(id))ATVModel.bind(id,{matchLink:autoTournamentUrl})
@@ -1320,10 +1374,10 @@ async function applySettings(d,src){
  }
  if(d.matchId&&String(d.matchId)!==String(settings.matchId)){
    if(atvSelected())ATVRoyal.reset();
-  if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();settings.matchId=String(d.matchId);score=null;prev=null;cancelAuto();changed=true;}
+  if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();if(sfSelected())window.VekraSF?.reset();settings.matchId=String(d.matchId);score=null;prev=null;cancelAuto();changed=true;}
  /* JAD FIX: template badle par page reload BAND, neeche in-place lagega */
  if(d.template&&normTpl(d.template)!==settings.template){
-   if(atvSelected())ATVRoyal.reset();const prevSeven=SCSeven.isSeven(tplId());
+   if(atvSelected())ATVRoyal.reset();if(sfSelected())window.VekraSF?.reset();const prevSeven=SCSeven.isSeven(tplId());
   window.SCMotion?.stop();SCManual.clear();window.SCLeague?.stop();window.SCPremiumPro?.stop();settings.template=normTpl(d.template);
   if(tplId()==="obs-league")hideAnim();
   if(prevSeven||SCSeven.isSeven(tplId())){
@@ -1334,7 +1388,7 @@ async function applySettings(d,src){
   settings.animation=d.animation;preloadAnim();changed=true;}
  if(d.animOn!==undefined){
   const v=d.animOn!==false;
-  if(v!==settings.animOn){settings.animOn=v;if(atvSelected())ATVRoyal.motion(v);
+  if(v!==settings.animOn){settings.animOn=v;if(sfSelected())window.VekraSF?.motion(v);if(atvSelected())ATVRoyal.motion(v);
    if(!v)hideAnim();}}
  if(atvSelected()&&d.cardAt)ATVRoyal.modes(d);
  if(d.cardAt&&+d.cardAt>lastSevenCommand){
@@ -1343,7 +1397,8 @@ async function applySettings(d,src){
    if(+d.cardAt<=Date.now()+5000)lastSevenCommand=+d.cardAt;
    if(freshPress){
      if(atvSelected())ATVRoyal.receive(d);
-     else if(SCSeven.isSeven(tplId()))SCSeven.receive(d);
+     else if(sfSelected())window.VekraSF?.receive(d);
+    else if(SCSeven.isSeven(tplId()))SCSeven.receive(d);
     else SCManual.receive(d);}
   }
  if(d.eventAt&&d.eventAt!==lastEventAt){lastEventAt=d.eventAt;
@@ -1385,7 +1440,7 @@ async function autoTournamentTick(){
     if(!settings.matchId||autoPendingCount>=2){
       autoPendingId="";autoPendingCount=0;
       if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();
-      if(atvSelected())ATVRoyal.reset();settings.matchId=target;scScoreStoppedId="";scScoreNoLiveSince=0;scScoreNoLiveId="";score=null;prev=null;cancelAuto();lastRenderSig="";
+      if(atvSelected())ATVRoyal.reset();if(sfSelected())window.VekraSF?.reset();settings.matchId=target;scScoreStoppedId="";scScoreNoLiveSince=0;scScoreNoLiveId="";score=null;prev=null;cancelAuto();lastRenderSig="";
       await loadLayout();fetchScore();render(true);
     }
   }else{autoPendingId="";autoPendingCount=0;}
