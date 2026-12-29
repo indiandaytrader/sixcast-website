@@ -217,6 +217,11 @@ async function fetchScoreFast(id){
  const newer=(a,b)=>{
   if(!a||a.error||a.loaded===false)return b;
   if(!b||b.error||b.loaded===false)return a;
+  /* Scorer correction rewind: runs aage + balls peeche wala asal naya hai. */
+  if((Number(a.innings)||1)===(Number(b.innings)||1)){
+   if((num(a.score)??0)>(num(b.score)??0)&&(num(a.balls)??0)<(num(b.balls)??0))return a;
+   if((num(b.score)??0)>(num(a.score)??0)&&(num(b.balls)??0)<(num(a.balls)??0))return b;
+  }
   const ka=[Number(a.innings)||1,num(a.balls)??0,num(a.score)??0];
   const kb=[Number(b.innings)||1,num(b.balls)??0,num(b.score)??0];
   for(let i=0;i<3;i++){if(ka[i]!==kb[i])return ka[i]>kb[i]?a:b;}
