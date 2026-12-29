@@ -1343,6 +1343,83 @@ window.addEventListener("pagehide",()=>{try{const t=q.get("t");if(!t||q.get("dem
    jabki Worker jawab 0.8-1.3s leta tha; overlap responses seq guard se
    discard hokar score aur late hota tha. Ab ek request khatm, phir
    250ms baad agla - overlap kabhi nahi. */
+
+/* MQTT PUSH PATTI PAR (29 Dec 2026, Bhanu bhai order): VPS score
+   raste me delay bahut tha. Ab patti seedha CricHeroes MQTT broker
+   se judti hai (dono broker), ball ka push aate hi score/wicket/
+   overs/batsman/bowler turant patti par, phir poora data race se
+   refresh. Poll backup barkarar hai. Design/Mini nahi chheda. */
+(function(){
+ const hosts=["ajpqtrpkadas99.cricheroes.in","axkvj8kbcq.cricheroes.in"];
+ let curId="",conns=[];
+ const encStr=t=>{const b=new TextEncoder().encode(t);const h=new Uint8Array(2);h[0]=b.length>>8;h[1]=b.length&255;const o=new Uint8Array(2+b.length);o.set(h);o.set(b,2);return o;};
+ const encLen=n=>{const o=[];do{let d=n%128;n=Math.floor(n/128);if(n>0)d|=0x80;o.push(d);}while(n>0);return new Uint8Array(o);};
+ const pkt=(t,p)=>{const l=encLen(p.length);const o=new Uint8Array(1+l.length+p.length);o[0]=t;o.set(l,1);o.set(p,1+l.length);return o;};
+ const cat=(...a)=>{let n=0;for(const x of a)n+=x.length;const o=new Uint8Array(n);let i=0;for(const x of a){o.set(x,i);i+=x.length;}return o;};
+ function ballsOf(ov){const m=String(ov??"0").match(/^(\d+)(?:\.(\d))?/);return m?(+m[1])*6+(+m[2]||0):0;}
+ function applyPush(j){
+  const d=j&&j.data;if(!d||!(d.team_a||d.current_inning))return;
+  if(!settings.matchId||String(settings.matchId)!==curId||blockedReason)return;
+  const ta=d.team_a||{},tb=d.team_b||{};
+  const innA=(ta.innings||[]),innB=(tb.innings||[]);
+  let pick=null,team=null,opp=null,inning=1;
+  const lastA=innA[innA.length-1],lastB=innB[innB.length-1];
+  if(lastB&&(lastB.total_run!==undefined||lastB.overs_played!==undefined)&&(!lastA||innB.length>=innA.length)){pick=lastB;team=tb;opp=ta;inning=2;}
+  else if(lastA){pick=lastA;team=ta;opp=tb;inning=innB.length?2:1;}
+  if(!pick)return;
+  const balls=ballsOf(pick.overs_played);
+  const base=(score&&score.loaded!==false)?score:{};
+  const sb=d.batsmen&&d.batsmen.sb,nsb=d.batsmen&&d.batsmen.nsb;
+  const batsmen=[sb,nsb].filter(b=>b&&b.name).map((b,i)=>({name:String(b.name),runs:+b.runs||0,balls:+b.balls||0,striker:i===0,...(+b.player_id>0?{playerId:+b.player_id}:{})}));
+  const bw=d.bowlers&&d.bowlers.sb;
+  const bowler=bw&&bw.name?{name:String(bw.name),overs:String(bw.overs??"0"),balls:ballsOf(bw.overs),maidens:+bw.maidens||0,runs:+bw.runs||0,wickets:+bw.wickets||0,...(+bw.player_id>0?{playerId:+bw.player_id}:{})}:base.bowler;
+  const next={...base,loaded:true,innings:inning,
+   battingTeam:String(team.name||base.battingTeam||""),bowlingTeam:String(opp.name||base.bowlingTeam||""),
+   matchTitle:(ta.name&&tb.name)?ta.name+" vs "+tb.name:(base.matchTitle||""),
+   score:+pick.total_run||0,wickets:+pick.total_wicket||0,
+   overs:Math.floor(balls/6)+"."+(balls%6),balls,
+   batsmen:batsmen.length?batsmen:(base.batsmen||[]),bowler,
+   thisOver:base.thisOver||[],maxOvers:+d.overs||base.maxOvers||10,
+   target:+(d.match_summary&&d.match_summary.target)||base.target||0};
+  if(isStaleScore(next))return;
+  score=next;window.__scHadScore=1;presenceWorker="MQTT Push";presenceScoreAt=Date.now();
+  render(true);
+  /* Poora data (This Over/cards) race se turant peeche refresh */
+  fetchScore();
+ }
+ function connect(host){
+  let ws;try{ws=new WebSocket("wss://"+host+":8884/mqtt","mqtt");}catch(e){return null;}
+  ws.binaryType="arraybuffer";let buf=new Uint8Array(0);
+  const conn={ws,host,ready:false};
+  ws.onopen=()=>{try{ws.send(pkt(0x10,cat(encStr("MQTT"),new Uint8Array([4,2,0,60]),encStr("sixcast-strip-"+Math.random().toString(36).slice(2,10)))));}catch(e){}};
+  ws.onmessage=ev=>{buf=cat(buf,new Uint8Array(ev.data));
+   while(buf.length>=2){const type=buf[0];let m=1,len=0,i=1,dd;
+    do{if(i>=buf.length)return;dd=buf[i++];len+=(dd&0x7f)*m;m*=128;}while(dd&0x80);
+    if(i+len>buf.length)break;
+    const pl=buf.subarray(i,i+len);buf=buf.subarray(i+len);
+    if(type===0x20&&pl[1]===0){conn.ready=true;subscribe(conn);}
+    else if((type&0xf0)===0x30){const tl=(pl[0]<<8)|pl[1];const topic=new TextDecoder().decode(pl.subarray(2,2+tl));
+     if(topic.endsWith("-"+curId)){try{applyPush(JSON.parse(new TextDecoder().decode(pl.subarray(2+tl))));}catch(e){}}}
+   }};
+  ws.onclose=()=>{conn.ready=false;setTimeout(()=>{if(curId){const c=connect(host);if(c)conns.push(c);}},5000);};
+  ws.onerror=()=>{try{ws.close();}catch(e){}};
+  return conn;
+ }
+ function subscribe(conn){
+  if(!conn.ready||!curId)return;
+  const h=new Uint8Array([0,1]);
+  try{conn.ws.send(pkt(0x82,cat(h,encStr("miniscorecard-"+curId),new Uint8Array([0]),encStr("scorecard-"+curId),new Uint8Array([0]))));}catch(e){}
+ }
+ setInterval(()=>{
+  const id=settings.matchId?String(settings.matchId):"";
+  if(id===curId)return;
+  curId=id;
+  for(const c of conns){try{c.ws.onclose=null;c.ws.close();}catch(e){}}
+  conns=[];
+  if(curId)for(const h of hosts){const c=connect(h);if(c)conns.push(c);}
+ },1000);
+ window.__scMqttState=()=>({matchId:curId,conns:conns.map(c=>({host:c.host,ready:c.ready}))});
+})();
 (async function scoreLoop(){for(;;){try{await fetchScore();}catch(e){}await new Promise(r=>setTimeout(r,POLL_MS));}})();
 setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";render(true);}},1000);
 
@@ -1351,7 +1428,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="tournament-1h-stop-20261229";
+const SC_BUILD="mqtt-push-20261229";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  async function check(){try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;const html=await r.text();
