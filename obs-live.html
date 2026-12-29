@@ -1050,15 +1050,24 @@ function detect(s){
   if(ov!==needCardOver&&(prev.balls??0)<(s.balls??0)){needCardOver=ov;queueAuto("need",900,"ov"+ov);}}
  prev=s;}
 let scoreRequest=0,scoreApplied=0,staleScoreKey="",staleScoreSince=0
+let scRevHigh={};
+function scRevCmp(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);return (x[0]-y[0])||((x[1]||0)-(y[1]||0));}
 function isStaleScore(s){
- /* PERMANENT DELETE: scorer correction (balls/runs/wicket kam) bhi
-    taaza asal hai, turant accept. Sirf dusra match / innings peeche
-    wala data purana hai. */
- if(!s||s.error||s.loaded===false||!score||score.loaded===false)return false;
+ /* SC-FRESH-R1 port + live correction fix: revision peeche = purana
+    paint nahi hoga. Innings peeche = purana. Same innings me
+    balls+runs dono peeche = purana. Scorer correction (runs aage,
+    balls peeche) taaza asal hai, turant accept. */
+ if(!s||s.error||s.loaded===false)return false;
+ const mid=String(s.matchId||settings.matchId||'');
+ if(s.revision&&mid&&scRevHigh[mid]&&scRevCmp(s.revision,scRevHigh[mid])<0)return true;
+ if(!score||score.loaded===false)return false;
  if(s.matchId&&score.matchId&&String(s.matchId)!==String(score.matchId))return true;
- if((Number(s.innings)||1)<(Number(score.innings)||1))return true;
- return false;
+ const ni=Number(s.innings)||1,ci=Number(score.innings)||1;
+ if(ni!==ci)return ni<ci;
+ return (Number(s.balls)||0)<(Number(score.balls)||0)&&(Number(s.score)||0)<=(Number(score.score)||0);
 }
+function scNoteRevision(s){try{const mid=String(s.matchId||settings.matchId||'');
+ if(s.revision&&mid&&(!scRevHigh[mid]||scRevCmp(s.revision,scRevHigh[mid])>0))scRevHigh[mid]=String(s.revision);}catch(e){}}
 /* MATCH KHATM = DATA FORGET (29 Dec 2026, Bhanu bhai order): match
    khatm hote hi uska data bhool jao, purana data wapas dikhane ka
    matlab nahi. Jeet wali ball ka animation/result ek pal (10s)
@@ -1213,6 +1222,7 @@ async function fetchScore(){
      to aakhri score hi tika rahega, chahe feed kitni der down rahe. */
   if(s.loaded===false&&score&&score.loaded!==false)return;
   if(isStaleScore(s))return;
+  scNoteRevision(s);
   if(sfSelected()){sfPaint(s,id);return}
   if(window.SCBoardBots)SCBoardBots.bind(id,{matchLink:autoTournamentUrl,mini:atvSelected()}) /* 29 Dec: Mini board bot sirf ATV patti par, baaki sab par band *//* purana score naye ko peeche nahi karega */
   if(atvSelected()){
