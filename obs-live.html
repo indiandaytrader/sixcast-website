@@ -921,7 +921,13 @@ function bowlerCard(s,delay){
  }else queueAuto("newbowl",delay,name,{tag:"ov"+Math.floor((s.balls??0)/6)});}
 const spellBalls=b=>{const m=String(b?.overs??"").match(/^(\d+)(?:\.([0-5]))?$/);
  return m?+m[1]*6+Number(m[2]||0):null;};
+let scDetectKey="";
 function detect(s){
+ /* CARD REPEAT FIX: ek hi ball state par detect dobara chale to
+    batsman/bowler card repeat hota tha (MQTT push + poll dono).
+    State badle tabhi detect, card ek baar hi aayega. */
+ const dk=[settings.matchId,s.innings,s.balls,s.score,s.wickets,(s.thisOver||[]).map(c=>c?.label??c).join(","),(s.batsmen||[]).map(b=>normP(b.name)).join(","),normP(s.bowler?.name)].join("|");
+ if(dk===scDetectKey)return;scDetectKey=dk;
  const pair=(s.batsmen||[]).filter(b=>normP(b.name));
  const bowlerName=normP(s.bowler?.name);
  if(!prev||s.innings!==prev.innings||detectInnings!==s.innings){
@@ -1387,7 +1393,15 @@ window.addEventListener("pagehide",()=>{try{const t=q.get("t");if(!t||q.get("dem
   const last=dels.reduce((a,b)=>b.key>a.key||b.key===a.key&&b.bid>a.bid?b:a);
   return dels.filter(d=>d.over===last.over).sort((a,b)=>a.key-b.key||a.bid-b.bid).map(d=>d.chip);
  }
- function applyPush(j){
+ let lastMiniAt=0,lastDetectKey="";
+ function applyPush(j,kind){
+  /* CARD REPEAT FIX 29 Dec: scorecard push pehle aata hai (batsman/
+     bowler/ThisOver usme nahi), mini push 40-100ms baad. Dono par
+     render+detect hone se batsman/bowler card baar-baar aata tha.
+     PC setup jaisa: mini chal raha ho to scorecard push ignore,
+     sirf mini band 20s ho tab scorecard lagega. */
+  if(kind==="mini")lastMiniAt=Date.now();
+  else if(Date.now()-lastMiniAt<20000)return;
   const d=j&&j.data;if(!d||!(d.team_a||d.current_inning))return;
   if(!settings.matchId||String(settings.matchId)!==curId||blockedReason)return;
   const ta=d.team_a||{},tb=d.team_b||{};
@@ -1415,7 +1429,9 @@ window.addEventListener("pagehide",()=>{try{const t=q.get("t");if(!t||q.get("dem
   if(isStaleScore(next))return;
   normalizeThisOver(next);
   score=next;window.__scHadScore=1;presenceWorker="MQTT Push";presenceScoreAt=Date.now();
-  render(true);detect(next);
+  render(true);
+  const dk=[next.innings,next.balls,next.score,next.wickets,(next.thisOver||[]).join(",")].join("|");
+  if(dk!==lastDetectKey){lastDetectKey=dk;detect(next);}
   /* Poll loop peeche chal hi raha hai, alag fetchScore race nahi. */
  }
  function connect(host){
@@ -1434,7 +1450,7 @@ window.addEventListener("pagehide",()=>{try{const t=q.get("t");if(!t||q.get("dem
         Har 30s ping, PC setup jaisa hamesha juda rahe. */
      clearInterval(conn.ping);conn.ping=setInterval(()=>{try{ws.send(new Uint8Array([0xc0,0]));}catch(e){}},30000);}
     else if((type&0xf0)===0x30){const tl=(pl[0]<<8)|pl[1];const topic=new TextDecoder().decode(pl.subarray(2,2+tl));
-     if(topic.endsWith("-"+curId)){try{applyPush(JSON.parse(new TextDecoder().decode(pl.subarray(2+tl))));}catch(e){}}}
+     if(topic.endsWith("-"+curId)){try{applyPush(JSON.parse(new TextDecoder().decode(pl.subarray(2+tl))),topic.startsWith("miniscorecard-")?"mini":"score");}catch(e){}}}
    }};
   ws.onclose=()=>{conn.ready=false;clearInterval(conn.ping);conns=conns.filter(c=>c!==conn);
    setTimeout(()=>{if(curId){const c=connect(host);if(c)conns.push(c);}},2000);};
@@ -1464,7 +1480,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="mqtt-thisover-20261229";
+const SC_BUILD="mqtt-cardfix-20261229";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  async function check(){try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;const html=await r.text();
