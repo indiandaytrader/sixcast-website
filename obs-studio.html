@@ -976,7 +976,11 @@ function scFetchJson(u){return fetch(u,{cache:'no-store'}).then(function(r){retu
 function scBotSources(){
   var tid=scTid(),src=[];
   if(tid){src.push(scFetchJson('https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId='+tid));
-          src.push(scFetchJson('https://auction.sixcast.in/api/tournament-live?tournamentId='+tid));}
+          src.push(scFetchJson('https://auction.sixcast.in/api/tournament-live?tournamentId='+tid));
+          /* SCAN RACE 29 Dec: VPS IP par Cloudflare restriction (1015) aaya,
+             PC route bhi kabhi slow - dono parallel, jo live match pehle
+             de wahi scan jeetega, streamer scan band nahi hoga. */
+          src.push(scFetchJson('https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?fast=1&tournamentId='+tid));}
   if(matchId)src.push(scFetchJson('https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId='+encodeURIComponent(matchId)));
   if(window.scTournament)src.push(Promise.resolve(window.scTournament));
   if(window.scDetail)src.push(Promise.resolve(window.scDetail));
