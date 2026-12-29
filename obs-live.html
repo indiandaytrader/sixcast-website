@@ -237,8 +237,12 @@ async function fetchScoreFast(id){
     .catch(()=>{startVps();finish(null,"Backup");});};
   fetchScoreVia(SCORE_PROXY_URL,id,2000).then(s=>{if(!s||s.error||s.loaded===false)startBackup();else{pending-=2;}finish(s,"Primary");})
    .catch(()=>{startBackup();finish(null,"Primary");});
-  /* Backup duplicate hit band (28 Dec): primary slow ho to bhi dusri
-     ek jaisi hit takrati thi, purana score wapas aata tha. */
+  /* DELAY FIX 29 Dec: primary 502 dene me hi 2.6s leta tha, phir
+     backup 2.6s, phir VPS - ek poll cycle ~6s, patti utni hi late.
+     Ab primary 700ms me loaded na de to backup+VPS parallel chal
+     padte hain, jo pehle loaded de wahi jeetega. Purana score
+     isStaleScore guard rokta hai, peeche nahi jayega. */
+  setTimeout(()=>{if(!done){startBackup();startVps();}},700);
  });
 }
 
@@ -1357,6 +1361,32 @@ window.addEventListener("pagehide",()=>{try{const t=q.get("t");if(!t||q.get("dem
  const pkt=(t,p)=>{const l=encLen(p.length);const o=new Uint8Array(1+l.length+p.length);o[0]=t;o.set(l,1);o.set(p,1+l.length);return o;};
  const cat=(...a)=>{let n=0;for(const x of a)n+=x.length;const o=new Uint8Array(n);let i=0;for(const x of a){o.set(x,i);i+=x.length;}return o;};
  function ballsOf(ov){const m=String(ov??"0").match(/^(\d+)(?:\.(\d))?/);return m?(+m[1])*6+(+m[2]||0):0;}
+ /* THIS OVER FIX 29 Dec: mini push ke commentary me har ball hoti hai,
+    PC bot usi se chips banata tha, patti wala MQTT code commentary
+    phenk deta tha isliye This Over khaali/stale rehta tha (poll teeno
+    raste 502 the). Worker wala buildChips yahan same-to-same. */
+ const chipFor=b=>{const run=parseInt(b.run)||0,ex=String(b.extra_type_code||""),xr=parseInt(b.extra_run)||0;
+  const out=b.is_out===true||b.is_out===1||b.is_out==="1"||b.is_out==="true";
+  if(out){if(ex==="WD"||ex==="NB")return "W";const t=run+xr;return t>0?t+"W":"W";}
+  if(ex==="WD")return "WD";if(ex==="NB")return "NB";
+  if(ex==="B"||ex==="LB")return xr>0?String(xr):"0";return String(run);};
+ function chipsOf(commentary,inning){
+  const balls=(Array.isArray(commentary)?commentary:[]).filter(b=>b&&typeof b==="object"&&"ball_id" in b&&(parseInt(b.inning)||1)===inning);
+  if(!balls.length)return null;
+  const legalIdByPos=new Map();
+  for(const b of balls){const ex=String(b.extra_type_code||"");
+   if(ex!=="WD"&&ex!=="NB")legalIdByPos.set(ballsOf(b.ball??"0"),parseInt(b.ball_id)||0);}
+  const dels=[];
+  for(const b of balls){const ex=String(b.extra_type_code||""),la=ballsOf(b.ball??"0"),bid=parseInt(b.ball_id)||0;
+   let key;if(ex==="WD"||ex==="NB"){key=la+0.5;const lid=legalIdByPos.get(la);if(lid!=null&&bid<lid)key=la-0.5;}else key=la;
+   let over;if(la<=0)over=1;
+   else if((ex==="WD"||ex==="NB")&&la%6===0&&legalIdByPos.has(la)&&bid>legalIdByPos.get(la))over=la/6+1;
+   else over=Math.floor((la-1)/6)+1;
+   dels.push({over,key,bid,chip:chipFor(b)});}
+  if(!dels.length)return null;
+  const last=dels.reduce((a,b)=>b.key>a.key||b.key===a.key&&b.bid>a.bid?b:a);
+  return dels.filter(d=>d.over===last.over).sort((a,b)=>a.key-b.key||a.bid-b.bid).map(d=>d.chip);
+ }
  function applyPush(j){
   const d=j&&j.data;if(!d||!(d.team_a||d.current_inning))return;
   if(!settings.matchId||String(settings.matchId)!==curId||blockedReason)return;
@@ -1373,19 +1403,20 @@ window.addEventListener("pagehide",()=>{try{const t=q.get("t");if(!t||q.get("dem
   const batsmen=[sb,nsb].filter(b=>b&&b.name).map((b,i)=>({name:String(b.name),runs:+b.runs||0,balls:+b.balls||0,striker:i===0,...(+b.player_id>0?{playerId:+b.player_id}:{})}));
   const bw=d.bowlers&&d.bowlers.sb;
   const bowler=bw&&bw.name?{name:String(bw.name),overs:String(bw.overs??"0"),balls:ballsOf(bw.overs),maidens:+bw.maidens||0,runs:+bw.runs||0,wickets:+bw.wickets||0,...(+bw.player_id>0?{playerId:+bw.player_id}:{})}:base.bowler;
-  const next={...base,loaded:true,innings:inning,
+  const chips=chipsOf(d.commentary,inning);
+  const next={...base,loaded:true,matchId:curId,innings:inning,
    battingTeam:String(team.name||base.battingTeam||""),bowlingTeam:String(opp.name||base.bowlingTeam||""),
    matchTitle:(ta.name&&tb.name)?ta.name+" vs "+tb.name:(base.matchTitle||""),
    score:+pick.total_run||0,wickets:+pick.total_wicket||0,
    overs:Math.floor(balls/6)+"."+(balls%6),balls,
    batsmen:batsmen.length?batsmen:(base.batsmen||[]),bowler,
-   thisOver:base.thisOver||[],maxOvers:+d.overs||base.maxOvers||10,
+   thisOver:chips||base.thisOver||[],maxOvers:+d.overs||base.maxOvers||10,
    target:+(d.match_summary&&d.match_summary.target)||base.target||0};
   if(isStaleScore(next))return;
+  normalizeThisOver(next);
   score=next;window.__scHadScore=1;presenceWorker="MQTT Push";presenceScoreAt=Date.now();
-  render(true);
-  /* Poora data (This Over/cards) race se turant peeche refresh */
-  fetchScore();
+  render(true);detect(next);
+  /* Poll loop peeche chal hi raha hai, alag fetchScore race nahi. */
  }
  function connect(host){
   let ws;try{ws=new WebSocket("wss://"+host+":8884/mqtt","mqtt");}catch(e){return null;}
@@ -1397,11 +1428,16 @@ window.addEventListener("pagehide",()=>{try{const t=q.get("t");if(!t||q.get("dem
     do{if(i>=buf.length)return;dd=buf[i++];len+=(dd&0x7f)*m;m*=128;}while(dd&0x80);
     if(i+len>buf.length)break;
     const pl=buf.subarray(i,i+len);buf=buf.subarray(i+len);
-    if(type===0x20&&pl[1]===0){conn.ready=true;subscribe(conn);}
+    if(type===0x20&&pl[1]===0){conn.ready=true;subscribe(conn);
+     /* Keepalive 60s tha par PINGREQ kabhi jata hi nahi tha - broker
+        dedh guna samay par connection kaat deta, push ruk jata.
+        Har 30s ping, PC setup jaisa hamesha juda rahe. */
+     clearInterval(conn.ping);conn.ping=setInterval(()=>{try{ws.send(new Uint8Array([0xc0,0]));}catch(e){}},30000);}
     else if((type&0xf0)===0x30){const tl=(pl[0]<<8)|pl[1];const topic=new TextDecoder().decode(pl.subarray(2,2+tl));
      if(topic.endsWith("-"+curId)){try{applyPush(JSON.parse(new TextDecoder().decode(pl.subarray(2+tl))));}catch(e){}}}
    }};
-  ws.onclose=()=>{conn.ready=false;setTimeout(()=>{if(curId){const c=connect(host);if(c)conns.push(c);}},5000);};
+  ws.onclose=()=>{conn.ready=false;clearInterval(conn.ping);conns=conns.filter(c=>c!==conn);
+   setTimeout(()=>{if(curId){const c=connect(host);if(c)conns.push(c);}},2000);};
   ws.onerror=()=>{try{ws.close();}catch(e){}};
   return conn;
  }
@@ -1414,7 +1450,7 @@ window.addEventListener("pagehide",()=>{try{const t=q.get("t");if(!t||q.get("dem
   const id=settings.matchId?String(settings.matchId):"";
   if(id===curId)return;
   curId=id;
-  for(const c of conns){try{c.ws.onclose=null;c.ws.close();}catch(e){}}
+  for(const c of conns){try{clearInterval(c.ping);c.ws.onclose=null;c.ws.close();}catch(e){}}
   conns=[];
   if(curId)for(const h of hosts){const c=connect(h);if(c)conns.push(c);}
  },1000);
@@ -1428,7 +1464,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="mqtt-push-20261229";
+const SC_BUILD="mqtt-thisover-20261229";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  async function check(){try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;const html=await r.text();
