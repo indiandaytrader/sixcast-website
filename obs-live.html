@@ -1000,6 +1000,37 @@ function isStaleScore(s){
  if(key!==staleScoreKey){staleScoreKey=key;staleScoreSince=now;return true;}
  return now-staleScoreSince<6000;
 }
+/* MATCH KHATM = DATA FORGET (29 Dec 2026, Bhanu bhai order): match
+   khatm hote hi uska data bhool jao, purana data wapas dikhane ka
+   matlab nahi. Jeet wali ball ka animation/result ek pal (10s)
+   dikhega agar match live dekha tha, phir strip saaf + Waiting.
+   Refresh/nayi load par pehle se finished match turant saaf hoga,
+   purana final score wapas nahi aayega. Naya match Scan/Start
+   (Worker setting badle) hote hi sirf naye ka data chalega.
+   Pehli innings khatm (all out/overs pure) match khatm nahi hai. */
+let scSeenLiveMatchId="",scFinishedAt=0,scFinishedMatchId="";
+function scIsFinished(s){
+ if(!s||s.loaded===false)return false;
+ if(s.cards&&s.cards.summary&&s.cards.summary.result==="resulted")return true;
+ if(s.resultText)return true;
+ const inn=Number(s.innings)||1;if(inn<2)return false;
+ const wk=num(s.wickets)||0,bl=num(s.balls)||0,tot=num(s.maxOvers)||num(s.totalOvers)||0;
+ const tgt=num(s.target)||0,sc=num(s.score)||0;
+ if(wk>=10)return true;
+ if(tot&&bl>=tot*6)return true;
+ if(tgt>0&&sc>=tgt)return true;
+ return false;}
+function scForgetFinished(id){
+ scFinishedMatchId=String(id);scFinishedAt=0;
+ try{localStorage.removeItem("obsLastScore");localStorage.removeItem("obsSettings");}catch(e){}
+ score=null;prev=null;cancelAuto();hideAnim();
+ if(atvSelected())ATVRoyal.reset();
+ window.SCMotion?.stop();window.SCPremiumPro?.stop();window.SCLeague?.stop();
+ SCManual.forget();SCManual.reset();if(window.SCSeven)SCSeven.reset();
+ window.__scHadScore=false;lastRenderSig="";
+ try{const c=$("cv");c.getContext("2d").clearRect(0,0,1920,1080);c.style.visibility="";}catch(e){}
+ try{$("waiting").classList.add("show");}catch(e){}
+}
 async function fetchScore(){
  if(blockedReason||!settings.matchId)return
  const id=settings.matchId,seq=++scoreRequest
@@ -1026,7 +1057,15 @@ async function fetchScore(){
    }
    if(left!==null)s.ballsLeft=left;
   }
-  if(s&&!s.error&&!isStaleScore(s))try{localStorage.setItem("obsLastScore",JSON.stringify({id,s,at:Date.now()}));}catch(e){}
+  const scFinished=scIsFinished(s);
+  if(s&&s.loaded!==false&&!scFinished){scSeenLiveMatchId=String(id);if(scFinishedMatchId!==String(id)){scFinishedAt=0;scFinishedMatchId="";}}
+  if(scFinished){
+   if(scSeenLiveMatchId!==String(id)){scForgetFinished(id);return;}
+   if(!scFinishedAt){scFinishedAt=Date.now();scFinishedMatchId=String(id);
+     setTimeout(()=>{if(String(settings.matchId)===String(id)&&scFinishedMatchId===String(id))scForgetFinished(id);},10000);}
+   else if(Date.now()-scFinishedAt>=10000){scForgetFinished(id);return;}
+  }
+  if(s&&!s.error&&!scFinished&&!isStaleScore(s))try{localStorage.setItem("obsLastScore",JSON.stringify({id,s,at:Date.now()}));}catch(e){}
   if(blockedReason||id!==settings.matchId||seq<=scoreApplied)return
   scoreApplied=seq
   if(!s)return;/* FAILOVER: dono bot band - purana score tika rahega */
@@ -1263,7 +1302,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="purana-data-guard-20261229";
+const SC_BUILD="purana-data-guard-finished-20261229";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  async function check(){try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;const html=await r.text();
