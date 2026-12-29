@@ -28,31 +28,54 @@ html,body{margin:0;background:transparent;font-family:Arial,Helvetica,sans-serif
 (function(){
 var q=new URLSearchParams(location.search);
 var matchId=q.get("match")||"",tid=q.get("tid")||"",tpl=q.get("tpl")||"",key=q.get("key")||"";
-var WORKERS=["https://sixcast-live-score.majisacctv.workers.dev","https://sixcast-android-score.pubgbhabhutsingh.workers.dev"];
+var PC="https://sixcast-live-score.majisacctv.workers.dev";
 var SETTINGS="https://sixcast-obs-assets.sixcast.workers.dev/settings/";
-var lastCardAt=0,hideStrip=false;
+var lastCardAt=0,hideStrip=false,lastScore=null;
 function $(i){return document.getElementById(i)}
 $("tpl").textContent=tpl.replace(/^obs-/,"").replace(/-/g," ");
-function render(d){
+function render(d){lastScore=d;
  if(!d||d.loaded===false||d.score===undefined)return;
  $("wait").style.display="none";$("strip").style.display=hideStrip?"none":"flex";
  $("team").textContent=d.battingTeam||"";
  $("score").textContent=(d.score||"")+"/"+(d.wickets||"");
- $("overs").textContent="("+(d.overs||"")+" OV)"+(d.matchSummary?"  •  "+d.matchSummary:"");
- var b=d.batsmen||{},bw=d.bowlers||{},lines=[];
- if(b.sb)lines.push("★ "+b.sb.name+" "+b.sb.runs+" ("+b.sb.balls+")");
- if(b.nsb)lines.push(b.nsb.name+" "+b.nsb.runs+" ("+b.nsb.balls+")");
- if(bw.cb)lines.push(bw.cb.name+" "+bw.cb.wickets+"-"+bw.cb.runs+" ("+bw.cb.overs+")");
+ $("overs").textContent="("+(d.overs||"")+" OV)"+((d.matchSummary||d.needLine)?"  •  "+(d.matchSummary||d.needLine):"");
+ var bs=Array.isArray(d.batsmen)?d.batsmen:[],sb=bs.filter(function(x){return x.striker})[0]||bs[0],
+ nsb=bs.filter(function(x){return !x.striker})[0]||bs[1],cb=d.bowler,lines=[];
+ if(sb)lines.push("★ "+sb.name+" "+sb.runs+" ("+sb.balls+")");
+ if(nsb)lines.push(nsb.name+" "+nsb.runs+" ("+nsb.balls+")");
+ if(cb)lines.push(cb.name+" "+cb.wickets+"-"+cb.runs+" ("+cb.overs+")");
  $("players").innerHTML=lines.map(function(x){return "<div>"+x.replace(/</g,"&lt;")+"</div>"}).join("");
- $("balls").innerHTML=(d.recent_over||[]).map(function(x){
+ $("balls").innerHTML=(d.thisOver||d.recent_over||[]).map(function(x){
    var cls=x==="W"?"ball w":(x==="4"||x==="6"?"ball b":"ball");
    return '<div class="'+cls+'">'+String(x).replace(/</g,"&lt;")+"</div>"}).join("");
 }
+
+function batLine(x){return x?x.name+" — "+x.runs+" ("+x.balls+")":""}
+function bowlLine(x){return x?x.name+" — "+x.wickets+"-"+x.runs+" ("+x.overs+" OV)":""}
+function cardBody(name){var d=lastScore;if(!d)return "";
+ var bs=Array.isArray(d.batsmen)?d.batsmen:[],sb=bs.filter(function(x){return x.striker})[0]||bs[0],
+ nsb=bs.filter(function(x){return !x.striker})[0]||bs[1];
+ var bat=d.battingCard||[],bowl=d.bowlingCard||[];
+ var head=(d.battingTeam||"")+" "+(d.score||"")+"/"+(d.wickets||"")+" ("+(d.overs||"")+" OV)";
+ if(name==="Striker")return batLine(sb);
+ if(name==="Non-Striker")return batLine(nsb);
+ if(name==="Current Bowler"||name==="Returning Bowler"||name==="New Bowler Career")return bowlLine(d.bowler);
+ if(name==="Previous Bowler")return bowl.length>1?bowlLine(bowl[bowl.length-2]):bowlLine(d.bowler);
+ if(name==="This Over")return (d.thisOver||[]).join("  ");
+ if(name==="Playing XI"){var xi=bat.map(function(x){return x.name}).concat(bowl.map(function(x){return x.name}));
+  xi=xi.filter(function(v,ix){return xi.indexOf(v)===ix});return head+"\n"+xi.join("\n")}
+ if(name==="Partnership")return head+"\n"+batLine(sb)+"\n"+batLine(nsb);
+ if(name==="Runs Needed")return head+"\n"+(d.needLine||"");
+ if(name==="Best Batsman"||name==="Top Scorer"||name==="MVP"){var t=bat.slice().sort(function(a,b){return b.runs-a.runs})[0];return t?batLine(t):head}
+ if(name==="Best Bowler"){var t2=bowl.slice().sort(function(a,b){return b.wickets-a.wickets||a.runs-b.runs})[0];return t2?bowlLine(t2):head}
+ if(name==="Last Wicket"||name==="Batsman Out"||name==="DUCK"){var out=bat.filter(function(x){return x.out});
+  return out.length?out[out.length-1].name+" "+out[out.length-1].runs+" ("+out[out.length-1].balls+")":head}
+ if(name==="New Batsman Career")return batLine(nsb||sb);
+ if(name==="Bottom Ticker")return head+"  •  "+(d.tournament||"");
+ return head+"\n"+(d.matchTitle||"")+"\n"+(d.needLine||"");}
 async function poll(){
- for(var w=0;w<WORKERS.length;w++){try{
-   var r=await fetch(WORKERS[w]+"/api/obs-score?matchId="+matchId,{cache:"no-store"});
-   var j=await r.json();if(j&&j.score!==undefined){render(j);return}
- }catch(e){}}
+ try{var r=await fetch(PC+"/api/obs-score?matchId="+matchId,{cache:"no-store"});
+  var j=await r.json();if(j&&j.score!==undefined)render(j);}catch(e){}
 }
 async function cardPoll(){
  if(!/^[0-9a-f]{64}$/.test(key))return;
@@ -60,28 +83,11 @@ async function cardPoll(){
   if(j&&j.cardAt&&j.cardAt!==lastCardAt){lastCardAt=j.cardAt;
    if(j.card==="Hide Card"||j.card==="Auto Hide"){$("card").style.display="none"}
    else if(j.card==="Hide Strip"){hideStrip=true;$("strip").style.display="none"}
-   else if(j.card!=="Start"){hideStrip=false;$("card").style.display="block";$("card").textContent=j.card;
+   else if(j.card!=="Start"){hideStrip=false;$("card").style.display="block";$("card").textContent=j.card+"\n"+cardBody(j.card);
      setTimeout(function(){$("card").style.display="none"},6000)}}
  }catch(e){}
 }
-function encStr(s){var b=new TextEncoder().encode(s);var o=new Uint8Array(2+b.length);o[0]=b.length>>8;o[1]=b.length&255;o.set(b,2);return o}
-function encLen(n){var o=[];do{var d=n%128;n=Math.floor(n/128);if(n>0)d|=128;o.push(d)}while(n>0);return new Uint8Array(o)}
-function packet(t,p){var l=encLen(p.length);var o=new Uint8Array(1+l.length+p.length);o[0]=t;o.set(l,1);o.set(p,1+l.length);return o}
-function concat(a,b){var o=new Uint8Array(a.length+b.length);o.set(a);o.set(b,a.length);return o}
-function mqtt(broker){
- var ws=new WebSocket(broker,"mqtt");ws.binaryType="arraybuffer";var buf=new Uint8Array(0);
- ws.onopen=function(){var vh=concat(encStr("MQTT"),new Uint8Array([4,2,0,60]));
-  ws.send(packet(0x10,concat(vh,encStr("sc-testlive-"+Math.random().toString(16).slice(2,10)))));};
- ws.onmessage=function(ev){buf=concat(buf,new Uint8Array(ev.data));
-  while(buf.length>1){var mul=1,len=0,i=1;while(i<buf.length){len+=(buf[i]&127)*mul;mul*=128;if(!(buf[i]&128)){i++;break}i++}
-   if(buf.length<i+len)break;var type=buf[0]>>4;buf=buf.slice(i+len);
-   if(type===2){["miniscorecard-","scorecard-"].forEach(function(pfx,ix){
-     ws.send(packet(0x82,concat(new Uint8Array([0,ix+1]),concat(encStr(pfx+matchId),new Uint8Array([0])))));});}
-   if(type===3)poll();}};
- ws.onclose=function(){setTimeout(function(){mqtt(broker)},5000)};}
-if(matchId){poll();setInterval(poll,4000);
- mqtt("wss://ajpqtrpkadas99.cricheroes.in:8884/mqtt");
- mqtt("wss://axkvj8kbcq.cricheroes.in:8884/mqtt");}
+if(matchId){poll();setInterval(poll,2000);}
 setInterval(cardPoll,2000);cardPoll();
 })();
 </script></body></html>
