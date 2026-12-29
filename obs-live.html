@@ -202,6 +202,12 @@ const SCORE_PROXY_URL="https://sixcast-live-score.majisacctv.workers.dev/api/obs
 /* FAILOVER (21 Dec 2026): primary score bot band ho to backup bot apne aap
    chalega; dono band hon to aakhri score patti par tika rahega, gayab nahi. */
 const SCORE_BACKUP_URL="https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/obs-score";
+/* WAITING3 FIX 29 Dec 2026: Studio score race me VPS score-detail tha
+   par patti sirf dono Worker se score leti thi. Naya match PC snapshot
+   me na ho to dono Worker 502 aur patti Waiting par atki rehti thi,
+   chahe VPS par score ho. Ab teesra rasta VPS score-detail bhi hai:
+   primary fail -> Android Worker -> VPS, jo pehle loaded de wahi. */
+const SCORE_VPS_URL="https://auction.sixcast.in/api/score-detail";
 async function fetchScoreVia(url,id,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
  try{/* 25 Dec lag fix: Worker CDN stale-while-revalidate=5 purana score
     5s tak de sakta tha. 1-second bucket se har second fresh key,
@@ -217,12 +223,19 @@ async function fetchScoreFast(id){
     rokta hai, isliye backup ka purana jawab naye ko peeche nahi
     karega. Dono fail hon to agla poll 250ms me dobara koshish. */
  return new Promise(resolve=>{
-  let done=false,pending=2,backupStarted=false;
+  let done=false,pending=3,backupStarted=false,vpsStarted=false;
   const finish=(s,worker)=>{if(done)return;if(s&&!s.error&&s.loaded!==false){done=true;scoreFailStreak=0;POLL_MS=120;presenceWorker=worker;presenceScoreAt=Date.now();resolve(s);return;}
-   if(--pending<=0){scoreFailStreak++;POLL_MS=scoreFailStreak<3?1000:(scoreFailStreak<8?5000:15000);resolve(s||null);}};
+   if(--pending<=0){scoreFailStreak++;
+    /* WAITING3: patti par score aaya hi nahi (Waiting) to retry dheere
+       mat karo - ball/snapshot aate hi 1-2s me patti aani chahiye.
+       Score tika ho to purana backoff hi rahega, bhaar nahi badhega. */
+    POLL_MS=!window.__scHadScore?1000:(scoreFailStreak<3?1000:(scoreFailStreak<8?5000:15000));resolve(s||null);}};
+  const startVps=()=>{if(vpsStarted||done)return;vpsStarted=true;
+   fetchScoreVia(SCORE_VPS_URL,id,2500).then(s=>finish(s,"VPS")).catch(()=>finish(null,"VPS"));};
   const startBackup=()=>{if(backupStarted||done)return;backupStarted=true;
-   fetchScoreVia(SCORE_BACKUP_URL,id,2500).then(s=>finish(s,"Backup")).catch(()=>finish(null,"Backup"));};
-  fetchScoreVia(SCORE_PROXY_URL,id,2000).then(s=>{if(!s||s.error||s.loaded===false)startBackup();finish(s,"Primary");})
+   fetchScoreVia(SCORE_BACKUP_URL,id,2500).then(s=>{if(!s||s.error||s.loaded===false)startVps();finish(s,"Backup");})
+    .catch(()=>{startVps();finish(null,"Backup");});};
+  fetchScoreVia(SCORE_PROXY_URL,id,2000).then(s=>{if(!s||s.error||s.loaded===false)startBackup();else{pending-=2;}finish(s,"Primary");})
    .catch(()=>{startBackup();finish(null,"Primary");});
   /* Backup duplicate hit band (28 Dec): primary slow ho to bhi dusri
      ek jaisi hit takrati thi, purana score wapas aata tha. */
