@@ -293,7 +293,7 @@ function normTpl(t){t=String(t||"").toLowerCase();t=LEGACY[t]||t;return REMOVED_
 const PACKS={D02:"orbit",D03:"impact",D05:"seam",SPLIT:"split",MATCHPLAY:"matchplay",
  orbit:"orbit",impact:"impact",seam:"seam",split:"split",matchplay:"matchplay"};
 const EVENTS=["fifty","four","freehit","hattrick","hundred","noball","replay","runout","six","wicket"];
-let settings={matchId:q.get("m")||q.get("matchId")||"",template:normTpl(q.get("tpl")||q.get("template")||"obs-ispl-01-gold"),
+let settings={matchId:q.get("t")?"":(q.get("m")||q.get("matchId")||""), /* JAD FIX: token wali link me URL ka purana m kabhi nahi lagega */template:normTpl(q.get("tpl")||q.get("template")||"obs-ispl-01-gold"),
  animation:q.get("anim")||q.get("animation")||"D02",animOn:q.get("animOn")!=="0"};
 let blockedReason="",registeredChannel="",noLock=true,settingsKnown=false; /* 24 Dec 2026 owner order: channel/device lock sabke liye hata diya. Sirf permanent ban (logo hide) block karega. */
 const overlaySessionId=(()=>{try{
@@ -1131,12 +1131,13 @@ let settingsAppliedOnce=false;
    final). Banned/meta/card Firestore se pehle jaise chalenge.
    Worker ki purani stamp wali copy (KV der se aayi) bhi nayi
    setting ko peeche nahi karegi. */
-let scWorkerSettingsSeen=false,scWorkerMatchSeen=false,scSettingsStartedAt=Date.now(),scPendingFirestore=null,scLastWorkerAt=0,scFirestoreFallbackTimer=0;
+let scWorkerSettingsSeen=false,scWorkerMatchSeen=false,scSettingsStartedAt=Date.now(),scPendingFirestore=null,scFirestoreFallbackTimer=0;
+let scLastWorkerAt=+(sessionStorage.getItem("scLastWorkerAt-"+(q.get("t")||""))||0); /* JAD FIX: reload ke baad bhi purani stamp wali Worker copy peeche nahi karegi */
 async function applySettings(d,src){
  if(!d||!Object.keys(d).length)return;
  if(src==="worker"&&(d.matchId||d.template)){
    if(d.updatedAt&&scLastWorkerAt&&+d.updatedAt<scLastWorkerAt)return;
-   if(d.updatedAt)scLastWorkerAt=+d.updatedAt;
+   if(d.updatedAt){scLastWorkerAt=+d.updatedAt;try{sessionStorage.setItem("scLastWorkerAt-"+(q.get("t")||""),String(scLastWorkerAt));}catch(e){}}
    scWorkerSettingsSeen=true;if(d.matchId)scWorkerMatchSeen=true;}
  if(src==="firestore"&&q.get("t")){
    scPendingFirestore=d;
@@ -1150,9 +1151,7 @@ async function applySettings(d,src){
       purana data 2 second baad wapas la raha tha. Fallback sirf tab
       jab Worker setting bilkul mili hi na ho. Scan/Start wala match
       Worker se hi aayega aur tika rahega. */
-   if(!scWorkerSettingsSeen&&!scWorkerMatchSeen&&!settings.matchId&&!scFirestoreFallbackTimer){
-     scFirestoreFallbackTimer=setTimeout(()=>{scFirestoreFallbackTimer=0;
-       if(!scWorkerSettingsSeen&&!scWorkerMatchSeen&&!settings.matchId&&scPendingFirestore)applySettings(scPendingFirestore,"firestore-fallback");},3000);}
+   /* JAD FIX: Firestore purani copy ka fallback BAND - ek hi final source Worker */
    d={...d};delete d.template;delete d.matchId;delete d.matchLink;delete d.tournamentUrl;delete d.animation;delete d.animOn;
  }
  settingsKnown=true;let changed=false;
@@ -1210,8 +1209,7 @@ async function applySettings(d,src){
  if(d.matchId&&String(d.matchId)!==String(settings.matchId)){
    if(atvSelected())ATVRoyal.reset();
   if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();settings.matchId=String(d.matchId);score=null;prev=null;cancelAuto();changed=true;}
- if(d.template&&normTpl(d.template)!==settings.template&&normTpl(d.template)!=="obs-club-t10"){
-  const p=new URLSearchParams(location.search);p.set("tpl",normTpl(d.template));p.set("animOn",settings.animOn===false?"0":"1");try{const _c=$("cv");_c.getContext("2d").clearRect(0,0,1920,1080);_c.style.visibility="hidden";$("waiting").classList.remove("show");}catch(e){}location.replace("obs-live.html?"+p.toString());return;}
+ /* JAD FIX: template badle par page reload BAND, neeche in-place lagega */
  if(d.template&&normTpl(d.template)!==settings.template){
    if(atvSelected())ATVRoyal.reset();const prevSeven=SCSeven.isSeven(tplId());
   window.SCMotion?.stop();SCManual.clear();window.SCLeague?.stop();window.SCPremiumPro?.stop();settings.template=normTpl(d.template);
@@ -1258,7 +1256,10 @@ async function autoTournamentTick(){
   const ids=live.map(x=>String(x.matchId));
   let target="";
   if(settings.matchId&&ids.includes(String(settings.matchId)))target=String(settings.matchId);
-  else if(ids.length)target=ids[0];
+  /* JAD FIX tournament bot: chal raha match live list me na dikhe to bhi
+     dusra/purana match pakad kar patti nahi badlegi. Naya match sirf tab
+     jab patti khaali ho ya purana match khatm ho chuka ho. */
+  else if(ids.length&&(!settings.matchId||scFinishedMatchId===String(settings.matchId)))target=ids[0];
   if(target&&target!==String(settings.matchId)){
     if(!settings.matchId||autoPendingId===target)autoPendingCount++;
     else{autoPendingId=target;autoPendingCount=1;setTimeout(autoTournamentTick,3000);}
@@ -1297,7 +1298,7 @@ async function pollSettings(){
   window.addEventListener("obsSourceVisibleChanged",e=>onVis(!!(e.detail&&e.detail.visible)));
   window.addEventListener("obsSourceActiveChanged",e=>onVis(!!(e.detail&&e.detail.active)));}
  document.addEventListener("visibilitychange",()=>onVis(!document.hidden));})();
-setTimeout(()=>{if(!scWorkerSettingsSeen&&!scWorkerMatchSeen&&scPendingFirestore)applySettings(scPendingFirestore,"firestore-fallback");},10500);
+/* JAD FIX: 10.5s Firestore fallback BAND */
 loadSettings().then(()=>{pollSettings().then(()=>{claimSession();sendPresence();});if(q.get("event"))setTimeout(()=>showEvent(q.get("event")),700);});
 setInterval(pollSettings,2000);
 setInterval(claimSession,5000);
@@ -1315,7 +1316,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="waiting-fix-20261229";
+const SC_BUILD="jad-fix-20261229";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  async function check(){try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;const html=await r.text();

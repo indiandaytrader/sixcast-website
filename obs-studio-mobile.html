@@ -326,7 +326,7 @@ function scSaveState(){
   try{var _p=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');
   localStorage.setItem('scDemoStudio',JSON.stringify({
     link:(input.value&&!/obs-live\.html/.test(input.value))?input.value:(_p.link||''),tpl:tpl,tplName:scTplName,anim:anim,
-    animName:scAnimName,animOn:animOn,matchId:matchId||_p.matchId||'',matchTitle:_p.matchTitle||''}));}catch(e){}
+    animName:scAnimName,animOn:animOn,matchId:matchId||'',matchTitle:_p.matchTitle||''}));}catch(e){}
 }
 input.addEventListener('input',function(){
   if(!input.value.trim()){matchId='';} /* khud khaali kiya = link gaya */
@@ -343,7 +343,7 @@ if(!linkEl)document.querySelectorAll('*').forEach(function(el){if(el.children.le
 var scToken=localStorage.getItem('scDemoToken')||'';if(!/^[a-f0-9]{32}$/.test(scToken)){var _b=new Uint8Array(16);(window.crypto||{}).getRandomValues?crypto.getRandomValues(_b):_b.forEach(function(_,i){_b[i]=Math.floor(Math.random()*256)});scToken=Array.prototype.map.call(_b,function(x){return ('0'+x.toString(16)).slice(-2)}).join('');try{localStorage.setItem('scDemoToken',scToken)}catch(e){}}
 function buildLink(){
   var u=location.href.replace(/obs-studio(-mobile)?\.html.*$/,'obs-live.html')+'?t='+encodeURIComponent(window.scStreamToken||scToken)+'&tpl='+encodeURIComponent(tpl)+'&animOn='+animOn+'&anim='+encodeURIComponent(anim)+'&sv=2&prism=1';
-  if(matchId)u+='&m='+encodeURIComponent(matchId); var _tm=(input.value||'').match(/tournament\/(\d{3,15})/); var _tid2=_tm?_tm[1]:(localStorage.getItem('scTid')||''); if(_tid2)u+='&tid='+_tid2;
+  /* JAD FIX: link me m/tid nahi - purana match link se wapas aata tha; match sirf Worker setting se */
   if(linkEl)linkEl.textContent=u; return u;
 }
 buildLink();
@@ -510,8 +510,8 @@ var scBits=0, scKey='idle', scWhen=0, scSerial=0;
 function scPost(body){
   body.matchId=matchId||body.matchId||''; body.template=tpl; body.animation=anim; body.animOn=animOn!==0;
   body.noLock=true; body.updatedAt=Date.now(); body.tournamentUrl='bt:'+(window.scStreamToken||scToken);
-  var _tid=((input.value||'').match(/tournament\/(\d{3,15})/)||[])[1]||(!String(input.value||'').trim()?localStorage.getItem('scTid'):'')||''; /* PURANA DATA GUARD: direct match link ho to purana tournament chipka nahi rahega */
-  if(_tid){body.matchLink='https://cricheroes.com/tournament/'+_tid;try{localStorage.setItem('scTid',_tid)}catch(e){}}
+  var _tid=((input.value||'').match(/tournament\/(\d{3,15})/)||[])[1]||''||''; /* PURANA DATA GUARD: direct match link ho to purana tournament chipka nahi rahega */
+  body.matchLink=_tid?('https://cricheroes.com/tournament/'+_tid):''; if(_tid){body.matchLink='https://cricheroes.com/tournament/'+_tid;try{localStorage.setItem('scTid',_tid)}catch(e){}}
   /* 27 Dec fix: settings Browser Link wale token AUR login account token
      dono par bhejo - OBS me jo link laga hai usi par animation OFF pahunche,
      Mini Panel account token par padhta hai use bhi wahi setting mile */
@@ -522,7 +522,7 @@ function scPost(body){
       .then(function(r){if(!r.ok)throw new Error('settings '+r.status);return r;});
   })).then(function(rs){return rs[0];});
 }
-window.scSyncStream=function(){ if(!matchId){try{matchId=String(JSON.parse(localStorage.getItem('scDemoStudio')||'{}').matchId||'');}catch(e){}} if(matchId)scPost({}).catch(function(){}); };
+window.scSyncStream=function(){ if(matchId)scPost({}).catch(function(){}); }; /* JAD FIX: localStorage ka purana match dobara nahi likhega */
 /* 27 Dec fix (animation OFF bina kuch kiye band): purane page par OFF
    click sirf localStorage me gaya tha, stream tak gaya hi nahi. Ab Studio
    khulte/refresh hote hi saved selection (animation OFF samet) khud
@@ -954,8 +954,7 @@ if(miniBtns.length){
    if(_tm){try{localStorage.setItem('scTid',_tm[1])}catch(e){}}
    var linkEl=document.getElementById('obs-url-output');
    if(linkEl&&matchId){var u=linkEl.textContent;
-     u=/[?&]m=/.test(u)?u.replace(/([?&]m=)[^&]*/,'$1'+matchId):u+'&m='+matchId;
-     if(_tm&&!/[?&]tid=/.test(u))u+='&tid='+_tm[1];
+     u=u.replace(/([?&])(m|tid)=[^&]*&?/g,'$1').replace(/[?&]$/,''); /* JAD FIX link me purana m/tid nahi */
      linkEl.textContent=u;}
  }
  function detail(matchId,link,reload,title){
@@ -1498,7 +1497,7 @@ if(miniBtns.length){
        jati hai, isliye login hote hi ek sync kar do */
     if(window.scAccountToken!==token){
       window.scAccountToken=token;
-      if(window.scSyncStream)scSyncStream();
+      /* JAD FIX: login hote hi purani saved setting sync BAND - yahi purana data wapas likhta tha */
     }
   }
   function hookAuth(){
@@ -1635,11 +1634,7 @@ if(miniBtns.length){
    +'&tpl='+encodeURIComponent(st.tpl||'obs-five-royal-garnet')
    +'&animOn='+(st.animOn===0?0:1)
    +'&anim='+encodeURIComponent(st.anim||'D02')+'&sv=2&prism=1';
-  if(st.matchId)u+='&m='+encodeURIComponent(st.matchId);
-  var tm=String(st.link||'').match(/tournament\/(\d{3,15})/);
-  var tid=tm?tm[1]:(st.tid||'');
-  if(tid)u+='&tid='+tid;
-  var linkEl=document.getElementById('obs-url-output');
+      var linkEl=document.getElementById('obs-url-output');
   if(linkEl)linkEl.textContent=u;
   return u;
  }
