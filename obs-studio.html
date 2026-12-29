@@ -288,7 +288,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               </button>
             </div>
 
-            <div style="background:rgba(255,209,101,.14);border:1px solid #FFD165;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.5;color:#FFE9A8"><strong>STEP 1:</strong> Paste your <strong>LIVE match link or tournament link</strong> in the box below. The live match will be found automatically from your tournament link.<br><strong>STEP 2:</strong> Tap <strong>Scan Match</strong>. &nbsp;<strong>STEP 3:</strong> Tap <strong>Start Match</strong>.</div>
+            <div style="background:rgba(255,209,101,.14);border:1px solid #FFD165;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.5;color:#FFE9A8"><strong>STEP 1:</strong> Paste your <strong>LIVE match link or tournament link</strong> in the box below. After Scan, a tournament link watches for a live match for 15 minutes, then stops. Use Remove Link to stop it anytime.<br><strong>STEP 2:</strong> Tap <strong>Scan Match</strong>. &nbsp;<strong>STEP 3:</strong> Tap <strong>Start Match</strong>.</div>
 
             <!-- Connected Match Status Bar -->
             <div class="flex flex-wrap items-center justify-between gap-gutter-sm px-gutter-md py-2.5 rounded bg-surface-dim border border-success/40">
@@ -709,11 +709,11 @@ if(scSaved){
 function scSaveState(){
   try{var _p=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');
   localStorage.setItem('scDemoStudio',JSON.stringify({
-    link:(input.value&&!/obs-live\.html/.test(input.value))?input.value:(_p.link||''),tpl:tpl,tplName:scTplName,anim:anim,
+    link:(input.value&&!/obs-live\.html/.test(input.value))?input.value:'',tpl:tpl,tplName:scTplName,anim:anim,
     animName:scAnimName,animOn:animOn,matchId:(!(input.value&&input.value.trim())?'':(matchId||_p.matchId||'')),matchTitle:_p.matchTitle||''}));}catch(e){}
 }
 input.addEventListener('input',function(){
-  if(!input.value.trim()){matchId='';} /* khud khaali kiya = link gaya */
+  matchId='';window.__scScanSync=false;window.__scLinkActive=false; /* link badla/khaali = purana match gaya, bot Scan par hi uthega */
   scSaveState(); buildLink();
 });
 
@@ -786,6 +786,7 @@ function fetchScore(id,fallback){
   });
 }
 if(scanBtn)scanBtn.addEventListener('click',function(){
+  window.__scScanSync=true;window.__scLinkActive=true;
   var v=input.value.trim(); if(!v){showDetail('Please paste your match / tournament link first.','','');return;}
   var m=v.match(/(\d{5,})/); matchId=m?m[1]:''; buildLink(); scSaveState();
   showDetail('Scanning match…','','');
@@ -795,7 +796,7 @@ if(scanBtn)scanBtn.addEventListener('click',function(){
      .then(function(r){return r.json()}).then(function(j){window.scTournament=j;if(window.scRefreshMini)scRefreshMini();if(window.scBotsRefresh)scBotsRefresh();
        if(j&&j.live&&j.live.length){var lv=j.live[0];matchId=String(lv.matchId||matchId);buildLink();scSaveState();if(window.scSyncStream)scSyncStream();
          fetchScore(matchId,function(){showDetail(esc(lv.title||'Live match'),'','Live match found in your tournament.');});
-       }else showDetail('No live match right now.','','When the next match of your tournament starts, come here once and click Scan Match.');
+       }else{matchId='';scSaveState();if(window.scSyncStream)scSyncStream();showDetail('No live match right now.','','Tournament will keep checking for 15 minutes. After that, click Scan Match again.');}
      }).catch(function(){showDetail('Match details could not be loaded.','','Please click Scan Match again.');});
     return;
   }
@@ -881,9 +882,10 @@ if(scSaved&&scAnimName){
   var _lab=document.getElementById('anim-selected-label');
   if(_lab)_lab.textContent='Selected: '+(scAnimName==='OFF'?'Animation OFF':scAnimName);
 }
-if(scSaved&&matchId&&input.value.trim()){
-  showDetail('Match link saved — loading match…','','');
-  fetchScore(matchId,function(){showDetail('Match link saved','','Click Scan Match to refresh the match.');});
+if(scSaved&&input.value.trim()){
+  /* LINK LOAD BAND: padi hui link khulte hi auto-scan/fetch nahi hoga.
+     Bot sirf Scan Match dabane par uthega. */
+  showDetail('Match link saved','','Click Scan Match to start. Nothing runs until you scan.');
 }
 buildLink();
 /* Mini Controller: asal 32 button, asal Mini Panel v5 system se jude */
@@ -892,10 +894,11 @@ var miniNames=Object.keys(miniMap);
 var SETTINGS='https://sixcast-obs-assets.sixcast.workers.dev/settings/';
 var scBits=0, scKey='idle', scWhen=0, scSerial=0;
 function scPost(body){
-  body.matchId=matchId||body.matchId||''; body.template=tpl; body.animation=anim; body.animOn=animOn!==0;
+  body.matchId=body.linkRemoved?'':(matchId||body.matchId||''); body.template=tpl; body.animation=anim; body.animOn=animOn!==0;
+  body.linkActive=!!window.__scScanSync&&!body.linkRemoved;
   body.noLock=true; body.updatedAt=Date.now(); body.tournamentUrl='bt:'+(window.scStreamToken||scToken);
   var _tid=((input.value||'').match(/tournament\/(\d{3,15})/)||[])[1]||(/scorecard\//.test(input.value||'')?'':(function(){try{return ((JSON.parse(localStorage.getItem('scDemoStudio')||'{}').link||'').match(/tournament\/(\d{3,15})/)||[])[1]||'';}catch(e){return '';}})())||''; /* PURANA DATA GUARD: direct match link ho to purana tournament chipka nahi rahega */
-  body.matchLink=_tid?('https://cricheroes.com/tournament/'+_tid):''; if(_tid){body.matchLink='https://cricheroes.com/tournament/'+_tid;try{localStorage.setItem('scTid',_tid)}catch(e){}}
+  body.matchLink=body.linkRemoved?'':(_tid?('https://cricheroes.com/tournament/'+_tid):''); if(_tid&&!body.linkRemoved){body.matchLink='https://cricheroes.com/tournament/'+_tid;try{localStorage.setItem('scTid',_tid)}catch(e){}}
   /* 27 Dec fix: settings Browser Link wale token AUR login account token
      dono par bhejo - OBS me jo link laga hai usi par animation OFF pahunche,
      Mini Panel account token par padhta hai use bhi wahi setting mile */
@@ -906,13 +909,28 @@ function scPost(body){
       .then(function(r){if(!r.ok)throw new Error('settings '+r.status);return r;});
   })).then(function(rs){return rs[0];});
 }
-window.scSyncStream=function(){ if(!matchId)return Promise.resolve(); var n=0; function go(){return scPost({}).catch(function(e){ if(++n>=3)throw e; return new Promise(function(r){setTimeout(r,n*900);}).then(go); });} return go().catch(function(){}); }; /* 29 Dec Waiting fix: setting POST ek baar fail ho to dobara bhejo, OBS Waiting par na atke */ /* JAD FIX: localStorage ka purana match dobara nahi likhega */
+window.scSyncStream=function(){ if(!window.__scScanSync)return Promise.resolve(); if(!matchId&&!/tournament\/\d{3,15}/.test(input.value||''))return Promise.resolve(); var n=0; function go(){return scPost({}).catch(function(e){ if(++n>=3)throw e; return new Promise(function(r){setTimeout(r,n*900);}).then(go); });} return go().catch(function(){}); }; /* 29 Dec Waiting fix: setting POST ek baar fail ho to dobara bhejo, OBS Waiting par na atke */ /* JAD FIX: localStorage ka purana match dobara nahi likhega */
 /* WAITING2 FIX 29 Dec 2026: Scan script scSetMatch bulata tha par ye
    tha hi nahi - scanned match sirf localStorage me rehta tha, asal
    matchId khaali rehta tha. Start/Copy par scSaveState saved match
    mita deta tha, Worker setting me match gaya hi nahi, link khulte
    hi Waiting For Match. Ab scan wala match asal state me aayega. */
 window.scSetMatch=function(id){matchId=id?String(id):'';buildLink();};
+window.scRemoveLink=function(){
+  window.__scScanSync=false;window.__scLinkActive=false;matchId='';input.value='';
+  window.scDetail=null;window.scTournament=null;
+  try{var s=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');delete s.link;delete s.matchId;delete s.matchTitle;delete s.tid;localStorage.setItem('scDemoStudio',JSON.stringify(s));localStorage.removeItem('scTid');}catch(e){}
+  try{var streams=JSON.parse(localStorage.getItem('scStreamsV2')||'null');var slot=parseInt(localStorage.getItem('scStreamSlot')||'0',10);
+    if(Array.isArray(streams)&&streams[slot]){streams[slot].link='';streams[slot].state=streams[slot].state||{};delete streams[slot].state.link;delete streams[slot].state.matchId;delete streams[slot].state.matchTitle;delete streams[slot].state.tid;localStorage.setItem('scStreamsV2',JSON.stringify(streams));}}catch(e){}
+  try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('obsStreams-')===0){var arr=JSON.parse(localStorage.getItem(k)||'null');
+    if(Array.isArray(arr)){arr.forEach(function(x){if(x&&x.token===(window.scStreamToken||scToken)&&x.settings)x.settings.matchLink='';});localStorage.setItem(k,JSON.stringify(arr));}}}}catch(e){}
+  buildLink();
+  var box=document.getElementById('sc-scan-detail');
+  if(box){box.style.display='block';box.textContent='Link removed. The strip will stop and show Waiting. Paste a link and click Scan Match to start again.';}
+  showDetail('Link removed','','Paste a link and click Scan Match to start again.');
+  if(window.scSaveStreamsProfile)try{scSaveStreamsProfile();}catch(e){}
+  return scPost({matchId:'',matchLink:'',linkRemoved:true}).catch(function(){});
+};
 /* 27 Dec fix (animation OFF bina kuch kiye band): purane page par OFF
    click sirf localStorage me gaya tha, stream tak gaya hi nahi. Ab Studio
    khulte/refresh hote hi saved selection (animation OFF samet) khud
@@ -1014,7 +1032,7 @@ function scBotsRefresh(){
   });
 }
 window.scBotsRefresh=scBotsRefresh; window.scBotState=scBotState;
-setInterval(function(){if(matchId)scBotsRefresh();},15000);
+setInterval(function(){if(matchId&&window.__scScanSync)scBotsRefresh();},15000); /* link khulte hi bot nahi, Scan par hi */
 
 function scExtraData(name,statusEl){
   var done=function(sub){scCardPreview(name,sub);if(statusEl)statusEl.textContent=name+' — sent to stream ✓';};
@@ -1077,7 +1095,7 @@ window.scRefreshMini=function(){
 };
 function scSendMini(name,btn,statusEl){
   var k=miniMap[name];
-  if(!matchId){if(statusEl)statusEl.textContent='Pehle Scan Match karo — phir card stream par jayega';scCardPreview(name,'Scan Match first');return;}
+  if(!matchId||!window.__scScanSync){if(statusEl)statusEl.textContent='Pehle Scan Match karo — phir card stream par jayega';scCardPreview(name,'Scan Match first');return;}
   if(statusEl)statusEl.textContent=name+' — sending…';
   var now=Math.max(Date.now(),scSerial+1); scSerial=now;
   var body;
@@ -1312,7 +1330,7 @@ if(miniBtns.length){
      if(window.scSetMatch)scSetMatch(matchId);
      localStorage.setItem('scDemoStudio',JSON.stringify(s));}catch(e){}
    var _tm=String(link||'').match(/tournament\/(\d{3,15})/);
-   if(_tm){try{localStorage.setItem('scTid',_tm[1])}catch(e){}}
+   if(_tm){try{localStorage.setItem('scTid',_tm[1])}catch(e){}}else if(link){try{localStorage.removeItem('scTid')}catch(e){}}
    var linkEl=document.getElementById('obs-url-output');
    if(linkEl&&matchId){var u=linkEl.textContent;
      u=u.replace(/([?&])(m|tid)=[^&]*&?/g,'$1').replace(/[?&]$/,''); /* JAD FIX link me purana m/tid nahi */
@@ -1372,12 +1390,13 @@ if(miniBtns.length){
         save(String(lv.matchId),'https://cricheroes.com/tournament/'+tid,ttl);
         return detail(String(lv.matchId),'https://cricheroes.com/tournament/'+tid,false,ttl);
       }
-      show('No live match right now in this tournament. When the next match starts, click Scan Match again.');
+      show('No live match right now in this tournament. It will keep checking for 15 minutes, then stop. After that, click Scan Match again.');
       save('','https://cricheroes.com/tournament/'+tid);
+      if(window.__scScanSync&&window.scSyncStream)scSyncStream();
     });
  }
  function doScan(){
-   window.__scScanSync=true; /* asal Scan click: match OBS par bhejna hai */
+   window.__scScanSync=true;window.__scLinkActive=true; /* asal Scan click: bot yahi se uthega, match OBS par bhejna hai */
    var v=input.value.trim();
    if(!v){show('Please paste your match / tournament link first.');return;}
    show('Scanning match… please wait.');
@@ -1396,10 +1415,9 @@ if(miniBtns.length){
  scan.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();doScan();},true);
  /* Refresh ke baad scanned match detail wapas dikhao */
  try{var s=JSON.parse(localStorage.getItem('scDemoStudio')||'null');
-   if(s&&s.matchId){if(s.link&&(!input.value.trim()||/obs-live\.html/.test(input.value)))input.value=s.link;
-     show('Match scanned'+(s.matchTitle?': '+s.matchTitle:'')+'. Now click Start Match.');
-     if(window.scSetMatch)scSetMatch(s.matchId);
-     detail(s.matchId,s.link||input.value.trim(),false,s.matchTitle||'').catch(function(){});}
+   if(s&&s.link){if(!input.value.trim()||/obs-live\.html/.test(input.value))input.value=s.link;
+     /* LINK LOAD BAND: refresh par auto-scan nahi, detail fetch nahi. */
+     show('Match link saved'+(s.matchTitle?': '+s.matchTitle:'')+'. Click Scan Match to start. Nothing runs until you scan.');}
  }catch(e){}
 })();
 </script>
@@ -1413,6 +1431,7 @@ if(miniBtns.length){
    if(!btn)return;
    /* purana hidden handler bhi chale, par scroll/sync yahan pakka */
    setTimeout(function(){
+     if(!window.__scScanSync){var d0=document.getElementById('sc-scan-detail');if(d0){d0.style.display='block';d0.textContent='Click Scan Match first — the bot starts only after Scan. Then click Start Match.';}return;}
      var saved=null; try{saved=JSON.parse(localStorage.getItem('scDemoStudio')||'{}')}catch(err){}
      var token=localStorage.getItem('scDemoToken')||'';
      if(token&&saved.matchId){
@@ -1812,7 +1831,7 @@ if(miniBtns.length){
     if(/Scan Match/.test(tx)){clearStale('Scanning new match…');}
     else if(/Start Match/.test(tx)){
       paintMini();
-      if(!window.scDetail&&window.matchId){
+      if(window.__scScanSync&&!window.scDetail&&window.matchId){
         fetch('https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId='+encodeURIComponent(window.matchId),{cache:'no-store'})
           .then(function(r){return r.json()}).then(function(d){if(d&&d.loaded){window.scDetail=d;paintMini();if(window.scRefreshMini)scRefreshMini();}}).catch(function(){});
       }
@@ -1886,6 +1905,7 @@ if(miniBtns.length){
    asal match data ke saath. Design/match badle to preview badle. */
 (function(){var last='';
  function tick(){try{
+  if(!window.__scScanSync)return; /* preview bhi link khulte hi bot nahi jagayega */
   var saved=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');
   var tok=localStorage.getItem('scDemoToken')||'';
   var tpl=saved.tpl||'obs-ispl-01-gold',mid=saved.matchId||'';
@@ -1955,6 +1975,7 @@ if(miniBtns.length){
   try{localStorage.setItem('scStreamsV2',JSON.stringify(streams));localStorage.setItem('scStreamSlot',String(slot));localStorage.setItem('scDemoToken',streams[slot].token);}catch(e){}
   if(!localOnly)saveProfile();
  }
+ window.scSaveStreamsProfile=function(){capture();save();};
  function saveProfile(){
   if(!window.firebase||!firebase.apps.length)return;
   var u=firebase.auth().currentUser;if(!u)return;
@@ -2275,7 +2296,7 @@ if(miniBtns.length){
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
 })();
 </script>
-<!--sc-build:tournament1-20261228-->
+<!--sc-build:link-remove-20261229-->
 <script>
 /* 28 Dec 2026: copy ka asal kaam upar wale capture handler me hai
    (wahi sabse pehle chalta hai). Yahan sirf match-link input focus. */
@@ -2381,6 +2402,33 @@ if(miniBtns.length){
   }).catch(function(){});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+
+<script>
+/* Remove Link (29 Dec 2026, Bhanu bhai order): match/tournament link
+   hatate hi strip band + Waiting, Browser Link wahi rahegi. Wapas
+   chalu sirf naya link paste karke Scan Match dabane par. */
+(function(){
+ function add(){
+  if(document.getElementById('sc-remove-link-btn'))return;
+  var scan=document.getElementById('sync-match-btn');
+  if(!scan)document.querySelectorAll('button').forEach(function(b){if(!scan&&/Scan Match/.test(b.textContent))scan=b;});
+  if(!scan||!scan.parentNode)return;
+  var btn=document.createElement('button');
+  btn.type='button';btn.id='sc-remove-link-btn';btn.textContent='Remove Link';
+  btn.style.cssText='flex:1;padding:12px;border-radius:8px;border:2px solid rgba(255,120,120,.75);background:transparent;color:#ff9a9a;font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap';
+  btn.addEventListener('click',function(){
+   if(!confirm('Remove this match / tournament link? The strip will stop and show Waiting. Your Browser Link will stay the same.'))return;
+   btn.disabled=true;btn.textContent='Removing…';
+   var done=function(){btn.disabled=false;btn.textContent='Remove Link';};
+   if(window.scRemoveLink){Promise.resolve(window.scRemoveLink()).then(done).catch(done);}
+   else done();
+  });
+  scan.parentNode.insertBefore(btn,scan.nextSibling);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();
+ setTimeout(add,600);
 })();
 </script>
 </body></html>

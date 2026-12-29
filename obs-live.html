@@ -179,7 +179,7 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <script src="sc-tsa-aqua/art.js?v=aqua1"></script>
 <script src="sc-tsa-aqua/live.js?v=aqua1"></script>
 <script src="sc-club-t10/art.js?v=boards3"></script>
-<script src="sc-club-t10/bot.js?v=boards3"></script>
+<script src="sc-club-t10/bot.js?v=linkremove20261229"></script>
 <script src="sc-club-t10/live.js?v=pattifix1"></script>
 <script src="sc-club-t10/manual-live.js?v=boards3"></script>
 <script src="sc-board-bots.js?v=mini-atv20261229"></script>
@@ -331,7 +331,7 @@ async function claimSession(){/* lock hata diya: session/device claim band hai, 
    apni status ke saath dikhta hai. Heartbeat fail ho to patti par
    koi asar nahi padta. */
 const presenceStartedAt=Date.now();
-let presenceScoreAt=0,presenceWorker="";
+let presenceScoreAt=0,presenceWorker="",presenceLastSentAt=0;
 let presenceMeta={},presenceTokenPromise=null,bannedLatch=false;
 function presenceTokenFor(token){
  if(!presenceTokenPromise){
@@ -360,6 +360,9 @@ function presenceScoreText(){
 async function sendPresence(){
  const token=q.get("t");
  if(!token||q.get("demo")==="1"||!settingsKnown)return;
+ /* Band link par heartbeat bhi halka: 12s ki jagah 60s, load kam. */
+ if((window.__scLinkRemoved||window.__scTournamentStopped&&!settings.matchId)&&Date.now()-presenceLastSentAt<60000)return;
+ presenceLastSentAt=Date.now();
  try{
   const pt=await presenceTokenFor(token);
   if(!pt)return;
@@ -1010,6 +1013,68 @@ function isStaleScore(s){
    (Worker setting badle) hote hi sirf naye ka data chalega.
    Pehli innings khatm (all out/overs pure) match khatm nahi hai. */
 let scSeenLiveMatchId="",scFinishedAt=0,scFinishedMatchId="";
+
+/* LINK LOAD BAND (29 Dec 2026, Bhanu bhai order): padi hui purani link
+   khulte hi tournament/score bot apne aap nahi chalega. Tournament me
+   15 minute tak koi live match na mile to tournament + club + board
+   bot band, strip Waiting par. Chal raha live match kabhi band nahi
+   hoga. Wapas chalu sirf Studio me Scan/Start ki nayi setting se.
+   Remove Link ki khaali setting aate hi sab bot turant band. */
+const SC_LINK_IDLE_MS=900000;
+let scLinkRemoved=false,scTournamentStopped=true,scTournamentNoLiveSince=0,scTournamentStopTimer=0;
+let scScoreStoppedId="",scScoreNoLiveSince=0,scScoreNoLiveId="",scLastSettingUpdatedAt=0,scFirstWorkerSetting=true;
+window.__scLinkRemoved=false;window.__scTournamentStopped=true;window.__scClubBotActive=false;
+function scStopAuxBots(){
+ window.__scClubBotActive=false;
+ try{if(window.SCBoardBots)SCBoardBots.bind("",{matchLink:"",mini:false});}catch(e){}
+ try{if(window.SCClubBot){SCClubBot.state.tournamentId="";SCClubBot.state.matchId="";SCClubBot.state.at=Date.now();}}catch(e){}
+}
+function scStopTournament(reason){
+ scTournamentStopped=true;window.__scTournamentStopped=true;
+ if(settings.matchId&&(scFinishedMatchId===String(settings.matchId)||scScoreStoppedId===String(settings.matchId)))settings.matchId="";
+ if(scTournamentStopTimer){clearTimeout(scTournamentStopTimer);scTournamentStopTimer=0;}
+ scStopAuxBots();
+}
+function scArmTournamentStop(){
+ if(scTournamentStopTimer||scTournamentStopped||!scTournamentNoLiveSince)return;
+ const wait=Math.max(0,SC_LINK_IDLE_MS-(Date.now()-scTournamentNoLiveSince));
+ scTournamentStopTimer=setTimeout(()=>{scTournamentStopTimer=0;
+  if(!scTournamentStopped&&scTournamentNoLiveSince&&Date.now()-scTournamentNoLiveSince>=SC_LINK_IDLE_MS){
+   if(settings.matchId&&scFinishedMatchId===String(settings.matchId))scScoreStoppedId=String(settings.matchId);
+   scStopTournament("15m-no-live");
+   try{$("waiting").classList.add("show");}catch(e){}
+  }},wait+50);
+}
+function scNoteTournamentNoLive(since){
+ if(scTournamentStopped)return;
+ if(!scTournamentNoLiveSince)scTournamentNoLiveSince=since||Date.now();
+ if(Date.now()-scTournamentNoLiveSince>=SC_LINK_IDLE_MS){scStopTournament("15m-no-live");return;}
+ scArmTournamentStop();
+}
+function scWakeLink(){
+ scLinkRemoved=false;window.__scLinkRemoved=false;
+ scTournamentStopped=false;window.__scTournamentStopped=false;
+ scTournamentNoLiveSince=0;
+ if(scTournamentStopTimer){clearTimeout(scTournamentStopTimer);scTournamentStopTimer=0;}
+ scScoreStoppedId="";scScoreNoLiveSince=0;scScoreNoLiveId="";
+ window.__scClubBotActive=!!autoTournamentUrl;
+}
+window.__scLinkState=()=>({removed:scLinkRemoved,tournamentStopped:scTournamentStopped,noLiveSince:scTournamentNoLiveSince,scoreStoppedId:scScoreStoppedId,matchId:settings.matchId||"",tournamentUrl:autoTournamentUrl||""});
+function scRemoveLinkNow(){
+ scLinkRemoved=true;window.__scLinkRemoved=true;
+ scStopTournament("removed");
+ settings.matchId="";autoTournamentUrl="";window.__scTournamentUrl="";
+ presenceMeta.matchLink="";score=null;prev=null;cancelAuto();hideAnim();
+ scSeenLiveMatchId="";scFinishedAt=0;scFinishedMatchId="";
+ if(atvSelected())ATVRoyal.reset();
+ window.SCMotion?.stop();window.SCPremiumPro?.stop();window.SCLeague?.stop();
+ SCManual.forget();SCManual.reset();if(window.SCSeven)SCSeven.reset();
+ window.__scHadScore=false;lastRenderSig="";
+ try{localStorage.removeItem("obsLastScore");localStorage.removeItem("obsSettings");}catch(e){}
+ try{const c=$("cv");c.getContext("2d").clearRect(0,0,1920,1080);}catch(e){}
+ try{$("waiting").classList.add("show");}catch(e){}
+}
+
 function scIsFinished(s){
  if(!s||s.loaded===false)return false;
  if(s.cards&&s.cards.summary&&s.cards.summary.result==="resulted")return true;
@@ -1022,7 +1087,9 @@ function scIsFinished(s){
  if(tgt>0&&sc>=tgt)return true;
  return false;}
 function scForgetFinished(id){
- scFinishedMatchId=String(id);scFinishedAt=0;
+ scFinishedMatchId=String(id);scFinishedAt=0;scScoreStoppedId=String(id);
+ if(!autoTournamentUrl&&String(settings.matchId)===String(id))settings.matchId="";
+ try{if(window.SCBoardBots)SCBoardBots.bind("",{matchLink:"",mini:false});}catch(e){}
  try{localStorage.removeItem("obsLastScore");localStorage.removeItem("obsSettings");}catch(e){}
  score=null;prev=null;cancelAuto();hideAnim();
  if(atvSelected())ATVRoyal.reset();
@@ -1033,7 +1100,7 @@ function scForgetFinished(id){
  try{$("waiting").classList.add("show");}catch(e){}
 }
 async function fetchScore(){
- if(blockedReason||!settings.matchId)return
+ if(blockedReason||!settings.matchId||scLinkRemoved||scScoreStoppedId===String(settings.matchId))return
  const id=settings.matchId,seq=++scoreRequest
  try{
   let s=null;
@@ -1059,10 +1126,24 @@ async function fetchScore(){
    if(left!==null)s.ballsLeft=left;
   }
   const scFinished=scIsFinished(s);
-  if(s&&s.loaded!==false&&!scFinished){scSeenLiveMatchId=String(id);if(scFinishedMatchId!==String(id)){scFinishedAt=0;scFinishedMatchId="";}}
+  if(s&&s.loaded!==false&&!scFinished){scSeenLiveMatchId=String(id);scScoreNoLiveSince=0;scScoreNoLiveId="";scTournamentNoLiveSince=0;scTournamentStopped=false;window.__scTournamentStopped=false;if(autoTournamentUrl)window.__scClubBotActive=true;if(scFinishedMatchId!==String(id)){scFinishedAt=0;scFinishedMatchId="";}}
+  else if(!scFinished&&scSeenLiveMatchId!==String(id)){
+   /* Match abhi live hi nahi hua (upcoming/loaded:false/error): 15 minute
+      tak aisa rahe to score+tournament bot band, Scan par hi wapas. */
+   if(scScoreNoLiveId!==String(id)){scScoreNoLiveId=String(id);scScoreNoLiveSince=Date.now();}
+   if(autoTournamentUrl)scNoteTournamentNoLive(scScoreNoLiveSince);
+   if(Date.now()-scScoreNoLiveSince>=SC_LINK_IDLE_MS){scScoreStoppedId=String(id);scStopTournament("15m-no-live");settings.matchId="";try{$("waiting").classList.add("show");}catch(e){}return;}
+  }
   if(scFinished){
-   if(scSeenLiveMatchId!==String(id)){scForgetFinished(id);return;}
+   if(scSeenLiveMatchId!==String(id)){
+    /* Link khulte hi purana finished match mila: score band. Tournament
+       check sirf tab jab Scan/Start setting 15 minute ke andar ki ho;
+       purani padi link khulne se tournament auto-scan nahi hoga. */
+    scForgetFinished(id);
+    if(autoTournamentUrl&&!scTournamentStopped)scNoteTournamentNoLive(scLastSettingUpdatedAt||Date.now());
+    return;}
    if(!scFinishedAt){scFinishedAt=Date.now();scFinishedMatchId=String(id);
+     if(autoTournamentUrl){scNoteTournamentNoLive(scFinishedAt);setTimeout(autoTournamentTick,500);}
      setTimeout(()=>{if(String(settings.matchId)===String(id)&&scFinishedMatchId===String(id))scForgetFinished(id);},10000);}
    else if(Date.now()-scFinishedAt>=10000){scForgetFinished(id);return;}
   }
@@ -1088,7 +1169,7 @@ async function fetchScore(){
   if(SCSeven.isSeven(tplId())){
    score=s;window.SCCardBots?.update(s);SCSeven.update(s,id);if(s.loaded!==false&&id===settings.matchId&&!blockedReason)detect(s);return
   }
-  if(window.SCClubBot)SCClubBot.attach(s);
+  if(window.SCClubBot&&clubSelected()&&!scLinkRemoved&&!scTournamentStopped){window.__scClubBotActive=true;const _ct=(autoTournamentUrl.match(/tournament\/(\d{3,15})/)||[])[1];if(_ct&&SCClubBot.state.tournamentId!==_ct){SCClubBot.state.tournamentId=_ct;SCClubBot.state.at=0;}SCClubBot.attach(s);}
   window.SCCardBots?.update(s);SCManual.update(window.SCMotion?.ids[tplId()]?SCMotion.matchRows(s):window.SCDiamond?.ids[tplId()]?SCDiamond.matchRows(s):s,id)
   if(s.loaded===false&&tplId()==="obs-league"){++renderGen;score=null;prev=null;cancelAuto();SCLeague.stop()}
   if(s.loaded===false&&window.SCPremiumPro.isPro(tplId())){++renderGen;score=null;prev=null;cancelAuto();SCPremiumPro.stop()}
@@ -1136,7 +1217,7 @@ let scWorkerSettingsSeen=false,scWorkerMatchSeen=false,scSettingsStartedAt=Date.
 let scLastWorkerAt=+(sessionStorage.getItem("scLastWorkerAt-"+(q.get("t")||""))||0); /* JAD FIX: reload ke baad bhi purani stamp wali Worker copy peeche nahi karegi */
 async function applySettings(d,src){
  if(!d||!Object.keys(d).length)return;
- if(src==="worker"&&(d.matchId||d.template)){
+ if(src==="worker"&&(d.matchId!==undefined||d.matchLink!==undefined||d.template)){
    if(d.updatedAt&&scLastWorkerAt&&+d.updatedAt<scLastWorkerAt)return;
    if(d.updatedAt){scLastWorkerAt=+d.updatedAt;try{sessionStorage.setItem("scLastWorkerAt-"+(q.get("t")||""),String(scLastWorkerAt));}catch(e){}}
    scWorkerSettingsSeen=true;if(d.matchId)scWorkerMatchSeen=true;}
@@ -1180,7 +1261,7 @@ async function applySettings(d,src){
  if(wasBanned)setBlocked("");
  /* Animation OFF update/reload ke baad bhi OFF rahe (27 Dec 2026):
     poll me animOn na aaye to purani setting hi save rakho, reset kabhi nahi. */
- if(src!=="firestore")try{localStorage.setItem("obsSettings",JSON.stringify({matchLink:d.matchLink||"",matchId:d.matchId||settings.matchId,template:normTpl(d.template)||settings.template,animation:d.animation||settings.animation,animOn:d.animOn!==undefined?d.animOn:settings.animOn}));}catch(e){}
+ if(src!=="firestore")try{localStorage.setItem("obsSettings",JSON.stringify({matchLink:d.matchLink!==undefined?d.matchLink:(autoTournamentUrl||""),matchId:d.matchId!==undefined?d.matchId:settings.matchId,template:normTpl(d.template)||settings.template,animation:d.animation||settings.animation,animOn:d.animOn!==undefined?d.animOn:settings.animOn}));}catch(e){}
  /* selgoyt ONLY - NO restrictions anywhere: his links never show Link
     Changed / Locked / Limit / Expired, whatever old flags say. The only
     stop is his own Disable/Delete switch (linkDisabled), which he asked
@@ -1201,12 +1282,42 @@ async function applySettings(d,src){
  const lim=Number(d.streamLimit)||LIMITS[plan]||0;
  if(blockedReason==="limit")setBlocked("");
  if((blockedReason==="revoked"&&d.revoked===false)||blockedReason==="expired"||blockedReason==="limit")setBlocked("");
- if(d.matchLink!==undefined||d.tournamentUrl!==undefined||d.matchId&&String(d.matchId)!==String(settings.matchId))window.SCBoardBots?.bind(d.matchId||settings.matchId,d)
+ /* LINK LOAD BAND: nayi Scan/Start setting (updatedAt badla) ya 15 minute
+    ke andar ki setting hi bot jagayegi. Purani padi link khulne par
+    tournament auto-scan nahi; live match score phir bhi chalega.
+    Khaali matchId+matchLink = Remove Link, sab bot turant band. */
+ if(src==="worker"&&(d.matchId!==undefined||d.matchLink!==undefined)){
+  const upd=+d.updatedAt||0;
+  const isNewSetting=!!upd&&upd!==scLastSettingUpdatedAt;
+  const freshSetting=!!upd&&Date.now()-upd<SC_LINK_IDLE_MS;
+  const hasTournament=/cricheroes\.(?:com|in)\/tournament\/\d{3,15}/i.test(String(d.matchLink||""));
+  const hasLink=!!d.matchId||hasTournament;
+  if(!hasLink&&(d.matchId===""||d.matchLink==="")){
+   if(isNewSetting||scFirstWorkerSetting||settings.matchId||autoTournamentUrl)scRemoveLinkNow();
+  }else if(hasLink&&(freshSetting||(isNewSetting&&!scFirstWorkerSetting))){
+   scWakeLink();
+   if(hasTournament)setTimeout(autoTournamentTick,500); /* Scan par bot turant uthe, 10s tick ka wait nahi */
+  }else if(hasTournament&&scFirstWorkerSetting&&!freshSetting){
+   scTournamentStopped=true;window.__scTournamentStopped=true;window.__scClubBotActive=false;
+  }
+  if(upd)scLastSettingUpdatedAt=upd;
+  scFirstWorkerSetting=false;
+ }
+ if(!scLinkRemoved&&(d.matchLink!==undefined||d.tournamentUrl!==undefined||d.matchId&&String(d.matchId)!==String(settings.matchId))){
+  const miniOn=normTpl(d.template||settings.template)==="obs-atv-royal-shield"&&!scTournamentStopped;
+  window.SCBoardBots?.bind(miniOn?(d.matchId||settings.matchId):"",{matchLink:d.matchLink||autoTournamentUrl,mini:miniOn});
+ }
  if(d.matchLink!==undefined){const isT=/cricheroes\.(?:com|in)\/tournament\/\d{3,15}/i.test(String(d.matchLink||""));
   const nu=isT?String(d.matchLink):"";
   if(nu){window.__scTournamentUrl=nu;const _tm=nu.match(/tournament\/(\d{3,15})/);
-   if(_tm&&window.SCClubBot&&SCClubBot.state.tournamentId!==_tm[1]){SCClubBot.state.tournamentId=_tm[1];SCClubBot.state.at=0;SCClubBot.refresh().catch(()=>{});}}
-  if(nu!==autoTournamentUrl){autoTournamentUrl=nu;autoPendingId="";autoPendingCount=0;if(nu)setTimeout(autoTournamentTick,500);}}
+   if(_tm&&window.SCClubBot&&!scLinkRemoved&&!scTournamentStopped&&window.SCClub?.has(normTpl(d.template||settings.template))&&SCClubBot.state.tournamentId!==_tm[1]){window.__scClubBotActive=true;SCClubBot.state.tournamentId=_tm[1];SCClubBot.state.at=0;SCClubBot.refresh().catch(()=>{});}}
+  if(nu!==autoTournamentUrl){autoTournamentUrl=nu;autoPendingId="";autoPendingCount=0;if(nu&&!scLinkRemoved&&!scTournamentStopped)setTimeout(autoTournamentTick,500);}}
+ if(d.matchId===""&&settings.matchId&&!scLinkRemoved){
+   /* Tournament Scan me live match nahi mila: purana match strip se hatao,
+      tournament watch 15 minute chalega, phir khud band. */
+   settings.matchId="";score=null;prev=null;cancelAuto();lastRenderSig="";changed=true;
+   try{$("waiting").classList.add("show");}catch(e){}
+ }
  if(d.matchId&&String(d.matchId)!==String(settings.matchId)){
    if(atvSelected())ATVRoyal.reset();
   if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();settings.matchId=String(d.matchId);score=null;prev=null;cancelAuto();changed=true;}
@@ -1237,7 +1348,7 @@ async function applySettings(d,src){
   }
  if(d.eventAt&&d.eventAt!==lastEventAt){lastEventAt=d.eventAt;
   if(d.event&&d.eventAt>=sevenStarted&&Date.now()-d.eventAt<15000)showEvent(String(d.event));}
- if(changed||wasBanned||!settingsAppliedOnce){settingsAppliedOnce=true;lastRenderSig="";await loadLayout();fetchScore();render(true);}}
+ if(changed||wasBanned||!settingsAppliedOnce){settingsAppliedOnce=true;lastRenderSig="";await loadLayout();if(!scLinkRemoved)fetchScore();render(true);if(scLinkRemoved||!settings.matchId)try{$("waiting").classList.add("show");}catch(e){}}}
 
 /* ---------- Tournament auto live-match (25 Dec 2026) ----------
    Settings ka matchLink tournament link ho to patti khud tournament
@@ -1247,14 +1358,21 @@ async function applySettings(d,src){
 let autoTournamentUrl="",autoPendingId="",autoPendingCount=0,autoBusy=false;
 function autoTournamentId(){const m=String(autoTournamentUrl||"").match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);return m?m[1]:"";}
 async function autoTournamentTick(){
- const tid=autoTournamentId();if(!tid||autoBusy||blockedReason)return;autoBusy=true;
+ const tid=autoTournamentId();if(!tid||autoBusy||blockedReason||scLinkRemoved||scTournamentStopped)return;
+ /* Chal raha live match ho to tournament list baar-baar check karke load
+    mat badhao; match khatm hote hi check apne aap shuru hoga. */
+ if(settings.matchId&&score&&score.loaded!==false&&!scIsFinished(score)&&scSeenLiveMatchId===String(settings.matchId)){scTournamentNoLiveSince=0;return;}
+ autoBusy=true;
  try{
   const urls=["https://auction.sixcast.in/api/tournament-live","https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live","https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live"];
   let live=null;
   for(const u of urls){try{const r=await fetch(u+"?fast=1&tournamentId="+encodeURIComponent(tid)+"&tournamentUrl="+encodeURIComponent(autoTournamentUrl),{cache:"no-store"});
     if(r.ok){const j=await r.json();if(j&&Array.isArray(j.live)){live=j.live;break;}}}catch(e){}}
-  if(live===null)return;
+  if(live===null){scNoteTournamentNoLive();return;}
   const ids=live.map(x=>String(x.matchId));
+  if(ids.length){scTournamentNoLiveSince=0;if(scTournamentStopTimer){clearTimeout(scTournamentStopTimer);scTournamentStopTimer=0;}}
+  else scNoteTournamentNoLive();
+  if(scTournamentStopped)return;
   let target="";
   if(settings.matchId&&ids.includes(String(settings.matchId)))target=String(settings.matchId);
   /* JAD FIX tournament bot: chal raha match live list me na dikhe to bhi
@@ -1267,7 +1385,7 @@ async function autoTournamentTick(){
     if(!settings.matchId||autoPendingCount>=2){
       autoPendingId="";autoPendingCount=0;
       if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();
-      if(atvSelected())ATVRoyal.reset();settings.matchId=target;score=null;prev=null;cancelAuto();lastRenderSig="";
+      if(atvSelected())ATVRoyal.reset();settings.matchId=target;scScoreStoppedId="";scScoreNoLiveSince=0;scScoreNoLiveId="";score=null;prev=null;cancelAuto();lastRenderSig="";
       await loadLayout();fetchScore();render(true);
     }
   }else{autoPendingId="";autoPendingCount=0;}
@@ -1317,9 +1435,10 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="jad-fix-20261229";
+const SC_BUILD="link-remove-20261229";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
- async function check(){try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
+ let lastCheck=0;
+ async function check(){if((window.__scLinkRemoved||window.__scTournamentStopped)&&Date.now()-lastCheck<600000)return;lastCheck=Date.now();try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
   if(!r.ok)return;const html=await r.text();
   /* PATTI GAYAB FIX (25 Dec 2026): purana regex apne hi code ke andar
      likhe pattern ko bhi script samajh leta tha, isliye theirs hamesha

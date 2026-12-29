@@ -140,6 +140,7 @@ async function fetchJson(url, role) {
   } finally { clearTimeout(t); }
 }
 async function refresh(matchId) {
+  if (window.__scLinkRemoved || window.__scTournamentStopped || window.__scClubBotActive !== true) return state.snapshot;
   if (matchId) state.matchId = String(matchId);
   if (!state.tournamentId) {
     try {
@@ -186,6 +187,7 @@ async function refresh(matchId) {
   } finally { state.busy = false; }
 }
 function attach(score) {
+  if (window.__scLinkRemoved || window.__scTournamentStopped || window.__scClubBotActive !== true) return state.snapshot;
   if (!score || score.error) return score;
   const mid = String(score.matchId || state.matchId || '');
   if (mid && mid !== state.matchId) { state.matchId = mid; state.detail = null; state.at = 0; }
@@ -195,6 +197,6 @@ function attach(score) {
   return score;
 }
 window.SCClubBot = {attach, refresh, parsePoints, leaderboardRows, buildSnapshot, state};
-if (state.tournamentId || q.get('m')) refresh(q.get('m') || '').catch(() => {});
+if (window.__scClubBotActive === true && (state.tournamentId || q.get('m'))) refresh(q.get('m') || '').catch(() => {});
 setInterval(() => { if (state.matchId || state.tournamentId) refresh().catch(() => {}); }, 15000);
 })();
