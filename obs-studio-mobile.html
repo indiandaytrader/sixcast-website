@@ -711,6 +711,7 @@ function scSendMini(name,btn,statusEl){
     else scCardPreview(name,'Showing on stream');
   }).catch(function(){if(statusEl)statusEl.textContent=name+' — could not send, try again';});
 }
+window.scSendMini=scSendMini;window.scMiniMap=miniMap; /* 29 Dec personal Mini section ke liye */
 var miniBtns=Array.prototype.filter.call(document.querySelectorAll('button'),function(b){return /Points Table|Best Batsman|Best Bowler|MVP|Top Scorer/.test(b.textContent)});
 if(miniBtns.length){
   var miniParent=miniBtns[0].parentElement;
@@ -1968,6 +1969,78 @@ if(miniBtns.length){
 (function(){
  var inp=document.querySelector('input[type=url]');
  if(inp){inp.addEventListener('focus',function(){try{inp.select();}catch(e){}});}
+})();
+</script>
+<script>
+/* 29 Dec 2026 Bhanu bhai order: Personal Mini Control sirf ATV aur
+   selgoyt account ko dikhega, kisi aur ko nahi. Points Table /
+   leaderboard card nahi hain. Button wahi purane asal Mini system
+   (scSendMini) se stream par card bhejte hain, data PC score bot
+   wale raste se aata hai. Design baaki page jaisa hi rakha hai. */
+(function(){
+ var MINI_ALLOW=['atvcricketoffice@gmail.com','selgoyt@gmail.com'];
+ var NAMES=['Playing XI','▶ Replay','Hide Card','Match Preview','Partnership','Runs Needed','This Over','Striker','Non-Striker','Current Bowler','Previous Bowler','New Batsman Career','Returning Bowler','New Bowler Career','Batsman Out','Last Wicket','DUCK','Bottom Ticker','1st Innings','2nd Innings','3rd Innings','4th Innings','Match Summary','Player Of The Match','Auto Player Cards ON','Auto Hide','Hide Strip'];
+ function showMini(){
+  if(document.getElementById('sc-mini-control'))return;
+  var sec=document.createElement('section');
+  sec.id='sc-mini-control';
+  sec.style.cssText='margin:18px auto;max-width:1100px;padding:16px;border:1px solid rgba(255,209,101,.45);border-radius:16px;background:rgba(255,209,101,.06)';
+  var h=document.createElement('div');
+  h.innerHTML='<div style="font:800 18px system-ui;color:#FFD165">Mini Control</div><div style="font:600 12.5px system-ui;color:#ffe9b0;margin-top:2px">Private for your account — tap a card to show it on your stream.</div>';
+  sec.appendChild(h);
+  var status=document.createElement('div');
+  status.id='sc-mini-status';
+  status.style.cssText='margin:10px 0;font:700 12.5px system-ui;color:#ffe9b0';
+  status.textContent='Paste your LIVE match link above, then tap Scan Match, then Start Match.';
+  sec.appendChild(status);
+  var grid=document.createElement('div');
+  grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px';
+  NAMES.forEach(function(n){
+   var b=document.createElement('button');
+   b.type='button';b.textContent=n;
+   b.setAttribute('data-mini-name',n);
+   if(window.scMiniMap)b.setAttribute('data-mini-key',window.scMiniMap[n]||'');
+   b.style.cssText='padding:9px 4px;font:700 12px system-ui;line-height:1.2;cursor:pointer;border-radius:10px;border:1px solid rgba(255,209,101,.55);background:rgba(0,0,0,.25);color:#fff';
+   b.addEventListener('click',function(){
+    if(typeof window.scSendMini==='function')window.scSendMini(n,b,status);
+    else status.textContent='Mini is loading — try again in a few seconds.';
+   });
+   grid.appendChild(b);
+  });
+  sec.appendChild(grid);
+  var anchor=null;
+  document.querySelectorAll('section').forEach(function(el){
+   if(!anchor&&/Score Strip Template/.test(el.textContent||''))anchor=el;
+  });
+  if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(sec,anchor.nextSibling);
+  else document.body.appendChild(sec);
+  if(window.scRefreshMini)try{scRefreshMini();}catch(e){}
+ }
+ function hook(){
+  if(!window.firebase||!firebase.apps||!firebase.apps.length)return false;
+  firebase.auth().onAuthStateChanged(function(u){
+   if(u&&u.email&&MINI_ALLOW.indexOf(u.email.toLowerCase())>-1)showMini();
+  });
+  return true;
+ }
+ function init(){
+  if(hook())return;
+  var tries=0;
+  var iv=setInterval(function(){
+   if(hook()||++tries>40){clearInterval(iv);if(tries>40)fallback();}
+  },500);
+ }
+ function fallback(){
+  if(!window.firebase)return;
+  fetch('admin.html',{cache:'no-store'}).then(function(r){return r.text()}).then(function(html){
+   var pick=function(k){var m=html.match(new RegExp(k+'\\s*:\\s*"([^"]+)"'));return m?m[1]:''};
+   var cfg={apiKey:pick('apiKey'),authDomain:pick('authDomain'),projectId:pick('projectId'),appId:pick('appId')};
+   if(!cfg.apiKey||!cfg.projectId)return;
+   if(!firebase.apps.length)firebase.initializeApp(cfg);
+   hook();
+  }).catch(function(){});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
 </body></html>

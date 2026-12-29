@@ -182,7 +182,7 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <script src="sc-club-t10/bot.js?v=boards3"></script>
 <script src="sc-club-t10/live.js?v=pattifix1"></script>
 <script src="sc-club-t10/manual-live.js?v=boards3"></script>
-<script src="sc-board-bots.js?v=miniband20261228"></script>
+<script src="sc-board-bots.js?v=mini-atv20261229"></script>
 <script src="sc-seven/normalize.js?v=boards3"></script>
 <script src="sc-seven/art.js?v=boards3"></script>
 <script src="sc-premium-pro/manifest.js?v=boards3"></script>
@@ -1077,7 +1077,7 @@ async function fetchScore(){
      to aakhri score hi tika rahega, chahe feed kitni der down rahe. */
   if(s.loaded===false&&score&&score.loaded!==false)return;
   if(isStaleScore(s))return;
-  if(window.SCBoardBots&&SCBoardBots.match!==String(id))SCBoardBots.bind(id,{matchLink:autoTournamentUrl})/* purana score naye ko peeche nahi karega */
+  if(window.SCBoardBots)SCBoardBots.bind(id,{matchLink:autoTournamentUrl,mini:atvSelected()}) /* 29 Dec: Mini board bot sirf ATV patti par, baaki sab par band *//* purana score naye ko peeche nahi karega */
   if(atvSelected()){
     if(!ATVModel.bound(id))ATVModel.bind(id,{matchLink:autoTournamentUrl})
     if(s.stale)return
