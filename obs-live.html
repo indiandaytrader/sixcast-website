@@ -465,21 +465,43 @@ let thisOverGuard={key:"",over:-1,balls:-1,chips:[]};
    Feed chips pure (legal == current over ki balls) hon to wahi rahenge,
    kam hon to derived chips se This Over har ball bhara rahega. */
 let scDerivedOver={key:"",prev:null,overs:{}};
-function scDerivedChips(s,balls,key){
+function scLegalChips(a){return (a||[]).filter(c=>!/(WD|NB)/i.test(String(c?.label??c).trim())).length}
+function scDerivedChips(s,balls,key,feed){
  const score=num(s.score)??0,wk=num(s.wickets)??0;
  const d=scDerivedOver;
  if(d.key!==key){d.key=key;d.prev=null;d.overs={};}
  const overIdx=balls>0&&balls%6===0?balls/6-1:Math.floor(balls/6);
+ const inOver=balls%6===0?(balls>0?6:0):balls%6;
+ /* Feed chips zyada pure hon to unhi se seed karo (beech over me
+    khulne par purani balls wahi se milti hain). */
+ const feedChips=Array.isArray(feed)?feed.map(c=>String(c?.label??c)):[];
+ if(feedChips.length&&scLegalChips(feedChips)<=inOver&&scLegalChips(feedChips)>scLegalChips(d.overs[overIdx]))
+  d.overs[overIdx]=[...feedChips];
  if(d.prev&&balls===d.prev.balls&&score>d.prev.score){
   const runs=score-d.prev.score;
   (d.overs[overIdx]=d.overs[overIdx]||[]).push(runs>1?runs+"WD":"WD");
- }else if(d.prev&&balls===d.prev.balls+1){
-  const runs=Math.max(0,score-d.prev.score),out=wk>d.prev.wk;
-  const oi=balls%6===0?balls/6-1:Math.floor(balls/6);
-  (d.overs[oi]=d.overs[oi]||[]).push(out?(runs>0?runs+"W":"W"):String(runs));
+ }else if(d.prev&&balls>d.prev.balls){
+  /* Ek se zyada ball ek saath aaye (strip beech me khula / poll
+     jump) to bhi har ball ka chip turant bane, This Over atke nahi.
+     Beech wali anjaan ball par dot, kul runs/wicket aakhri chip par;
+     feed ke asal chips aate hi upar seed se badal jayenge. */
+  const delta=balls-d.prev.balls,runs=Math.max(0,score-d.prev.score),out=wk>d.prev.wk;
+  for(let i=1;i<=delta;i++){
+   const pos=d.prev.balls+i,oi=pos%6===0?pos/6-1:Math.floor(pos/6);
+   const chip=i<delta?"\u2022":(out?(runs>0?runs+"W":"W"):String(runs));
+   (d.overs[oi]=d.overs[oi]||[]).push(chip);
+  }
  }
  if(!d.prev||balls>=d.prev.balls)d.prev={balls,score,wk};
- return d.overs[overIdx]||[];
+ /* Beech over me khula aur feed bhi peeche: anjaan purani ball par
+    dot lagakar count pura rakho, taaki patti This Over khaali na
+    dikhaye; agli har ball asal chip turant judega. */
+ let cur=d.overs[overIdx]||(d.overs[overIdx]=[]);
+ if(inOver>0&&scLegalChips(cur)<inOver){
+  const pad=Array(inOver-scLegalChips(cur)).fill("\u2022");
+  cur=d.overs[overIdx]=[...pad,...cur];
+ }
+ return cur;
 }
 
 function normalizeThisOver(s){
@@ -492,7 +514,7 @@ function normalizeThisOver(s){
  const key=String(s.matchId||settings.matchId||"")+"|"+(Number(s.innings)||1);
  const inOver=balls===null?null:balls%6;
  const overIdx=balls===null||balls===0?null:(inOver===0?balls/6-1:Math.floor(balls/6));
- const derivedChips=(balls!==null&&balls>=0)?scDerivedChips(s,balls,key):[];
+ const derivedChips=(balls!==null&&balls>=0)?scDerivedChips(s,balls,key,chips):[];
  if(overIdx!==null&&scDerivedOver.key===key){for(const k of Object.keys(scDerivedOver.overs))if(Number(k)!==overIdx)delete scDerivedOver.overs[k];}
  const guardChips=()=>thisOverGuard.key===key&&thisOverGuard.over===overIdx?[...thisOverGuard.chips]:[];
  if(thisOverGuard.key===key&&balls!==null&&balls<thisOverGuard.balls){
@@ -512,7 +534,7 @@ function normalizeThisOver(s){
   /* Chips purane over ke hain: lastOverChips me rakho, THIS OVER me
      current over ke sahi chips hi dikhenge (na hon to khaali). */
   s.lastOverChips=chips.map(c=>String(c?.label??c));
-  s.thisOver=derivedChips.filter(c=>!/(WD|NB)/i.test(String(c).trim())).length===inOver?[...derivedChips]:guardChips();
+  s.thisOver=scLegalChips(derivedChips)===inOver?[...derivedChips]:(scLegalChips(guardChips())===inOver?guardChips():[...derivedChips]);
   return s;
  }
  if(thisOverGuard.key===key&&overIdx!==null&&overIdx<thisOverGuard.over){
@@ -522,8 +544,9 @@ function normalizeThisOver(s){
  }
  if(thisOverGuard.key===key&&overIdx!==null&&overIdx===thisOverGuard.over&&
     legal<thisOverGuard.chips.filter(c=>!/(WD|NB)/i.test(String(c?.label??c).trim())).length){
-  /* Same over me chips peeche/khaali aaye (stale source): sahi chips rakho. */
-  s.thisOver=[...thisOverGuard.chips];
+  /* Same over me chips peeche/khaali aaye (stale source): sahi chips rakho,
+     par ball aage badh chuki ho to derived pure chips turant dikhao. */
+  s.thisOver=scLegalChips(derivedChips)===inOver?[...derivedChips]:[...thisOverGuard.chips];
   return s;
  }
  if(balls!==null&&(thisOverGuard.key!==key||balls>=thisOverGuard.balls))
