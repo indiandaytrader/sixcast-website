@@ -1145,9 +1145,14 @@ async function applySettings(d,src){
       match Firestore copy me tha). Worker match na mile to 3 second
       me Firestore copy fallback lagegi; Worker match aate hi wahi
       final, purana flip nahi hoga. */
-   if(!scWorkerMatchSeen&&!settings.matchId&&!scFirestoreFallbackTimer){
+   /* 29 Dec Aqua fix: Worker setting mil gayi ho (template hi sahi) to
+      purani Firestore copy ka match kabhi fallback nahi lagega - wahi
+      purana data 2 second baad wapas la raha tha. Fallback sirf tab
+      jab Worker setting bilkul mili hi na ho. Scan/Start wala match
+      Worker se hi aayega aur tika rahega. */
+   if(!scWorkerSettingsSeen&&!scWorkerMatchSeen&&!settings.matchId&&!scFirestoreFallbackTimer){
      scFirestoreFallbackTimer=setTimeout(()=>{scFirestoreFallbackTimer=0;
-       if(!scWorkerMatchSeen&&!settings.matchId&&scPendingFirestore)applySettings(scPendingFirestore,"firestore-fallback");},3000);}
+       if(!scWorkerSettingsSeen&&!scWorkerMatchSeen&&!settings.matchId&&scPendingFirestore)applySettings(scPendingFirestore,"firestore-fallback");},3000);}
    d={...d};delete d.template;delete d.matchId;delete d.matchLink;delete d.tournamentUrl;delete d.animation;delete d.animOn;
  }
  settingsKnown=true;let changed=false;
@@ -1292,7 +1297,7 @@ async function pollSettings(){
   window.addEventListener("obsSourceVisibleChanged",e=>onVis(!!(e.detail&&e.detail.visible)));
   window.addEventListener("obsSourceActiveChanged",e=>onVis(!!(e.detail&&e.detail.active)));}
  document.addEventListener("visibilitychange",()=>onVis(!document.hidden));})();
-setTimeout(()=>{if(!scWorkerMatchSeen&&scPendingFirestore)applySettings(scPendingFirestore,"firestore-fallback");},10500);
+setTimeout(()=>{if(!scWorkerSettingsSeen&&!scWorkerMatchSeen&&scPendingFirestore)applySettings(scPendingFirestore,"firestore-fallback");},10500);
 loadSettings().then(()=>{pollSettings().then(()=>{claimSession();sendPresence();});if(q.get("event"))setTimeout(()=>showEvent(q.get("event")),700);});
 setInterval(pollSettings,2000);
 setInterval(claimSession,5000);
