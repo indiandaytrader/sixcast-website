@@ -526,6 +526,10 @@ function scDerivedChips(s,balls,key,feed){
   feedNew=feedChips.length>old.length;
   d.overs[overIdx]=feedChips.map((c,i)=>{
    if((c==="NB"&&/^\d+\+NB$/.test(old[i]||""))||(c==="WD"&&/^\d+WD$/.test(old[i]||"")))return old[i];
+   /* Derived pehle galat type maan baitha ho (signal late aaya) to
+      feed ka asal type jeetega, kul runs derived se rahenge. */
+   if(c==="NB"&&/^\d+WD$/.test(old[i]||"")){const r=scChipRuns(old[i]);return r>1?(r-1)+"+NB":"NB";}
+   if(c==="WD"&&/^\d+\+NB$/.test(old[i]||"")){const r=scChipRuns(old[i]);return r>1?r+"WD":"WD";}
    /* Feed chip score ke saath hi aaya: plain NB/WD par extra run
       score delta se jodo (NB+1 run = 1+NB, wide+1 = 2WD). */
    if(feedChips.length===old.length+1&&i===feedChips.length-1&&d.prev&&
@@ -593,6 +597,8 @@ function normalizeThisOver(s){
   for(let i=0;i<chips.length;i++)
    if((chips[i]==="NB"&&/^\d+\+NB$/.test(derivedChips[i]))||(chips[i]==="WD"&&/^\d+WD$/.test(derivedChips[i])))
     chips[i]=derivedChips[i];
+   else if(chips[i]==="NB"&&/^\d+WD$/.test(derivedChips[i])){const r=scChipRuns(derivedChips[i]);chips[i]=r>1?(r-1)+"+NB":"NB";}
+   else if(chips[i]==="WD"&&/^\d+\+NB$/.test(derivedChips[i])){const r=scChipRuns(derivedChips[i]);chips[i]=r>1?r+"WD":"WD";}
   if(Array.isArray(s.thisOver))s.thisOver=[...chips];
  }
  const effOver=overIdx===null?0:(inOver===0&&balls>0?overIdx+1:overIdx);
