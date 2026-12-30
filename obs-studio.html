@@ -918,7 +918,7 @@ function scAdvance(x,f){
  if(x.finished&&!x.loaded)return true;
  const c=scCompare(x.revision,f.rev);
  return c>=0&&x.observedAt>=f.at&&x.innings>=f.inn&&(x.innings>f.inn||x.balls>=f.balls)&&
- (c>0||x.observedAt===f.at&&x.innings===f.inn&&x.balls===f.balls&&x.score===f.r&&x.wickets===f.w);
+ (c>0||x.innings===f.inn&&x.balls===f.balls&&x.score===f.r&&x.wickets===f.w);
 }
 function scHead(x){return x.finished?{closed:true}:{rev:x.revision,at:x.observedAt,inn:x.innings,balls:x.balls,r:x.score,w:x.wickets}}
 async function scRequest(url,timeout=2500,options={}){
