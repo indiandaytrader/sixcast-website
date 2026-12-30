@@ -528,7 +528,7 @@ function scValidScore(s,id,tid=''){
  if(s.finished===true&&s.loaded===false)return true;
  if(s.loaded!==true||s.finished===true||!s.battingTeam||!s.bowlingTeam)return false;
  if(!Number.isFinite(Number(s.score))||!Number.isFinite(Number(s.wickets)))return false;
- if(Number.isSafeInteger(s.observedAt)&&(Date.now()-s.observedAt>=900000||s.observedAt-Date.now()>60000))return false;
+ /* TEST PAGE fatafat: innings break me score purana ho tab bhi capture, finished par nahi */
  return true;
 }
 function scClean(s){
@@ -571,23 +571,22 @@ async function scRequest(url,timeout=2500,options={}){
 }
 async function scLatest(id,tid,urls){
  if(!tid||proof?.id===id)scPulse(id);
- const reads=urls.map(u=>scRequest(u+'?matchId='+encodeURIComponent(id)+'&_='+Date.now(),5500).catch(()=>null));
- const all=Promise.all(reads);
- const list=(await Promise.race([all,reads[0].then(x=>scValidScore(x,id,tid)?new Promise(ok=>setTimeout(()=>ok([x]),350)):all)]))
-  .filter(v=>scValidScore(v,id,tid)).map(scClean);
- if(!list.length)return null;
- const closed=list.find(x=>x.finished);
- if(closed){
-  const final=list.find(x=>x.finished&&x.loaded);
-  if(final&&list.every(x=>x.finished||scAdvance(final,scHead(x))))return final;
-  return {matchId:id,scBuild:scR1,finished:true,loaded:false};
- }
- list.sort((a,b)=>scCompare(b.revision,a.revision)||b.observedAt-a.observedAt);
- const x=list[0];
- for(const y of list.slice(1)){
-   /* TEST PAGE: dusra worker purana/correction de to Waiting nahi, sabse naya chalega */
- }
- return x;
+ /* TEST PAGE fatafat: jo worker pehle sahi score de, wahi capture.
+    Dusre slow worker ka intezaar nahi, isliye Live match check atakta nahi. */
+ const reads=urls.map(u=>scRequest(u+'?matchId='+encodeURIComponent(id)+'&_='+Date.now(),4000).catch(()=>null));
+ let found=null;
+ await new Promise(done=>{
+  let left=reads.length;
+  if(!left)done();
+  reads.forEach(r=>r.then(x=>{
+   if(found)return;
+   if(scValidScore(x,id,tid)){found=x;done()}
+   else if(--left===0)done();
+  }));
+ });
+ if(!found)return null;
+ const c=scClean(found);if(!c.matchId)c.matchId=String(id);
+ return c;
 }
 function scScrub(id){
  try{
@@ -634,7 +633,7 @@ function invalidate(){
 const valid=p=>!!p&&ticket===p.ticket&&p.token===stream()&&p.link===input.value.trim();
 async function readBinding(){
  const key=stream();let b;
- try{b=await scRequest(settingsURL(),3500)}catch(e){b={}}
+ try{b=await scRequest(settingsURL(),800)}catch(e){b={}}
  if(key!==stream())throw Error('Changed');
  if(b.scBuild!==scR1||!Number.isSafeInteger(b.version)||typeof b.matchId!=='string'){
   /* TEST PAGE ONLY: live settings abhi Backup 2 legacy hai, R1 contract
@@ -707,7 +706,7 @@ let recoveryTimer=0;
 function scheduleScan(p){
  if(!valid(p)||proof||active)return;
  if(Date.now()-p.started>=900000){invalidate();msg('Scan Match again.');return}
- const ms=Math.min(30000,800*2**Math.min(4,p.tries++));
+ const ms=Math.min(2000,400*2**Math.min(3,p.tries++));
  recoveryTimer=setTimeout(()=>{if(valid(p)&&!proof&&!active)void scanRound(p)},ms+Math.floor(Math.random()*350));
 }
 async function scanMatch(){
@@ -749,23 +748,23 @@ async function scanRound(p){
   let list=[p.id];
   if(p.tid){
    let t;
-   for(const root of links){
-    if(!valid(p))return;
+   const _disc=await Promise.all(links.map(async root=>{
     const url=root.replace('obs-score','tournament-live')+'?fast=1&tournamentId='+p.tid+'&tournamentUrl='+encodeURIComponent('https://cricheroes.com/tournament/'+p.tid+((p.link.match(/\/tournament\/\d+\/([a-zA-Z0-9-]+)/)||[])[1]?'/'+p.link.match(/\/tournament\/\d+\/([a-zA-Z0-9-]+)/)[1]:''));
-    const res=await scRequest(url,6500).catch(()=>null);
+    const res=await scRequest(url,4000).catch(()=>null);
     const _live=res&&(Array.isArray(res.live)?res.live:(Array.isArray(res.matches)?res.matches:(Array.isArray(res.data)?res.data:null)));
-    if(_live&&(res.tournamentId==null||String(res.tournamentId)===p.tid)){t={...res,live:_live};if(t.live.length)break}
-   }
+    return (_live&&(res.tournamentId==null||String(res.tournamentId)===p.tid))?{...res,live:_live}:null;
+   }));
+   t=_disc.find(x=>x&&x.live.length)||_disc.find(Boolean);
    if(!valid(p))return;
    if(!t)throw Error('Discovery');
    list=[...new Set(t.live.map(x=>String(x?.matchId)).filter(x=>/^\d{5,15}$/.test(x)))];
    window.scTournament=t;
   }
-  const slice=list.length?Array.from({length:Math.min(4,list.length)},(_,i)=>list[(i+p.offset)%list.length]):[];
+  const slice=list.length?Array.from({length:Math.min(8,list.length)},(_,i)=>list[(i+p.offset)%list.length]):[];
   p.offset=list.length?(p.offset+slice.length)%list.length:0;
-  for(let i=0;i<slice.length;i+=2){
+  for(let i=0;i<slice.length;i+=8){
    if(!valid(p))return;
-   const group=await Promise.all(slice.slice(i,i+2).map(async id=>{
+   const group=await Promise.all(slice.slice(i,i+8).map(async id=>{
     if(!/^\d{5,15}$/.test(id))return null;
     const s=await (early||scLatest(id,p.tid,links)).catch(()=>null);
     if(!valid(p))return null;
