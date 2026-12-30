@@ -477,6 +477,16 @@ let thisOverGuard={key:"",over:-1,balls:-1,chips:[]};
    kam hon to derived chips se This Over har ball bhara rahega. */
 let scDerivedOver={key:"",prev:null,overs:{}};
 function scLegalChips(a){return (a||[]).filter(c=>!/(WD|NB)/i.test(String(c?.label??c).trim())).length}
+/* 30 Dec 52W chip fix: ek ball par 9 se zyada runs namumkin hai. Stale
+   prev score se jump aaye to kul runs ek chip par judkar 52W jaisa
+   chip banta tha. Aisa label kabhi mat dikhao - wicket/wide/no-ball
+   rakho, runs anjaan rakho; feed ke asal chips aate hi badal jayenge. */
+function scSanChip(c){
+ const t=String(c?.label??c).trim();
+ const m=t.match(/^(\d+)(W|WD|NB)?$/i);
+ if(m&&+m[1]>9)return m[2]?m[2].toUpperCase():"\u2022";
+ return t;
+}
 function scDerivedChips(s,balls,key,feed){
  const score=num(s.score)??0,wk=num(s.wickets)??0;
  const d=scDerivedOver;
@@ -485,12 +495,12 @@ function scDerivedChips(s,balls,key,feed){
  const inOver=balls%6===0?(balls>0?6:0):balls%6;
  /* Feed chips zyada pure hon to unhi se seed karo (beech over me
     khulne par purani balls wahi se milti hain). */
- const feedChips=Array.isArray(feed)?feed.map(c=>String(c?.label??c)):[];
- if(feedChips.length&&scLegalChips(feedChips)<=inOver&&scLegalChips(feedChips)>scLegalChips(d.overs[overIdx]))
+ const feedChips=Array.isArray(feed)?feed.map(scSanChip):[];
+ if(feedChips.length&&scLegalChips(feedChips)<=inOver&&(scLegalChips(feedChips)>scLegalChips(d.overs[overIdx])||scLegalChips(feedChips)===inOver))
   d.overs[overIdx]=[...feedChips];
  if(d.prev&&balls===d.prev.balls&&score>d.prev.score){
   const runs=score-d.prev.score;
-  (d.overs[overIdx]=d.overs[overIdx]||[]).push(runs>1?runs+"WD":"WD");
+  (d.overs[overIdx]=d.overs[overIdx]||[]).push(runs>1&&runs<=9?runs+"WD":"WD");
  }else if(d.prev&&balls>d.prev.balls){
   /* Ek se zyada ball ek saath aaye (strip beech me khula / poll
      jump) to bhi har ball ka chip turant bane, This Over atke nahi.
@@ -499,7 +509,7 @@ function scDerivedChips(s,balls,key,feed){
   const delta=balls-d.prev.balls,runs=Math.max(0,score-d.prev.score),out=wk>d.prev.wk;
   for(let i=1;i<=delta;i++){
    const pos=d.prev.balls+i,oi=pos%6===0?pos/6-1:Math.floor(pos/6);
-   const chip=i<delta?"\u2022":(out?(runs>0?runs+"W":"W"):String(runs));
+   const chip=i<delta?"\u2022":(out?(runs>0&&runs<=9?runs+"W":"W"):(runs<=9?String(runs):"\u2022"));
    (d.overs[oi]=d.overs[oi]||[]).push(chip);
   }
  }
@@ -519,7 +529,8 @@ function normalizeThisOver(s){
  if(!s||s.error)return s;
  const om=String(s.overs??"").match(/^(\d+)(?:\.([0-5]))?$/);
  const balls=num(s.balls)??(om?+om[1]*6+Number(om[2]||0):null);
- const chips=Array.isArray(s.thisOver)?s.thisOver:[];
+ const chips=Array.isArray(s.thisOver)?s.thisOver.map(scSanChip):[];
+ if(Array.isArray(s.thisOver))s.thisOver=[...chips];
  const legal=chips.filter(c=>!/(WD|NB)/i.test(String(c?.label??c).trim())).length;
  const max=num(s.maxOvers)||num(s.totalOvers)||0;
  const key=String(s.matchId||settings.matchId||"")+"|"+(Number(s.innings)||1);
@@ -1521,7 +1532,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="link-remove-20261229";
+const SC_BUILD="chip52w-20261230";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  let lastCheck=0;
  async function check(){if((window.__scLinkRemoved||window.__scTournamentStopped)&&Date.now()-lastCheck<600000)return;lastCheck=Date.now();try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
