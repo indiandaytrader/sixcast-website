@@ -1426,7 +1426,13 @@ async function fetchScore(){
  try{
   let s=null;
   if(window.SCCricAce&&SCCricAce.isCricAceId(id)){try{s=await SCCricAce.fetchScore(id);if(s&&!s.error){presenceWorker="CricAce Direct";presenceScoreAt=Date.now();}}catch(e){}}
-  else{try{s=await fetchScoreFast(id);}catch(e){} if(!s||s.error||s.loaded===false){const bs=await fetchBridgeScore(id); if(bs){s=bs;presenceWorker="Browser Bridge";presenceScoreAt=Date.now();}}}
+  else{try{s=await fetchScoreFast(id);}catch(e){} if(!s||s.error||s.loaded===false){
+   /* 30 Dec 0/0 jad: match PC bot ke watcher se gir gaya ho to sirf
+      obs-score poll use jagata nahi, score 0/0/Waiting atka rehta
+      hai. Score na aaye to heartbeat pulse se match jagao (4s
+      throttle), score aate hi pulse band. */
+   if(Date.now()-(window.__scHbAt||0)>4000){window.__scHbAt=Date.now();fetch(SCORE_PROXY_URL.replace(/\/api\/obs-score$/,"/api/heartbeat/")+encodeURIComponent(id),{method:"POST"}).catch(()=>{});}
+   const bs=await fetchBridgeScore(id); if(bs){s=bs;presenceWorker="Browser Bridge";presenceScoreAt=Date.now();}}}
   normalizeThisOver(s);
   normalizeStriker(s);
   /* First-innings NEED fix (24 Dec 2026): feed/demo kabhi pehli innings me
@@ -1542,7 +1548,11 @@ let scLastWorkerAt=+(sessionStorage.getItem("scLastWorkerAt-"+(q.get("t")||""))|
 async function applySettings(d,src){
  if(!d||!Object.keys(d).length)return;
  if(src==="worker"&&(d.matchId!==undefined||d.matchLink!==undefined||d.template)){
-   if(d.updatedAt&&scLastWorkerAt&&+d.updatedAt<scLastWorkerAt)return;
+   /* 30 Dec 0/0 jad: refresh ke baad sessionStorage ki aage wali
+      stamp asal setting ko hamesha rok deti thi, match load hi nahi
+      hota tha aur patti 0/0 par atki rehti thi. Stamp guard sirf tab
+      jab match pehle se load ho (purana flip rokne ke liye). */
+   if(d.updatedAt&&scLastWorkerAt&&+d.updatedAt<scLastWorkerAt&&settings.matchId)return;
    if(d.updatedAt){scLastWorkerAt=+d.updatedAt;try{sessionStorage.setItem("scLastWorkerAt-"+(q.get("t")||""),String(scLastWorkerAt));}catch(e){}}
    scWorkerSettingsSeen=true;if(d.matchId)scWorkerMatchSeen=true;}
  if(src==="firestore"&&q.get("t")){
@@ -1723,7 +1733,7 @@ async function pollSettings(){
  const token=q.get("t");if(!token)return;
  try{const r=await fetch(ASSETS+"settings/"+encodeURIComponent(token),{cache:"no-store"});
   if(!r.ok)return;const d=await r.json();
-  if(d.updatedAt&&d.updatedAt===lastSettingsAt&&!atvSelected()&&!blockedReason&&!SCSeven.isSeven(tplId())&&!SCSeven.isSeven(d.template))return;
+  if(d.updatedAt&&d.updatedAt===lastSettingsAt&&settings.matchId&&!atvSelected()&&!blockedReason&&!SCSeven.isSeven(tplId())&&!SCSeven.isSeven(d.template))return; /* match load na ho to same stamp par bhi dobara apply, 0/0 atka nahi rahega */
   lastSettingsAt=d.updatedAt||0;applySettings(d,"worker");}catch(e){}}
 
 /* OBS browser-source API: if this source is placed in a Replay scene and
@@ -1760,7 +1770,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="2w-nbwd-20261230";
+const SC_BUILD="zero-20261230";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  let lastCheck=0;
  async function check(){if((window.__scLinkRemoved||window.__scTournamentStopped)&&Date.now()-lastCheck<600000)return;lastCheck=Date.now();try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
