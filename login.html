@@ -232,6 +232,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <button id="tab-register" type="button" class="py-2.5 rounded-md text-on-surface-variant hover:text-on-surface font-label text-label-lg cursor-pointer">Register Free</button>
           </div>
 
+            <div id="sc-auth-status" hidden class="rounded-md p-gutter-md font-body text-body-sm" role="status"></div>
+
           <!-- Login Panel -->
           <div id="panel-login" class="flex flex-col gap-gutter-md">
             <div>
@@ -239,7 +241,22 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Continue with your Google account to open SixCast Studio.</p>
             </div>
 
-            <button type="button" class="gold-cta-glow w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-4 rounded-lg bg-primary text-on-primary hover:bg-primary-container font-headline font-bold text-title-md transition-colors duration-state-change cursor-pointer">
+            
+            <div class="flex flex-col gap-gutter-sm">
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-label-sm text-on-surface-variant">Email Address</span>
+                <input id="sc-login-email" type="email" autocomplete="email" placeholder="you@gmail.com" class="w-full rounded bg-surface-container border border-outline text-on-surface font-body text-body-md px-3 py-2.5">
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-label-sm text-on-surface-variant">Password</span>
+                <input id="sc-login-pass" type="password" autocomplete="current-password" placeholder="Your password" class="w-full rounded bg-surface-container border border-outline text-on-surface font-body text-body-md px-3 py-2.5">
+              </label>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <button id="sc-login-email-btn" type="button" class="px-5 py-2.5 rounded bg-surface-container-high border border-primary/40 text-primary font-label text-label-md cursor-pointer">Login with Email</button>
+                <a href="#" id="sc-forgot" class="font-label text-label-sm text-primary hover:underline">Forgot password?</a>
+              </div>
+            </div>
+            <button id="sc-login-google" type="button" class="gold-cta-glow w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-4 rounded-lg bg-primary text-on-primary hover:bg-primary-container font-headline font-bold text-title-md transition-colors duration-state-change cursor-pointer">
               <span class="w-7 h-7 rounded-full bg-surface-dim flex items-center justify-center shrink-0">
                 <svg viewBox="0 0 24 24" class="w-4 h-4" aria-hidden="true">
                   <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"></path>
@@ -270,15 +287,22 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <div class="flex flex-col gap-gutter-sm">
               <label class="flex flex-col gap-1">
                 <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">YouTube Channel / Streamer Name</span>
-                <input type="text" placeholder="e.g. Rajasthan Cricket Live" class="w-full rounded bg-surface-container border border-outline text-on-surface font-body text-body-md px-3 py-2.5">
+                <input id="sc-reg-name" type="text" autocomplete="name" placeholder="e.g. Rajasthan Cricket Live" class="w-full rounded bg-surface-container border border-outline text-on-surface font-body text-body-md px-3 py-2.5">
               </label>
               <label class="flex flex-col gap-1">
                 <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Google Email Address</span>
-                <input type="email" placeholder="you@gmail.com" class="w-full rounded bg-surface-container border border-outline text-on-surface font-body text-body-md px-3 py-2.5">
+                <input id="sc-reg-email" type="email" autocomplete="email" placeholder="you@gmail.com" class="w-full rounded bg-surface-container border border-outline text-on-surface font-body text-body-md px-3 py-2.5">
+              </label>
+            
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-label-sm text-on-surface-variant">Create Password (at least 6 characters)</span>
+                <input id="sc-reg-pass" type="password" autocomplete="new-password" placeholder="Create a password" class="w-full rounded bg-surface-container border border-outline text-on-surface font-body text-body-md px-3 py-2.5">
               </label>
             </div>
-
-            <button type="button" class="gold-cta-glow w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-4 rounded-lg bg-primary text-on-primary hover:bg-primary-container font-headline font-bold text-title-md transition-colors duration-state-change cursor-pointer">
+            <button id="sc-reg-email-btn" type="button" class="w-full px-5 py-3 rounded bg-surface-container-high border border-primary/40 text-primary font-label text-label-md cursor-pointer">Create Free Account with Email</button>
+            <div class="flex flex-col gap-gutter-sm">
+            </div>
+            <button id="sc-reg-google" type="button" class="gold-cta-glow w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-4 rounded-lg bg-primary text-on-primary hover:bg-primary-container font-headline font-bold text-title-md transition-colors duration-state-change cursor-pointer">
               <span class="material-symbols-outlined text-headline-md" aria-hidden="true">person_add</span>
               <span>Register FREE with Google</span>
             </button>
@@ -354,7 +378,6 @@ document.querySelectorAll('a,button').forEach(function(el){
   if(/Download Android App|Download SixCast\.apk|Download App \(APK\)|Download SixCast Android App/.test(t)){el.addEventListener('click',function(e){e.preventDefault();location.href=APK;});}
   if(/Download for Windows/.test(t)){el.addEventListener('click',function(e){e.preventDefault();location.href=WIN;});}
   if(/Explore Auction Arena/.test(t)){el.addEventListener('click',function(e){e.preventDefault();location.href='https://auction.sixcast.in/';});}
-  if(/Login with Google|Register FREE with Google|Register & Sign In With Google/.test(t)){el.addEventListener('click',function(e){e.preventDefault();location.href='https://sixcast.in/obs-studio.html';});}
 });
 /* Mobile Stitch screens on small screens */
 if(location.pathname.endsWith('index.html')&&innerWidth<768&&!sessionStorage.scDesk){location.replace('index-mobile.html');return;}
@@ -498,6 +521,92 @@ if(miniBtns.length){
     miniParent.appendChild(b);
   });
 }
+})();
+</script>
+
+<script src="sc-auth.js?v=20261230-auth2"></script>
+<script>
+/* SixCast login page asal auth — 30 Dec 2026 root fix.
+   Pehle ye page sirf Studio bhej deta tha, login hota hi nahi tha. */
+(function(){
+  var statusEl=document.getElementById('sc-auth-status');
+  function status(t,ok){
+    if(!statusEl)return;
+    statusEl.hidden=false;statusEl.textContent=t;
+    statusEl.style.background=ok?'rgba(46,160,90,.16)':'rgba(220,60,60,.14)';
+    statusEl.style.color=ok?'#7ee2a8':'#ff9d9d';
+    statusEl.style.border='1px solid '+(ok?'rgba(46,160,90,.5)':'rgba(220,60,60,.45)');
+  }
+  function nextUrl(){
+    try{
+      var n=new URLSearchParams(location.search).get('next')||'';
+      if(/^[a-z0-9._-]+\.html([?#].*)?$/i.test(n))return n;
+    }catch(e){}
+    return 'obs-studio.html';
+  }
+  function done(user,created){
+    status((created?'Account created. ':'Login successful. ')+'Opening SixCast Studio...',true);
+    setTimeout(function(){location.href=nextUrl();},700);
+  }
+  function busy(b){
+    ['sc-login-google','sc-reg-google','sc-login-email-btn','sc-reg-email-btn'].forEach(function(id){
+      var el=document.getElementById(id);if(el){el.disabled=b;el.style.opacity=b?'.6':'1';}
+    });
+  }
+  function val(id){var el=document.getElementById(id);return el?el.value.trim():'';}
+  function google(emailId,nameId){
+    busy(true);status('Opening Google login... Pick your account in the Google window.',true);
+    SCAUTH.google({email:val(emailId),channelName:val(nameId)}).then(function(u){
+      busy(false);done(u,false);
+    }).catch(function(e){
+      busy(false);status(SCAUTH.errorText(e),false);
+      if(e&&e.code==='auth/account-exists-with-different-credential'){
+        var t=document.getElementById('tab-login');if(t)t.click();
+        var em=SCAUTH.pendingEmail();
+        var li=document.getElementById('sc-login-email');if(li&&em)li.value=em;
+      }
+    });
+  }
+  function emailAuth(mode){
+    var email=val(mode==='register'?'sc-reg-email':'sc-login-email');
+    var pass=document.getElementById(mode==='register'?'sc-reg-pass':'sc-login-pass').value;
+    var name=val('sc-reg-name');
+    if(!email||email.indexOf('@')<1){status('Please enter your email address.',false);return;}
+    if(!pass){status('Please enter your password.',false);return;}
+    if(mode==='register'&&pass.length<6){status('Password is too short. Please use at least 6 characters.',false);return;}
+    busy(true);status(mode==='register'?'Creating your free account...':'Logging in...',true);
+    SCAUTH.email(mode,email,pass,name).then(function(u){
+      busy(false);done(u,mode==='register');
+    }).catch(function(e){
+      busy(false);status(SCAUTH.errorText(e),false);
+      if(e&&e.code==='auth/email-already-in-use'){
+        var t=document.getElementById('tab-login');if(t)t.click();
+        var li=document.getElementById('sc-login-email');if(li)li.value=email;
+      }
+    });
+  }
+  document.getElementById('sc-login-google').addEventListener('click',function(){google('sc-login-email','');});
+  document.getElementById('sc-reg-google').addEventListener('click',function(){google('sc-reg-email','sc-reg-name');});
+  document.getElementById('sc-login-email-btn').addEventListener('click',function(){emailAuth('login');});
+  document.getElementById('sc-reg-email-btn').addEventListener('click',function(){emailAuth('register');});
+  document.getElementById('sc-login-pass').addEventListener('keydown',function(e){if(e.key==='Enter')emailAuth('login');});
+  document.getElementById('sc-reg-pass').addEventListener('keydown',function(e){if(e.key==='Enter')emailAuth('register');});
+  document.getElementById('sc-forgot').addEventListener('click',function(e){
+    e.preventDefault();
+    var email=val('sc-login-email');
+    if(!email||email.indexOf('@')<1){status('Enter your email address above first, then tap Forgot password.',false);return;}
+    busy(true);
+    SCAUTH.forgot(email).then(function(){
+      busy(false);status('Password reset link sent to '+email+'. Please check your inbox.',true);
+    }).catch(function(err){busy(false);status(SCAUTH.errorText(err),false);});
+  });
+  if(SCAUTH.inAppBrowser()){
+    status('Google login does not open inside this app browser. Please open sixcast.in in Chrome or Safari, or login with email and password.',false);
+  }
+  SCAUTH.onUser(function(u){
+    if(u&&u.email)status('You are already logged in as '+u.email+'. Tap Login with Google to open SixCast Studio, or use another account below.',true);
+  });
+  SCAUTH.ready().catch(function(){status('Login could not load. Please check your internet connection and refresh.',false);});
 })();
 </script>
 </body></html>

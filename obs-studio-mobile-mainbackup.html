@@ -1131,6 +1131,7 @@ if(miniBtns.length){
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="sc-auth.js?v=20261230-auth2"></script>
 <script>
 /* Backend only (27 Dec 2026 launch): Google login asal, Aqua private patti
    sirf do allowed email ko dikhegi, general nahi. Design same-to-same. */
@@ -1239,8 +1240,7 @@ if(miniBtns.length){
        if(/Login with Google|Register FREE with Google|Register & Sign In With Google/.test(t)){
          el.addEventListener('click',function(e){
            e.preventDefault();e.stopImmediatePropagation();
-           var p=new firebase.auth.GoogleAuthProvider();
-           firebase.auth().signInWithPopup(p).catch(function(){firebase.auth().signInWithRedirect(p);});
+           if(window.__scAuthOpen)window.__scAuthOpen('login');
          },true);
        }});
    }).catch(function(){});
@@ -1800,12 +1800,7 @@ if(miniBtns.length){
    var btn=document.createElement('button');
    btn.type='button';btn.id='sc-login-btn';btn.textContent='Login';
    btn.style.cssText='padding:10px 26px;border-radius:999px;border:2px solid #FFD165;background:#FFD165;color:#111;font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap';
-   btn.addEventListener('click',function(){
-     if(window.firebase&&firebase.apps.length){
-       var p=new firebase.auth.GoogleAuthProvider();
-       firebase.auth().signInWithPopup(p).catch(function(){firebase.auth().signInWithRedirect(p);});
-     }else init(true);
-   });
+   btn.addEventListener('click',function(){if(window.__scAuthOpen)window.__scAuthOpen('login');});
    wrap.appendChild(btn);
    reg.addEventListener('click',function(){btn.click();});
   }
@@ -1816,8 +1811,7 @@ if(miniBtns.length){
   function hook(){
    try{firebase.auth().getRedirectResult().catch(function(){});}catch(e){}
    firebase.auth().onAuthStateChanged(function(u){render(u||null);});
-   if(loginNow){var p=new firebase.auth.GoogleAuthProvider();
-     firebase.auth().signInWithPopup(p).catch(function(){firebase.auth().signInWithRedirect(p);});}
+   if(loginNow&&window.__scAuthOpen)window.__scAuthOpen('login');
   }
   if(firebase.apps.length){hook();return;}
   fetch('admin.html',{cache:'no-store'}).then(function(r){return r.text()}).then(function(html){
@@ -2214,39 +2208,8 @@ if(miniBtns.length){
    me khulta hai (app use intercept karta hai), form me ye note dikhta hai. */
 (function(){
  var mode='login';
- function ensureAuth(){
-  return new Promise(function(resolve,reject){
-   if(!window.firebase){reject(new Error('no-firebase'));return;}
-   if(firebase.apps.length){resolve(firebase.auth());return;}
-   fetch('admin.html',{cache:'no-store'}).then(function(r){return r.text();}).then(function(html){
-    var pick=function(k){var m=html.match(new RegExp(k+'\\s*:\\s*"([^"]+)"'));return m?m[1]:'';};
-    var cfg={apiKey:pick('apiKey'),authDomain:pick('authDomain'),projectId:pick('projectId'),appId:pick('appId')};
-    if(!cfg.apiKey||!cfg.projectId){reject(new Error('config'));return;}
-    if(!firebase.apps.length)firebase.initializeApp(cfg);
-    resolve(firebase.auth());
-   }).catch(reject);
-  });
- }
- function errText(e){
-  var c=(e&&e.code)||'';
-  if(c==='auth/invalid-credential'||c==='auth/wrong-password'||c==='auth/user-not-found'||c==='auth/invalid-login-credentials')
-   return 'Wrong email or password. Please check and try again. If you registered with Google, tap Continue with Google.';
-  if(c==='auth/invalid-email')return 'Please enter a valid email address.';
-  if(c==='auth/email-already-in-use')return 'This email is already registered. Please login, or tap Continue with Google.';
-  if(c==='auth/weak-password')return 'Password is too short. Please use at least 6 characters.';
-  if(c==='auth/user-disabled')return 'This account has been disabled. Please contact SixCast support.';
-  if(c==='auth/too-many-requests')return 'Too many attempts. Please wait a few minutes and try again.';
-  if(c==='auth/network-request-failed')return 'No internet connection. Please check your network and try again.';
-  if(c==='auth/operation-not-allowed')return 'Email login is not enabled right now. Please use Continue with Google.';
-  if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')
-   return 'Google login was closed. In the Windows app it opens in your browser — pick your account there, then come back to the app.';
-  if(c==='auth/popup-blocked')return 'Popup was blocked by the browser. Please allow popups and try again.';
-  if(c==='auth/unauthorized-domain')return 'Google login is not allowed on this page address. Please open sixcast.in and try again.';
-  if(c==='auth/internal-error'||c==='auth/network-request-failed')return 'Login could not reach the server. Please check your internet connection and try again.';
-  if(!c)
-   return 'Login could not load. Please check your internet connection and refresh.';
-  return 'Login failed. Please try again. ('+(c||'unknown error')+')';
- }
+ function ensureAuth(){return window.SCAUTH?SCAUTH.ready():Promise.reject(new Error('no-auth'));}
+ function errText(e){return window.SCAUTH?SCAUTH.errorText(e):'Login failed. Please try again.';}
  function build(){
   if(document.getElementById('sc-auth-modal'))return;
   var ov=document.createElement('div');ov.id='sc-auth-modal';
@@ -2311,15 +2274,13 @@ if(miniBtns.length){
    if(!pass){msg('Please enter your password.');return;}
    if(mode==='register'&&pass.length<6){msg('Password is too short. Please use at least 6 characters.');return;}
    busy(true);msg(mode==='register'?'Creating your account...':'Logging in...',true);
-   ensureAuth().then(function(auth){
-    var p=mode==='register'
-     ?auth.createUserWithEmailAndPassword(email,pass)
-     :auth.signInWithEmailAndPassword(email,pass);
-    return p.then(function(){
+   SCAUTH.email(mode,email,pass).then(function(){
      busy(false);msg(mode==='register'?'Account created. You are logged in.':'Login successful.',true);
      setTimeout(close,700);
+    }).catch(function(e){
+     busy(false);msg(errText(e));
+     if(e&&e.code==='auth/email-already-in-use')setMode('login');
     });
-   }).catch(function(e){busy(false);msg(errText(e));});
   }
   document.getElementById('sc-auth-submit').addEventListener('click',submit);
   document.getElementById('sc-auth-pass').addEventListener('keydown',function(e){if(e.key==='Enter')submit();});
@@ -2328,35 +2289,21 @@ if(miniBtns.length){
    var email=document.getElementById('sc-auth-email').value.trim();
    if(!email||email.indexOf('@')<1){msg('Enter your email ID above first, then tap Forgot password.');return;}
    busy(true);
-   ensureAuth().then(function(auth){return auth.sendPasswordResetEmail(email);})
+   SCAUTH.forgot(email)
     .then(function(){busy(false);msg('Password reset link sent to '+email+'. Please check your inbox.',true);})
     .catch(function(err){busy(false);msg(errText(err));});
   });
   document.getElementById('sc-auth-google').addEventListener('click',function(){
-   /* 30 Dec 2026 fix: Google popup click ke turant baad (usi user-gesture
-      me) khulna chahiye. Pehle ensureAuth() ka async fetch beech me aata
-      tha, isliye browser popup block kar deta tha aur redirect atka rehta
-      tha. Ab Firebase page load par hi taiyaar rehta hai (neeche pre-init),
-      aur yahan signInWithPopup seedha click handler me chalta hai. */
-   if(!window.firebase||!firebase.apps.length){
-    busy(true);msg('Preparing Google login... Please tap Continue with Google once more.',true);
-    ensureAuth().then(function(){busy(false);}).catch(function(e){busy(false);msg(errText(e));});
-    return;
-   }
-   busy(true);msg('Opening Google login... In the Windows app it opens in your browser — pick your account there, then come back to the app.',true);
-   var p=new firebase.auth.GoogleAuthProvider();
-   p.setCustomParameters({prompt:'select_account'});
-   firebase.auth().signInWithPopup(p).then(function(){
+   var email=document.getElementById('sc-auth-email').value.trim();
+   busy(true);msg('Opening Google login... Pick your account in the Google window.',true);
+   SCAUTH.google({email:email}).then(function(){
     busy(false);msg('Login successful.',true);setTimeout(close,700);
    }).catch(function(e){
-    busy(false);
-    if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/cancelled-popup-request')){
-     msg('Popup was blocked. Opening Google login on this page...');
-     try{sessionStorage.setItem('scGoogleRedirect','1');}catch(_e){}
-     var p2=new firebase.auth.GoogleAuthProvider();
-     p2.setCustomParameters({prompt:'select_account'});
-     firebase.auth().signInWithRedirect(p2).catch(function(e2){msg(errText(e2));});
-    }else msg(errText(e));
+    busy(false);msg(errText(e));
+    if(e&&e.code==='auth/account-exists-with-different-credential'){
+     setMode('login');
+     var em=SCAUTH.pendingEmail();if(em)document.getElementById('sc-auth-email').value=em;
+    }
    });
   });
  }
@@ -2368,35 +2315,7 @@ if(miniBtns.length){
    build();window.__scAuthOpen(t.id==='sc-register-btn'?'register':'login');
   }
  },true);
- function preInit(){
-  build();
-  /* 30 Dec 2026 fix: Firebase page load par hi taiyaar karo taaki
-     Continue with Google click par popup usi gesture me khule (async
-     fetch beech me aane se popup block hota tha). Redirect se wapas
-     aane par result/error saaf dikhao, chup-chaap fail nahi. */
-  ensureAuth().then(function(auth){
-   return auth.getRedirectResult();
-  }).then(function(res){
-   var pending=false;
-   try{pending=sessionStorage.getItem('scGoogleRedirect')==='1';sessionStorage.removeItem('scGoogleRedirect');}catch(_e){}
-   if(res&&res.user){build();window.__scAuthOpen('login');
-    var m=document.getElementById('sc-auth-msg');
-    if(m){m.textContent='Login successful.';m.style.display='block';m.style.background='rgba(46,160,90,.18)';m.style.color='#7ee2a8';m.style.border='1px solid rgba(46,160,90,.5)';}
-    setTimeout(function(){var ov=document.getElementById('sc-auth-modal');if(ov)ov.style.display='none';},900);
-   }else if(pending){
-    build();window.__scAuthOpen('login');
-    var m2=document.getElementById('sc-auth-msg');
-    if(m2){m2.textContent='Google login did not complete. Please tap Continue with Google and pick your account.';m2.style.display='block';m2.style.background='rgba(220,60,60,.16)';m2.style.color='#ff9d9d';m2.style.border='1px solid rgba(220,60,60,.45)';}
-   }
-  }).catch(function(e){
-   var pending=false;
-   try{pending=sessionStorage.getItem('scGoogleRedirect')==='1';sessionStorage.removeItem('scGoogleRedirect');}catch(_e){}
-   if(pending){build();window.__scAuthOpen('login');
-    var m=document.getElementById('sc-auth-msg');
-    if(m){m.textContent=errText(e);m.style.display='block';m.style.background='rgba(220,60,60,.16)';m.style.color='#ff9d9d';m.style.border='1px solid rgba(220,60,60,.45)';}
-   }
-  });
- }
+ function preInit(){build();if(window.SCAUTH)SCAUTH.ready().catch(function(){});}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',preInit);else preInit();
 })();
 </script>
