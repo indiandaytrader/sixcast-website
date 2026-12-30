@@ -484,6 +484,11 @@ function scLegalChips(a){return (a||[]).filter(c=>!/(WD|NB)/i.test(String(c?.lab
 function scSanChip(c){
  const t=String(c?.label??c).trim();
  const m=t.match(/^(\d+)(W|WD|NB)?$/i);
+ /* 30 Dec 9W chip fix (Bhanu bhai photo, pehli wide par 9W): ek ball
+    par wicket ke saath 6 se zyada runs namumkin hai. Purana guard
+    sirf 9 se upar rokta tha, isliye purana fall-of-wicket chip 9W
+    bankar nikal gaya. 7W/8W/9W bhi kabhi mat dikhao. */
+ if(m&&m[2]&&m[2].toUpperCase()==="W"&&+m[1]>6)return "\u2022";
  if(m&&+m[1]>9)return (m[2]&&m[2].toUpperCase()!=="W")?m[2].toUpperCase():"\u2022";
  return t;
 }
@@ -525,11 +530,28 @@ function scDerivedChips(s,balls,key,feed){
     barabar) aur feed W chip de to woh chip purana hai - seed mat
     karo, score-delta se asal chip banega. */
  const feedStaleW=!!(d.prev&&wk<=d.prev.wk&&balls>d.prev.balls&&balls-d.prev.balls<=6&&feedChips.some(c=>/W$/.test(c)));
- if(!feedStaleW&&feedChips.length&&scLegalChips(feedChips)<=inOver&&(scLegalChips(feedChips)>scLegalChips(d.overs[overIdx])||scLegalChips(feedChips)===inOver)){
+ /* Pehli wide/no-ball par feed purana W chip (9W) bhej de to seed
+    mat karo: legal ball badhi hi nahi, naya chip extra ka hai,
+    derived WD/NB lagega. */
+ const feedExtraW=!!(d.prev&&balls===d.prev.balls&&score>d.prev.score&&wk<=d.prev.wk&&
+  feedChips.length===(d.overs[overIdx]||[]).length+1&&/W$/.test(feedChips[feedChips.length-1]||""));
+ if(!feedStaleW&&!feedExtraW&&feedChips.length&&scLegalChips(feedChips)<=inOver&&(scLegalChips(feedChips)>scLegalChips(d.overs[overIdx])||scLegalChips(feedChips)===inOver)){
   /* Feed chip plain NB/WD deta hai, extra run gayab kar deta hai:
      derived ka asal "1+NB"/"2WD" usi jagah par barkarar rakho. */
   const old=d.overs[overIdx]||[];
   feedNew=feedChips.length>old.length;
+  /* 9W hataane ke baad feed me wide chip nahi bachta (["9W","1"] ->
+     ["1"]), seed derived WD ko overwrite kar deta tha aur wide gayab
+     ho jati thi. Derived extra chip (WD/NB) feed me na ho to use
+     apni jagah rakho, legal chips feed se bharo. */
+  const isExtra=c=>/(WD|NB)/i.test(String(c));
+  if(old.some(isExtra)&&feedChips.filter(isExtra).length<old.filter(isExtra).length){
+   const merged=[];let fi=0;
+   for(const c of old){if(isExtra(c))merged.push(c);else if(fi<feedChips.length)merged.push(feedChips[fi++]);}
+   while(fi<feedChips.length)merged.push(feedChips[fi++]);
+   if(scLegalChips(feedChips)>scLegalChips(old))feedNew=true;
+   d.overs[overIdx]=merged;
+  }else
   d.overs[overIdx]=feedChips.map((c,i)=>{
    if((c==="NB"&&/^\d+\+NB$/.test(old[i]||""))||(c==="WD"&&/^\d+WD$/.test(old[i]||"")))return old[i];
    /* Derived pehle galat type maan baitha ho (signal late aaya) to
@@ -569,7 +591,7 @@ function scDerivedChips(s,balls,key,feed){
   const delta=balls-d.prev.balls,runs=Math.max(0,score-d.prev.score),out=wk>d.prev.wk;
   for(let i=1;i<=delta;i++){
    const pos=d.prev.balls+i,oi=pos%6===0?pos/6-1:Math.floor(pos/6);
-   const chip=i<delta?"\u2022":(out?(runs>0&&runs<=9?runs+"W":"W"):(runs<=9?String(runs):"\u2022"));
+   const chip=i<delta?"\u2022":(out?(runs>0&&runs<=6?runs+"W":"W"):(runs<=9?String(runs):"\u2022"));
    (d.overs[oi]=d.overs[oi]||[]).push(chip);
   }
  }
@@ -589,7 +611,7 @@ function normalizeThisOver(s){
  if(!s||s.error)return s;
  const om=String(s.overs??"").match(/^(\d+)(?:\.([0-5]))?$/);
  const balls=num(s.balls)??(om?+om[1]*6+Number(om[2]||0):null);
- const chips=Array.isArray(s.thisOver)?s.thisOver.filter(c=>{const m=String(c?.label??c).trim().match(/^(\d+)W$/i);return !(m&&+m[1]>9)}).map(scSanChip):[];
+ const chips=Array.isArray(s.thisOver)?s.thisOver.filter(c=>{const m=String(c?.label??c).trim().match(/^(\d+)W$/i);return !(m&&+m[1]>6)}).map(scSanChip):[];
  if(Array.isArray(s.thisOver))s.thisOver=[...chips];
  const legal=chips.filter(c=>!/(WD|NB)/i.test(String(c?.label??c).trim())).length;
  const max=num(s.maxOvers)||num(s.totalOvers)||0;
@@ -659,6 +681,11 @@ function normalizeThisOver(s){
   const feedLegal=(s.thisOver||[]).filter(c=>!/(WD|NB)/i.test(String(c?.label??c).trim())).length;
   const derLegal=derived.filter(c=>!/(WD|NB)/i.test(String(c).trim())).length;
   if(inOver>0&&feedLegal<inOver&&derLegal>feedLegal)s.thisOver=[...derived];
+  /* Feed legal pure hain par wide/no-ball chip gayab hai (9W filter
+     ho gaya) aur derived me asal WD/NB hai: derived chips dikhao,
+     warna wide screen se gayab ho jayegi. */
+  else if(inOver>0&&derLegal===inOver&&derived.length>(s.thisOver||[]).length&&
+   derived.some(c=>/(WD|NB)/i.test(String(c))))s.thisOver=[...derived];
   /* Naye over ki pehli wide/no-ball: legal ball abhi 0, chip dikhao. */
   if(inOver===0&&feedLegal===0&&derived.length&&derLegal===0)s.thisOver=[...derived];
   else if(inOver===0&&!(s.lastOverChips||[]).length&&derived.length&&derLegal>0)s.lastOverChips=[...derived];
@@ -1687,7 +1714,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="striker2-20261230";
+const SC_BUILD="9wchip-20261230";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  let lastCheck=0;
  async function check(){if((window.__scLinkRemoved||window.__scTournamentStopped)&&Date.now()-lastCheck<600000)return;lastCheck=Date.now();try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
