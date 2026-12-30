@@ -193,7 +193,7 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <script src="sc-vekra-sf/overlay.js?v=sf02a"></script>
 <script src="sc-vekra-gold/assets.js?v=kg2"></script>
 <script src="sc-vekra-gold/art.js?v=kg2"></script>
-<script src="sc-vekra-gold/overlay.js?v=kg2"></script>
+<script src="sc-vekra-gold/overlay.js?v=kg3"></script>
  <script src="sc-atv/model.js?v=1"></script>
  <script src="sc-atv/assets.js?v=1"></script>
  <script src="sc-atv/royal.js?v=3"></script>
@@ -527,6 +527,10 @@ function normalizeThisOver(s){
  const overIdx=balls===null||balls===0?null:(inOver===0?balls/6-1:Math.floor(balls/6));
  const derivedChips=(balls!==null&&balls>=0)?scDerivedChips(s,balls,key,chips):[];
  if(overIdx!==null&&scDerivedOver.key===key){for(const k of Object.keys(scDerivedOver.overs))if(Number(k)!==overIdx)delete scDerivedOver.overs[k];}
+ /* 30 Dec Final 2nd innings This Over khali jad: innings/match badalte hi
+    purana guard (over 16) naye over 0 ko purana samajh kar chips khali
+    kar raha tha. Key badla = guard zero se shuru. */
+ if(thisOverGuard.key&&thisOverGuard.key!==key)thisOverGuard={key,over:-1,balls:-1,chips:[]};
  const guardChips=()=>thisOverGuard.key===key&&thisOverGuard.over===overIdx?[...thisOverGuard.chips]:[];
  if(thisOverGuard.key===key&&balls!==null&&balls<thisOverGuard.balls){
   /* Scorer correction: purane chips delete, feed ke taaza chips hi. */
@@ -900,9 +904,13 @@ function careerFor(name,bowl){
  const row=[...pair,...rows].find(r=>r&&normP(r.name)===normP(name)&&r.playerId);
  if(!row)return Promise.resolve(null);
  const id=String(row.playerId);
+ /* 30 Dec career khali jad: ek baar fail (502) hua career hamesha ke
+    liye cache ho jata tha, card kabhi retry nahi karta tha. Fail par
+    cache saaf, agli baar fresh try. */
  if(!careerCache.has(id))careerCache.set(id,
   fetch(SCORE_PROXY_URL.replace(/\/api\/obs-score$/,"/api/player-career")+"?playerId="+id)
-   .then(r=>r.ok?r.json():null).then(j=>j?.career||null).catch(()=>null));
+   .then(r=>r.ok?r.json():null).then(j=>j?.career||null).catch(()=>null)
+   .then(c=>{if(!c)careerCache.delete(id);return c;}));
  return careerCache.get(id);}
 window.__scCareerFor=(n,b)=>careerFor(n,b);
 const autoDone=new Set();

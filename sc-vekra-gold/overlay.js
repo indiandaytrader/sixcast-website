@@ -230,8 +230,8 @@ function update(s,m,opt={}){
  if(!owner())return false
  if(!ready)preload()
  anim=opt.animOn!==false;if(!anim)action=null
- let p=raw
- if(p&&String(s.innings)!==String(p.innings)){p=null;prior=null;cache={};changed=-99;seen.clear();pending=[];action=card=null;firstBreak=false;serial++}
+ let p=raw,innChanged=false
+ if(p&&String(s.innings)!==String(p.innings)){p=null;prior=null;cache={};changed=-99;seen.clear();pending=[];action=card=null;firstBreak=false;serial++;innChanged=true}
  if(p?.bowler&&name(s.bowler)&&norm(p.bowler)!==norm(s.bowler))prior=p.bowler
  raw=s=prepare(s);if(early){const cmd=early;early=null;receive(cmd)}
  let final=result(s),pause=brk(s)||s.inningsComplete===true||(+s.innings===1&&used(s)>0&&used(s)===6*+(s.maxOvers||s.totalOvers||s.matchOvers))
@@ -251,6 +251,10 @@ function update(s,m,opt={}){
  let back=seen.has('bowl'+norm(s.bowler))||used(s.bowler)>=6
  request(back?'retbowl':'newbowl',name(s.bowler),null,true)}
  }
+ /* 30 Dec: dusri innings ke pehle bowler ka card kabhi nahi banta tha
+    (innings badalte hi p=null, bowler-change check skip). Ab innings
+    shuru hote hi new bowler career card aayega. */
+ if(innChanged&&!final&&!pause&&name(s.bowler))request('newbowl',name(s.bowler),null,true)
  markPlayers(s)
  let sig=JSON.stringify([s.score,s.wickets,s.overs,s.balls,s.battingTeam,s.bowlingTeam,s.battingTeamShort,s.bowlingTeamShort,s.innings,pair(s),s.bowler,tab(s),s.target,partnership(s),chips(s),final])
  if(sig!==mainKey){mainKey=sig;main=null;cache.dirty=true}
