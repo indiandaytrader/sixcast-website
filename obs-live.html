@@ -1224,7 +1224,7 @@ async function fetchScore(){
   if(isStaleScore(s))return;
   scNoteRevision(s);
   if(sfSelected()){sfPaint(s,id);return}
-  if(window.SCBoardBots)SCBoardBots.bind(id,{matchLink:autoTournamentUrl,mini:atvSelected()}) /* 29 Dec: Mini board bot sirf ATV patti par, baaki sab par band *//* purana score naye ko peeche nahi karega */
+  if(window.SCBoardBots)SCBoardBots.bind(id,{matchLink:autoTournamentUrl,mini:(atvSelected()||normTpl(settings.template)==="obs-tsa-aqua")}) /* 30 Dec: Mini board bot ATV + Aqua (webkutagency) patti par, baaki sab par band *//* purana score naye ko peeche nahi karega */
   if(atvSelected()){
     if(!ATVModel.bound(id))ATVModel.bind(id,{matchLink:autoTournamentUrl})
     if(s.stale)return
@@ -1370,7 +1370,7 @@ async function applySettings(d,src){
   scFirstWorkerSetting=false;
  }
  if(!scLinkRemoved&&(d.matchLink!==undefined||d.tournamentUrl!==undefined||d.matchId&&String(d.matchId)!==String(settings.matchId))){
-  const miniOn=normTpl(d.template||settings.template)==="obs-atv-royal-shield"&&!scTournamentStopped;
+  const miniOn=["obs-atv-royal-shield","obs-tsa-aqua"].includes(normTpl(d.template||settings.template))&&!scTournamentStopped; /* 30 Dec webkutagency Mini */
   window.SCBoardBots?.bind(miniOn?(d.matchId||settings.matchId):"",{matchLink:d.matchLink||autoTournamentUrl,mini:miniOn});
  }
  if(d.matchLink!==undefined){const isT=/cricheroes\.(?:com|in)\/tournament\/\d{3,15}/i.test(String(d.matchLink||""));
