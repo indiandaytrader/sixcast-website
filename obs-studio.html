@@ -16,7 +16,7 @@
     if(done)return; done=true;
     var file="obs-studio-"+(sys==="main-backup"?"mainbackup":"backup2")+".html";
     var q=location.search||"", h=location.hash||"";
-    location.replace(file+(q?q+"&":"?")+"v=20261230-auth2"+h);
+    location.replace(file+(q?q+"&":"?")+"v=20261230-loadfix"+h);
   }
   try{
     var forced=new URLSearchParams(location.search).get("system");

@@ -301,7 +301,7 @@ document.querySelectorAll('a,button').forEach(function(el){
 });
 /* Mobile Stitch screens on small screens */
 if(location.pathname.endsWith('index.html')&&innerWidth<768&&!sessionStorage.scDesk){location.replace('index-mobile.html');return;}
-if(/obs-studio[^/]*\.html$/.test(location.pathname)&&innerWidth<768&&!sessionStorage.scDesk){location.replace('obs-studio-mobile.html');return;}
+if(/obs-studio(-mainbackup|-backup2)?\.html$/.test(location.pathname)&&innerWidth<768&&!sessionStorage.scDesk){location.replace('obs-studio-mobile.html');return;}
 
 /* ---- Studio backend ---- */
 var input=document.getElementById('match-url-input')||document.querySelector('input[type=url]');
