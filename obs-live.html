@@ -487,6 +487,28 @@ function scSanChip(c){
  if(m&&+m[1]>9)return m[2]?m[2].toUpperCase():"\u2022";
  return t;
 }
+/* 30 Dec NB/WD chip fix (Bhanu bhai photo): asal no-ball par 1 run
+   aaya, strip "2WD" dikha rahi thi. Niyam: wide = WD (extra run par
+   kul runs ke saath 2WD), no-ball = NB, no-ball par bat/extra run
+   aaye to "1+NB". Chip ke kul runs: 1+NB = 2, NB/WD = 1, 2WD = 2. */
+function scChipRuns(c){
+ const t=String(c?.label??c).trim().toUpperCase();
+ let m=t.match(/^(\d+)\+NB$/);if(m)return 1+ +m[1];
+ m=t.match(/^(\d+)(?:WD|NB|W)?$/);if(m)return +m[1];
+ if(t==="WD"||t==="NB")return 1;
+ return 0;
+}
+/* Illegal ball WD hai ya NB, asal data se pehchano: extrasDetail ke
+   wides/noBalls badlav se, woh na mile to batsman ki balls-faced se
+   (no-ball ball-faced count hoti hai, wide nahi). */
+function scExtraInfo(s){
+ const ex=(s.extrasDetail&&typeof s.extrasDetail==="object")?s.extrasDetail:
+  (s.extras&&typeof s.extras==="object")?s.extras:null;
+ const bat=Array.isArray(s.batsmen)?s.batsmen:[];
+ return {wides:ex?num(ex.wides):null,
+  noBalls:ex?num(ex.noBalls??ex.noballs):null,
+  batBalls:bat.length?bat.reduce((a,b)=>a+(num(b.balls)??0),0):null};
+}
 function scDerivedChips(s,balls,key,feed){
  const score=num(s.score)??0,wk=num(s.wickets)??0;
  const d=scDerivedOver;
@@ -496,12 +518,40 @@ function scDerivedChips(s,balls,key,feed){
  /* Feed chips zyada pure hon to unhi se seed karo (beech over me
     khulne par purani balls wahi se milti hain). */
  const feedChips=Array.isArray(feed)?feed.map(scSanChip):[];
- if(feedChips.length&&scLegalChips(feedChips)<=inOver&&(scLegalChips(feedChips)>scLegalChips(d.overs[overIdx])||scLegalChips(feedChips)===inOver))
-  d.overs[overIdx]=[...feedChips];
- if(d.prev&&balls===d.prev.balls&&score>d.prev.score){
+ let feedNew=false;
+ if(feedChips.length&&scLegalChips(feedChips)<=inOver&&(scLegalChips(feedChips)>scLegalChips(d.overs[overIdx])||scLegalChips(feedChips)===inOver)){
+  /* Feed chip plain NB/WD deta hai, extra run gayab kar deta hai:
+     derived ka asal "1+NB"/"2WD" usi jagah par barkarar rakho. */
+  const old=d.overs[overIdx]||[];
+  feedNew=feedChips.length>old.length;
+  d.overs[overIdx]=feedChips.map((c,i)=>{
+   if((c==="NB"&&/^\d+\+NB$/.test(old[i]||""))||(c==="WD"&&/^\d+WD$/.test(old[i]||"")))return old[i];
+   /* Feed chip score ke saath hi aaya: plain NB/WD par extra run
+      score delta se jodo (NB+1 run = 1+NB, wide+1 = 2WD). */
+   if(feedChips.length===old.length+1&&i===feedChips.length-1&&d.prev&&
+      balls===d.prev.balls&&score>d.prev.score){
+    const runs=score-d.prev.score;
+    if(c==="NB"&&runs>1&&runs<=10)return (runs-1)+"+NB";
+    if(c==="WD"&&runs>1&&runs<=9)return runs+"WD";
+   }
+   return c;
+  });
+ }
+ const exNow=scExtraInfo(s);
+ let retOver=overIdx;
+ /* Feed me nayi ball ka chip aa gaya ho to wahi kaafi hai: score
+    delta se dusra chip jodna double count hota tha. */
+ if(!feedNew&&d.prev&&balls===d.prev.balls&&score>d.prev.score){
+  /* Legal ball nahi badhi, runs badhe = wide ya no-ball. Pehle
+     hamesha WD maan lete the, isliye no-ball+1 run "2WD" ban jata tha.
+     Over poora hone ke baad aayi illegal ball naye over ki hai. */
   const runs=score-d.prev.score;
-  (d.overs[overIdx]=d.overs[overIdx]||[]).push(runs>1&&runs<=9?runs+"WD":"WD");
- }else if(d.prev&&balls>d.prev.balls){
+  const isNB=(d.prev.noBalls!=null&&exNow.noBalls!=null&&exNow.noBalls>d.prev.noBalls)||
+   (d.prev.batBalls!=null&&exNow.batBalls!=null&&exNow.batBalls>d.prev.batBalls);
+  const chip=isNB?(runs>1&&runs<=10?(runs-1)+"+NB":"NB"):(runs>1&&runs<=9?runs+"WD":"WD");
+  retOver=balls>0&&balls%6===0?overIdx+1:overIdx;
+  (d.overs[retOver]=d.overs[retOver]||[]).push(chip);
+ }else if(!feedNew&&d.prev&&balls>d.prev.balls){
   /* Ek se zyada ball ek saath aaye (strip beech me khula / poll
      jump) to bhi har ball ka chip turant bane, This Over atke nahi.
      Beech wali anjaan ball par dot, kul runs/wicket aakhri chip par;
@@ -513,12 +563,12 @@ function scDerivedChips(s,balls,key,feed){
    (d.overs[oi]=d.overs[oi]||[]).push(chip);
   }
  }
- if(!d.prev||balls>=d.prev.balls)d.prev={balls,score,wk};
+ if(!d.prev||balls>=d.prev.balls)d.prev={balls,score,wk,...exNow};
  /* Beech over me khula aur feed bhi peeche: anjaan purani ball par
     dot lagakar count pura rakho, taaki patti This Over khaali na
     dikhaye; agli har ball asal chip turant judega. */
- let cur=d.overs[overIdx]||(d.overs[overIdx]=[]);
- if(inOver>0&&scLegalChips(cur)<inOver){
+ let cur=d.overs[retOver]||(d.overs[retOver]=[]);
+ if(retOver===overIdx&&inOver>0&&scLegalChips(cur)<inOver){
   const pad=Array(inOver-scLegalChips(cur)).fill("\u2022");
   cur=d.overs[overIdx]=[...pad,...cur];
  }
@@ -537,12 +587,21 @@ function normalizeThisOver(s){
  const inOver=balls===null?null:balls%6;
  const overIdx=balls===null||balls===0?null:(inOver===0?balls/6-1:Math.floor(balls/6));
  const derivedChips=(balls!==null&&balls>=0)?scDerivedChips(s,balls,key,chips):[];
- if(overIdx!==null&&scDerivedOver.key===key){for(const k of Object.keys(scDerivedOver.overs))if(Number(k)!==overIdx)delete scDerivedOver.overs[k];}
+ /* Feed ka plain NB/WD extra run gayab kar deta hai: derived ka
+    "1+NB"/"2WD" usi jagah par ho to wahi asal chip dikhao. */
+ if(chips.length&&chips.length===derivedChips.length){
+  for(let i=0;i<chips.length;i++)
+   if((chips[i]==="NB"&&/^\d+\+NB$/.test(derivedChips[i]))||(chips[i]==="WD"&&/^\d+WD$/.test(derivedChips[i])))
+    chips[i]=derivedChips[i];
+  if(Array.isArray(s.thisOver))s.thisOver=[...chips];
+ }
+ const effOver=overIdx===null?0:(inOver===0&&balls>0?overIdx+1:overIdx);
+ if(overIdx!==null&&scDerivedOver.key===key){for(const k of Object.keys(scDerivedOver.overs))if(Number(k)!==overIdx&&Number(k)!==effOver)delete scDerivedOver.overs[k];}
  /* 30 Dec Final 2nd innings This Over khali jad: innings/match badalte hi
     purana guard (over 16) naye over 0 ko purana samajh kar chips khali
     kar raha tha. Key badla = guard zero se shuru. */
  if(thisOverGuard.key&&thisOverGuard.key!==key)thisOverGuard={key,over:-1,balls:-1,chips:[]};
- const guardChips=()=>thisOverGuard.key===key&&thisOverGuard.over===overIdx?[...thisOverGuard.chips]:[];
+ const guardChips=()=>thisOverGuard.key===key&&thisOverGuard.over===effOver?[...thisOverGuard.chips]:[];
  if(thisOverGuard.key===key&&balls!==null&&balls<thisOverGuard.balls){
   /* Scorer correction: purane chips delete, feed ke taaza chips hi. */
   thisOverGuard={key,over:overIdx,balls,chips:[...chips]};
@@ -563,12 +622,12 @@ function normalizeThisOver(s){
   s.thisOver=scLegalChips(derivedChips)===inOver?[...derivedChips]:(scLegalChips(guardChips())===inOver?guardChips():[...derivedChips]);
   return s;
  }
- if(thisOverGuard.key===key&&overIdx!==null&&overIdx<thisOverGuard.over){
+ if(thisOverGuard.key===key&&overIdx!==null&&effOver<thisOverGuard.over){
   /* Poora data purane over ka hai: THIS OVER peeche nahi jayega. */
   s.thisOver=[...thisOverGuard.chips];
   return s;
  }
- if(thisOverGuard.key===key&&overIdx!==null&&overIdx===thisOverGuard.over&&
+ if(thisOverGuard.key===key&&overIdx!==null&&effOver===thisOverGuard.over&&
     legal<thisOverGuard.chips.filter(c=>!/(WD|NB)/i.test(String(c?.label??c).trim())).length){
   /* Same over me chips peeche/khaali aaye (stale source): sahi chips rakho,
      par ball aage badh chuki ho to derived pure chips turant dikhao. */
@@ -578,12 +637,14 @@ function normalizeThisOver(s){
  if(balls!==null&&(thisOverGuard.key!==key||balls>=thisOverGuard.balls))
   thisOverGuard={key,over:overIdx===null?thisOverGuard.over:(inOver===0&&balls>0?overIdx+1:overIdx),balls,chips:[...chips]};
  /* Derived fill: feed chips kam/khaali hon to score-delta chips lagao. */
- if(balls!==null&&balls>0){
+ if(balls!==null&&balls>=0){
   const derived=derivedChips;
   const feedLegal=(s.thisOver||[]).filter(c=>!/(WD|NB)/i.test(String(c?.label??c).trim())).length;
   const derLegal=derived.filter(c=>!/(WD|NB)/i.test(String(c).trim())).length;
   if(inOver>0&&feedLegal<inOver&&derLegal>feedLegal)s.thisOver=[...derived];
-  if(inOver===0&&!(s.lastOverChips||[]).length&&derived.length)s.lastOverChips=[...derived];
+  /* Naye over ki pehli wide/no-ball: legal ball abhi 0, chip dikhao. */
+  if(inOver===0&&feedLegal===0&&derived.length&&derLegal===0)s.thisOver=[...derived];
+  else if(inOver===0&&!(s.lastOverChips||[]).length&&derived.length&&derLegal>0)s.lastOverChips=[...derived];
  }
  return s;
 }
@@ -606,7 +667,7 @@ function values(s){
  const bowler=s.bowler||bw[0]||{};
  const ctxBat=cardCtx.batsman||striker,ctxBowl=cardCtx.bowler||bowler;
  const thisOver=s.thisOver||[];
- const overRuns=thisOver.reduce((a,c)=>a+(parseInt(c)||0),0);
+ const overRuns=thisOver.reduce((a,c)=>a+scChipRuns(c),0);
  const overWkts=thisOver.filter(c=>/W$/.test(c)).length;
  const V={};
  const set=(k,v)=>{V[k]=(v===null||v===undefined)?"":String(v);};
@@ -983,7 +1044,7 @@ function recordOver(s){
  if(balls>0&&balls%6===0&&recordedOver!==balls&&s.bowler?.name&&src.length){
   recordedOver=balls;
   const chips=src.map(String);
-  const runs=chips.reduce((a,c)=>a+(parseInt(c)||(/WD|NB/.test(c)?1:0)),0);
+  const runs=chips.reduce((a,c)=>a+scChipRuns(c),0);
   const wkts=chips.filter(c=>/W$/.test(c)).length;
   (bowlerOvers[normP(s.bowler.name)]??=[]).push({over:balls/6,chips,runs,wkts});}}
 function bowlerCard(s,delay){
@@ -1034,7 +1095,7 @@ function detect(s){
  if(!kind&&chips.length&&(chips.length>old.length||(s.balls??0)>(prev.balls??0))){
   const chip=chips[chips.length-1],c=tplId()==="obs-league"?String(chip?.label??chip).toUpperCase():chip;
   if(c==="4")kind="four";else if(c==="6")kind="six";
-  else if(c==="NB")kind="noball";else if(c==="WD")kind="";
+  else if(/^(?:\d+\+)?NB$/.test(c))kind="noball";else if(/^(?:\d+)?WD$/.test(c))kind="";
   else if(/W$/.test(c))kind="wicket";}
  /* Boundary sirf ball chip se - score delta se wide/bye par galat
     FOUR/SIX animation aa jata tha. */
@@ -1044,13 +1105,13 @@ function detect(s){
    const z=chips.at(-1),label=String(z?.label??z??"").toUpperCase().replace(/[ _-]/g,"")
    const isNew=chips.length>old.length||s.balls>prev.balls||s.score>prev.score
    if(wicket||kind==="wicket"||(isNew&&/^(RO|RUNOUT)$/.test(label)))kind=SCLeague.runOut()||/^(RO|RUNOUT)$/.test(label)?"runout":"wicket"
-   else if(isNew&&/^(?:\d*NB\d*|NOBALL)$/.test(label))kind="noball"
+   else if(isNew&&/^(?:\d*\+?NB\d*|NOBALL)$/.test(label))kind="noball"
  }
  if(clubSelected()){
    const z=chips.at(-1),label=String(z?.label??z??"").toUpperCase().replace(/[ _-]/g,"")
    const isNew=chips.length>old.length||s.balls>prev.balls||s.score>prev.score
    if(isNew&&/^(RO|RUNOUT)$/.test(label))kind="runout"
-   else if(isNew&&/^(?:\d*NB\d*|NOBALL)$/.test(label)&&kind!=="wicket")kind="noball"
+   else if(isNew&&/^(?:\d*\+?NB\d*|NOBALL)$/.test(label)&&kind!=="wicket")kind="noball"
  }
  clubCtx={id:clubDeliveryId(s)};
  if(mile&&kind!=="wicket"&&!(tplId()==="obs-league"&&kind)&&!clubSelected())kind=mile;
@@ -1532,7 +1593,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="chip52w-20261230";
+const SC_BUILD="chipnb-20261230";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  let lastCheck=0;
  async function check(){if((window.__scLinkRemoved||window.__scTournamentStopped)&&Date.now()-lastCheck<600000)return;lastCheck=Date.now();try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
