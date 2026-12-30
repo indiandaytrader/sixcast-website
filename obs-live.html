@@ -1181,9 +1181,15 @@ function normalizeStriker(s){
  const balls=num(s.balls)??(om?+om[1]*6+Number(om[2]||0):null);
  const runs=num(s.score),wk=num(s.wickets);
  if(balls===null||runs===null)return s;
- const feed=pair.find(b=>b.striker===true)||pair[0];
+ /* Bhanu bhai niyam: CricHeroes par jiske upar star (*) hai wahi
+    striker, bat usi par rahega. Payload me star mile (battingCard
+    status/dismissal/naam) to wahi sabse upar, tracker se bhi upar. */
+ const starRows=(Array.isArray(s.battingCard)?s.battingCard:[]).filter(r=>r&&!r.out&&pair.some(b=>scBatKey(b)===scBatKey(r))&&/\*/.test(String(r.name||"")+" "+String(r.status||"")+" "+String(r.dismissal||"")));
+ const starBat=starRows.length===1?pair.find(b=>scBatKey(b)===scBatKey(starRows[0])):pair.find(b=>/\*/.test(String(b.name||"")));
+ const feed=starBat||pair.find(b=>b.striker===true)||pair[0];
  const apply=st=>{if(!st)return;pair.forEach(b=>b.striker=(b===st));
-   if(Array.isArray(s.battingCard))s.battingCard.forEach(r=>{if(r&&pair.some(b=>scBatKey(b)===scBatKey(r)))r.striker=scBatKey(r)===scBatKey(st)});
+   if(Array.isArray(s.battingCard))s.battingCard.forEach(r=>{if(r&&pair.some(b=>scBatKey(b)===scBatKey(r))){r.striker=scBatKey(r)===scBatKey(st);
+     if(!r.out&&/not[\s_-]*out/i.test(String(r.dismissal||r.status||"")))r.dismissal=r.striker?"not out *":"not out";}});
    const other=pair.find(b=>b!==st);
    if(s.cards&&typeof s.cards==="object"){
      const prof=b=>b?{...(s.cards.strikerProfile&&scBatKey(s.cards.strikerProfile)===scBatKey(b)?s.cards.strikerProfile:s.cards.nonStrikerProfile&&scBatKey(s.cards.nonStrikerProfile)===scBatKey(b)?s.cards.nonStrikerProfile:{}),name:b.name,runs:b.runs,balls:b.balls,playerId:b.playerId}:null;
@@ -1204,7 +1210,7 @@ function normalizeStriker(s){
  /* Purani snapshot (balls/score peeche) tracker ko kharab nahi karegi;
     same pair ho to tika hua striker hi dikhega, flip nahi. */
  if(balls<pv.balls||(balls===pv.balls&&runs<pv.runs)){
-   if(samePair&&prevStriker)apply(prevStriker);
+   if(starBat)apply(starBat);else if(samePair&&prevStriker)apply(prevStriker);
    return s;
  }
  let expected=null;
@@ -1223,7 +1229,7 @@ function normalizeStriker(s){
      if(dBalls===1&&balls>0&&balls%6===0)expected=pair.find(b=>b!==expected)||expected;
    }
  }
- const st=expected||feed;
+ const st=starBat||expected||feed;
  apply(st);
  scStrikerTrack.prev=snap(st);
  return s;
@@ -1681,7 +1687,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="striker-20261230";
+const SC_BUILD="striker2-20261230";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  let lastCheck=0;
  async function check(){if((window.__scLinkRemoved||window.__scTournamentStopped)&&Date.now()-lastCheck<600000)return;lastCheck=Date.now();try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
