@@ -1366,7 +1366,76 @@ if(miniBtns.length){
    row.parentNode.insertBefore(box,row.nextSibling);}
  function show(msg){box.style.display='block';box.textContent=msg;}
  function esc(t){return String(t==null?'':t);}
+ // Staging fix: a scan belongs to the input and generation that started it.
+ var scanGeneration=0, activeInput='', acceptedInput='', scanStartedAt=0;
+ var choiceGeneration=0,selectionPending=false,lastStartAt=0,lastStartGen=-1,forwardExpected=false;
+ // Block Start before the user has selected the intended match. Keep the existing
+ // mobile visible->hidden forwarding path; only one user click can enter it.
+ if(window.addEventListener)window.addEventListener('click',function(e){
+   var b=e.target&&e.target.closest&&e.target.closest('#sc-start-match-visible,#start-match-btn');
+   if(!b)return;
+   if(selectionPending){e.preventDefault();e.stopImmediatePropagation();return;}
+   if(!window.__scScanSync)return;
+   if(b.id==='start-match-btn'&&forwardExpected&&e.isTrusted===false){forwardExpected=false;return;}
+   if(lastStartGen===scanGeneration&&Date.now()-lastStartAt<750){e.preventDefault();e.stopImmediatePropagation();return;}
+   lastStartGen=scanGeneration;lastStartAt=Date.now();
+   forwardExpected=b.id==='sc-start-match-visible'&&!!document.getElementById('start-match-btn');
+ },true);
+ function validLive(list){
+   var seen=new Set(),out=[];
+   (Array.isArray(list)?list:[]).forEach(function(m){
+     var id=String(m&&m.matchId||'');
+     if(!/^\d{5,15}$/.test(id)||seen.has(id))return;
+     seen.add(id);out.push({matchId:id,title:String(m.title||'Live match'),text:String(m.text||'')});
+   });
+   return out;
+ }
+ function chooseMatch(matches,tid,g){
+   if(!current(g))return Promise.resolve();
+   var link='https://cricheroes.com/tournament/'+tid;
+   var list=validLive(matches);
+   function accept(id){
+     if(!current(g)||choiceGeneration!==g||!selectionPending)return;
+     var lv=list.find(function(m){return m.matchId===id;});
+     if(!lv)return;
+     choiceGeneration=0;selectionPending=false;
+     show('Match selected: '+lv.title+' (ID '+id+'). Score loading… Now click Start Match.');
+     return detail(id,link,false,lv.title,g);
+   }
+   if(!list.length){
+     choiceGeneration=0;selectionPending=true;
+     show('No live match right now in this tournament. Click Scan Match again.');
+     return Promise.resolve();
+   }
+   choiceGeneration=g;selectionPending=true;
+   if(list.length===1)return accept(list[0].matchId);
+   show('Choose the live match you want to stream. No match will switch until you choose.');
+   var label=document.createElement('label');label.htmlFor='sc-tournament-match-choice';
+   label.textContent='Select live match';label.style.cssText='display:block;margin-top:8px;font-weight:700';
+   var select=document.createElement('select');select.id='sc-tournament-match-choice';
+   select.style.cssText='display:block;width:100%;margin:5px 0 8px;padding:9px;border:1px solid #FFD165;border-radius:6px;background:#211d14;color:#FFE9A8';
+   var placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Choose a match…';select.appendChild(placeholder);
+   list.forEach(function(m){var opt=document.createElement('option');opt.value=m.matchId;opt.textContent=m.title+' (ID '+m.matchId+')';select.appendChild(opt);});
+   var use=document.createElement('button');use.type='button';use.textContent='Use selected match';use.disabled=true;
+   use.style.cssText='padding:8px 12px;border:1px solid #FFD165;border-radius:6px;background:#FFD165;color:#111;font-weight:700';
+   select.addEventListener('change',function(){use.disabled=!current(g)||!list.some(function(m){return m.matchId===select.value;});});
+   use.addEventListener('click',function(){if(use.disabled||!current(g)||choiceGeneration!==g)return;use.disabled=true;accept(select.value);});
+   var cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';
+   cancel.style.cssText='margin-left:8px;padding:8px 12px;border:1px solid #FFD165;border-radius:6px;background:transparent;color:#FFE9A8';
+   cancel.addEventListener('click',function(){
+     if(!current(g)||choiceGeneration!==g)return;
+     ++scanGeneration;choiceGeneration=0;selectionPending=true;stopRefresh();
+     show('Match selection cancelled. Current stream was not changed. Click Scan Match to try again.');
+   });
+   box.appendChild(label);box.appendChild(select);box.appendChild(use);box.appendChild(cancel);
+   return Promise.resolve();
+ }
+ function current(g){return g===scanGeneration&&window.__scScanSync&&(input.value.trim()===activeInput||(acceptedInput&&input.value.trim()===acceptedInput));}
+ function stopRefresh(){if(window.__scScanRefresh){clearInterval(window.__scScanRefresh);window.__scScanRefresh=null;}}
+ function withinWindow(){return Date.now()-scanStartedAt<15*60*1000;}
+
  function save(matchId,link,title){
+   if(link&&!/obs-live\.html/.test(link))acceptedInput=String(link);
    try{var s=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');
      if(matchId)s.matchId=String(matchId); else delete s.matchId; if(title)s.matchTitle=String(title); if(link&&!/obs-live\.html/.test(link))s.link=link;
      if(window.scSetMatch)scSetMatch(matchId);
@@ -1378,7 +1447,9 @@ if(miniBtns.length){
      u=u.replace(/([?&])(m|tid)=[^&]*&?/g,'$1').replace(/[?&]$/,''); /* JAD FIX link me purana m/tid nahi */
      linkEl.textContent=u;}
  }
- function detail(matchId,link,reload,title){
+ function detail(matchId,link,reload,title,g){
+   if(!current(g))return Promise.resolve();
+   selectionPending=false;choiceGeneration=0;
    save(matchId,link,title||'');
    /* 30 Dec scan-slow fix: uncached match par obs-score 502 deta tha aur
       PC bot ko pata hi nahi chalta tha ki match watch karna hai — scan
@@ -1396,29 +1467,48 @@ if(miniBtns.length){
       ke liye chipak jata tha, score aa jane par bhi nahi badalta tha.
       Ab dono Worker (OBS + Android, alag raste) race karenge aur
       kuch der tak dobara koshish hogi; score milte hi detail badlegi. */
-   var urls=['https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId=','https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId=']; /* PERMANENT DELETE: scan sirf OBS asal, Android purana kabhi nahi */
-   function once(u){var c=(window.AbortController?new AbortController():null);var t=c?setTimeout(function(){c.abort();},5500):0;return fetch(u+encodeURIComponent(matchId),{cache:'no-store',signal:c?c.signal:undefined}).then(function(r){return r.json();}).then(function(d){if(t)clearTimeout(t);if(!d||!d.loaded)throw new Error('no detail');return d;}).catch(function(e){if(t)clearTimeout(t);throw e;});}
+   // One request to the same OBS score endpoint; duplicate URLs were not diverse paths.
+   var scoreUrl='https://sixcast-live-score.majisacctv.workers.dev/api/obs-score?matchId=';
+   function attempt(){
+     if(!current(g))return Promise.reject(new Error('superseded'));
+     var c=(window.AbortController?new AbortController():null), timer=0;
+     return new Promise(function(resolve,reject){
+       var settled=false;
+       function finish(err,value){if(settled)return;settled=true;clearTimeout(timer);if(err)reject(err);else resolve(value);}
+       timer=setTimeout(function(){if(c)c.abort();finish(new Error('score timeout'));},5500);
+       fetch(scoreUrl+encodeURIComponent(matchId),{cache:'no-store',signal:c?c.signal:undefined})
+         .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+         .then(function(d){
+           if(!current(g))throw new Error('superseded');
+           if(!d||!d.loaded||(d.matchId!=null&&String(d.matchId)!==String(matchId)))throw new Error('no matching detail');
+           finish(null,d);
+         }).catch(function(e){finish(e);});
+     });
+   }
    /* 29 Dec scan-purana fix: pehla jawab jeet-ta tha, purana Worker
       pehle aa jaye to scan me purana chipak jata tha. Ab dono Worker
       compare: innings aage, ya scorer-correction (runs aage balls
       peeche), ya balls aage — asal aage wala hi scan me aayega. */
    function ahead(a,b){if(!a)return b;if(!b)return a;
      var ia=a.innings||1,ib=b.innings||1;if(ia!==ib)return ia>ib?a:b;
+     // Staging: a newer authoritative revision can contain a legitimate scorer undo.
+     // Preserve the old heuristic when comparable revision proof is absent.
+     var ar=String(a.revision??''),br=String(b.revision??'');
+     if(a.matchId!=null&&b.matchId!=null&&String(a.matchId)===String(b.matchId)&&/^\d+(?:\.\d+)?$/.test(ar)&&/^\d+(?:\.\d+)?$/.test(br)){
+       var aa=ar.split('.').map(Number),bbv=br.split('.').map(Number);
+       var rc=(aa[0]-bbv[0])||((aa[1]||0)-(bbv[1]||0));
+       if(rc!==0)return rc>0?a:b;
+     }
      var ba=a.balls||0,bb=b.balls||0,sa=a.score||0,sb=b.score||0;
      if(sa!==sb&&(ba-bb)*(sa-sb)<0)return sa>sb?a:b;
      if(ba!==bb)return ba>bb?a:b;
      if(sa!==sb)return sa>sb?a:b;
      return (a.wickets||0)>=(b.wickets||0)?a:b;}
-   function attempt(){return new Promise(function(resolve,reject){
-     var best=null,left=urls.length,timer=0;
-     function fin(){if(timer)clearTimeout(timer);if(best)resolve(best);else reject(new Error('no detail'));}
-     urls.forEach(function(u){once(u).then(function(d){best=ahead(best,d);
-       if(!timer)timer=setTimeout(fin,900);
-       if(--left===0)fin();
-     }).catch(function(){if(--left===0)fin();});});
-     setTimeout(fin,6000);});}
    function tryN(n){
+     if(!current(g))return Promise.resolve();
+     if(!withinWindow()){show('Score unavailable. Click Scan Match again.');return Promise.resolve();}
      return attempt().then(function(d){
+       if(!current(g))return;
        var inn=(d.inningsList&&d.inningsList.length>1)?d.inningsList:null;
        var txt=inn?(inn[0].battingTeam+' '+inn[0].score+'/'+inn[0].wickets+' ('+inn[0].overs+' OV) vs '+inn[1].battingTeam+' '+inn[1].score+'/'+inn[1].wickets+' ('+(d.overs||inn[1].overs)+' OV)')
                   :((d.battingTeam||'Team')+' '+d.score+'/'+d.wickets+' ('+(d.overs||'0')+' OV) vs '+(d.bowlingTeam||''));
@@ -1427,19 +1517,24 @@ if(miniBtns.length){
        if(window.__scScanSync&&window.scSyncStream)scSyncStream();
        /* Scan text purana chipka nahi rahega: asal score aate hi
           har 4s me scan detail khud refresh, sirf aage wala. */
-       if(window.__scScanSync){if(window.__scScanRefresh)clearInterval(window.__scScanRefresh);
-         var _best=d,_n=0;
-         window.__scScanRefresh=setInterval(function(){
-           if(++_n>225||!window.__scScanSync){clearInterval(window.__scScanRefresh);return;}
-           attempt().then(function(nd){var w=ahead(_best,nd);if(w===_best&&nd!==_best)return;_best=w;
+       if(current(g)){stopRefresh();
+         var _best=d,_n=0,_pending=false;
+         var refreshId=setInterval(function(){
+           if(++_n>225||!current(g)||!withinWindow()){
+             clearInterval(refreshId);if(window.__scScanRefresh===refreshId)window.__scScanRefresh=null;return;
+           }
+           if(_pending)return;
+           _pending=true;
+           attempt().then(function(nd){if(!current(g))return;var w=ahead(_best,nd);if(w===_best&&nd!==_best)return;_best=w;
              var inn2=(w.inningsList&&w.inningsList.length>1)?w.inningsList:null;
              var txt2=inn2?(inn2[0].battingTeam+' '+inn2[0].score+'/'+inn2[0].wickets+' ('+inn2[0].overs+' OV) vs '+inn2[1].battingTeam+' '+inn2[1].score+'/'+inn2[1].wickets+' ('+(w.overs||inn2[1].overs)+' OV)')
                         :((w.battingTeam||'Team')+' '+w.score+'/'+w.wickets+' ('+(w.overs||'0')+' OV) vs '+(w.bowlingTeam||''));
              show('Match scanned: '+txt2+(w.needLine?' — '+w.needLine:'')+'. Now click Start Match.');
              save(matchId,link,txt2);
-           }).catch(function(){});
-         },4000);}
+           }).catch(function(){}).finally(function(){_pending=false;});
+         },4000);window.__scScanRefresh=refreshId;}
      }).catch(function(){
+       if(!current(g))return;
        /* 29 Dec raat Score-loading chipka: 6 try ke baad ruk jata tha,
           score route 502 (ready snapshot nahi, upstream 403) par
           'Score loading' hamesha chipka rehta tha. Ab 15 minute tak
@@ -1453,67 +1548,70 @@ if(miniBtns.length){
       'Score loading' par atka rehta tha. Main Backup jaisa heartbeat pulse
       bhejo taaki bot match uthaye; score code nahi chheda. */
    try{if(!window.__scHb||Date.now()-window.__scHb>4000){window.__scHb=Date.now();fetch('https://sixcast-live-score.majisacctv.workers.dev/api/heartbeat/'+encodeURIComponent(matchId),{method:'POST',cache:'no-store'}).catch(function(){});}}catch(e){}
-       if(n>=225||!window.__scScanSync)throw new Error('no detail');
+       if(n>=225||!withinWindow()){show('Score unavailable. Click Scan Match again.');return;}
        show('Match scanned'+(title?': '+title:'')+'. Score loading… Now click Start Match.');
        var delay=n<5?[400,800,1200,2000,3000][n]:4000;
        return new Promise(function(r){setTimeout(r,delay);}).then(function(){
+         if(!current(g)||!withinWindow())return;
          var tm=String(link||'').match(/tournament\/(\d{3,15})/);
          if(tm&&n>=5&&n%5===0){
            return fetch('https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?fast=1&tournamentId='+encodeURIComponent(tm[1]),{cache:'no-store'})
-            .then(function(r){return r.json();}).then(function(j){
+            .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(j){
+              if(!current(g))return;
               if(j&&Array.isArray(j.live)){
-                if(!j.live.length){show('No live match right now in this tournament. It will keep checking for 15 minutes, then stop. After that, click Scan Match again.');save('','https://cricheroes.com/tournament/'+tm[1]);if(window.scSyncStream)scSyncStream();throw new Error('no live');}
-                if(String(j.live[0].matchId)!==String(matchId))return detail(String(j.live[0].matchId),'https://cricheroes.com/tournament/'+tm[1],false,j.live[0].title||'Live match');
+                if(!validLive(j.live).some(function(m){return m.matchId===String(matchId);})){
+                  selectionPending=true;choiceGeneration=0;
+                  show('Selected match is not in this live list. Click Scan Match to select again.');
+                  return;
+                }
               }
               return tryN(n+1);
-            }).catch(function(e){if(e&&e.message==='no live')throw e;return tryN(n+1);});
+            }).catch(function(){if(current(g))return tryN(n+1);});
          }
          return tryN(n+1);
        });
      });
    }
    return tryN(0).catch(function(){
-     show('Match scanned'+(title?': '+title:'')+'. Score loading… Now click Start Match.');
-     save(matchId,link,title||'');
+     if(current(g))show('Score unavailable. Click Scan Match again.');
    });
  }
- function tournament(tid,link){
+ function tournament(tid,link,g){
+   if(!current(g))return Promise.resolve();
    /* Scan tez: tournament ke dono raste race, jo pehle live match
       de wahi; ek rasta 2s, dusra ~0.5s leta hai. */
    var turls=['https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live?fast=1&tournamentId='+encodeURIComponent(tid)+'&tournamentUrl='+encodeURIComponent(link),'https://auction.sixcast.in/api/tournament-live?fast=1&tournamentId='+encodeURIComponent(tid)];
-   function tOnce(u){var c=(window.AbortController?new AbortController():null);var t=c?setTimeout(function(){c.abort();},4000):0;return fetch(u,{cache:'no-store',signal:c?c.signal:undefined}).then(function(r){return r.json();}).then(function(j){if(t)clearTimeout(t);if(!j||!Array.isArray(j.live))throw new Error('no tournament');return j;}).catch(function(e){if(t)clearTimeout(t);throw e;});}
-   return new Promise(function(resolve,reject){var done=false,left=turls.length,empty=null;
-     turls.forEach(function(u){tOnce(u).then(function(j){if(done)return;if(j.live.length){done=true;resolve(j);}else{empty=j;if(--left===0){done=true;resolve(empty);}}}).catch(function(){if(!done&&--left===0){if(empty){done=true;resolve(empty);}else reject(new Error('no tournament'));}});});})
-    .then(function(j){
-      if(j&&j.live&&j.live.length&&j.live[0].matchId){
-        var lv=j.live[0], ttl=lv.title||'Live match';
-        var ov=String(lv.text||'').match(/\(([\d.]+)\)\s+[^()]+\(([\d.]+)\)\s*$/);
-        show('Match scanned: '+ttl+(ov?' ('+ov[1]+' OV vs '+ov[2]+' OV)':'')+'. Score loading… Now click Start Match.');
-        save(String(lv.matchId),'https://cricheroes.com/tournament/'+tid,ttl);
-        return detail(String(lv.matchId),'https://cricheroes.com/tournament/'+tid,false,ttl);
-      }
-      show('No live match right now in this tournament. It will keep checking for 15 minutes, then stop. After that, click Scan Match again.');
-      save('','https://cricheroes.com/tournament/'+tid);
-      if(window.__scScanSync&&window.scSyncStream)scSyncStream();
+   function tOnce(u){var c=(window.AbortController?new AbortController():null);var t=c?setTimeout(function(){c.abort();},4000):0;return fetch(u,{cache:'no-store',signal:c?c.signal:undefined}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(j){if(t)clearTimeout(t);if(!j||!Array.isArray(j.live))throw new Error('no tournament');return j;}).catch(function(e){if(t)clearTimeout(t);throw e;});}
+   // Use the existing two requests, merge by stable match ID, not response order.
+   // Wait for both bounded replies only during tournament Scan; score polling untouched.
+   return Promise.all(turls.map(function(u){return tOnce(u).catch(function(){return null;});}))
+    .then(function(replies){
+      if(!current(g))return;
+      if(!replies.some(Boolean))throw new Error('no tournament');
+      var all=[];replies.forEach(function(j){if(j)all=all.concat(j.live);});
+      return chooseMatch(all,tid,g);
     });
  }
  function doScan(){
+   stopRefresh();var g=++scanGeneration;activeInput=input.value.trim();acceptedInput='';scanStartedAt=Date.now();selectionPending=true;choiceGeneration=0;forwardExpected=false;
    window.__scScanSync=true;window.__scLinkActive=true; /* asal Scan click: bot yahi se uthega, match OBS par bhejna hai */
    var v=input.value.trim();
    if(!v){show('Please paste your match / tournament link first.');return;}
    show('Scanning match… please wait.');
    var tm=v.match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);
-   if(tm){tournament(tm[1],v).catch(function(){show('Match details could not be loaded. Please check the link and click Scan Match again.');});return;}
+   if(tm){tournament(tm[1],v,g).catch(function(){if(current(g))show('Match details could not be loaded. Please check the link and click Scan Match again.');});return;}
    var mm=v.match(/cricheroes\.(?:com|in)\/scorecard\/(\d{5,15})/i)||v.match(/\/match\/(\d{5,15})/i);
-   if(mm){detail(mm[1],v,true).catch(function(){show('Match details could not be loaded. Please check the link and click Scan Match again.');});return;}
+   if(mm){detail(mm[1],v,true,'',g).catch(function(){if(current(g))show('Match details could not be loaded. Please check the link and click Scan Match again.');});return;}
    /* chshare.link / share text: server se asal link resolve */
    fetch('https://auction.sixcast.in/api/resolve-link?url='+encodeURIComponent(v),{cache:'no-store'})
-    .then(function(r){return r.json()}).then(function(j){
-      if(j&&j.tournamentId)return tournament(j.tournamentId,j.url||v);
-      if(j&&j.matchId)return detail(j.matchId,j.url||v,true);
+    .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){
+      if(!current(g))return;
+      if(j&&j.tournamentId)return tournament(j.tournamentId,j.url||v,g);
+      if(j&&j.matchId)return detail(j.matchId,j.url||v,true,'',g);
       show('This link could not be read. Please paste the full CricHeroes match or tournament link.');
-    }).catch(function(){show('Match details could not be loaded. Please check the link and click Scan Match again.');});
+    }).catch(function(){if(current(g))show('Match details could not be loaded. Please check the link and click Scan Match again.');});
  }
+ input.addEventListener('input',function(){if(input.value.trim()!==activeInput){++scanGeneration;stopRefresh();selectionPending=true;choiceGeneration=0;forwardExpected=false;show('Link changed. Click Scan Match before starting.');}});
  scan.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();doScan();},true);
  /* Refresh ke baad scanned match detail wapas dikhao */
  try{var s=JSON.parse(localStorage.getItem('scDemoStudio')||'null');

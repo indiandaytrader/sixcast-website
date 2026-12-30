@@ -1,0 +1,1818 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=1920,height=1080,initial-scale=1">
+<title>SixCast OBS Live</title><meta name="robots" content="noindex,nofollow">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:1920px;height:1080px;background:transparent;overflow:hidden;font-family:Inter,Arial,sans-serif}
+#cv{position:absolute;inset:0;width:1920px;height:1080px}
+#anim{position:absolute;inset:0;width:1920px;height:1080px;object-fit:contain;visibility:hidden;pointer-events:none}
+#anim.show{visibility:visible}
+/* Event animation chalte waqt score strip/card layers poori tarah chhupi
+   rahen - transparent animation ke peeche purani patti nahi dikhni chahiye.
+   Animation hat-te hi strip apne aap wapas aa jati hai. */
+body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #scSeven,body:has(>#anim.show) #scPremiumPro,body:has(>#anim.show) #waiting{visibility:hidden!important}
+#scPremiumPro{position:absolute;inset:0;width:1920px;height:1080px;border:0;background:transparent;pointer-events:none;display:none}
+#waiting{position:absolute;left:48px;bottom:42px;display:none;background:#070e1acc;border-left:8px solid #ffc632;color:#fff;padding:18px 26px;border-radius:12px;font:700 36px Arial,sans-serif}
+#waiting.show{display:block}
+#blocked{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#070e1af2;color:#fff;text-align:center;padding:80px}
+#blocked.show{display:flex}
+#blocked h1{font:700 64px Arial,sans-serif;margin:0 0 18px;color:#ffc632}
+#blocked p{font:400 36px/1.5 Arial,sans-serif;margin:0;color:#dbe4f0}
+</style>
+<script>
+/* PRISM MODE (23 Dec 2026, Prism links): Prism Live Studio
+   ka Web widget chhota hota hai aur fixed 1920x1080 page ko scale nahi
+   karta, isliye sirf logo dikhkar patti screen se bahar reh jati thi.
+   &prism=1 par poora 1920x1080 stage widget ke size me fit-scale hota
+   hai. Normal OBS/vMix link (bina prism param) bilkul pehle jaisa.
+   23 Dec phone test me patti pehle sahi aayi, phir chhoti hokar
+   baayein-upar chali gayi. Wajah: html/body ka layout size 1920x1080
+   rehne se Prism/iOS webview baad me page ko zoom/resize karke dobara
+   fit karta tha, aur fit sirf resize event par chalta tha. Ab layout
+   size widget jitna (100%) hai, stage transform se scale hota hai,
+   patti neeche anchor hai, aur size badalte hi (poll + visualViewport)
+   fit khud dobara ho jata hai — card/animation/score update par bhi
+   patti jagah nahi badalti. */
+(function(){try{
+ if(new URLSearchParams(location.search).get("prism")!=="1")return;
+ window.__scPrism=1;
+ var m=document.querySelector('meta[name="viewport"]');
+ if(m)m.setAttribute("content","width=device-width,height=device-height,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover");
+ document.documentElement.classList.add("prism");
+ var st=document.createElement("style");
+ st.textContent="html.prism{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;-webkit-text-size-adjust:100%}"+
+  /* PRISM V2 (24 Dec 2026 Android test): stage CSS se bottom-left par
+     chipka hai (bottom:0, origin 0 100%). JS sirf scale badalta hai,
+     translate bilkul nahi — box move/height/offset badalne se patti
+     ki jagah CSS hi pakki rakhta hai, koodna band. */
+  "html.prism body{position:absolute;left:0;bottom:0;width:1920px;height:1080px;margin:0;overflow:visible;transform-origin:0 100%;will-change:transform}"+
+  "html.prism #cv,html.prism #scExtra,html.prism #scSeven,html.prism #scPremiumPro,html.prism #anim,html.prism #blocked{width:1920px;height:1080px}"+
+  /* FLICKER FIX (23 Dec 2026 phone test): Prism webview me event
+     animation (animated WebP) load hone ke baad bhi 1-2s transparent/
+     decode-stall reh sakti hai, aur upar wala body:has rule usi dauraan
+     patti chhupa deta tha — patti gayab dikhti thi. Prism me animation
+     ke peeche patti hamesha dikhti rahegi, blank frame kabhi nahi. */
+  "html.prism #waiting{top:920px;bottom:auto}"+
+  "html.prism body:has(>#anim.show) #cv,html.prism body:has(>#anim.show) #waiting{visibility:visible!important}";
+ document.head.appendChild(st);
+ var lockedW=0,candW=0,candSince=0;
+ /* PRISM V2 (24 Dec 2026 Android phone test): pehla fix (width scale +
+    900ms shrink guard) Android par fail — patti koodti rahi.
+    Wajah: fit visualViewport ki width/height/offsetTop follow karta
+    tha. Android Prism me box move/resize par visualViewport lagatar
+    badalta hai (visible hissa/offset), isliye translate har poll par
+    idhar-udhar hota tha; shrink guard ka delayed apply aur grow ka
+    turant apply milkar upar-neeche koodna banata tha.
+    Ab niyam sakht hai:
+    - visualViewport/height/offset bilkul ignore. Sirf layout width
+      (innerWidth) dekho — box move karne se ye badalta hi nahi.
+    - Stage CSS bottom:0 se chipka hai, JS sirf scale() lagata hai,
+      translate kabhi nahi. Patti hamesha bottom par, poori chaudi.
+    - Width badalna tabhi apply hota hai jab wahi width stable rahe:
+      bada size 300ms stable, chhota size 2500ms stable. Drag/resize
+      ke dauran width badalti rehti hai, candidate reset hota rehta
+      hai — beech me transform ek baar bhi nahi badalta, patti
+      wahin rehti hai, size nahi ghatta, zero nahi hoti.
+    - Box bada karke chhodne par patti wahin bottom se badi hoti hai.
+    - 200px se chhoti galat report ignore. */
+ function widthNow(){
+  var de=document.documentElement;
+  return window.innerWidth||(de&&de.clientWidth)||0;
+ }
+ function applyScale(w){
+  lockedW=w;candW=0;candSince=0;
+  var sc=Math.max(0.08,Math.round((w/1920)*10000)/10000);
+  var t="scale("+sc+")";
+  if(document.body&&document.body.style.transform!==t)
+   document.body.style.transform=t;
+ }
+ function fit(){
+  if(!document.body)return;
+  var w=widthNow();
+  if(w<200)return; /* galat chhoti report: purana size rakho */
+  if(!lockedW){applyScale(w);return;} /* pehla size turant */
+  if(Math.abs(w-lockedW)<=Math.max(2,lockedW*0.01)){candW=0;return;}
+  var t=Date.now();
+  if(!candW||Math.abs(w-candW)>Math.max(4,candW*0.02)){
+   candW=w;candSince=t;return; /* abhi badal raha hai: haath mat lagao */
+  }
+  var need=w>lockedW?300:2500; /* bada jaldi, chhota bahut der se */
+  if(t-candSince>=need)applyScale(w);
+ }
+ document.addEventListener("DOMContentLoaded",function(){fit();});
+ window.addEventListener("resize",function(){fit();});
+ window.addEventListener("orientationchange",function(){candW=0;setTimeout(fit,300);});
+ /* Poll sirf stable-size apply ke liye hai; size badalte rehne par
+    transform kabhi nahi badalta. */
+ setInterval(fit,200);
+ /* FLICKER WATCHDOG (Prism sirf): kisi bhi wajah se strip canvas blank
+    ho jaye (draw beech me ruke, webview repaint, card transition) to
+    400ms ke andar khud re-render karke patti wapas lao — 1-2s gayab
+    nahi rahegi. Card (scExtra) ya Waiting/Blocked dikh raha ho to
+    haath mat lagao. Canvas tainted ho to watchdog band, baaki guard
+    (animation ke peeche patti visible) phir bhi kaam karega. */
+ var wdOff=false,wdLast=0,wdBlank=0;
+ setInterval(function(){
+  if(wdOff||document.hidden||Date.now()-wdLast<10000)return;
+  var cv=document.getElementById("cv");if(!cv)return;
+  if(cv.style.visibility==="hidden"||cv.style.opacity==="0")return;
+  var ex=document.getElementById("scExtra");
+  if(ex&&ex.style.opacity==="1")return;
+  var pp=document.getElementById("scPremiumPro"),sv=document.getElementById("scSeven");
+  if(pp&&pp.style.display&&pp.style.display!=="none")return;
+  if(sv&&sv.childElementCount)return;
+  var w=document.getElementById("waiting"),b=document.getElementById("blocked");
+  if((w&&w.classList.contains("show"))||(b&&b.classList.contains("show")))return;
+  try{
+   /* PRISM V2 flicker guard: strip region do alag rows me dekho aur
+      blank do baar (800ms+ antar) confirm ho tabhi ek re-render,
+      woh bhi 10s me ek baar se zyada nahi. Pehle har ~1s render(true)
+      chal sakta tha — canvas clear/draw se patti kabhi aa kabhi ja
+      hoti thi. */
+   var ctx=cv.getContext("2d"),seen=false;
+   for(var ry=900;ry<=1030&&!seen;ry+=65){
+    var d=ctx.getImageData(120,ry,1680,40).data;
+    for(var i=3;i<d.length;i+=64){if(d[i]>8){seen=true;break;}}
+   }
+   if(seen){wdBlank=0;return;}
+   if(!wdBlank){wdBlank=Date.now();return;}
+   if(Date.now()-wdBlank<800)return;
+   wdBlank=0;
+   if(window.render){wdLast=Date.now();window.render(true);}
+  }catch(e){wdOff=true;}
+ },400);
+ fit();
+}catch(e){}})();
+</script></head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<canvas id="scExtra" width="1920" height="1080" style="position:absolute;inset:0;opacity:0;pointer-events:none"></canvas>
+<div id="scSeven" style="position:absolute;inset:0;pointer-events:none"></div>
+<iframe id="scPremiumPro" title="SixCast Premium Pro" scrolling="no"></iframe>
+<style>body:has(>#anim.show) #scManualBoard{visibility:hidden!important}</style>
+<img id="anim" alt="">
+<div id="waiting">SixCast OBS - Waiting For Match…</div>
+<div id="blocked"><div><h1 id="blockedTitle">SixCast</h1><p id="blockedText"></p></div></div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="sc-cricace.js?v=boards3"></script>
+<script src="sc-manual/data.js?v=boards3"></script>
+<script src="sc-manual/packs.js?v=boards3"></script>
+<script src="sc-manual/assets-data.js?v=boards3"></script>
+<script src="sc-manual/cards.js?v=boards3"></script>
+<script src="sc-four/four.js?v=boards3"></script>
+<script src="sc-diamond/diamond.js?v=boards3"></script>
+<script src="sc-motion/motion.js?v=pattifix1"></script>
+<script src="sc-slim/controls.js?v=boards3"></script>
+<script src="sc-slim/card-bots.js?v=boards3"></script>
+<script src="sc-slim/slim.js?v=boards3"></script>
+<script src="sc-apex/apex.js?v=boards3"></script>
+<script src="sc-manual/m25-profiles.js?v=boards3"></script>
+<script src="sc-ispl/ispl.js?v=boards3"></script>
+<script src="sc-matchday/art.js?v=boards3"></script>
+<script src="sc-matchday/live.js?v=boards3"></script>
+<script src="sc-league/assets.js?v=boards3"></script>
+<script src="sc-league/league.js?v=boards3"></script>
+<script src="sc-league/adapter.js?v=boards3"></script>
+<script src="sc-premium-pro/adapter.js?v=boards3"></script>
+<script src="sc-five/art.js?v=boards3"></script>
+<script src="sc-five/live.js?v=boards3"></script>
+<script src="sc-tsa-aqua/art.js?v=aqua1"></script>
+<script src="sc-tsa-aqua/live.js?v=aqua1"></script>
+<script src="sc-club-t10/art.js?v=boards3"></script>
+<script src="sc-club-t10/bot.js?v=linkremove20261229"></script>
+<script src="sc-club-t10/live.js?v=pattifix1"></script>
+<script src="sc-club-t10/manual-live.js?v=boards3"></script>
+<script src="sc-board-bots.js?v=mini-atv20261229"></script>
+<script src="sc-seven/normalize.js?v=boards3"></script>
+<script src="sc-seven/art.js?v=boards3"></script>
+<script src="sc-premium-pro/manifest.js?v=boards3"></script>
+<script src="sc-complete.js?v=boards3"></script>
+<script src="sc-render.js?v=boards3"></script>
+<script src="sc-route.js?v=boards3"></script>
+<script src="sc-seven/live.js?v=boards3"></script>
+<script src="sc-vekra-sf/overlay.js?v=sf02a"></script>
+<script src="sc-vekra-gold/assets.js?v=kg2"></script>
+<script src="sc-vekra-gold/art.js?v=kg2"></script>
+<script src="sc-vekra-gold/overlay.js?v=kg5"></script>
+ <script src="sc-atv/model.js?v=1"></script>
+ <script src="sc-atv/assets.js?v=1"></script>
+ <script src="sc-atv/royal.js?v=3"></script>
+<script>
+"use strict";
+/* SixCast OBS Live - real premium/ultra template plates + layout.json text,
+   real animation packs (animated WebP), card system. Settings from Firestore
+   obsLive/{token}, URL params m/tpl/anim/card/event, localStorage fallback. */
+const SCORE_PROXY_URL="https://sixcast-live-score.majisacctv.workers.dev/api/obs-score";
+/* FAILOVER (21 Dec 2026): primary score bot band ho to backup bot apne aap
+   chalega; dono band hon to aakhri score patti par tika rahega, gayab nahi. */
+const SCORE_BACKUP_URL="https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/obs-score"; /* 29 Dec Waiting fix: backup alag Worker/rasta, primary jaisa hi nahi */
+async function fetchScoreVia(url,id,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
+ try{/* 25 Dec lag fix: Worker CDN stale-while-revalidate=5 purana score
+    5s tak de sakta tha. 1-second bucket se har second fresh key,
+    usi second ke sab viewers ek hi shared response use karte hain. */
+  const bucket=Math.floor(Date.now()/250);
+  const r=await fetch(url+"?matchId="+encodeURIComponent(id)+"&_="+bucket,{cache:"no-store",signal:c.signal});
+  return r.ok?await r.json():null;}finally{clearTimeout(t);}}
+async function fetchScoreFast(id){
+ /* PERMANENT DELETE (29 Dec 21:31): primary OBS Worker hi asal hai.
+    Android backup ka purana/aage chipka score primary ko kabhi
+    overwrite nahi karega; backup sirf primary fail ho tab. */
+ const p1=fetchScoreVia(SCORE_PROXY_URL,id,2500).catch(()=>null);
+ const p2=Promise.resolve(null); /* Android purana rasta band */
+ const primary=await Promise.race([p1,new Promise(r=>setTimeout(()=>r(undefined),900))]);
+ if(primary&&!primary.error&&primary.loaded!==false){scoreFailStreak=0;POLL_MS=120;presenceScoreAt=Date.now();presenceWorker="Primary";return primary;}
+ const both=await Promise.all([p1,p2]);
+ const best=(both[0]&&!both[0].error&&both[0].loaded!==false)?both[0]:both[1];
+ if(best&&!best.error&&best.loaded!==false){scoreFailStreak=0;POLL_MS=120;presenceScoreAt=Date.now();presenceWorker=best===both[0]?"Primary":"Backup";return best;}
+ scoreFailStreak++;POLL_MS=scoreFailStreak<3?500:2000;
+ return best||both[0]||both[1]||null;
+}
+
+/* BROWSER BRIDGE (27 Dec 2026): purana score bot ban/fail ho to browser
+   page se aaya data assets worker KV se padho. Key md5(sixcast-bridge-id),
+   event me SCBRIDGE1:+JSON. Sirf fresh (90s) data, design/score logic same. */
+function scMd5(s){function L(x,c){return(x<<c)|(x>>>(32-c))}
+function A(x,y){const l=(x&0xffff)+(y&0xffff),m=(x>>16)+(y>>16)+(l>>16);return(m<<16)|(l&0xffff)}
+const K=[];for(let i=0;i<64;i++)K[i]=Math.floor(Math.abs(Math.sin(i+1))*4294967296);
+const S=[7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+const bytes=[...new TextEncoder().encode(s)];const bitLen=bytes.length*8;
+bytes.push(0x80);while(bytes.length%64!==56)bytes.push(0);
+for(let i=0;i<8;i++)bytes.push(i<4?(bitLen>>>(8*i))&255:0);
+let a0=0x67452301,b0=0xefcdab89,c0=0x98badcfe,d0=0x10325476;
+for(let o=0;o<bytes.length;o+=64){const M=[];for(let i=0;i<16;i++)
+M[i]=bytes[o+4*i]|(bytes[o+4*i+1]<<8)|(bytes[o+4*i+2]<<16)|(bytes[o+4*i+3]<<24);
+let A1=a0,B1=b0,C1=c0,D1=d0;
+for(let i=0;i<64;i++){let F,g;
+if(i<16){F=(B1&C1)|(~B1&D1);g=i}else if(i<32){F=(D1&B1)|(~D1&C1);g=(5*i+1)%16}
+else if(i<48){F=B1^C1^D1;g=(3*i+5)%16}else{F=C1^(B1|~D1);g=(7*i)%16}
+F=A(A(A(F,A1),K[i]),M[g]);A1=D1;D1=C1;C1=B1;B1=A(B1,L(F,S[i]));}
+a0=A(a0,A1);b0=A(b0,B1);c0=A(c0,C1);d0=A(d0,D1);}
+return[a0,b0,c0,d0].map(x=>[0,8,16,24].map(sh=>((x>>>sh)&255).toString(16).padStart(2,"0")).join("")).join("");}
+let bridgeLastAt=0,bridgeCache=null,bridgeRegAt=0;
+async function registerBridge(id){const now=Date.now();if(now-bridgeRegAt<60000)return;bridgeRegAt=now;
+ try{const qk=scMd5("sixcast-bridge-queue");let list=[];
+  try{const r=await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+qk,{cache:"no-store"});
+   if(r.ok){const d=await r.json();const ev=String(d.event||"");
+    if(ev.startsWith("SCQUEUE1:"))list=JSON.parse(ev.slice(9))||[];}}catch(e){}
+  list=list.filter(x=>x&&x.id&&now-(x.at||0)<6*3600*1000&&String(x.id)!==String(id));
+  list.push({id:String(id),at:now});list=list.slice(-50);
+  await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+qk,{method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({matchId:"queue",event:"SCQUEUE1:"+JSON.stringify(list),eventAt:now,card:"bridge-queue",updatedAt:now})});
+ }catch(e){}}
+async function fetchBridgeScore(id){
+ registerBridge(id);
+ const now=Date.now();
+ if(bridgeCache&&String(bridgeCache.matchId)===String(id)&&now-bridgeLastAt<1000)return bridgeCache;
+ bridgeLastAt=now;
+ try{
+  const r=await fetch("https://sixcast-obs-assets.sixcast.workers.dev/"+"settings/"+scMd5("sixcast-bridge-"+id),{cache:"no-store"});
+  if(!r.ok)return null; const d=await r.json();
+  const ev=String(d.event||""); if(!ev.startsWith("SCBRIDGE1:"))return null;
+  const s=JSON.parse(ev.slice(10));
+  if(String(s.matchId)!==String(id))return null;
+  if(!s.observedAtMs||Date.now()-s.observedAtMs>5000)return null;
+  bridgeCache=s; return s;
+ }catch(e){return null;}
+}
+const sevenStarted=Date.now();
+let lastSevenCommand=0;
+let POLL_MS=120, scoreFailStreak=0; const ASSETS="https://sixcast-obs-assets.sixcast.workers.dev/";
+const $=id=>document.getElementById(id);
+const q=new URLSearchParams(location.search);
+if(window.SCFour)SCFour.install();
+if(window.SCDiamond)SCDiamond.install();
+if(window.SCMotion)SCMotion.install();
+const PREMIUM=["obs-vekra-kesari-gold","obs-vekra-sf-02","obs-atv-royal-shield","obs-league",...window.SCPremiumPro.ids,...Object.keys(window.SCMotion?.ids||{}),...Object.keys(window.SCDiamond?.ids||{}),...SC7Data.ids,...Object.keys(window.SCFour?.ids||{}),"aurora","crimson","imperial","jade","platinum","plum","sapphire","solar","stealth","titanium","volt"];
+const ULTRA=["ultra-cobalt","ultra-emerald","ultra-glacier","ultra-indigo","ultra-nova","ultra-ruby","ultra-volt"];
+const LEGACY={"premium-classic":"imperial","solar-alloy":"solar","crimson-carbon":"crimson",
+ "ultra":"ultra-cobalt","premium":"imperial"};
+const REMOVED_TPL=new Set(["obs-apex-regent", "obs-apex-icebreaker", "obs-apex-pixel-rush", "obs-apex-marina", "obs-apex-blue-willow", "obs-apex-redline", "obs-apex-malachite", "obs-apex-eclipse", "imperial", "aurora", "crimson", "jade", "platinum", "plum", "sapphire", "solar", "stealth", "titanium", "volt", "ultra-cobalt", "ultra-emerald", "ultra-glacier", "ultra-indigo", "ultra-nova", "ultra-ruby", "ultra-volt"]);
+function normTpl(t){t=String(t||"").toLowerCase();t=LEGACY[t]||t;return REMOVED_TPL.has(t)?"obs-ispl-01-gold":t;}
+const PACKS={D02:"orbit",D03:"impact",D05:"seam",SPLIT:"split",MATCHPLAY:"matchplay",
+ orbit:"orbit",impact:"impact",seam:"seam",split:"split",matchplay:"matchplay"};
+const EVENTS=["fifty","four","freehit","hattrick","hundred","noball","replay","runout","six","wicket"];
+let settings={matchId:q.get("t")?"":(q.get("m")||q.get("matchId")||""), /* JAD FIX: token wali link me URL ka purana m kabhi nahi lagega */template:normTpl(q.get("tpl")||q.get("template")||"obs-ispl-01-gold"),
+ animation:q.get("anim")||q.get("animation")||"D02",animOn:q.get("animOn")!=="0"};
+let blockedReason="",registeredChannel="",noLock=true,settingsKnown=false; /* 24 Dec 2026 owner order: channel/device lock sabke liye hata diya. Sirf permanent ban (logo hide) block karega. */
+const overlaySessionId=(()=>{try{
+  let id=localStorage.getItem("sixcastOverlayDeviceId")||"";
+  if(!/^[a-f0-9]{32,64}$/.test(id)){
+    const a=new Uint8Array(24);crypto.getRandomValues(a);
+    id=Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");
+    localStorage.setItem("sixcastOverlayDeviceId",id);
+  }
+  return id;
+ }catch(e){const a=new Uint8Array(12);crypto.getRandomValues(a);
+  return Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");}})();
+function setBlocked(reason,title,text){
+ if(blockedReason===reason)return;blockedReason=reason;
+ if(reason){if(kgSelected())window.VekraGold?.reset(); if(sfSelected())window.VekraSF?.reset();if(atvSelected())ATVRoyal.reset();window.SCMotion?.stop();window.SCPremiumPro?.stop();window.SCLeague?.stop();SCManual.reset();SCSeven.reset();cancelAuto();score=null;prev=null;
+  if(reason==="banned"){$("blocked").classList.remove("show");}
+  else{$("blockedTitle").textContent=title;$("blockedText").textContent=text;$("blocked").classList.add("show");}
+  $("cv").style.display="none";
+  hideAnim();$("waiting").classList.remove("show");}
+ else{$("blocked").classList.remove("show");$("cv").style.display="";render();}
+}
+async function claimSession(){/* lock hata diya: session/device claim band hai, link har device/network par chalegi. Sirf permanent ban block karega. */}
+/* ---------- Live Links presence (24 Dec 2026) ----------
+   Admin "Live Links" tab ke liye heartbeat. Firestore rules unauth
+   overlay write band karte hain aur Worker par alag presence route
+   nahi hai, isliye heartbeat Worker settings route par ek DERIVED
+   presence token par jata hai: sha256(linkToken+":sixcast-presence-v1").
+   Ye asli link settings se bilkul alag document hai - settings
+   overwrite/race ka koi risk nahi, aur presence token se asli link
+   token nahi nikala ja sakta. Worker sirf whitelisted fields rakhta
+   hai, isliye encoding: card="LinkType|status", cardAt=overlay start
+   time, event=score summary, tournamentUrl=registered channel ID.
+   Demo link heartbeat nahi bhejta. Banned/blocked link "live" nahi,
+   apni status ke saath dikhta hai. Heartbeat fail ho to patti par
+   koi asar nahi padta. */
+const presenceStartedAt=Date.now();
+let presenceScoreAt=0,presenceWorker="",presenceLastSentAt=0;
+let presenceMeta={},presenceTokenPromise=null,bannedLatch=false;
+function presenceTokenFor(token){
+ if(!presenceTokenPromise){
+  presenceTokenPromise=(async()=>{
+   try{
+    const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token+":sixcast-presence-v1"));
+    return Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,"0")).join("");
+   }catch(e){return "";}
+  })();
+ }
+ return presenceTokenPromise;
+}
+function presenceScoreText(){
+ try{
+  if(!score||score.loaded===false)return "";
+  const team=String(score.battingTeam||"").trim();
+  const runs=score.score,runsOk=runs!==undefined&&runs!==null&&runs!=="";
+  if(!team&&!runsOk)return "";
+  let t=(team?team+" ":"")+(runsOk?String(runs):"");
+  if(score.wickets!==undefined&&score.wickets!==null&&score.wickets!=="")t+="/"+score.wickets;
+  if(score.overs!==undefined&&score.overs!==null&&score.overs!=="")t+=" ("+score.overs+" ov)";
+  if(score.resultText)t=String(score.resultText);
+  return t.trim().slice(0,120);
+ }catch(e){return "";}
+}
+async function sendPresence(){
+ const token=q.get("t");
+ if(!token||q.get("demo")==="1"||!settingsKnown)return;
+ /* Band link par heartbeat bhi halka: 12s ki jagah 60s, load kam. */
+ if((window.__scLinkRemoved||window.__scTournamentStopped&&!settings.matchId)&&Date.now()-presenceLastSentAt<60000)return;
+ presenceLastSentAt=Date.now();
+ try{
+  const pt=await presenceTokenFor(token);
+  if(!pt)return;
+  const mid=String(settings.matchId||"");
+  const hasMatch=!!mid&&mid!=="0";
+  const status=blockedReason==="banned"?"banned":(blockedReason?"blocked:"+blockedReason:(hasMatch?"live":"waiting"));
+  const type=q.get("prism")==="1"?"Prism":"OBS / vMix";
+  const source=mid.startsWith("cricace:")?"CricAce":"CricHeroes";
+  const body={
+   uid:presenceMeta.uid||"",ownerEmail:presenceMeta.ownerEmail||"",
+   matchId:mid,matchLink:settings.matchLink||presenceMeta.matchLink||"",
+   template:tplId(),animation:String(settings.animation||""),
+   channel:registeredChannel||presenceMeta.channel||"",
+   tournamentUrl:presenceMeta.channelId||"",
+   card:type+"|"+status+"|"+source+"|"+(presenceWorker||""),cardAt:presenceStartedAt,eventAt:presenceScoreAt,
+   event:status==="live"?presenceScoreText():"",
+   slotIndex:Number(presenceMeta.slotIndex||0)
+  };
+  await fetch(ASSETS+"settings/"+pt,{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(body),keepalive:true});
+ }catch(e){/* presence fail = patti par koi asar nahi */}
+}
+let score=null,prev=null,layout=null,layoutTpl="",cardMode="",
+ cardUntil=0,cardCtx={},animTimer=null,animGen=0,animDur={},lastCardAt=0,lastEventAt=0,fontsReady=false;
+const imgCache={};
+ const atvSelected=()=>tplId()==="obs-atv-royal-shield";
+function kgSelected(){return tplId()==="obs-vekra-kesari-gold"}
+function kgPaint(s,id){
+ if(!kgSelected()||blockedReason||!s||String(id)!==String(settings.matchId))return
+ const api=window.VekraGold
+ if(!api)return
+ const opt={animOn:settings.animOn!==false,owner:()=>!blockedReason&&kgSelected()&&String(id)===String(settings.matchId)}
+ if(api.update(s,id,opt)){score=s;window.__scHadScore=1}
+}
+function sfSelected(){return tplId()==="obs-vekra-sf-02"}
+function sfPaint(s,id){
+ if(!sfSelected()||blockedReason||!s||String(id)!==String(settings.matchId))return
+ const api=window.VekraSF
+ if(!api)return
+ const opt={animOn:settings.animOn!==false,owner:()=>!blockedReason&&sfSelected()&&String(id)===String(settings.matchId)}
+ if(api.update(s,id,opt)){score=s;window.__scHadScore=1}
+}
+function tplId(){let t=String(settings.template||"imperial").toLowerCase();t=LEGACY[t]||t;
+ return (PREMIUM.includes(t)||ULTRA.includes(t))?t:"obs-ispl-01-gold";}
+function isUltra(){return ULTRA.includes(tplId());}
+function pack(){return PACKS[String(settings.animation||"D02").toUpperCase()]||PACKS[String(settings.animation||"").toLowerCase()]||"orbit";}
+function loadImg(src){if(imgCache[src])return imgCache[src];
+ imgCache[src]=new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src;});
+ return imgCache[src];}
+async function loadFonts(){
+ const files=["BarlowCondensed_700Bold.ttf","BarlowCondensed_700Bold_Italic.ttf","DMSans_700Bold.ttf",
+ "DMSans_400Regular.ttf","Inter_700Bold.ttf","Montserrat_700Bold_Italic.ttf","Montserrat_700Bold.ttf",
+ "Oswald-Bold.ttf","Oswald-Regular.ttf","Inter-Bold.otf","Inter-SemiBold.otf","Inter-Medium.otf",
+ "Inter-Regular.otf","SpaceGrotesk_700Bold.ttf"];
+ await Promise.all(files.map(async f=>{try{const ff=new FontFace("SC-"+f,"url("+ASSETS+"fonts/"+f+")");
+  await ff.load();document.fonts.add(ff);}catch(e){}}));
+ fontsReady=true;}
+async function loadLayout(){if(kgSelected()){window.VekraGold?.preload();return null} if(sfSelected()){window.VekraSF?.preload();return null}
+  if(atvSelected()){ATVRoyal.preload();return null}
+ const t=tplId();if(t==="obs-league"||window.SCPremiumPro.isPro(t))return null;if(window.SCMotion?.ids[t]||SCSeven.isSeven(t)||window.SCFour?.ids[t]||window.SCDiamond?.ids[t])return null;scFourBuffer=null;if(layout&&layoutTpl===t)return layout;
+ try{layout=await (await fetch(ASSETS+t+"/layout.json",{cache:"no-cache"})).json();layoutTpl=t;}
+ catch(e){layout=null;} return layout;}
+function preloadAnim(){if(kgSelected())return; if(sfSelected())return;if(atvSelected())return;if(tplId()==="obs-league"||window.SCClub?.has(tplId()))return;EVENTS.forEach(e=>{const i=new Image();i.src=ASSETS+"anim/"+pack()+"/"+e+".webp";});
+ fetch(ASSETS+"anim/manifest.json").then(r=>r.json()).then(m=>{
+  const walk=o=>{if(!o||typeof o!=="object")return;
+   for(const k in o){const v=o[k];
+    if(v&&typeof v==="object"&&(v.duration||v.durationSec||v.seconds||v.duration_seconds)){
+     const mm=String(k).match(/(orbit|impact|seam|split|matchplay)[\/_-](\w+)/i)||String(v.path||v.file||"").match(/(orbit|impact|seam|split|matchplay)\/(\w+)\.webp/i);
+     if(mm)animDur[mm[1].toLowerCase()+"/"+mm[2].toLowerCase()]=(v.duration||v.durationSec||v.seconds||v.duration_seconds)*1000;}
+    walk(v);}};walk(m);}).catch(()=>{});}
+/* ---------- value derivation ---------- */
+const num=v=>(v===null||v===undefined||v==="")?null:Number(v);
+function shortName(n){n=String(n||"").replace(/\s*\(c\)\s*/i,"").trim();if(!n)return"";
+ const p=n.split(/\s+/);return p.length>1?(p[0][0]+". "+p.slice(1).join(" ")):n;}
+function sr(r,b){return b? (100*r/b).toFixed(2):"0.00";}
+function econ(r,o){const p=String(o||"0").split(".");const balls=(+p[0])*6+(+(p[1]||0));
+ return balls?(r/(balls/6)).toFixed(2):"0.00";}
+function batCard(s){let c=s.battingCard||s.batting||s.batsmenCard||[];
+ if(!c.length)c=(s.batsmen||[]).map(b=>({...b,status:b.striker?"not out *":"not out"}));
+ const rows=c.map(b=>({name:b.name||b.player||"",runs:num(b.runs)??0,balls:num(b.balls)??0,
+  fours:num(b.fours)??"",sixes:num(b.sixes)??"",
+  status:b.dismissal||(b.status==="NOT_OUT"?"not out":b.status==="YET_TO_BAT"?"yet to bat":b.status||b.howOut||""),
+  rawStatus:b.status||"",striker:!!b.striker,
+  sr:b.sr||b.strikeRate||sr(num(b.runs)??0,num(b.balls)??0),out:!!(b.out||b.isOut),playerId:b.playerId||b.id||""}));
+ return [...rows.filter(r=>r.rawStatus!=="YET_TO_BAT"),...rows.filter(r=>r.rawStatus==="YET_TO_BAT")];}
+function bowlCard(s){let c=s.bowlingCard||s.bowling||s.bowlers||[];
+ if(!c.length&&s.bowler)c=[s.bowler];
+ return c.map(b=>({name:b.name||b.player||"",overs:b.overs??"",maidens:num(b.maidens)??"",
+  runs:num(b.runs)??0,wickets:num(b.wickets)??0,dots:num(b.dots)??"",
+  econ:b.econ||b.economy||econ(num(b.runs)??0,b.overs),playerId:b.playerId||b.id||""}));}
+/* Returning/New bowler aate hi THIS OVER box khali (22 Dec 2026):
+   feed over poora hone ke baad bhi purane over ke chips bhejta rehta hai
+   aur pehli ball par hi naye chips deta hai - isliye returning bowler
+   card ke saath strip par purana over dikhta tha. Over poora (balls%6==0)
+   aur chips me 6 legal ball hon to woh poora hua over hai: strip ke
+   liye turant khali karo, chips lastOverChips me rakho taaki Returning
+   Bowler card ka pichla over record ho sake. Naye over ki pehli
+   wide/no-ball (legal 0) kabhi saaf nahi hogi. Result/final over par
+   chips waise hi rahenge. */
+/* THIS OVER monotonic guard (27 Dec 2026, Bhanu bhai order): naya over
+   shuru hokar ek ball padne ke baad bhi feed kabhi purane over ke chips
+   bhej deta tha (score/balls naya, chips purane) aur THIS OVER me last
+   over wapas aa jata tha, kabhi 2-3 baar. Niyam: current over me jitni
+   legal ball padi hain (balls%6), chips me usse zyada legal ball hon to
+   woh chips purane over ke hain - THIS OVER me kabhi mat dikhao, current
+   over ke aakhri sahi chips hi rakho. Same over me chips peeche jayein
+   (khaali/kam) to bhi sahi chips tike rahenge. Over sirf aage badhega,
+   peeche kabhi nahi. */
+let thisOverGuard={key:"",over:-1,balls:-1,chips:[]};
+/* THIS OVER FIX (29 Dec 2026): feed ke commentary chips score se peeche
+   aate the, isliye This Over khali ya 1-2 ball par atka rehta tha.
+   Ab har ball par score/wicket ke badlav se chip khud banta hai.
+   Feed chips pure (legal == current over ki balls) hon to wahi rahenge,
+   kam hon to derived chips se This Over har ball bhara rahega. */
+let scDerivedOver={key:"",prev:null,overs:{}};
+function scLegalChips(a){return (a||[]).filter(c=>!/(WD|NB)/i.test(String(c?.label??c).trim())).length}
+/* 30 Dec 52W chip fix: ek ball par 9 se zyada runs namumkin hai. Stale
+   prev score se jump aaye to kul runs ek chip par judkar 52W jaisa
+   chip banta tha. Aisa label kabhi mat dikhao - wicket/wide/no-ball
+   rakho, runs anjaan rakho; feed ke asal chips aate hi badal jayenge. */
+function scSanChip(c){
+ const t=String(c?.label??c).trim();
+ const m=t.match(/^(\d+)(W|WD|NB)?$/i);
+ /* 30 Dec 9W chip fix (Bhanu bhai photo, pehli wide par 9W): ek ball
+    par wicket ke saath 6 se zyada runs namumkin hai. Purana guard
+    sirf 9 se upar rokta tha, isliye purana fall-of-wicket chip 9W
+    bankar nikal gaya. 7W/8W/9W bhi kabhi mat dikhao. */
+ if(m&&m[2]&&m[2].toUpperCase()==="W"&&+m[1]>6)return "\u2022";
+ if(m&&+m[1]>9)return (m[2]&&m[2].toUpperCase()!=="W")?m[2].toUpperCase():"\u2022";
+ return t;
+}
+/* 30 Dec NB/WD chip fix (Bhanu bhai photo): asal no-ball par 1 run
+   aaya, strip "2WD" dikha rahi thi. Niyam: wide = WD (extra run par
+   kul runs ke saath 2WD), no-ball = NB, no-ball par bat/extra run
+   aaye to "1+NB". Chip ke kul runs: 1+NB = 2, NB/WD = 1, 2WD = 2. */
+function scChipRuns(c){
+ const t=String(c?.label??c).trim().toUpperCase();
+ let m=t.match(/^(\d+)\+NB$/);if(m)return 1+ +m[1];
+ m=t.match(/^(\d+)(?:WD|NB|W)?$/);if(m)return +m[1];
+ if(t==="WD"||t==="NB")return 1;
+ return 0;
+}
+/* Illegal ball WD hai ya NB, asal data se pehchano: extrasDetail ke
+   wides/noBalls badlav se, woh na mile to batsman ki balls-faced se
+   (no-ball ball-faced count hoti hai, wide nahi). */
+function scExtraInfo(s){
+ const ex=(s.extrasDetail&&typeof s.extrasDetail==="object")?s.extrasDetail:
+  (s.extras&&typeof s.extras==="object")?s.extras:null;
+ const bat=Array.isArray(s.batsmen)?s.batsmen:[];
+ return {wides:ex?num(ex.wides):null,
+  noBalls:ex?num(ex.noBalls??ex.noballs):null,
+  batBalls:bat.length?bat.reduce((a,b)=>a+(num(b.balls)??0),0):null};
+}
+function scDerivedChips(s,balls,key,feed){
+ const score=num(s.score)??0,wk=num(s.wickets)??0;
+ const d=scDerivedOver;
+ if(d.key!==key){d.key=key;d.prev=null;d.overs={};d.seen={};}
+ if(!d.seen)d.seen={};
+ const overIdx=balls>0&&balls%6===0?balls/6-1:Math.floor(balls/6);
+ const inOver=balls%6===0?(balls>0?6:0):balls%6;
+ /* Feed chips zyada pure hon to unhi se seed karo (beech over me
+    khulne par purani balls wahi se milti hain). */
+ const feedChips=Array.isArray(feed)?feed.map(scSanChip):[];
+ let feedNew=false;
+ /* 30 Dec pehli ball W jad: commentary khaali ho to backend purane
+    over ka fall-of-wicket chip (12W/15W) current over me bhej deta
+    tha, strip use W dikhati thi. Wicket gira hi nahi (wk prev ke
+    barabar) aur feed W chip de to woh chip purana hai - seed mat
+    karo, score-delta se asal chip banega. */
+ const feedStaleW=!!(d.prev&&wk<=d.prev.wk&&balls>d.prev.balls&&balls-d.prev.balls<=6&&feedChips.some(c=>/W$/.test(c)));
+ /* Pehli wide/no-ball par feed purana W chip (9W) bhej de to seed
+    mat karo: legal ball badhi hi nahi, naya chip extra ka hai,
+    derived WD/NB lagega. */
+ const feedExtraW=!!(d.prev&&balls===d.prev.balls&&score>d.prev.score&&wk<=d.prev.wk&&
+  feedChips.length===(d.overs[overIdx]||[]).length+1&&/W$/.test(feedChips[feedChips.length-1]||""));
+ if(!feedStaleW&&!feedExtraW&&feedChips.length&&scLegalChips(feedChips)<=inOver&&(scLegalChips(feedChips)>scLegalChips(d.overs[overIdx])||scLegalChips(feedChips)===inOver)){
+  /* Feed chip plain NB/WD deta hai, extra run gayab kar deta hai:
+     derived ka asal "1+NB"/"2WD" usi jagah par barkarar rakho. */
+  const old=d.overs[overIdx]||[];
+  feedNew=feedChips.length>old.length;
+  /* 9W hataane ke baad feed me wide chip nahi bachta (["9W","1"] ->
+     ["1"]), seed derived WD ko overwrite kar deta tha aur wide gayab
+     ho jati thi. Derived extra chip (WD/NB) feed me na ho to use
+     apni jagah rakho, legal chips feed se bharo. */
+  const isExtra=c=>/(WD|NB)/i.test(String(c));
+  if(old.some(isExtra)&&feedChips.filter(isExtra).length<old.filter(isExtra).length){
+   const merged=[];let fi=0;
+   for(const c of old){if(isExtra(c))merged.push(c);else if(fi<feedChips.length)merged.push(feedChips[fi++]);}
+   while(fi<feedChips.length)merged.push(feedChips[fi++]);
+   if(scLegalChips(feedChips)>scLegalChips(old))feedNew=true;
+   d.overs[overIdx]=merged;
+  }else
+  d.overs[overIdx]=feedChips.map((c,i)=>{
+   if((c==="NB"&&/^\d+\+NB$/.test(old[i]||""))||(c==="WD"&&/^\d+WD$/.test(old[i]||"")))return old[i];
+   /* Derived pehle galat type maan baitha ho (signal late aaya) to
+      feed ka asal type jeetega, kul runs derived se rahenge. */
+   if(c==="NB"&&/^\d+WD$/.test(old[i]||"")){const r=scChipRuns(old[i]);return r>1?(r-1)+"+NB":"NB";}
+   if(c==="WD"&&/^\d+\+NB$/.test(old[i]||"")){const r=scChipRuns(old[i]);return r>1?r+"WD":"WD";}
+   /* Feed chip score ke saath hi aaya: plain NB/WD par extra run
+      score delta se jodo (NB+1 run = 1+NB, wide+1 = 2WD). */
+   if(feedChips.length===old.length+1&&i===feedChips.length-1&&d.prev&&
+      balls===d.prev.balls&&score>d.prev.score){
+    const runs=score-d.prev.score;
+    if(c==="NB"&&runs>1&&runs<=10)return (runs-1)+"+NB";
+    if(c==="WD"&&runs>1&&runs<=9)return runs+"WD";
+   }
+   return c;
+  });
+ }
+ const exNow=scExtraInfo(s);
+ /* Over boundary par naye over ke extra chip pehle se hon to wahi
+    over dikhao, warna agle poll par WD gayab ho jata tha aur flip
+    par dobara judta tha. */
+ let retOver=(balls>0&&balls%6===0&&(d.overs[overIdx+1]||[]).length)?overIdx+1:overIdx;
+ /* Feed me nayi ball ka chip aa gaya ho to wahi kaafi hai: score
+    delta se dusra chip jodna double count hota tha. */
+ if(!feedNew&&d.prev&&balls===d.prev.balls&&score>d.prev.score){
+  /* Legal ball nahi badhi, runs badhe = wide ya no-ball. Pehle
+     hamesha WD maan lete the, isliye no-ball+1 run "2WD" ban jata tha.
+     Over poora hone ke baad aayi illegal ball naye over ki hai. */
+  const runs=score-d.prev.score;
+  const isNB=(d.prev.noBalls!=null&&exNow.noBalls!=null&&exNow.noBalls>d.prev.noBalls)||
+   (d.prev.batBalls!=null&&exNow.batBalls!=null&&exNow.batBalls>d.prev.batBalls);
+  const chip=isNB?(runs>1&&runs<=10?(runs-1)+"+NB":"NB"):(runs>1&&runs<=9?runs+"WD":"WD");
+  retOver=balls>0&&balls%6===0?overIdx+1:overIdx;
+  /* 30 Dec NB/WD auto-badhna fix (Bhanu bhai: NB WD NB WD auto
+     badh raha, Aashish 0-139): score purana/naya flip ho to wahi
+     wide har flip par naya chip bankar jud jata tha, type bhi
+     batBalls signal flip se NB/WD badalta rehta tha. Ek hi
+     (over,balls,score,wickets) par extra chip sirf ek baar.
+     Asal dusri wide par score aage badhega, woh chip lagega.
+     Ek over me 12 se zyada extra chip kabhi nahi (139 wala rok). */
+  const sig=retOver+"|"+balls+"|"+score+"|"+wk;
+  const curOver=d.overs[retOver]=d.overs[retOver]||[];
+  if(!d.seen[sig]&&curOver.filter(c=>/(WD|NB)/i.test(String(c))).length<12){
+   d.seen[sig]=1;curOver.push(chip);
+  }
+ }else if(!feedNew&&d.prev&&balls>d.prev.balls){
+  /* Ek se zyada ball ek saath aaye (strip beech me khula / poll
+     jump) to bhi har ball ka chip turant bane, This Over atke nahi.
+     Beech wali anjaan ball par dot, kul runs/wicket aakhri chip par;
+     feed ke asal chips aate hi upar seed se badal jayenge. */
+  const delta=balls-d.prev.balls,runs=Math.max(0,score-d.prev.score),out=wk>d.prev.wk;
+  for(let i=1;i<=delta;i++){
+   const pos=d.prev.balls+i,oi=pos%6===0?pos/6-1:Math.floor(pos/6);
+   const chip=i<delta?"\u2022":(out?(runs>0&&runs<=6?runs+"W":"W"):(runs<=9?String(runs):"\u2022"));
+   (d.overs[oi]=d.overs[oi]||[]).push(chip);
+  }
+ }
+ /* Prev kabhi peeche nahi: purani snapshot score peeche le jaye to
+    prev wahi nahi hoga, warna fresh score wapas aate hi wahi
+    wide/no-ball dobara chip bankar jud jata tha (NB WD auto). */
+ if(!d.prev||balls>d.prev.balls||(balls===d.prev.balls&&score>=d.prev.score&&wk>=d.prev.wk))
+  d.prev={balls,score,wk,...exNow};
+ /* Beech over me khula aur feed bhi peeche: anjaan purani ball par
+    dot lagakar count pura rakho, taaki patti This Over khaali na
+    dikhaye; agli har ball asal chip turant judega. */
+ let cur=d.overs[retOver]||(d.overs[retOver]=[]);
+ if(retOver===overIdx&&inOver>0&&scLegalChips(cur)<inOver){
+  const pad=Array(inOver-scLegalChips(cur)).fill("\u2022");
+  cur=d.overs[overIdx]=[...pad,...cur];
+ }
+ return cur;
+}
+
+function normalizeThisOver(s){
+ if(!s||s.error)return s;
+ const om=String(s.overs??"").match(/^(\d+)(?:\.([0-5]))?$/);
+ const balls=num(s.balls)??(om?+om[1]*6+Number(om[2]||0):null);
+ let chips=Array.isArray(s.thisOver)?s.thisOver.filter(c=>{const m=String(c?.label??c).trim().match(/^(\d+)W$/i);return !(m&&+m[1]>6)}).map(scSanChip):[];
+ const max=num(s.maxOvers)||num(s.totalOvers)||0;
+ const key=String(s.matchId||settings.matchId||"")+"|"+(Number(s.innings)||1);
+ const inOver=balls===null?null:balls%6;
+ const overIdx=balls===null||balls===0?null:(inOver===0?balls/6-1:Math.floor(balls/6));
+ /* 30 Dec 2W chip fix (9W ke baad Bhanu bhai: ab 2W aa raha hai):
+    wahi purana fall-of-wicket chip hai, bas runs chhote (2) hone se
+    >6 wala guard paar kar gaya. Asal saboot fallOfWickets hai: is
+    over me wicket gira hi nahi (FOW me is over ki entry nahi) to
+    feed ka W chip purana hai - hatao, derived asal chip (WD/1/dot)
+    lagega. FOW list adhoori ho (wickets se kam) to ye filter nahi
+    chalega, asal wicket kabhi nahi katega. Naye over ki pehli
+    wide/no-ball par legal ball 0 hai, wahan legal chip (2W) ho hi
+    nahi sakta - sirf WD/NB chip rahega. */
+ if(balls!==null&&inOver===0&&scLegalChips(chips)<6)
+  chips=chips.filter(c=>/(WD|NB)/i.test(String(c)));
+ const fowList=Array.isArray(s.fallOfWickets)?s.fallOfWickets:(Array.isArray(s.fow)?s.fow:null);
+ if(fowList&&balls!==null&&fowList.length>=(num(s.wickets)??0)){
+  const chipOver=inOver===0?(balls>0?overIdx+1:0):overIdx;
+  const fowThisOver=fowList.filter(f=>{const fm=String(f?.over??"").match(/^(\d+)(?:\.\d+)?$/);return fm&&+fm[1]===chipOver}).length;
+  let excess=chips.filter(c=>/W$/.test(c)).length-fowThisOver;
+  if(excess>0){
+   const at=chips.findIndex(c=>/W$/.test(c));
+   chips=chips.filter(c=>{if(excess>0&&/W$/.test(c)){excess--;return false}return true});
+   /* Hataaya gaya chip extra delivery tha (legal count pura hai)
+      to usi jagah WD rakho, wide gayab nahi hogi. */
+   if(inOver>0&&scLegalChips(chips)===inOver&&at>=0)chips.splice(at,0,"WD");
+  }
+ }
+ /* Feed khud NB/WD chip auto-badha kar bheje to bhi seema: ek over
+    me 12 se zyada extra chip screen par kabhi nahi. */
+ {let ex=0;chips=chips.filter(c=>{if(/(WD|NB)/i.test(String(c))){ex++;return ex<=12}return true});}
+ if(Array.isArray(s.thisOver))s.thisOver=[...chips];
+ const legal=chips.filter(c=>!/(WD|NB)/i.test(String(c?.label??c).trim())).length;
+ /* Wicket gira hi nahi aur feed current over me W chip de raha hai
+    to woh purana fall-of-wicket chip hai - hatao, derived asal chip
+    lagega. Asal wicket par wk badhta hai, tab W chip rahega. */
+ const scPrev=(scDerivedOver.key===key)?scDerivedOver.prev:null;
+ if(scPrev&&balls!==null&&balls>scPrev.balls&&balls-scPrev.balls<=6&&(num(s.wickets)??0)<=scPrev.wk&&chips.some(c=>/W$/.test(c))){chips.length=0;if(Array.isArray(s.thisOver))s.thisOver=[];}
+ const derivedChips=(balls!==null&&balls>=0)?scDerivedChips(s,balls,key,chips):[];
+ /* Feed ka plain NB/WD extra run gayab kar deta hai: derived ka
+    "1+NB"/"2WD" usi jagah par ho to wahi asal chip dikhao. */
+ if(chips.length&&chips.length===derivedChips.length){
+  for(let i=0;i<chips.length;i++)
+   if((chips[i]==="NB"&&/^\d+\+NB$/.test(derivedChips[i]))||(chips[i]==="WD"&&/^\d+WD$/.test(derivedChips[i])))
+    chips[i]=derivedChips[i];
+   else if(chips[i]==="NB"&&/^\d+WD$/.test(derivedChips[i])){const r=scChipRuns(derivedChips[i]);chips[i]=r>1?(r-1)+"+NB":"NB";}
+   else if(chips[i]==="WD"&&/^\d+\+NB$/.test(derivedChips[i])){const r=scChipRuns(derivedChips[i]);chips[i]=r>1?r+"WD":"WD";}
+  if(Array.isArray(s.thisOver))s.thisOver=[...chips];
+ }
+ const effOver=overIdx===null?0:(inOver===0&&balls>0?overIdx+1:overIdx);
+ if(overIdx!==null&&scDerivedOver.key===key){for(const k of Object.keys(scDerivedOver.overs))if(Number(k)!==overIdx&&Number(k)!==effOver)delete scDerivedOver.overs[k];}
+ /* 30 Dec Final 2nd innings This Over khali jad: innings/match badalte hi
+    purana guard (over 16) naye over 0 ko purana samajh kar chips khali
+    kar raha tha. Key badla = guard zero se shuru. */
+ if(thisOverGuard.key&&thisOverGuard.key!==key)thisOverGuard={key,over:-1,balls:-1,chips:[]};
+ const guardChips=()=>thisOverGuard.key===key&&thisOverGuard.over===effOver?[...thisOverGuard.chips]:[];
+ if(thisOverGuard.key===key&&balls!==null&&balls<thisOverGuard.balls){
+  /* Scorer correction: purane chips delete, feed ke taaza chips hi. */
+  thisOverGuard={key,over:overIdx,balls,chips:[...chips]};
+  scDerivedOver={key,prev:null,overs:{}};
+  s.thisOver=[...chips];
+  return s;
+ }
+ if(balls>0&&balls%6===0&&legal>=6&&!s.resultText&&!(max&&balls>=max*6)){
+  s.lastOverChips=chips.length?chips.map(c=>String(c?.label??c)):[...derivedChips];
+  s.thisOver=[];
+  thisOverGuard={key,over:overIdx,balls,chips:[]};
+  return s;
+ }
+ if(balls!==null&&balls>0&&inOver>0&&legal>inOver){
+  /* Chips purane over ke hain: lastOverChips me rakho, THIS OVER me
+     current over ke sahi chips hi dikhenge (na hon to khaali). */
+  s.lastOverChips=chips.map(c=>String(c?.label??c));
+  s.thisOver=scLegalChips(derivedChips)===inOver?[...derivedChips]:(scLegalChips(guardChips())===inOver?guardChips():[...derivedChips]);
+  return s;
+ }
+ if(thisOverGuard.key===key&&overIdx!==null&&effOver<thisOverGuard.over){
+  /* Poora data purane over ka hai: THIS OVER peeche nahi jayega. */
+  s.thisOver=[...thisOverGuard.chips];
+  return s;
+ }
+ if(thisOverGuard.key===key&&overIdx!==null&&effOver===thisOverGuard.over&&
+    legal<thisOverGuard.chips.filter(c=>!/(WD|NB)/i.test(String(c?.label??c).trim())).length){
+  /* Same over me chips peeche/khaali aaye (stale source): sahi chips rakho,
+     par ball aage badh chuki ho to derived pure chips turant dikhao. */
+  s.thisOver=scLegalChips(derivedChips)===inOver?[...derivedChips]:[...thisOverGuard.chips];
+  return s;
+ }
+ if(balls!==null&&(thisOverGuard.key!==key||balls>=thisOverGuard.balls))
+  thisOverGuard={key,over:overIdx===null?thisOverGuard.over:(inOver===0&&balls>0?overIdx+1:overIdx),balls,chips:[...chips]};
+ /* Derived fill: feed chips kam/khaali hon to score-delta chips lagao. */
+ if(balls!==null&&balls>=0){
+  const derived=derivedChips;
+  const feedLegal=(s.thisOver||[]).filter(c=>!/(WD|NB)/i.test(String(c?.label??c).trim())).length;
+  const derLegal=derived.filter(c=>!/(WD|NB)/i.test(String(c).trim())).length;
+  if(inOver>0&&feedLegal<inOver&&derLegal>feedLegal)s.thisOver=[...derived];
+  /* Feed legal pure hain par wide/no-ball chip gayab hai (9W filter
+     ho gaya) aur derived me asal WD/NB hai: derived chips dikhao,
+     warna wide screen se gayab ho jayegi. */
+  else if(inOver>0&&derLegal===inOver&&derived.length>(s.thisOver||[]).length&&
+   derived.some(c=>/(WD|NB)/i.test(String(c))))s.thisOver=[...derived];
+  /* Naye over ki pehli wide/no-ball: legal ball abhi 0, chip dikhao. */
+  if(inOver===0&&feedLegal===0&&derived.length&&derLegal===0)s.thisOver=[...derived];
+  else if(inOver===0&&!(s.lastOverChips||[]).length&&derived.length&&derLegal>0)s.lastOverChips=[...derived];
+ }
+ return s;
+}
+function values(s){
+ const bat=s.batsmen||[],striker=bat.find(b=>b.striker)||bat[0]||{},partner=bat.find(b=>b!==striker)||bat[1]||{};
+ const balls=num(s.balls)??0,totalOvers=num(s.maxOvers)||num(s.totalOvers)||num(s.matchOvers)||0;
+ const crr=balls?(s.score/(balls/6)):0;
+ const target=(s.innings||1)>=2&&num(s.target)>0&&!s.resultText?num(s.target):null;
+ const rawBallsLeft=num(s.ballsLeft)??num(s.ballsRemaining)??(totalOvers?totalOvers*6-balls:null);
+ const ballsLeft=rawBallsLeft===null?null:Math.max(0,rawBallsLeft);
+ const needRaw=target?target-(s.score||0):null;
+ /* NEED tabhi jab dusri innings, target valid, runs bache hon aur balls bachi hon.
+    First innings / NEED 0 / balls 0 par NEED kabhi nahi - PROJECTED aayega. */
+ const need=(needRaw!==null&&needRaw>0&&ballsLeft!==null&&ballsLeft>0)?needRaw:null;
+ const needLine=need!==null?("Need "+need+" Runs In "+ballsLeft+" Balls"):"";
+ const projected=totalOvers?Math.round(crr*totalOvers):Math.round(crr*20);
+ const extras=(s.extras&&typeof s.extras==="object")?(num(s.extras.total)??""):(num(s.extras)??"");
+ const ex=s.extras&&typeof s.extras==="object"?s.extras:{};
+ const bc=batCard(s),bw=bowlCard(s),fow=s.fallOfWickets||s.fow||[];
+ const bowler=s.bowler||bw[0]||{};
+ const ctxBat=cardCtx.batsman||striker,ctxBowl=cardCtx.bowler||bowler;
+ const thisOver=s.thisOver||[];
+ const overRuns=thisOver.reduce((a,c)=>a+scChipRuns(c),0);
+ const overWkts=thisOver.filter(c=>/W$/.test(c)).length;
+ const V={};
+ const set=(k,v)=>{V[k]=(v===null||v===undefined)?"":String(v);};
+ /* premium strip/card keys */
+ set("score",(s.score??0)+"/"+(s.wickets??0));set("team",String(s.battingTeam||"").toUpperCase());
+ set("overs",s.overs||"0.0");set("opponent",s.bowlingTeam?("vs "+s.bowlingTeam):"");
+ set("match",s.matchTitle||((s.battingTeam||"")+" vs "+(s.bowlingTeam||"")));
+ set("crr",crr.toFixed(2));set("extras",extras);set("projected",projected);
+ set("need",need??"");set("remaining",need!==null?(ballsLeft??""):"");set("target",need!==null?(target??""):"");
+ set("bat1.name",shortName(bat[0]?.name));set("bat1.runs",bat[0]?.runs??"");set("bat1.balls",bat[0]?("("+bat[0].balls+")"):"");
+ set("bat2.name",shortName(bat[1]?.name));set("bat2.runs",bat[1]?.runs??"");set("bat2.balls",bat[1]?("("+bat[1].balls+")"):"");
+ set("bowler",shortName(bowler.name));set("figures",bowler.name?((bowler.wickets??0)+"/"+(bowler.runs??0)+" ("+(bowler.overs??"0.0")+")"):"");
+ for(let i=1;i<=6;i++)set("ball"+i,thisOver[i-1]||"");
+ set("opp.score","");set("opp.overs","");
+ set("wides",ex.wides??"");set("noBalls",ex.noBalls??ex.noballs??"");set("byes",ex.byes??"");
+ set("legByes",ex.legByes??ex.legbyes??"");set("penalties",ex.penalties??"");
+ if(["team","innings","batting","bowling"].includes(cardMode))bc.slice(0,11).forEach((b,i)=>{const n=i+1;
+  set("bat"+n+".no",n);set("bat"+n+".name",b.name);set("bat"+n+".status",b.status);
+  set("bat"+n+".runs",b.runs);set("bat"+n+".balls",b.balls);set("bat"+n+".fours",b.fours);
+  set("bat"+n+".sixes",b.sixes);set("bat"+n+".sr",b.sr);});
+ bw.slice(0,6).forEach((b,i)=>{const n=i+1;
+  set("bowl"+n+".name",b.name);set("bowl"+n+".overs",b.overs);set("bowl"+n+".maidens",b.maidens);
+  set("bowl"+n+".runs",b.runs);set("bowl"+n+".wickets",b.wickets);set("bowl"+n+".economy",b.econ);});
+ fow.slice(0,3).forEach((f,i)=>{const n=i+1;
+  set("fall"+n+".no",n);set("fall"+n+".name",f.name||f.batsman||"");
+  set("fall"+n+".score",f.score!=null?(f.score+"/"+(f.wicketNo||n)):"");set("fall"+n+".over",f.over??f.overs??"");});
+ /* premium player cards */
+ set("name",String(cardMode==="bowler"?(ctxBowl.name||""):(ctxBat.name||"")).toUpperCase());
+ set("spell",ctxBowl.name?("("+ (ctxBowl.overs??"0.0") +")"):"");
+ set("dismissal",cardCtx.dismissal||ctxBat.status||"");
+ set("runs",cardMode==="bowler"?(ctxBowl.runs??""):(ctxBat.runs??""));
+ set("balls",ctxBat.balls??"");set("fours",ctxBat.fours??"");set("sixes",ctxBat.sixes??"");
+ set("sr",ctxBat.name?sr(ctxBat.runs||0,ctxBat.balls||0):"");
+ set("matches","-");set("innings","-");set("average","-");set("fifties","-");set("hundreds","-");
+ set("wickets",ctxBowl.wickets??"");set("maidens",ctxBowl.maidens??"");set("best","-");
+ set("economy",ctxBowl.name?econ(ctxBowl.runs||0,ctxBowl.overs):"");
+ if(cardMode==="bowler"){set("overs",ctxBowl.overs??"");}
+ /* ultra keys */
+ set("team.name",String(s.battingTeam||"").toUpperCase());
+ set("team.versus",s.bowlingTeam?("v "+String(s.bowlingTeam).toUpperCase()):"");
+ set("team.score",(s.score??0)+"/"+(s.wickets??0));set("team.overs",s.overs||"0.0");
+ set("team.longOvers",(s.overs||"0.0")+" OVERS");
+ set("team.totalOvers",totalOvers?((s.overs||"0.0")+" / "+totalOvers+" OV"):(s.overs||"0.0"));
+ set("striker.short",shortName(striker.name).toUpperCase());set("striker.runs",striker.runs??"");
+ set("striker.balls",striker.name?("("+striker.balls+")"):"");
+ set("partner.short",shortName(partner.name).toUpperCase());set("partner.runs",partner.runs??"");
+ set("partner.balls",partner.name?("("+partner.balls+")"):"");
+ set("bowler.short",shortName(bowler.name).toUpperCase());
+ set("bowler.figures",bowler.name?((bowler.wickets??0)+"-"+(bowler.runs??0)):"");
+ set("bowler.spell",bowler.name?("("+bowler.overs+")"):"");
+ /* Ultra strip NEED/OFF label static sample se aata tha: pehli innings me
+    projected value NEED box me dikh jata tha (NEED 0 OFF 12). Ab label
+    bhi dynamic hai - pehli innings PROJECTED, chase me hi NEED/OFF. */
+ set("label.need",need!==null?"NEED":"PROJECTED");set("label.off",need!==null?"OFF":"");
+ set("chase.runs",need??projected);set("chase.balls",need!==null?(ballsLeft??""):"");
+ set("team.targetLabel",target?"TARGET":"");
+ set("chase.summary",needLine);set("chase.context",target?("TARGET "+target+(totalOvers?"    /    "+totalOvers+" OVERS":"")):"");
+ set("innings.description",needLine);
+ set("batter.name",String(ctxBat.name||"").toUpperCase());
+ set("batter.score",(ctxBat.runs??"")+(ctxBat.striker?"*":""));
+ set("batter.balls",ctxBat.name?("("+ctxBat.balls+")"):"");
+ set("batter.fours",ctxBat.fours??"");set("batter.sixes",ctxBat.sixes??"");
+ set("batter.sr",ctxBat.name?sr(ctxBat.runs||0,ctxBat.balls||0):"");
+ set("bowler.name",String(ctxBowl.name||"").toUpperCase());
+ set("bowler.dots",ctxBowl.dots??"");set("bowler.maidens",ctxBowl.maidens??"");
+ set("bowler.econ",ctxBowl.name?econ(ctxBowl.runs||0,ctxBowl.overs):"");
+ if(cardMode==="bowler"){set("bowler.figures",(ctxBowl.wickets??0)+"-"+(ctxBowl.runs??0));
+  set("bowler.spell","("+(ctxBowl.overs??"0.0")+")");}
+ for(let i=1;i<=6;i++){set("over.ball"+i,thisOver[i-1]||"");set("over.index"+i,i);}
+ set("over.number","OVER "+(Math.floor(balls/6)+(balls%6?1:0)||1));
+ set("over.runs",overRuns+" RUNS");set("over.wickets",overWkts+" WKTS");
+ bc.slice(0,11).forEach((b,i)=>{const n=i+1;
+  set("bat."+n+".no",n);set("bat."+n+".name",b.name);set("bat."+n+".status",b.status);
+  set("bat."+n+".runs",b.runs);set("bat."+n+".balls",b.balls);set("bat."+n+".fours",b.fours);
+  set("bat."+n+".sixes",b.sixes);set("bat."+n+".sr",b.sr);});
+ bw.slice(0,6).forEach((b,i)=>{const n=i+1;
+  set("bowl."+n+".name",b.name);set("bowl."+n+".overs",b.overs);set("bowl."+n+".maidens",b.maidens);
+  set("bowl."+n+".runs",b.runs);set("bowl."+n+".wickets",b.wickets);set("bowl."+n+".econ",b.econ);
+  set("bowl."+n+".dots",b.dots);});
+ fow.slice(0,3).forEach((f,i)=>{const n=i+1;
+  set("fall."+n+".name",f.name||f.batsman||"");set("fall."+n+".score",f.score!=null?(f.score+"/"+(f.wicketNo||n)):"");
+  set("fall."+n+".over",f.over??f.overs??"");});
+ set("team.target",target??"");set("team.crr",crr.toFixed(2));
+ set("team.rrr",(need&&ballsLeft)?(need/(ballsLeft/6)).toFixed(2):"");
+ set("team.extras",extras);
+ set("team.extraDetail",s.extrasBreakdown||[ex.wides!=null?"WD "+ex.wides:"",ex.noBalls!=null?"NB "+ex.noBalls:"",
+  ex.byes!=null?"B "+ex.byes:"",ex.legByes!=null?"LB "+ex.legByes:""].filter(Boolean).join("  "));
+ set("team.partnership","");
+ return V;}
+/* ---------- drawing ---------- */
+function fitText(ctx,text,px,maxW){let p=px;ctx.font=ctx.font.replace(/[\d.]+px/,p+"px");
+ while(p>10&&ctx.measureText(text).width>maxW){p-=0.5;ctx.font=ctx.font.replace(/[\d.]+px/,p+"px");}
+ return p;}
+let scBuf=null;
+function scBuffer(){if(!scBuf){scBuf=document.createElement("canvas");scBuf.width=1920;scBuf.height=1080;}return scBuf;}
+function scSwap(buf){const c=$("cv").getContext("2d");c.save();c.resetTransform();c.clearRect(0,0,1920,1080);c.drawImage(buf,0,0);c.restore();}
+async function drawPremium(viewName,V){
+ const t=tplId();const view=layout.views[viewName];if(!view)return;
+ /* FLICKER FIX (22 Dec 2026): pehle canvas clear karke image load ka
+    wait hota tha - har 1s poll par ek blank frame, patti aati-jaati thi.
+    Ab offscreen buffer me poora draw, phir ek saath swap. */
+ const buf=scBuffer();const ctx=buf.getContext("2d");ctx.clearRect(0,0,1920,1080);
+ const plate=await loadImg(ASSETS+t+"/"+view.plate.split("/").pop());
+ if(plate)ctx.drawImage(plate,0,0,1920,1080);
+ const ballsG=(view.graphics||[]).find(g=>g.type==="balls");
+ for(const g of view.graphics||[]){
+  if(g.type==="image"&&g.key==="@logo"){const im=await loadImg(ASSETS+t+"/sixcast.png");
+   if(im)ctx.drawImage(im,g.box[0],g.box[1],g.box[2],g.box[3]);}
+  if(g.type==="star"&&score){const bat=score.batsmen||[];const idx=bat.findIndex(b=>b.striker);
+   if(idx>=0&&g.centres[idx]){ctx.fillStyle=g.colour||"#ffc632";ctx.font=(g.radius*2)+"px Arial";
+    ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("★",g.centres[idx][0],g.centres[idx][1]);}}
+  if(g.type==="balls"){const chips=(score&&score.thisOver)||[];
+   for(let i=0;i<g.centres.length;i++){const c=chips[i];if(!c)continue;
+    const kind=c==="4"?"four":c==="6"?"six":/W$/.test(c)?"wicket":"run";
+    const im=await loadImg(ASSETS+t+"/chip-"+kind+".png");
+    const sz=g.assetSize||48;
+    if(im)ctx.drawImage(im,g.centres[i][0]-sz/2,g.centres[i][1]-sz/2,sz,sz);
+    ctx.fillStyle=/W$/.test(c)?"#fff":"#0B1421";ctx.font="700 22px Arial";
+    ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(c,g.centres[i][0],g.centres[i][1]+1);}}}
+ for(const f of view.fields||[]){
+  if(ballsG&&/^ball[1-6]$/.test(f.key))continue;
+  let text=f.literal!==undefined?f.literal:(V[f.key]??"");
+  if(cardMode==="batsman"&&f.key==="@role")text=cardCtx.newBat?"NEW BATSMAN":cardCtx.out?"OUT":"BATSMAN";
+  if(cardMode==="batsman"&&f.key==="@scope")text="THIS MATCH";
+  if(text===""||text===null)continue;text=String(text);
+  const fontDef=layout.fonts[f.font]||{};const file=(fontDef.file||"Inter_700Bold.ttf").split("/").pop();
+  const italic=/italic/i.test(file)?"italic ":"";
+  ctx.font=italic+"700 "+f.px+"px 'SC-"+file+"',Arial";
+  try{ctx.letterSpacing=(f.tracking||0)+"px";}catch(e){}
+  const maxW=f.box?f.box[2]-(f.paddingXY?f.paddingXY[0]*2:0):600;
+  fitText(ctx,text,f.px,maxW);
+  ctx.fillStyle=f.colour||"#fff";ctx.textAlign=f.align||"left";ctx.textBaseline="alphabetic";
+  const cap=fontDef.capRatio||0.7;const px=parseFloat(ctx.font.match(/([\d.]+)px/)[1]);
+  ctx.fillText(text,f.anchor[0],f.anchor[1]+px*cap/2);}
+ try{ctx.letterSpacing="0px";}catch(e){}scSwap(buf);}
+async function drawUltra(viewName,V){
+ const t=tplId();const fields=layout.fields[viewName];if(!fields)return;
+ const buf=scBuffer();const ctx=buf.getContext("2d");ctx.clearRect(0,0,1920,1080);
+ const plate=await loadImg(ASSETS+t+"/"+viewName+".webp");
+ if(plate)ctx.drawImage(plate,0,0,1920,1080);
+ for(const f of fields){
+  let text=V[f.id];
+  /* V me key hai par khaali hai = jaanboojh kar band (jaise pehli innings
+     me OFF/TARGET label) - sample label wapas mat lao. */
+  if(text===""&&Object.prototype.hasOwnProperty.call(V,f.id))continue;
+  if(text===undefined||text===""){ /* labels/columns use sample */
+   if(/^(label\.|.*Label$|bat\.column\.|bat\.wide\.|bowl\.column\.|bowl\.wide\.|batter\.title|bowler\.title|over\.title|team\.title|fall\.heading)/.test(f.id)
+      &&!/bat\.wide\.(name|status|runs|balls|fours|sixes|sr)|bowl\.wide\.(name|overs|maidens|runs|wickets|econ|dots)/.test(f.id))
+    text=f.sample||""; else continue;}
+  text=String(text);if(!text)continue;
+  const px=(f.capHeight||20)/0.72;
+  ctx.save();ctx.translate(f.x,f.y);
+  if(f.skewX)ctx.transform(1,0,Math.tan(f.skewX*Math.PI/180),1,0,0);
+  if(f.scaleX)ctx.scale(f.scaleX,1);
+  ctx.font="700 "+px+"px 'SC-"+f.font+"',Arial";
+  try{ctx.letterSpacing=(f.tracking||0)+"px";}catch(e){}
+  fitText(ctx,text,px,(f.maxWidth||600)/(f.scaleX||1));
+  ctx.fillStyle=(/^over\.ball\d$/.test(f.id)&&(f.color||"").toLowerCase()==="#ffffff")?"#0a204e":(f.color||"#fff");ctx.textAlign=f.align||"left";ctx.textBaseline="middle";
+  ctx.fillText(text,0,1);ctx.restore();}
+ try{ctx.letterSpacing="0px";}catch(e){}scSwap(buf);}
+function currentView(){
+ const card=cardMode&&(cardUntil===0||Date.now()<cardUntil)?cardMode:"";
+ if(isUltra()){
+  if(card==="team"||card==="innings")return"Innings";
+  if(card==="batting")return"Batting";if(card==="bowling")return"Bowling";
+  if(card==="batsman")return"Batsman";if(card==="bowler")return"Bowler";
+  if(card==="thisover")return"This-Over";
+  return"Strip";}
+ if(card==="team"||card==="innings"||card==="batting"||card==="bowling")return"team-scorecard";
+ if(card==="batsman")return cardCtx.out?"batsman-out":"batsman-career";
+ if(card==="bowler")return"bowler-return";
+ const chase=score&&(score.innings||1)>=2&&score.target;
+ return chase?"strip-need":"strip-projected";}
+let renderGen=0,scFourBuffer=null,lastRenderSig="",lastRenderAt=0;
+function renderSig(){const s=score||{};return JSON.stringify([tplId(),cardMode,cardCtx?.batsman?.name,cardCtx?.bowler?.name,s.innings,s.score,s.wickets,s.balls,s.overs,s.target,s.resultText,s.needLine,s.batsmen,s.bowler,s.thisOver,s.battingTeam,s.bowlingTeam]);}
+async function render(force){if(kgSelected()){if(!blockedReason)window.VekraGold?.wake();return} if(sfSelected()){if(!blockedReason)window.VekraSF?.wake();return}
+ if(blockedReason)return;
+ if(atvSelected()){ATVRoyal.motion(settings.animOn!==false);return}
+  if(SCSeven.isSeven(tplId())){SCSeven.paint();return}
+ if(!score||score.loaded===false){
+  /* PRISM V2: ek baar score aa gaya to feed ke transient down par
+     waiting box patti ke upar flash nahi hoga, purani patti tiki
+     rahegi. OBS/vMix me pehle jaisa. */
+  if(!window.__scHadScore)$("waiting").classList.add("show");else $("waiting").classList.remove("show");
+  return;}
+ window.__scHadScore=1;
+ $("waiting").classList.remove("show");
+ const tplAtStart=tplId();
+ if(tplAtStart==="obs-league"){
+   if(!SCLeague.active()){window.SCMotion?.stop();SCManual.update(score,settings.matchId)}
+   return
+ }
+ if(window.SCPremiumPro.isPro(tplAtStart)){
+   window.SCMotion?.stop();
+   if(!SCPremiumPro.active())SCManual.update(score,settings.matchId);
+   const c=$("cv").getContext("2d");c.clearRect(0,0,1920,1080);
+   return
+ }
+ /* STRIP DISAPPEAR FIX (23 Dec 2026): pehle har 1s poll par renderGen
+    badh jata tha, phir sig-same par return. Motion/ISPL/Apex/Slim loop
+    ka allowed() purane gen se bandha tha - agle hi poll par false hokar
+    loop stop + canvas clear, aur score badalne (2-3 min) tak patti
+    gayab. Ab sig check gen badhane se PEHLE hai. Har 15s ek watchdog
+    re-render bhi hai taaki koi bhi blank canvas khud theek ho jaye. */
+ const sig=renderSig();
+ /* PATTI FLICKER FIX (28 Dec 2026): score wahi hai to har 15s
+    dobara render mat karo — wahi re-render Club/Motion loop ko
+    purane gen se takrakar patti gira deta tha. Blank-canvas
+    watchdog (upar, 400ms) asal blank ho tabhi render(true)
+    karta hai, isliye recovery bhi bani rehti hai. */
+ if(!force&&sig===lastRenderSig)return;
+ lastRenderSig=sig;lastRenderAt=Date.now();
+ const gen=++renderGen;
+ const motionKey=window.SCMotion?.ids[tplAtStart];
+ if(motionKey){
+   const activeId=settings.matchId;
+   await SCMotion.update($("cv"),motionKey,score,()=>gen===renderGen&&!blockedReason&&tplId()===tplAtStart&&settings.matchId===activeId);
+   return;
+ }
+ window.SCMotion?.stop();
+ const packRenderer=window.SCDiamond?.ids[tplAtStart]?window.SCDiamond:window.SCFour;
+ if(packRenderer?.ids[tplAtStart]){
+   const dest=scFourBuffer||(scFourBuffer=document.createElement("canvas"));
+   try{
+    await packRenderer.render(dest,packRenderer.ids[tplAtStart],"strip",score);
+    if(gen!==renderGen||blockedReason||tplId()!==tplAtStart)return;
+    const ctx=$("cv").getContext("2d");
+    ctx.save();ctx.resetTransform();ctx.clearRect(0,0,1920,1080);ctx.drawImage(dest,0,0);ctx.restore();
+   }catch(e){console.error("SixCast four-pack artwork unavailable",e)}
+   return;
+ }
+ await loadLayout();if(!layout||gen!==renderGen||tplId()!==tplAtStart)return;
+ const V=values(score);const view=currentView();
+ if(isUltra())await drawUltra(view,V);else await drawPremium(view,V);}
+/* ---------- events / cards ---------- */
+function hideAnim(){animGen++;clearTimeout(animTimer);const img=$("anim");
+ img.onload=null;img.onerror=null;img.classList.remove("show");img.removeAttribute("src");}
+function showEvent(kind){if(kgSelected()){window.VekraGold?.show(kind);return} if(sfSelected()){window.VekraSF?.show(kind);return}
+  if(atvSelected()){ATVRoyal.show(kind);return}
+ if(blockedReason)return;
+ /* Streamer turned Event Animation OFF in OBS Studio: no auto/manual/
+    replay animation. Score strip and cards are untouched. */
+ /* 27 Dec fix: animation OFF hai to league patti ka event bhi nahi
+    chalega - pehle ye check OFF wale check se pehle tha, isliye
+    streamer ke OFF karne par bhi animation aa raha tha */
+ if(settings.animOn===false){hideAnim();return;}
+ if(tplId()==="obs-league"&&/^(four|six|wicket|runout|noball)$/i.test(kind)){
+   hideAnim();SCLeagueCanvas.event(kind);return
+ }
+ if(tplId()==="obs-league"||settings.animOn===false)return;
+ const ev=kind.toLowerCase();if(!EVENTS.includes(ev))return;
+ /* Club T10 in-place update (27 Dec 2026): approved inline event ribbons
+    sirf Club T10 par. event() true bole to wahi consume, duplicate external
+    animation nahi. Strip hidden ho to event bhi nahi chalega. */
+ /* Club T10 (27 Dec 2026 galti sudhar): is patti par SIRF patti ke apne
+    official animation chalenge (FOUR/SIX/WICKET/NO BALL/RUN OUT ribbon).
+    Generic SixCast animation Club T10 par bilkul band hai - event consume
+    ho ya na ho, generic wala kabhi nahi chalega, do animation ek saath
+    kabhi nahi. Strip abhi taiyaar na ho to thodi der retry karke patti
+    wala hi chalega. Fifty/hundred/replay/freehit/hattrick bhi generic
+    nahi jayenge. */
+ if(window.SCClub?.has(tplId())){
+  hideAnim();
+  if(!/^(four|six|wicket|noball|runout)$/.test(ev))return;
+  const type={four:"FOUR",six:"SIX",wicket:"WICKET",noball:"NO BALL",runout:"RUN OUT"}[ev];
+  const id=clubCtx.id,tplAt=tplId(),matchAt=settings.matchId;
+  let tries=0;
+  const fire=()=>{
+   if(settings.animOn===false||blockedReason||tplId()!==tplAt||settings.matchId!==matchAt)return;
+   const cv=$("cv");
+   if(cv.style.opacity==="0"||cv.style.visibility==="hidden")return;
+   if(SCClub.event(type,id,{}))return;
+   if(++tries<8)setTimeout(fire,350);
+  };
+  fire();return;
+ }
+ if(ev==="wicket"&&window.SCISPL?.event(tplId())){hideAnim();return;}
+ const img=$("anim");const src=ASSETS+"anim/"+pack()+"/"+ev+".webp";
+ const tplAt=tplId(),matchAt=settings.matchId,gen=++animGen;
+ clearTimeout(animTimer);img.classList.remove("show");
+ /* Animation file load hone ke baad hi dikhao: pehle strip normal dikhti
+    rahegi (blank nahi), load hote hi CSS strip chhupa degi, isliye
+    transparent animation ke peeche purani patti kabhi nahi dikhegi.
+    Duration bhi load se ginna hai, download time animation nahi khayega. */
+ img.onload=()=>{if(gen!==animGen||blockedReason||tplId()!==tplAt||settings.matchId!==matchAt)return;
+  img.classList.add("show");
+  const dur=animDur[pack()+"/"+ev]||2600;
+  animTimer=setTimeout(hideAnim,dur);};
+ img.onerror=()=>{if(gen===animGen)img.classList.remove("show");};
+ img.src=src+"?r="+Date.now();}
+/* Default cards: out batsman (runs/balls), new batsman, new bowler -
+   every template pack, queued after the event animation. Manual Mini
+   Panel press cancels the queue. */
+let autoQueue=[],autoTimer=null,autoBusyUntil=0;
+function cancelAuto(){autoQueue=[];clearTimeout(autoTimer);autoTimer=null;autoBusyUntil=0}
+const normP=n=>String(n||"").replace(/\s*\(c\)\s*/gi," ").replace(/\s+/g," ").trim().toLowerCase();
+/* Career records for the new batsman/bowler card: player_id comes from
+   the scorecard rows; the score Worker returns his real career
+   Matches/Runs/Wickets. Prefetch at queue time so the card is ready
+   when its turn comes; failure just shows this-match figures. */
+const careerCache=new Map();
+function careerFor(name,bowl){
+ if(score&&score.source==="cricace")return Promise.resolve(null);
+ const rows=bowl?(score?.bowlingCard||[]):(score?.battingCard||[]);
+ const pair=bowl?[score?.bowler]:(score?.batsmen||[]);
+ const row=[...pair,...rows].find(r=>r&&normP(r.name)===normP(name)&&r.playerId);
+ if(!row)return Promise.resolve(null);
+ const id=String(row.playerId);
+ /* 30 Dec career khali jad: ek baar fail (502) hua career hamesha ke
+    liye cache ho jata tha, card kabhi retry nahi karta tha. Fail par
+    cache saaf, agli baar fresh try. */
+ if(!careerCache.has(id))careerCache.set(id,
+  fetch(SCORE_PROXY_URL.replace(/\/api\/obs-score$/,"/api/player-career")+"?playerId="+id)
+   .then(r=>r.ok?r.json():null).then(j=>j?.career||null).catch(()=>null)
+   .then(c=>{if(!c)careerCache.delete(id);return c;}));
+ return careerCache.get(id);}
+window.__scCareerFor=(n,b)=>careerFor(n,b);
+const autoDone=new Set();
+function queueAuto(k,delay=0,name="",extra=null){
+ if(!["newbat","newbowl","retbowl","out","need"].includes(k))return;
+ /* Auto Player Cards OFF: player cards sirf manual button par */
+ if(k!=="need"&&window.__scAutoCards===false)return;
+ const tag=k+"|"+normP(name)+"|"+(score?.innings||"")+"|"+(extra?.tag||"");
+ if(autoQueue.some(x=>x.tag===tag)||autoDone.has(tag))return;
+ autoDone.add(tag);if(autoDone.size>300)autoDone.clear();
+ const item={k,tag,name:normP(name),rawName:name,at:Date.now()+delay,tries:0,career:null,extra};
+ if(k==="newbat"||k==="newbowl")careerFor(name,k==="newbowl").then(c=>{item.career=c;});
+ autoQueue.push(item);pumpAuto();}
+window.__scCancelAuto=()=>cancelAuto();
+function pumpAuto(){
+ if(autoTimer||!autoQueue.length)return;
+ const wait=Math.max(0,autoQueue[0].at-Date.now(),autoBusyUntil-Date.now());
+ autoTimer=setTimeout(()=>{
+  autoTimer=null;const item=autoQueue[0];if(!item)return;
+  if(tplId()==="obs-league"&&SCLeagueCanvas.busy()){item.at=Date.now()+180;pumpAuto();return}
+  let k=item.k;
+  /* Show the SAME player the card was queued for: if strike rotated while
+     the out card was up, resolve striker/partner from the live pair. */
+  /* New batsman card stays NEW BATSMAN whichever end he is at - never
+     relabelled Striker/Non-Striker. Only drop it if he left the crease. */
+  if(item.name&&k==="newbat"&&score&&!(score.batsmen||[]).some(x=>normP(x.name)===item.name)){
+   autoQueue.shift();pumpAuto();return;}
+  if(item.name&&(k==="newbowl"||k==="retbowl")&&score&&normP(score.bowler?.name)!==item.name){
+   autoQueue.shift();pumpAuto();return;}
+  const ok=atvSelected()?ATVRoyal.auto(k,item.rawName,item.career):SCSeven.isSeven(tplId())?SCSeven.auto(k,item.rawName,item.career,item.extra):SCManual.auto(k,item.rawName,item.career,item.extra);
+  if(ok){autoQueue.shift();autoBusyUntil=Date.now()+(["newbat","out","newbowl","retbowl"].includes(k)?(tplId()==="obs-league"?8120:7200):4700);}
+  else if(++item.tries>14)autoQueue.shift();
+  else item.at=Date.now()+1500;
+  pumpAuto();
+ },wait);}
+/* Seen-crease tracking: a batsman is "new" the first time his name reaches
+   the crease this innings - survives feed polls where the pair is briefly
+   empty or still shows the out batsman. Bowler card fires on bowler NAME
+   change (the feed only names the new bowler from his first ball, when
+   balls%6 is 1, never 0 - the old %6===0 gate meant it never fired). */
+let seenCrease=new Set(),detectInnings=null,lastBowlerName="",lastBowlerCardAt=0,bowlerCardFor="",needCardOver=-1;
+let clubCtx={id:null};
+// Staging: remember displayed delivery fingerprints to avoid repeating a previously
+// emitted animation after an authoritative score undo and restoration.
+// An immutable eventId would be stronger; this is scoped to one match+innings only.
+let scEventHistoryKey="",scEventHistory=new Set(),scRollbackSeen=false;
+function scEventKey(s,k){return JSON.stringify([s.balls,s.score,s.wickets,s.thisOver||[],k]);}
+const clubSelected=()=>!!window.SCClub?.has(tplId());
+const clubDeliveryId=s=>[settings.matchId,s.innings,s.balls,(s.thisOver||[]).length,s.score,s.wickets].join("|");
+const clubBatLine=b=>{const p=[(b.runs??0)+" ("+(b.balls??0)+")"];if(b.fours!=null)p.push(b.fours+"x4");if(b.sixes!=null)p.push(b.sixes+"x6");return p.join("  ");};
+const clubBowlLine=b=>(b.wickets??0)+"-"+(b.runs??0)+" ("+(b.overs??"0.0")+")";
+function clubPlayer(type,s,row,line){
+ if(!clubSelected()||settings.animOn===false||window.__scAutoCards===false||!row?.name)return false;
+ const cv=$("cv");if(cv.style.opacity==="0"||cv.style.visibility==="hidden")return false;
+ return SCClub.event(type,clubDeliveryId(s)+"|"+type+"|"+normP(row.name),{name:row.name,line});
+}
+/* Bowler-wise history: har bowler ke completed overs (chips/runs/wkts)
+   taaki Returning Bowler card par USI bowler ka pichla over aaye,
+   team ka pichla over nahi. */
+let bowlerOvers={},seenBowlers=new Set(),recordedOver=-1;
+function recordOver(s){
+ const balls=s.balls??0;
+ const src=(s.thisOver||[]).length?s.thisOver:(s.lastOverChips||[]);
+ if(balls>0&&balls%6===0&&recordedOver!==balls&&s.bowler?.name&&src.length){
+  recordedOver=balls;
+  const chips=src.map(String);
+  const runs=chips.reduce((a,c)=>a+scChipRuns(c),0);
+  const wkts=chips.filter(c=>/W$/.test(c)).length;
+  (bowlerOvers[normP(s.bowler.name)]??=[]).push({over:balls/6,chips,runs,wkts});}}
+function bowlerCard(s,delay){
+ const name=s.bowler.name,n=normP(name);
+ const row=(s.bowlingCard||[]).find(r=>normP(r.name)===n);
+ const bowled=spellBalls(row||s.bowler)??0;
+ const returning=seenBowlers.has(n)||bowled>=7;
+ seenBowlers.add(n);
+ if(returning){
+  const hist=bowlerOvers[n]||[],last=hist[hist.length-1];
+  queueAuto("newbowl",delay,name,{tag:"ov"+Math.floor((s.balls??0)/6),returning:true,
+   prevOver:last?last.chips.join("  "):"",prevRuns:last?.runs,prevWkts:last?.wkts});
+ }else queueAuto("newbowl",delay,name,{tag:"ov"+Math.floor((s.balls??0)/6)});}
+const spellBalls=b=>{const m=String(b?.overs??"").match(/^(\d+)(?:\.([0-5]))?$/);
+ return m?+m[1]*6+Number(m[2]||0):null;};
+function detect(s){
+ const pair=(s.batsmen||[]).filter(b=>normP(b.name));
+ const bowlerName=normP(s.bowler?.name);
+ const eventKey=String(s.matchId||settings.matchId||"")+"|"+(Number(s.innings)||1);
+ if(scEventHistoryKey!==eventKey){scEventHistoryKey=eventKey;scEventHistory.clear();scRollbackSeen=false;}
+ if(prev&&scAuthoritativeRollback(s,prev)){
+  // A score correction is not a new delivery; rebase detection without emitting cards/animations.
+  scRollbackSeen=true;pair.forEach(b=>seenCrease.add(normP(b.name)));
+  if(bowlerName)lastBowlerName=bowlerName;prev=s;return;
+ }
+ if(!prev||s.innings!==prev.innings||detectInnings!==s.innings){
+  const opening=detectInnings!==null&&s.innings!==detectInnings;
+  const firstLoad=detectInnings===null;
+  /* Template/match re-init in the same innings keeps seen-crease memory so
+     a batsman who arrived during the switch still gets his card. */
+  const reinit=!firstLoad&&!opening&&seenCrease.size>0;
+  detectInnings=s.innings;
+  if(opening){bowlerOvers={};seenBowlers=new Set();recordedOver=-1;autoDone.clear();}
+  /* Refresh/reconnect/template switch par purane event replay NAHI:
+     crease par jo hai use seen maan lo, card sirf naye event par. */
+  seenCrease=new Set([...(reinit?seenCrease:[]),...pair.map(b=>normP(b.name))]);
+  (s.bowlingCard||[]).forEach(r=>{if((spellBalls(r)??0)>0)seenBowlers.add(normP(r.name));});
+  lastBowlerName=bowlerName;prev=s;
+  if(opening&&(s.innings||1)>=2&&num(s.target)>0){queueAuto("need",1600,"ov0");needCardOver=0;}
+  if(opening||(s.balls??0)===0){
+   const st=pair.find(b=>b.striker===true)||pair[0];
+   if(st&&!clubPlayer("NEW BATTER",s,st,clubBatLine(st)))queueAuto("newbat",800,st.name,{tag:"open"});
+   if(bowlerName){if(!clubPlayer("NEW BOWLER",s,s.bowler,clubBowlLine(s.bowler)))bowlerCard(s,800);
+    bowlerCardFor=bowlerName+"|"+Math.floor((s.balls??0)/6);lastBowlerCardAt=Date.now();}}
+  else if(firstLoad){
+   /* Mid-match refresh/reconnect: purane event replay nahi. Career
+      records background me prefetch kar lo taaki agla card ready mile. */
+   [...(s.battingCard||[]),...(s.bowlingCard||[])].slice(0,22)
+    .forEach(r=>{if(r?.name&&r.playerId)careerFor(r.name,(s.bowlingCard||[]).includes(r));});}
+  return;}
+ const wicket=(s.wickets??0)>(prev.wickets??0);
+ let kind="";
+ if(wicket)kind="wicket";
+ const chips=s.thisOver||[],old=prev.thisOver||[];
+ if(!kind&&chips.length&&(chips.length>old.length||(s.balls??0)>(prev.balls??0))){
+  const chip=chips[chips.length-1],c=tplId()==="obs-league"?String(chip?.label??chip).toUpperCase():chip;
+  if(c==="4")kind="four";else if(c==="6")kind="six";
+  else if(/^(?:\d+\+)?NB$/.test(c))kind="noball";else if(/^(?:\d+)?WD$/.test(c))kind="";
+  else if(/W$/.test(c))kind="wicket";}
+ /* Boundary sirf ball chip se - score delta se wide/bye par galat
+    FOUR/SIX animation aa jata tha. */
+ const mile=(s.batsmen||[]).find(b=>b.runs>=100)&&!(prev.batsmen||[]).some(b=>b.runs>=100)?"hundred":
+  (s.batsmen||[]).find(b=>b.runs>=50)&&!(prev.batsmen||[]).some(b=>b.runs>=50)?"fifty":"";
+ if(tplId()==="obs-league"){
+   const z=chips.at(-1),label=String(z?.label??z??"").toUpperCase().replace(/[ _-]/g,"")
+   const isNew=chips.length>old.length||s.balls>prev.balls||s.score>prev.score
+   if(wicket||kind==="wicket"||(isNew&&/^(RO|RUNOUT)$/.test(label)))kind=SCLeague.runOut()||/^(RO|RUNOUT)$/.test(label)?"runout":"wicket"
+   else if(isNew&&/^(?:\d*\+?NB\d*|NOBALL)$/.test(label))kind="noball"
+ }
+ if(clubSelected()){
+   const z=chips.at(-1),label=String(z?.label??z??"").toUpperCase().replace(/[ _-]/g,"")
+   const isNew=chips.length>old.length||s.balls>prev.balls||s.score>prev.score
+   if(isNew&&/^(RO|RUNOUT)$/.test(label))kind="runout"
+   else if(isNew&&/^(?:\d*\+?NB\d*|NOBALL)$/.test(label)&&kind!=="wicket")kind="noball"
+ }
+ clubCtx={id:clubDeliveryId(s)};
+ if(mile&&kind!=="wicket"&&!(tplId()==="obs-league"&&kind)&&!clubSelected())kind=mile;
+ if(atvSelected())kind=ATVRoyal.delivery(s,prev,kind);
+  if(kind){const ek=scEventKey(s,kind);
+   if(!scRollbackSeen||!scEventHistory.has(ek)){showEvent(kind);scEventHistory.add(ek);}
+  }
+ if(wicket){
+  const gone=(prev.batsmen||[]).find(b=>normP(b.name)&&!pair.some(n=>normP(n.name)===normP(b.name)));
+  queueAuto("out",tplId()==="obs-league"?3080:settings.animOn===false?600:2800,gone?gone.name:"w"+s.wickets,{tag:"w"+s.wickets});}
+ pair.forEach((b,i)=>{
+  const n=normP(b.name);
+  if(n&&!seenCrease.has(n)){seenCrease.add(n);
+   if(!clubPlayer("NEW BATTER",s,b,clubBatLine(b)))
+    queueAuto("newbat",wicket?(tplId()==="obs-league"?3080:settings.animOn===false?600:2800):600,b.name,{tag:"w"+(s.wickets??0)});}});
+ if(bowlerName&&lastBowlerName&&bowlerName!==lastBowlerName){
+  const tag=bowlerName+"|"+Math.floor((s.balls??0)/6);
+  if(tag!==bowlerCardFor){
+   const row=(s.bowlingCard||[]).find(r=>normP(r.name)===bowlerName);
+   const returning=seenBowlers.has(bowlerName)||(spellBalls(row||s.bowler)??0)>=7;
+   if(returning||!clubPlayer("NEW BOWLER",s,s.bowler,clubBowlLine(s.bowler)))bowlerCard(s,600);
+   bowlerCardFor=tag;lastBowlerCardAt=Date.now();}}
+ if(bowlerName){lastBowlerName=bowlerName;seenBowlers.add(bowlerName);}
+ recordOver(s);
+ /* Auto Runs Needed: SIRF chase (2nd innings) me, har over khatm hone
+    par ek baar - pehli innings me kabhi nahi, flicker/repeat nahi. */
+ if((s.innings||1)>=2&&num(s.target)>0&&(s.balls??0)>0&&(s.balls??0)%6===0&&!s.resultText){
+  const ov=Math.floor((s.balls??0)/6);
+  if(ov!==needCardOver&&(prev.balls??0)<(s.balls??0)){needCardOver=ov;queueAuto("need",900,"ov"+ov);}}
+ prev=s;}
+let scoreRequest=0,scoreApplied=0,staleScoreKey="",staleScoreSince=0
+let scRevHigh={};
+function scRevCmp(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);return (x[0]-y[0])||((x[1]||0)-(y[1]||0));}
+
+/* STRIKER FIX (30 Dec 2026, Bhanu bhai: Janak khel raha, Raju striker
+   dikh raha): backend striker flag kabhi purani snapshot se flip/lag
+   karta hai. Asal striker ball-by-ball delta se pakdo: jisne ball
+   face ki (balls badhe, na badhe to pichla striker), runs ki parity
+   par end badla, over khatm par end badla. Same score par flag flip
+   ho to pichla striker tika rahega. Wicket/naya batsman/2+ ball jump
+   par feed hi chalega, phir tracker lock kar lega. Sirf striker flag
+   theek hota hai, score/bowler/chips bilkul nahi chhedte. */
+let scStrikerTrack={key:"",prev:null};
+function scBatKey(b){return String(b?.playerId||b?.id||"")||String(b?.name||"").replace(/\s+/g," ").trim().toUpperCase()}
+function normalizeStriker(s){
+ try{
+ if(!s||s.error||s.loaded===false||!Array.isArray(s.batsmen))return s;
+ const pair=s.batsmen.filter(b=>b&&String(b.name||"").trim());
+ if(pair.length!==2)return s;
+ const key=String(s.matchId||settings.matchId||"")+"|"+(Number(s.innings)||1);
+ const om=String(s.overs??"").match(/^(\d+)(?:\.([0-5]))?$/);
+ const balls=num(s.balls)??(om?+om[1]*6+Number(om[2]||0):null);
+ const runs=num(s.score),wk=num(s.wickets);
+ if(balls===null||runs===null)return s;
+ /* Bhanu bhai niyam: CricHeroes par jiske upar star (*) hai wahi
+    striker, bat usi par rahega. Payload me star mile (battingCard
+    status/dismissal/naam) to wahi sabse upar, tracker se bhi upar. */
+ const starRows=(Array.isArray(s.battingCard)?s.battingCard:[]).filter(r=>r&&!r.out&&pair.some(b=>scBatKey(b)===scBatKey(r))&&/\*/.test(String(r.name||"")+" "+String(r.status||"")+" "+String(r.dismissal||"")));
+ const starBat=starRows.length===1?pair.find(b=>scBatKey(b)===scBatKey(starRows[0])):pair.find(b=>/\*/.test(String(b.name||"")));
+ const feed=starBat||pair.find(b=>b.striker===true)||pair[0];
+ const apply=st=>{if(!st)return;pair.forEach(b=>b.striker=(b===st));
+   if(Array.isArray(s.battingCard))s.battingCard.forEach(r=>{if(r&&pair.some(b=>scBatKey(b)===scBatKey(r))){r.striker=scBatKey(r)===scBatKey(st);
+     if(!r.out&&/not[\s_-]*out/i.test(String(r.dismissal||r.status||"")))r.dismissal=r.striker?"not out *":"not out";}});
+   const other=pair.find(b=>b!==st);
+   if(s.cards&&typeof s.cards==="object"){
+     const prof=b=>b?{...(s.cards.strikerProfile&&scBatKey(s.cards.strikerProfile)===scBatKey(b)?s.cards.strikerProfile:s.cards.nonStrikerProfile&&scBatKey(s.cards.nonStrikerProfile)===scBatKey(b)?s.cards.nonStrikerProfile:{}),name:b.name,runs:b.runs,balls:b.balls,playerId:b.playerId}:null;
+     if(s.cards.strikerProfile)s.cards.strikerProfile=prof(st);
+     if(s.cards.nonStrikerProfile)s.cards.nonStrikerProfile=prof(other);
+   }
+   if(s.striker&&typeof s.striker==="object")s.striker={...s.striker,name:st.name,runs:st.runs,balls:st.balls,playerId:st.playerId};
+   if(s.nonStriker&&typeof s.nonStriker==="object"&&other)s.nonStriker={...s.nonStriker,name:other.name,runs:other.runs,balls:other.balls,playerId:other.playerId};
+ };
+ const snap=st=>({balls,runs,wk:wk??0,pair:pair.map(scBatKey),
+   fig:Object.fromEntries(pair.map(b=>[scBatKey(b),{runs:num(b.runs)??0,balls:num(b.balls)??0}])),
+   striker:scBatKey(st)});
+ if(scStrikerTrack.key!==key){apply(feed);scStrikerTrack={key,prev:snap(feed)};return s;}
+ const pv=scStrikerTrack.prev;
+ if(!pv){apply(feed);scStrikerTrack.prev=snap(feed);return s;}
+ const samePair=pv.pair.length===2&&pair.every(b=>pv.pair.includes(scBatKey(b)));
+ const prevStriker=pair.find(b=>scBatKey(b)===pv.striker);
+ /* Purani snapshot (balls/score peeche) tracker ko kharab nahi karegi;
+    same pair ho to tika hua striker hi dikhega, flip nahi. */
+ if(balls<pv.balls||(balls===pv.balls&&runs<pv.runs)){
+   if(starBat)apply(starBat);else if(samePair&&prevStriker)apply(prevStriker);
+   return s;
+ }
+ let expected=null;
+ if(samePair&&prevStriker){
+   const dBalls=balls-pv.balls,dRuns=runs-pv.runs,dWk=(wk??0)-pv.wk;
+   if(dBalls===0&&dRuns===0&&dWk===0){
+     expected=prevStriker; /* same score, sirf flag flip = purana data */
+   }else if(dWk===0&&dBalls<=1&&dRuns>=0&&dRuns<=12){
+     const facedList=pair.filter(b=>(num(b.balls)??0)>(pv.fig[scBatKey(b)]?.balls??0));
+     const faced=facedList.length===1?facedList[0]:prevStriker;
+     /* Legal ball: crossing = kul runs. Wide/no-ball: 1 penalty/extra
+        chhodkar baaki runs par end badla. */
+     const crossing=dBalls===1?dRuns:Math.max(0,dRuns-1);
+     expected=faced;
+     if(crossing%2===1)expected=pair.find(b=>b!==faced)||faced;
+     if(dBalls===1&&balls>0&&balls%6===0)expected=pair.find(b=>b!==expected)||expected;
+   }
+ }
+ const st=starBat||expected||feed;
+ apply(st);
+ scStrikerTrack.prev=snap(st);
+ return s;
+ }catch(e){return s}
+}
+
+function isStaleScore(s){
+ /* SC-FRESH-R1 port + live correction fix: revision peeche = purana
+    paint nahi hoga. Innings peeche = purana. Same innings me
+    balls+runs dono peeche = purana. Scorer correction (runs aage,
+    balls peeche) taaza asal hai, turant accept. */
+ if(!s||s.error||s.loaded===false)return false;
+ const mid=String(s.matchId||settings.matchId||'');
+ if(s.revision&&mid&&scRevHigh[mid]&&scRevCmp(s.revision,scRevHigh[mid])<0)return true;
+ if(!score||score.loaded===false)return false;
+ if(s.matchId&&score.matchId&&String(s.matchId)!==String(score.matchId))return true;
+ const ni=Number(s.innings)||1,ci=Number(score.innings)||1;
+ if(ni!==ci)return ni<ci;
+ // Staging: only a strictly newer, well-formed authoritative revision proves correction.
+ if(scStrictNewRevision(s,score))return false;
+ return (Number(s.balls)||0)<(Number(score.balls)||0)&&(Number(s.score)||0)<=(Number(score.score)||0);
+}
+function scStrictNewRevision(next,current){
+ const rev=v=>typeof v==="string"&&/^\d+(?:\.\d+)?$/.test(v);
+ if(!next||!current||next.matchId==null||current.matchId==null||String(next.matchId)!==String(current.matchId)||
+    (Number(next.innings)||1)!==(Number(current.innings)||1))return false;
+ return rev(next.revision)&&rev(current.revision)&&scRevCmp(next.revision,current.revision)>0;
+}
+function scAuthoritativeRollback(next,current){
+ return scStrictNewRevision(next,current)&&["balls","score","wickets"].some(k=>num(next[k])!==null&&num(current[k])!==null&&Number(next[k])<Number(current[k]));
+}
+function scNoteRevision(s){try{const mid=String(s.matchId||settings.matchId||'');
+ if(s.revision&&mid&&(!scRevHigh[mid]||scRevCmp(s.revision,scRevHigh[mid])>0))scRevHigh[mid]=String(s.revision);}catch(e){}}
+/* MATCH KHATM = DATA FORGET (29 Dec 2026, Bhanu bhai order): match
+   khatm hote hi uska data bhool jao, purana data wapas dikhane ka
+   matlab nahi. Jeet wali ball ka animation/result ek pal (10s)
+   dikhega agar match live dekha tha, phir strip saaf + Waiting.
+   Refresh/nayi load par pehle se finished match turant saaf hoga,
+   purana final score wapas nahi aayega. Naya match Scan/Start
+   (Worker setting badle) hote hi sirf naye ka data chalega.
+   Pehli innings khatm (all out/overs pure) match khatm nahi hai. */
+let scSeenLiveMatchId="",scFinishedAt=0,scFinishedMatchId="";
+
+/* LINK LOAD BAND (29 Dec 2026, Bhanu bhai order): padi hui purani link
+   khulte hi tournament/score bot apne aap nahi chalega. Tournament me
+   15 minute tak koi live match na mile to tournament + club + board
+   bot band, strip Waiting par. Chal raha live match kabhi band nahi
+   hoga. Wapas chalu sirf Studio me Scan/Start ki nayi setting se.
+   Remove Link ki khaali setting aate hi sab bot turant band. */
+const SC_LINK_IDLE_MS=900000;
+let scLinkRemoved=false,scTournamentStopped=true,scTournamentNoLiveSince=0,scTournamentStopTimer=0;
+let scScoreStoppedId="",scScoreNoLiveSince=0,scScoreNoLiveId="",scLastSettingUpdatedAt=0,scFirstWorkerSetting=true;
+window.__scLinkRemoved=false;window.__scTournamentStopped=true;window.__scClubBotActive=false;
+function scStopAuxBots(){
+ window.__scClubBotActive=false;
+ try{if(window.SCBoardBots)SCBoardBots.bind("",{matchLink:"",mini:false});}catch(e){}
+ try{if(window.SCClubBot){SCClubBot.state.tournamentId="";SCClubBot.state.matchId="";SCClubBot.state.at=Date.now();}}catch(e){}
+}
+function scStopTournament(reason){
+ scTournamentStopped=true;window.__scTournamentStopped=true;
+ if(settings.matchId&&(scFinishedMatchId===String(settings.matchId)||scScoreStoppedId===String(settings.matchId)))settings.matchId="";
+ if(scTournamentStopTimer){clearTimeout(scTournamentStopTimer);scTournamentStopTimer=0;}
+ scStopAuxBots();
+}
+function scArmTournamentStop(){
+ if(scTournamentStopTimer||scTournamentStopped||!scTournamentNoLiveSince)return;
+ const wait=Math.max(0,SC_LINK_IDLE_MS-(Date.now()-scTournamentNoLiveSince));
+ scTournamentStopTimer=setTimeout(()=>{scTournamentStopTimer=0;
+  if(!scTournamentStopped&&scTournamentNoLiveSince&&Date.now()-scTournamentNoLiveSince>=SC_LINK_IDLE_MS){
+   if(settings.matchId&&scFinishedMatchId===String(settings.matchId))scScoreStoppedId=String(settings.matchId);
+   scStopTournament("15m-no-live");
+   try{$("waiting").classList.add("show");}catch(e){}
+  }},wait+50);
+}
+function scNoteTournamentNoLive(since){
+ if(scTournamentStopped)return;
+ if(!scTournamentNoLiveSince)scTournamentNoLiveSince=since||Date.now();
+ if(Date.now()-scTournamentNoLiveSince>=SC_LINK_IDLE_MS){scStopTournament("15m-no-live");return;}
+ scArmTournamentStop();
+}
+function scWakeLink(){
+ scLinkRemoved=false;window.__scLinkRemoved=false;
+ scTournamentStopped=false;window.__scTournamentStopped=false;
+ scTournamentNoLiveSince=0;
+ if(scTournamentStopTimer){clearTimeout(scTournamentStopTimer);scTournamentStopTimer=0;}
+ scScoreStoppedId="";scScoreNoLiveSince=0;scScoreNoLiveId="";
+ window.__scClubBotActive=!!autoTournamentUrl;
+}
+window.__scLinkState=()=>({removed:scLinkRemoved,tournamentStopped:scTournamentStopped,noLiveSince:scTournamentNoLiveSince,scoreStoppedId:scScoreStoppedId,matchId:settings.matchId||"",tournamentUrl:autoTournamentUrl||""});
+function scRemoveLinkNow(){if(kgSelected())window.VekraGold?.reset();
+ scLinkRemoved=true;window.__scLinkRemoved=true;
+ scStopTournament("removed");
+ settings.matchId="";autoTournamentUrl="";window.__scTournamentUrl="";
+ presenceMeta.matchLink="";score=null;prev=null;cancelAuto();hideAnim();
+ scSeenLiveMatchId="";scFinishedAt=0;scFinishedMatchId="";
+ if(atvSelected())ATVRoyal.reset();
+ window.SCMotion?.stop();window.SCPremiumPro?.stop();window.SCLeague?.stop();
+ SCManual.forget();SCManual.reset();if(window.SCSeven)SCSeven.reset();
+ window.__scHadScore=false;lastRenderSig="";
+ try{localStorage.removeItem("obsLastScore");localStorage.removeItem("obsSettings");}catch(e){}
+ try{const c=$("cv");c.getContext("2d").clearRect(0,0,1920,1080);}catch(e){}
+ try{$("waiting").classList.add("show");}catch(e){}
+}
+
+function scIsFinished(s){
+ if(!s||s.loaded===false)return false;
+ if(s.cards&&s.cards.summary&&s.cards.summary.result==="resulted")return true;
+ if(s.resultText)return true;
+ const inn=Number(s.innings)||1;if(inn<2)return false;
+ const wk=num(s.wickets)||0,bl=num(s.balls)||0,tot=num(s.maxOvers)||num(s.totalOvers)||0;
+ const tgt=num(s.target)||0,sc=num(s.score)||0;
+ if(wk>=10)return true;
+ if(tot&&bl>=tot*6)return true;
+ if(tgt>0&&sc>=tgt)return true;
+ return false;}
+function scForgetFinished(id){if(kgSelected())window.VekraGold?.reset();
+ scFinishedMatchId=String(id);scFinishedAt=0;scScoreStoppedId=String(id);
+ if(!autoTournamentUrl&&String(settings.matchId)===String(id))settings.matchId="";
+ try{if(window.SCBoardBots)SCBoardBots.bind("",{matchLink:"",mini:false});}catch(e){}
+ try{localStorage.removeItem("obsLastScore");localStorage.removeItem("obsSettings");}catch(e){}
+ score=null;prev=null;cancelAuto();hideAnim();
+ if(atvSelected())ATVRoyal.reset();
+ window.SCMotion?.stop();window.SCPremiumPro?.stop();window.SCLeague?.stop();
+ SCManual.forget();SCManual.reset();if(window.SCSeven)SCSeven.reset();
+ window.__scHadScore=false;lastRenderSig="";
+ try{const c=$("cv");c.getContext("2d").clearRect(0,0,1920,1080);c.style.visibility="";}catch(e){}
+ try{$("waiting").classList.add("show");}catch(e){}
+}
+async function fetchScore(){
+ if(blockedReason||!settings.matchId||scLinkRemoved||scScoreStoppedId===String(settings.matchId))return
+ const id=settings.matchId,seq=++scoreRequest
+ try{
+  let s=null;
+  if(window.SCCricAce&&SCCricAce.isCricAceId(id)){try{s=await SCCricAce.fetchScore(id);if(s&&!s.error){presenceWorker="CricAce Direct";presenceScoreAt=Date.now();}}catch(e){}}
+  else{try{s=await fetchScoreFast(id);}catch(e){} if(!s||s.error||s.loaded===false){
+   /* 30 Dec 0/0 jad: match PC bot ke watcher se gir gaya ho to sirf
+      obs-score poll use jagata nahi, score 0/0/Waiting atka rehta
+      hai. Score na aaye to heartbeat pulse se match jagao (4s
+      throttle), score aate hi pulse band. */
+   if(Date.now()-(window.__scHbAt||0)>4000){window.__scHbAt=Date.now();fetch(SCORE_PROXY_URL.replace(/\/api\/obs-score$/,"/api/heartbeat/")+encodeURIComponent(id),{method:"POST"}).catch(()=>{});}
+   const bs=await fetchBridgeScore(id); if(bs){s=bs;presenceWorker="Browser Bridge";presenceScoreAt=Date.now();}}}
+  /* First-innings NEED fix (24 Dec 2026): feed/demo kabhi pehli innings me
+     target/needLine bhej deta tha, patti par galat NEED aa jata tha.
+     Yahan central sanitize: pehli innings me target/need/needLine saaf,
+     dusri me bhi need/balls valid na hon to NEED band. PROJECTED chalega. */
+  if(s&&!s.error){
+   const inn=Number(s.innings)||1;
+   const tot=num(s.maxOvers)||num(s.totalOvers)||num(s.matchOvers)||0;
+   const bl=num(s.balls)||0;
+   let left=num(s.ballsLeft)??num(s.ballsRemaining)??(tot?tot*6-bl:null);
+   if(left!==null)left=Math.max(0,left);
+   if(inn<2||s.resultText){delete s.target;delete s.needed;delete s.need;s.needLine="";}
+   else{
+    const tgt=num(s.target),nd=tgt!==null?tgt-(num(s.score)||0):null;
+    if(tgt===null||tgt<=0||nd===null||nd<=0||left===null||left<=0){delete s.needed;delete s.need;s.needLine="";}
+    else{s.needed=nd;s.need=nd;s.ballsLeft=left;s.needLine="Need "+nd+" Runs In "+left+" Balls";}
+   }
+   if(left!==null)s.ballsLeft=left;
+  }
+  const scFinished=scIsFinished(s);
+  if(s&&s.loaded!==false&&!scFinished){scSeenLiveMatchId=String(id);scScoreNoLiveSince=0;scScoreNoLiveId="";scTournamentNoLiveSince=0;scTournamentStopped=false;window.__scTournamentStopped=false;if(autoTournamentUrl)window.__scClubBotActive=true;if(scFinishedMatchId!==String(id)){scFinishedAt=0;scFinishedMatchId="";}}
+  else if(!scFinished&&scSeenLiveMatchId!==String(id)){
+   /* Match abhi live hi nahi hua (upcoming/loaded:false/error): 15 minute
+      tak aisa rahe to score+tournament bot band, Scan par hi wapas. */
+   if(scScoreNoLiveId!==String(id)){scScoreNoLiveId=String(id);scScoreNoLiveSince=Date.now();}
+   if(autoTournamentUrl)scNoteTournamentNoLive(scScoreNoLiveSince);
+   if(Date.now()-scScoreNoLiveSince>=SC_LINK_IDLE_MS){scScoreStoppedId=String(id);scStopTournament("15m-no-live");settings.matchId="";try{$("waiting").classList.add("show");}catch(e){}return;}
+  }
+  if(scFinished){
+   if(scSeenLiveMatchId!==String(id)){
+    /* Link khulte hi purana finished match mila: score band. Tournament
+       check sirf tab jab Scan/Start setting 15 minute ke andar ki ho;
+       purani padi link khulne se tournament auto-scan nahi hoga. */
+    scForgetFinished(id);
+    if(autoTournamentUrl&&!scTournamentStopped)scNoteTournamentNoLive(scLastSettingUpdatedAt||Date.now());
+    return;}
+   if(!scFinishedAt){scFinishedAt=Date.now();scFinishedMatchId=String(id);
+     if(autoTournamentUrl){scNoteTournamentNoLive(scFinishedAt);setTimeout(autoTournamentTick,500);}
+     setTimeout(()=>{if(String(settings.matchId)===String(id)&&scFinishedMatchId===String(id))scForgetFinished(id);},10000);}
+   else if(Date.now()-scFinishedAt>=10000){scForgetFinished(id);return;}
+  }
+  try{localStorage.removeItem("obsLastScore");}catch(e){} /* purana score local me kabhi save nahi */
+  if(blockedReason||id!==settings.matchId||seq<=scoreApplied)return
+  scoreApplied=seq
+  if(!s)return;/* FAILOVER: dono bot band - purana score tika rahega */
+  if(s.matchId&&String(s.matchId)!==String(id))return;
+  if(s.error&&!s.upcoming)return;/* FLICKER FIX: ek poll fail = patti wahi tiki rahe, reset nahi */
+  /* STRIP DISAPPEAR FIX: feed kuch der loaded=false bheje to League/
+     Premium stop hokar patti gayab ho jati thi. Ek baar score aa gaya
+     to aakhri score hi tika rahega, chahe feed kitni der down rahe. */
+  if(s.loaded===false&&score&&score.loaded!==false)return;
+  if(isStaleScore(s))return;
+  if(scAuthoritativeRollback(s,score))scStrikerTrack={key:"",prev:null};
+  normalizeThisOver(s);
+  normalizeStriker(s);
+  scNoteRevision(s);
+  if(kgSelected()){kgPaint(s,id);return} if(sfSelected()){sfPaint(s,id);return}
+  if(window.SCBoardBots)SCBoardBots.bind(id,{matchLink:autoTournamentUrl,mini:(atvSelected()||normTpl(settings.template)==="obs-tsa-aqua")}) /* 30 Dec: Mini board bot ATV + Aqua (webkutagency) patti par, baaki sab par band *//* purana score naye ko peeche nahi karega */
+  if(atvSelected()){
+    if(!ATVModel.bound(id))ATVModel.bind(id,{matchLink:autoTournamentUrl})
+    if(s.stale)return
+    score=s;ATVRoyal.update(s,id)
+    if(s.loaded!==false&&id===settings.matchId&&!blockedReason)detect(s)
+    return
+   }
+  if(SCSeven.isSeven(tplId())){
+   score=s;window.SCCardBots?.update(s);SCSeven.update(s,id);if(s.loaded!==false&&id===settings.matchId&&!blockedReason)detect(s);return
+  }
+  if(window.SCClubBot&&clubSelected()&&!scLinkRemoved&&!scTournamentStopped){window.__scClubBotActive=true;const _ct=(autoTournamentUrl.match(/tournament\/(\d{3,15})/)||[])[1];if(_ct&&SCClubBot.state.tournamentId!==_ct){SCClubBot.state.tournamentId=_ct;SCClubBot.state.at=0;}SCClubBot.attach(s);}
+  window.SCCardBots?.update(s);SCManual.update(window.SCMotion?.ids[tplId()]?SCMotion.matchRows(s):window.SCDiamond?.ids[tplId()]?SCDiamond.matchRows(s):s,id)
+  if(s.loaded===false&&tplId()==="obs-league"){++renderGen;score=null;prev=null;cancelAuto();SCLeague.stop()}
+  if(s.loaded===false&&window.SCPremiumPro.isPro(tplId())){++renderGen;score=null;prev=null;cancelAuto();SCPremiumPro.stop()}
+  if(s.loaded===false&&score&&score.loaded!==false&&tplId()!=="obs-league"&&!window.SCPremiumPro.isPro(tplId())){/* purana score tika rahe */}
+  if(s.loaded!==false){score=s;await render();if(id===settings.matchId&&score===s&&!blockedReason)detect(s)}
+ }catch(e){window.SCCardBots?.feedFailed();/* FAILOVER: dono raste band - aakhri score patti par tika rahega, reset nahi hoga */}
+}
+async function loadSettings(){
+ /* PURANA DATA GUARD (29 Dec 2026): token wali permanent link par
+    refresh hote hi localStorage ki purani copy (purana match/patti,
+    ATV/Aqua personal patti par bhi) pehle uth jati thi. Ab token ho
+    to local copy bilkul nahi uthegi; asli setting sirf Worker se
+    aayegi (ek hi final source). Bina token demo/direct pehle jaisa. */
+ const local=q.get("t")?{}:JSON.parse(localStorage.getItem("obsSettings")||"{}");
+ if(q.get("t"))try{localStorage.removeItem("obsLastScore");}catch(e){}
+ if(!q.get("tpl")&&local.template)settings.template=normTpl(local.template);
+ if(!q.get("anim")&&local.animation)settings.animation=local.animation;
+ if(q.get("animOn")===null&&local.animOn===false)settings.animOn=false;
+ if(!settings.matchId&&local.matchId)settings.matchId=local.matchId;
+ await loadFonts();await loadLayout();preloadAnim();
+ const token=q.get("t");if(!token){await fetchScore();return;}
+ try{const html=await (await fetch("admin.html",{cache:"no-store"})).text();
+  const pick=k=>{const m=html.match(new RegExp(k+'\\s*:\\s*"([^"]+)"'));return m?m[1]:"";};
+  const cfg={apiKey:pick("apiKey"),authDomain:pick("authDomain"),projectId:pick("projectId"),appId:pick("appId")};
+  if(!cfg.apiKey)return;
+  if(!firebase.apps.length)firebase.initializeApp(cfg);
+  firebase.firestore().collection("obsLive").doc(token).onSnapshot(snap=>{
+   if(snap.exists)applySettings(snap.data(),"firestore");},()=>{});}catch(e){}}
+/* Live settings: permanent link never changes. Studio Start Now writes
+   match/template/animation to Worker KV; overlay polls and swaps the WHOLE
+   pack (strip + batsman/team/bowler/this-over/innings plates all load from
+   tplId()) with no OBS refresh. URL params are only the initial fallback. */
+let settingsAppliedOnce=false;
+/* PURANA DATA GUARD (29 Dec 2026): Studio Start/select Worker par
+   likhta hai, Firestore obsLive me purani copy (purana match/patti)
+   padi reh sakti hai. Dono baari-baari aakar patti/match flip karte
+   the, refresh par pehle purana dikhta tha. Ab Worker setting hi
+   FINAL hai: Firestore ke template/match/link/animation fields
+   kabhi nahi lagenge jab tak Worker 10 second tak bilkul na mile
+   (tab fallback, purani link khaali na rahe; Worker aate hi wahi
+   final). Banned/meta/card Firestore se pehle jaise chalenge.
+   Worker ki purani stamp wali copy (KV der se aayi) bhi nayi
+   setting ko peeche nahi karegi. */
+let scWorkerSettingsSeen=false,scWorkerMatchSeen=false,scSettingsStartedAt=Date.now(),scPendingFirestore=null,scFirestoreFallbackTimer=0;
+let scLastWorkerAt=+(sessionStorage.getItem("scLastWorkerAt-"+(q.get("t")||""))||0); /* JAD FIX: reload ke baad bhi purani stamp wali Worker copy peeche nahi karegi */
+async function applySettings(d,src){
+ if(!d||!Object.keys(d).length)return;
+ if(src==="worker"&&(d.matchId!==undefined||d.matchLink!==undefined||d.template)){
+   /* 30 Dec 0/0 jad: refresh ke baad sessionStorage ki aage wali
+      stamp asal setting ko hamesha rok deti thi, match load hi nahi
+      hota tha aur patti 0/0 par atki rehti thi. Stamp guard sirf tab
+      jab match pehle se load ho (purana flip rokne ke liye). */
+   if(d.updatedAt&&scLastWorkerAt&&+d.updatedAt<scLastWorkerAt&&settings.matchId)return;
+   if(d.updatedAt){scLastWorkerAt=+d.updatedAt;try{sessionStorage.setItem("scLastWorkerAt-"+(q.get("t")||""),String(scLastWorkerAt));}catch(e){}}
+   scWorkerSettingsSeen=true;if(d.matchId)scWorkerMatchSeen=true;}
+ if(src==="firestore"&&q.get("t")){
+   scPendingFirestore=d;
+   /* WAITING FIX 29 Dec 2026: Worker setting me sirf template ho aur
+      match khaali ho to purani link Waiting par atak jati thi (asal
+      match Firestore copy me tha). Worker match na mile to 3 second
+      me Firestore copy fallback lagegi; Worker match aate hi wahi
+      final, purana flip nahi hoga. */
+   /* 29 Dec Aqua fix: Worker setting mil gayi ho (template hi sahi) to
+      purani Firestore copy ka match kabhi fallback nahi lagega - wahi
+      purana data 2 second baad wapas la raha tha. Fallback sirf tab
+      jab Worker setting bilkul mili hi na ho. Scan/Start wala match
+      Worker se hi aayega aur tika rahega. */
+   /* JAD FIX: Firestore purani copy ka fallback BAND - ek hi final source Worker */
+   d={...d};delete d.template;delete d.matchId;delete d.matchLink;delete d.tournamentUrl;delete d.animation;delete d.animOn;
+ }
+ settingsKnown=true;let changed=false;
+ /* Live Links presence ke liye owner/channel meta yaad rakho (jo field
+    aaya sirf wahi update; Worker poll channelId nahi bhejta, Firestore
+    snapshot bhejta hai - dono milkar meta poora rehta hai). */
+ for(const k of ["uid","ownerEmail","ownerName","channel","channelId","channelName","matchLink","slotIndex"])
+  if(d[k]!==undefined&&d[k]!=="")presenceMeta[k]=d[k];
+ /* Banned latch: Worker settings route banned/channelId fields drop
+    kar deta hai, isliye sirf Worker poll dekhkar generic ban khul
+    sakta tha. Firestore snapshot banned:true bole to latch on;
+    banned:false (Unban) aaye tabhi latch off. */
+ if(d.banned===true)bannedLatch=true;
+ else if(d.banned===false)bannedLatch=false;
+ /* Specific hard-coded ban identity 24 Dec 2026 owner order par hata
+    diya gaya (unban). Generic banned flag/latch hi ab block karega. */
+ const hardBannedEmail=false;
+ const hardBannedChannel=false;
+ if(d.banned===true||bannedLatch||hardBannedEmail||hardBannedChannel){
+   registeredChannel=d.channel||presenceMeta.channel||"";
+   setBlocked("banned","","");
+   return;
+ }
+ const wasBanned=blockedReason==="banned";
+ if(wasBanned)setBlocked("");
+ /* Animation OFF update/reload ke baad bhi OFF rahe (27 Dec 2026):
+    poll me animOn na aaye to purani setting hi save rakho, reset kabhi nahi. */
+ if(src!=="firestore")try{localStorage.setItem("obsSettings",JSON.stringify({matchLink:d.matchLink!==undefined?d.matchLink:(autoTournamentUrl||""),matchId:d.matchId!==undefined?d.matchId:settings.matchId,template:normTpl(d.template)||settings.template,animation:d.animation||settings.animation,animOn:d.animOn!==undefined?d.animOn:settings.animOn}));}catch(e){}
+ /* selgoyt ONLY - NO restrictions anywhere: his links never show Link
+    Changed / Locked / Limit / Expired, whatever old flags say. The only
+    stop is his own Disable/Delete switch (linkDisabled), which he asked
+    for to end a demo. Customers keep every block below unchanged. */
+ /* FREE (21 Dec 2026): sabke liye public/free - disabled/expired/lock
+    flag ignore, har link khulega, disabled message kabhi nahi. */
+ noLock=true;registeredChannel=d.channel||""; /* lock hata: purani settings me noLock:false ho tab bhi link chalegi */
+ if(blockedReason==="network"||blockedReason==="revoked"||blockedReason==="limit"||blockedReason==="expired")setBlocked("");
+ /* Invite system hata diya (24 Dec 2026): purani iPhone invite links bhi ab bina Accept/Reject ke chalengi. Sirf banned block karega. */
+ if(blockedReason&&blockedReason!=="network")setBlocked("");
+ if(noLock&&blockedReason==="network")setBlocked("");
+ /* revoked/limit/expired lock block hata diya - sirf banned block karega */
+ const plan=String(d.obsPlan||"").toLowerCase();
+ const expPlan=["trial","weekly","monthly","customise","oneday","one-day","one_day","daily","day"].includes(plan);
+ /* Plan stream limit: extra slots beyond the plan do not run (downgrade-safe).
+    Limits: trial/one-day/weekly=1, monthly/customise=3, unlimited=5. */
+ const LIMITS={trial:1,oneday:1,"one-day":1,one_day:1,daily:1,day:1,weekly:1,monthly:3,customise:3,customize:3,unlimited:5};
+ const lim=Number(d.streamLimit)||LIMITS[plan]||0;
+ if(blockedReason==="limit")setBlocked("");
+ if((blockedReason==="revoked"&&d.revoked===false)||blockedReason==="expired"||blockedReason==="limit")setBlocked("");
+ /* LINK LOAD BAND: nayi Scan/Start setting (updatedAt badla) ya 15 minute
+    ke andar ki setting hi bot jagayegi. Purani padi link khulne par
+    tournament auto-scan nahi; live match score phir bhi chalega.
+    Khaali matchId+matchLink = Remove Link, sab bot turant band. */
+ if(src==="worker"&&(d.matchId!==undefined||d.matchLink!==undefined)){
+  const upd=+d.updatedAt||0;
+  const isNewSetting=!!upd&&upd!==scLastSettingUpdatedAt;
+  const freshSetting=!!upd&&Date.now()-upd<SC_LINK_IDLE_MS;
+  const hasTournament=/cricheroes\.(?:com|in)\/tournament\/\d{3,15}/i.test(String(d.matchLink||""));
+  const hasLink=!!d.matchId||hasTournament;
+  if(!hasLink&&(d.matchId===""||d.matchLink==="")){
+   if(isNewSetting||scFirstWorkerSetting||settings.matchId||autoTournamentUrl)scRemoveLinkNow();
+  }else if(hasLink&&(freshSetting||(isNewSetting&&!scFirstWorkerSetting))){
+   scWakeLink();
+   if(hasTournament)setTimeout(autoTournamentTick,500); /* Scan par bot turant uthe, 10s tick ka wait nahi */
+  }else if(hasTournament&&scFirstWorkerSetting&&!freshSetting){
+   scTournamentStopped=true;window.__scTournamentStopped=true;window.__scClubBotActive=false;
+  }
+  if(upd)scLastSettingUpdatedAt=upd;
+  scFirstWorkerSetting=false;
+ }
+ if(!scLinkRemoved&&(d.matchLink!==undefined||d.tournamentUrl!==undefined||d.matchId&&String(d.matchId)!==String(settings.matchId))){
+  const miniOn=["obs-atv-royal-shield","obs-tsa-aqua"].includes(normTpl(d.template||settings.template))&&!scTournamentStopped; /* 30 Dec webkutagency Mini */
+  window.SCBoardBots?.bind(miniOn?(d.matchId||settings.matchId):"",{matchLink:d.matchLink||autoTournamentUrl,mini:miniOn});
+ }
+ if(d.matchLink!==undefined){const isT=/cricheroes\.(?:com|in)\/tournament\/\d{3,15}/i.test(String(d.matchLink||""));
+  const nu=isT?String(d.matchLink):"";
+  if(nu){window.__scTournamentUrl=nu;const _tm=nu.match(/tournament\/(\d{3,15})/);
+   if(_tm&&window.SCClubBot&&!scLinkRemoved&&!scTournamentStopped&&window.SCClub?.has(normTpl(d.template||settings.template))&&SCClubBot.state.tournamentId!==_tm[1]){window.__scClubBotActive=true;SCClubBot.state.tournamentId=_tm[1];SCClubBot.state.at=0;SCClubBot.refresh().catch(()=>{});}}
+  if(nu!==autoTournamentUrl){autoTournamentUrl=nu;autoPendingId="";autoPendingCount=0;if(nu&&!scLinkRemoved&&!scTournamentStopped)setTimeout(autoTournamentTick,500);}}
+ if(d.matchId===""&&settings.matchId&&!scLinkRemoved){
+   /* Tournament Scan me live match nahi mila: purana match strip se hatao,
+      tournament watch 15 minute chalega, phir khud band. */
+   settings.matchId="";score=null;prev=null;cancelAuto();lastRenderSig="";changed=true;
+   try{$("waiting").classList.add("show");}catch(e){}
+ }
+ if(d.matchId&&String(d.matchId)!==String(settings.matchId)){
+   if(atvSelected())ATVRoyal.reset();
+  if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();if(kgSelected())window.VekraGold?.reset(); if(sfSelected())window.VekraSF?.reset();settings.matchId=String(d.matchId);score=null;prev=null;cancelAuto();changed=true;}
+ /* JAD FIX: template badle par page reload BAND, neeche in-place lagega */
+ if(d.template&&normTpl(d.template)!==settings.template){
+   if(atvSelected())ATVRoyal.reset();if(kgSelected())window.VekraGold?.reset(); if(sfSelected())window.VekraSF?.reset();const prevSeven=SCSeven.isSeven(tplId());
+  window.SCMotion?.stop();SCManual.clear();window.SCLeague?.stop();window.SCPremiumPro?.stop();settings.template=normTpl(d.template);
+  if(tplId()==="obs-league")hideAnim();
+  if(prevSeven||SCSeven.isSeven(tplId())){
+   ++renderGen;SCSeven.switchPack();prev=null;
+   if(score&&SCSeven.isSeven(tplId()))SCSeven.update(score,settings.matchId)
+  }layout=null;layoutTpl="";changed=true;}
+ if(d.animation&&d.animation!==settings.animation){
+  settings.animation=d.animation;preloadAnim();changed=true;}
+ if(d.animOn!==undefined){
+  const v=d.animOn!==false;
+  if(v!==settings.animOn){settings.animOn=v;if(kgSelected())window.VekraGold?.motion(v); if(sfSelected())window.VekraSF?.motion(v);if(atvSelected())ATVRoyal.motion(v);
+   if(!v)hideAnim();}}
+ if(atvSelected()&&d.cardAt)ATVRoyal.modes(d);
+ if(d.cardAt&&+d.cardAt>lastSevenCommand){
+   const freshPress=+d.cardAt>=sevenStarted-2000;
+   if(freshPress)cancelAuto();
+   if(+d.cardAt<=Date.now()+5000)lastSevenCommand=+d.cardAt;
+   if(freshPress){
+     if(atvSelected())ATVRoyal.receive(d);
+     else if(kgSelected())window.VekraGold?.receive(d); else if(sfSelected())window.VekraSF?.receive(d);
+    else if(SCSeven.isSeven(tplId()))SCSeven.receive(d);
+    else SCManual.receive(d);}
+  }
+ if(d.eventAt&&d.eventAt!==lastEventAt){lastEventAt=d.eventAt;
+  if(d.event&&d.eventAt>=sevenStarted&&Date.now()-d.eventAt<15000)showEvent(String(d.event));}
+ if(changed||wasBanned||!settingsAppliedOnce){settingsAppliedOnce=true;lastRenderSig="";await loadLayout();if(!scLinkRemoved)fetchScore();render(true);if(scLinkRemoved||!settings.matchId)try{$("waiting").classList.add("show");}catch(e){}}}
+
+/* ---------- Tournament auto live-match (25 Dec 2026) ----------
+   Settings ka matchLink tournament link ho to patti khud tournament
+   ke live match par rehti hai: har 30s check, badlav se pehle do
+   baar pushti, koi live na ho to aakhri score tika rahe. Seedhi
+   match link par ye band rehta hai, score logic jaisa tha waisa. */
+let autoTournamentUrl="",autoPendingId="",autoPendingCount=0,autoBusy=false;
+function autoTournamentId(){const m=String(autoTournamentUrl||"").match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);return m?m[1]:"";}
+async function autoTournamentTick(){
+ const tid=autoTournamentId();if(!tid||autoBusy||blockedReason||scLinkRemoved||scTournamentStopped)return;
+ /* Chal raha live match ho to tournament list baar-baar check karke load
+    mat badhao; match khatm hote hi check apne aap shuru hoga. */
+ if(settings.matchId&&score&&score.loaded!==false&&!scIsFinished(score)&&scSeenLiveMatchId===String(settings.matchId)){scTournamentNoLiveSince=0;return;}
+ autoBusy=true;
+ try{
+  const urls=["https://auction.sixcast.in/api/tournament-live","https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live","https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live"];
+  let live=null;
+  for(const u of urls){try{const r=await fetch(u+"?fast=1&tournamentId="+encodeURIComponent(tid)+"&tournamentUrl="+encodeURIComponent(autoTournamentUrl),{cache:"no-store"});
+    if(r.ok){const j=await r.json();if(j&&Array.isArray(j.live)){live=j.live;break;}}}catch(e){}}
+  if(live===null){scNoteTournamentNoLive();return;}
+  const ids=live.map(x=>String(x.matchId));
+  if(ids.length){scTournamentNoLiveSince=0;if(scTournamentStopTimer){clearTimeout(scTournamentStopTimer);scTournamentStopTimer=0;}}
+  else scNoteTournamentNoLive();
+  if(scTournamentStopped)return;
+  let target="";
+  if(settings.matchId&&ids.includes(String(settings.matchId)))target=String(settings.matchId);
+  /* JAD FIX tournament bot: chal raha match live list me na dikhe to bhi
+     dusra/purana match pakad kar patti nahi badlegi. Naya match sirf tab
+     jab patti khaali ho ya purana match khatm ho chuka ho. */
+  else if(ids.length&&(!settings.matchId||scFinishedMatchId===String(settings.matchId)))target=ids[0];
+  if(target&&target!==String(settings.matchId)){
+    if(!settings.matchId||autoPendingId===target)autoPendingCount++;
+    else{autoPendingId=target;autoPendingCount=1;setTimeout(autoTournamentTick,3000);}
+    if(!settings.matchId||autoPendingCount>=2){
+      autoPendingId="";autoPendingCount=0;
+      if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();
+      if(atvSelected())ATVRoyal.reset();if(kgSelected())window.VekraGold?.reset(); if(sfSelected())window.VekraSF?.reset();settings.matchId=target;scScoreStoppedId="";scScoreNoLiveSince=0;scScoreNoLiveId="";score=null;prev=null;cancelAuto();lastRenderSig="";
+      await loadLayout();fetchScore();render(true);
+    }
+  }else{autoPendingId="";autoPendingCount=0;}
+ }finally{autoBusy=false;}
+}
+setInterval(autoTournamentTick,10000);
+
+let lastSettingsAt=0;
+async function pollSettings(){
+ const token=q.get("t");if(!token)return;
+ try{const r=await fetch(ASSETS+"settings/"+encodeURIComponent(token),{cache:"no-store"});
+  if(!r.ok)return;const d=await r.json();
+  if(d.updatedAt&&d.updatedAt===lastSettingsAt&&settings.matchId&&!atvSelected()&&!blockedReason&&!SCSeven.isSeven(tplId())&&!SCSeven.isSeven(d.template))return; /* match load na ho to same stamp par bhi dobara apply, 0/0 atka nahi rahega */
+  lastSettingsAt=d.updatedAt||0;applySettings(d,"worker");}catch(e){}}
+
+/* OBS browser-source API: if this source is placed in a Replay scene and
+   becomes visible/active again after first load, play REPLAY animation first. */
+(function(){let seen=false,wasVisible=null;
+ function onVis(v){/* FLICKER FIX: Prism webview me document.hidden UI
+   khulne-band hone par toggle hota hai; wapas visible hote hi REPLAY
+   animation chalti thi aur patti 1-2s gayab dikhti thi. Prism me
+   replay-on-visible band hai, OBS/vMix me pehle jaisa. */
+  if(window.__scPrism)return;
+  if(wasVisible===null){wasVisible=v;seen=true;return;}
+  if(v&&!wasVisible&&seen)setTimeout(()=>showEvent("replay"),50);wasVisible=v;}
+ if(window.obsstudio){
+  if(window.obsstudio.onVisibilityChange!==undefined)
+   window.obsstudio.onVisibilityChange=e=>onVis(!!(e&&e.visible));
+  window.addEventListener("obsSourceVisibleChanged",e=>onVis(!!(e.detail&&e.detail.visible)));
+  window.addEventListener("obsSourceActiveChanged",e=>onVis(!!(e.detail&&e.detail.active)));}
+ document.addEventListener("visibilitychange",()=>onVis(!document.hidden));})();
+/* JAD FIX: 10.5s Firestore fallback BAND */
+loadSettings().then(()=>{pollSettings().then(()=>{claimSession();sendPresence();});if(q.get("event"))setTimeout(()=>showEvent(q.get("event")),700);});
+setInterval(pollSettings,2000);
+setInterval(claimSession,5000);
+setInterval(sendPresence,12000);
+window.addEventListener("pagehide",()=>{try{const t=q.get("t");if(!t||q.get("demo")==="1")return;presenceTokenFor(t).then(pt=>{if(pt)fetch(ASSETS+"settings/"+pt,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({card:(q.get("prism")==="1"?"Prism":"OBS / vMix")+"|stopped",updatedAt:Date.now()}),keepalive:true});});}catch(e){}});
+/* Single-flight poll: purana setInterval har 1s naya request bhejta tha
+   jabki Worker jawab 0.8-1.3s leta tha; overlap responses seq guard se
+   discard hokar score aur late hota tha. Ab ek request khatm, phir
+   250ms baad agla - overlap kabhi nahi. */
+(async function scoreLoop(){for(;;){try{await fetchScore();}catch(e){}await new Promise(r=>setTimeout(r,POLL_MS));}})();
+setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";render(true);}},1000);
+
+/* Auto-update (20 Dec 2026): OBS/vMix browser source page ek baar load
+   hokar purana code cache kar leta hai - naya fix bina source refresh
+   ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
+   versions compare karo; badla ho to khud reload. Permanent link
+   waisa hi, customer ko refresh nahi karna padega. */
+const SC_BUILD="zero-20261230";
+(function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
+ let lastCheck=0;
+ async function check(){if((window.__scLinkRemoved||window.__scTournamentStopped)&&Date.now()-lastCheck<600000)return;lastCheck=Date.now();try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
+  if(!r.ok)return;const html=await r.text();
+  /* PATTI GAYAB FIX (25 Dec 2026): purana regex apne hi code ke andar
+     likhe pattern ko bhi script samajh leta tha, isliye theirs hamesha
+     mine se alag nikla aur page har 60s reload hokar patti baar-baar
+     gayab hoti thi. Ab sirf asal .js script gine jate hain, aur ek
+     reload ke baad 3 minute tak dobara reload nahi hoga. */
+  const theirs=[...html.matchAll(/<script\s+src="([^"]+\.js[^"]*)"/g)].map(m=>m[1]).join('|');
+  const build=(html.match(/SC_BUILD="([^"]+)"/)||[])[1]||"";
+  /* Inline-only fix par bhi reload ho: script version ke saath build
+     marker bhi compare karo. Har deploy par SC_BUILD badalna hai. */
+  if((theirs&&theirs!==mine)||(build&&build!==SC_BUILD)){
+   const last=+sessionStorage.getItem('scReloadAt')||0;
+   if(Date.now()-last>180000){sessionStorage.setItem('scReloadAt',String(Date.now()));location.reload();}
+  }}catch(e){}}
+ setInterval(check,60000);})();
+</script></body></html>
