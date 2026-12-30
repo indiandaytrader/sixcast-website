@@ -342,7 +342,7 @@ var linkEl=document.getElementById('obs-url-output');
 if(!linkEl)document.querySelectorAll('*').forEach(function(el){if(el.children.length===0&&/stream\.sixcast\.io/.test(el.textContent))linkEl=el;});
 var scToken=localStorage.getItem('scDemoToken')||'';if(!/^[a-f0-9]{32}$/.test(scToken)){var _b=new Uint8Array(16);(window.crypto||{}).getRandomValues?crypto.getRandomValues(_b):_b.forEach(function(_,i){_b[i]=Math.floor(Math.random()*256)});scToken=Array.prototype.map.call(_b,function(x){return ('0'+x.toString(16)).slice(-2)}).join('');try{localStorage.setItem('scDemoToken',scToken)}catch(e){}}
 function buildLink(){
-  var u=location.href.replace(/obs-studio(-mobile)?\.html.*$/,'obs-live.html')+'?t='+encodeURIComponent(window.scStreamToken||scToken)+'&tpl='+encodeURIComponent(tpl)+'&animOn='+animOn+'&anim='+encodeURIComponent(anim)+'&sv=2&prism=1';
+  var u=(location.origin&&location.origin!=='null'?location.origin:'https://sixcast.in')+'/obs-live.html'+'?t='+encodeURIComponent(window.scStreamToken||scToken)+'&tpl='+encodeURIComponent(tpl)+'&animOn='+animOn+'&anim='+encodeURIComponent(anim)+'&sv=2&prism=1';
   /* JAD FIX: link me m/tid nahi - purana match link se wapas aata tha; match sirf Worker setting se */
   if(linkEl)linkEl.textContent=u; return u;
 }
@@ -2031,7 +2031,7 @@ if(miniBtns.length){
  }
  function rebuildLink(){
   var st=streams[slot].state||{};
-  var u=location.href.replace(/obs-studio(-mobile)?\.html.*$/,'obs-live.html')
+  var u=(location.origin&&location.origin!=='null'?location.origin:'https://sixcast.in')+'/obs-live.html'
    +'?t='+encodeURIComponent(streams[slot].token)
    +'&tpl='+encodeURIComponent(st.tpl||'obs-five-royal-garnet')
    +'&animOn='+(st.animOn===0?0:1)
