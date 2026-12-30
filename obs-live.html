@@ -191,6 +191,9 @@ body:has(>#anim.show) #cv,body:has(>#anim.show) #scExtra,body:has(>#anim.show) #
 <script src="sc-route.js?v=boards3"></script>
 <script src="sc-seven/live.js?v=boards3"></script>
 <script src="sc-vekra-sf/overlay.js?v=sf02a"></script>
+<script src="sc-vekra-gold/assets.js?v=kg1"></script>
+<script src="sc-vekra-gold/art.js?v=kg1"></script>
+<script src="sc-vekra-gold/overlay.js?v=kg1"></script>
  <script src="sc-atv/model.js?v=1"></script>
  <script src="sc-atv/assets.js?v=1"></script>
  <script src="sc-atv/royal.js?v=3"></script>
@@ -280,7 +283,7 @@ const q=new URLSearchParams(location.search);
 if(window.SCFour)SCFour.install();
 if(window.SCDiamond)SCDiamond.install();
 if(window.SCMotion)SCMotion.install();
-const PREMIUM=["obs-vekra-sf-02","obs-atv-royal-shield","obs-league",...window.SCPremiumPro.ids,...Object.keys(window.SCMotion?.ids||{}),...Object.keys(window.SCDiamond?.ids||{}),...SC7Data.ids,...Object.keys(window.SCFour?.ids||{}),"aurora","crimson","imperial","jade","platinum","plum","sapphire","solar","stealth","titanium","volt"];
+const PREMIUM=["obs-vekra-kesari-gold","obs-vekra-sf-02","obs-atv-royal-shield","obs-league",...window.SCPremiumPro.ids,...Object.keys(window.SCMotion?.ids||{}),...Object.keys(window.SCDiamond?.ids||{}),...SC7Data.ids,...Object.keys(window.SCFour?.ids||{}),"aurora","crimson","imperial","jade","platinum","plum","sapphire","solar","stealth","titanium","volt"];
 const ULTRA=["ultra-cobalt","ultra-emerald","ultra-glacier","ultra-indigo","ultra-nova","ultra-ruby","ultra-volt"];
 const LEGACY={"premium-classic":"imperial","solar-alloy":"solar","crimson-carbon":"crimson",
  "ultra":"ultra-cobalt","premium":"imperial"};
@@ -304,7 +307,7 @@ const overlaySessionId=(()=>{try{
   return Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");}})();
 function setBlocked(reason,title,text){
  if(blockedReason===reason)return;blockedReason=reason;
- if(reason){if(sfSelected())window.VekraSF?.reset();if(atvSelected())ATVRoyal.reset();window.SCMotion?.stop();window.SCPremiumPro?.stop();window.SCLeague?.stop();SCManual.reset();SCSeven.reset();cancelAuto();score=null;prev=null;
+ if(reason){if(kgSelected())window.VekraGold?.reset(); if(sfSelected())window.VekraSF?.reset();if(atvSelected())ATVRoyal.reset();window.SCMotion?.stop();window.SCPremiumPro?.stop();window.SCLeague?.stop();SCManual.reset();SCSeven.reset();cancelAuto();score=null;prev=null;
   if(reason==="banned"){$("blocked").classList.remove("show");}
   else{$("blockedTitle").textContent=title;$("blockedText").textContent=text;$("blocked").classList.add("show");}
   $("cv").style.display="none";
@@ -384,6 +387,14 @@ let score=null,prev=null,layout=null,layoutTpl="",cardMode="",
  cardUntil=0,cardCtx={},animTimer=null,animGen=0,animDur={},lastCardAt=0,lastEventAt=0,fontsReady=false;
 const imgCache={};
  const atvSelected=()=>tplId()==="obs-atv-royal-shield";
+function kgSelected(){return tplId()==="obs-vekra-kesari-gold"}
+function kgPaint(s,id){
+ if(!kgSelected()||blockedReason||!s||String(id)!==String(settings.matchId))return
+ const api=window.VekraGold
+ if(!api)return
+ const opt={animOn:settings.animOn!==false,owner:()=>!blockedReason&&kgSelected()&&String(id)===String(settings.matchId)}
+ if(api.update(s,id,opt)){score=s;window.__scHadScore=1}
+}
 function sfSelected(){return tplId()==="obs-vekra-sf-02"}
 function sfPaint(s,id){
  if(!sfSelected()||blockedReason||!s||String(id)!==String(settings.matchId))return
@@ -407,12 +418,12 @@ async function loadFonts(){
  await Promise.all(files.map(async f=>{try{const ff=new FontFace("SC-"+f,"url("+ASSETS+"fonts/"+f+")");
   await ff.load();document.fonts.add(ff);}catch(e){}}));
  fontsReady=true;}
-async function loadLayout(){if(sfSelected()){window.VekraSF?.preload();return null}
+async function loadLayout(){if(kgSelected()){window.VekraGold?.preload();return null} if(sfSelected()){window.VekraSF?.preload();return null}
   if(atvSelected()){ATVRoyal.preload();return null}
  const t=tplId();if(t==="obs-league"||window.SCPremiumPro.isPro(t))return null;if(window.SCMotion?.ids[t]||SCSeven.isSeven(t)||window.SCFour?.ids[t]||window.SCDiamond?.ids[t])return null;scFourBuffer=null;if(layout&&layoutTpl===t)return layout;
  try{layout=await (await fetch(ASSETS+t+"/layout.json",{cache:"no-cache"})).json();layoutTpl=t;}
  catch(e){layout=null;} return layout;}
-function preloadAnim(){if(sfSelected())return;if(atvSelected())return;if(tplId()==="obs-league"||window.SCClub?.has(tplId()))return;EVENTS.forEach(e=>{const i=new Image();i.src=ASSETS+"anim/"+pack()+"/"+e+".webp";});
+function preloadAnim(){if(kgSelected())return; if(sfSelected())return;if(atvSelected())return;if(tplId()==="obs-league"||window.SCClub?.has(tplId()))return;EVENTS.forEach(e=>{const i=new Image();i.src=ASSETS+"anim/"+pack()+"/"+e+".webp";});
  fetch(ASSETS+"anim/manifest.json").then(r=>r.json()).then(m=>{
   const walk=o=>{if(!o||typeof o!=="object")return;
    for(const k in o){const v=o[k];
@@ -756,7 +767,7 @@ function currentView(){
  return chase?"strip-need":"strip-projected";}
 let renderGen=0,scFourBuffer=null,lastRenderSig="",lastRenderAt=0;
 function renderSig(){const s=score||{};return JSON.stringify([tplId(),cardMode,cardCtx?.batsman?.name,cardCtx?.bowler?.name,s.innings,s.score,s.wickets,s.balls,s.overs,s.target,s.resultText,s.needLine,s.batsmen,s.bowler,s.thisOver,s.battingTeam,s.bowlingTeam]);}
-async function render(force){if(sfSelected()){if(!blockedReason)window.VekraSF?.wake();return}
+async function render(force){if(kgSelected()){if(!blockedReason)window.VekraGold?.wake();return} if(sfSelected()){if(!blockedReason)window.VekraSF?.wake();return}
  if(blockedReason)return;
  if(atvSelected()){ATVRoyal.motion(settings.animOn!==false);return}
   if(SCSeven.isSeven(tplId())){SCSeven.paint();return}
@@ -818,7 +829,7 @@ async function render(force){if(sfSelected()){if(!blockedReason)window.VekraSF?.
 /* ---------- events / cards ---------- */
 function hideAnim(){animGen++;clearTimeout(animTimer);const img=$("anim");
  img.onload=null;img.onerror=null;img.classList.remove("show");img.removeAttribute("src");}
-function showEvent(kind){if(sfSelected()){window.VekraSF?.show(kind);return}
+function showEvent(kind){if(kgSelected()){window.VekraGold?.show(kind);return} if(sfSelected()){window.VekraSF?.show(kind);return}
   if(atvSelected()){ATVRoyal.show(kind);return}
  if(blockedReason)return;
  /* Streamer turned Event Animation OFF in OBS Studio: no auto/manual/
@@ -1124,7 +1135,7 @@ function scWakeLink(){
  window.__scClubBotActive=!!autoTournamentUrl;
 }
 window.__scLinkState=()=>({removed:scLinkRemoved,tournamentStopped:scTournamentStopped,noLiveSince:scTournamentNoLiveSince,scoreStoppedId:scScoreStoppedId,matchId:settings.matchId||"",tournamentUrl:autoTournamentUrl||""});
-function scRemoveLinkNow(){
+function scRemoveLinkNow(){if(kgSelected())window.VekraGold?.reset();
  scLinkRemoved=true;window.__scLinkRemoved=true;
  scStopTournament("removed");
  settings.matchId="";autoTournamentUrl="";window.__scTournamentUrl="";
@@ -1150,7 +1161,7 @@ function scIsFinished(s){
  if(tot&&bl>=tot*6)return true;
  if(tgt>0&&sc>=tgt)return true;
  return false;}
-function scForgetFinished(id){
+function scForgetFinished(id){if(kgSelected())window.VekraGold?.reset();
  scFinishedMatchId=String(id);scFinishedAt=0;scScoreStoppedId=String(id);
  if(!autoTournamentUrl&&String(settings.matchId)===String(id))settings.matchId="";
  try{if(window.SCBoardBots)SCBoardBots.bind("",{matchLink:"",mini:false});}catch(e){}
@@ -1223,7 +1234,7 @@ async function fetchScore(){
   if(s.loaded===false&&score&&score.loaded!==false)return;
   if(isStaleScore(s))return;
   scNoteRevision(s);
-  if(sfSelected()){sfPaint(s,id);return}
+  if(kgSelected()){kgPaint(s,id);return} if(sfSelected()){sfPaint(s,id);return}
   if(window.SCBoardBots)SCBoardBots.bind(id,{matchLink:autoTournamentUrl,mini:(atvSelected()||normTpl(settings.template)==="obs-tsa-aqua")}) /* 30 Dec: Mini board bot ATV + Aqua (webkutagency) patti par, baaki sab par band *//* purana score naye ko peeche nahi karega */
   if(atvSelected()){
     if(!ATVModel.bound(id))ATVModel.bind(id,{matchLink:autoTournamentUrl})
@@ -1386,10 +1397,10 @@ async function applySettings(d,src){
  }
  if(d.matchId&&String(d.matchId)!==String(settings.matchId)){
    if(atvSelected())ATVRoyal.reset();
-  if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();if(sfSelected())window.VekraSF?.reset();settings.matchId=String(d.matchId);score=null;prev=null;cancelAuto();changed=true;}
+  if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();if(kgSelected())window.VekraGold?.reset(); if(sfSelected())window.VekraSF?.reset();settings.matchId=String(d.matchId);score=null;prev=null;cancelAuto();changed=true;}
  /* JAD FIX: template badle par page reload BAND, neeche in-place lagega */
  if(d.template&&normTpl(d.template)!==settings.template){
-   if(atvSelected())ATVRoyal.reset();if(sfSelected())window.VekraSF?.reset();const prevSeven=SCSeven.isSeven(tplId());
+   if(atvSelected())ATVRoyal.reset();if(kgSelected())window.VekraGold?.reset(); if(sfSelected())window.VekraSF?.reset();const prevSeven=SCSeven.isSeven(tplId());
   window.SCMotion?.stop();SCManual.clear();window.SCLeague?.stop();window.SCPremiumPro?.stop();settings.template=normTpl(d.template);
   if(tplId()==="obs-league")hideAnim();
   if(prevSeven||SCSeven.isSeven(tplId())){
@@ -1400,7 +1411,7 @@ async function applySettings(d,src){
   settings.animation=d.animation;preloadAnim();changed=true;}
  if(d.animOn!==undefined){
   const v=d.animOn!==false;
-  if(v!==settings.animOn){settings.animOn=v;if(sfSelected())window.VekraSF?.motion(v);if(atvSelected())ATVRoyal.motion(v);
+  if(v!==settings.animOn){settings.animOn=v;if(kgSelected())window.VekraGold?.motion(v); if(sfSelected())window.VekraSF?.motion(v);if(atvSelected())ATVRoyal.motion(v);
    if(!v)hideAnim();}}
  if(atvSelected()&&d.cardAt)ATVRoyal.modes(d);
  if(d.cardAt&&+d.cardAt>lastSevenCommand){
@@ -1409,7 +1420,7 @@ async function applySettings(d,src){
    if(+d.cardAt<=Date.now()+5000)lastSevenCommand=+d.cardAt;
    if(freshPress){
      if(atvSelected())ATVRoyal.receive(d);
-     else if(sfSelected())window.VekraSF?.receive(d);
+     else if(kgSelected())window.VekraGold?.receive(d); else if(sfSelected())window.VekraSF?.receive(d);
     else if(SCSeven.isSeven(tplId()))SCSeven.receive(d);
     else SCManual.receive(d);}
   }
@@ -1452,7 +1463,7 @@ async function autoTournamentTick(){
     if(!settings.matchId||autoPendingCount>=2){
       autoPendingId="";autoPendingCount=0;
       if(SCSeven.isSeven(tplId()))SCSeven.switchPack();window.SCMotion?.stop();SCManual.forget();SCManual.reset();
-      if(atvSelected())ATVRoyal.reset();if(sfSelected())window.VekraSF?.reset();settings.matchId=target;scScoreStoppedId="";scScoreNoLiveSince=0;scScoreNoLiveId="";score=null;prev=null;cancelAuto();lastRenderSig="";
+      if(atvSelected())ATVRoyal.reset();if(kgSelected())window.VekraGold?.reset(); if(sfSelected())window.VekraSF?.reset();settings.matchId=target;scScoreStoppedId="";scScoreNoLiveSince=0;scScoreNoLiveId="";score=null;prev=null;cancelAuto();lastRenderSig="";
       await loadLayout();fetchScore();render(true);
     }
   }else{autoPendingId="";autoPendingCount=0;}
