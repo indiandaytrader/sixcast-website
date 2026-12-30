@@ -517,7 +517,8 @@ function scExtraInfo(s){
 function scDerivedChips(s,balls,key,feed){
  const score=num(s.score)??0,wk=num(s.wickets)??0;
  const d=scDerivedOver;
- if(d.key!==key){d.key=key;d.prev=null;d.overs={};}
+ if(d.key!==key){d.key=key;d.prev=null;d.overs={};d.seen={};}
+ if(!d.seen)d.seen={};
  const overIdx=balls>0&&balls%6===0?balls/6-1:Math.floor(balls/6);
  const inOver=balls%6===0?(balls>0?6:0):balls%6;
  /* Feed chips zyada pure hon to unhi se seed karo (beech over me
@@ -570,7 +571,10 @@ function scDerivedChips(s,balls,key,feed){
   });
  }
  const exNow=scExtraInfo(s);
- let retOver=overIdx;
+ /* Over boundary par naye over ke extra chip pehle se hon to wahi
+    over dikhao, warna agle poll par WD gayab ho jata tha aur flip
+    par dobara judta tha. */
+ let retOver=(balls>0&&balls%6===0&&(d.overs[overIdx+1]||[]).length)?overIdx+1:overIdx;
  /* Feed me nayi ball ka chip aa gaya ho to wahi kaafi hai: score
     delta se dusra chip jodna double count hota tha. */
  if(!feedNew&&d.prev&&balls===d.prev.balls&&score>d.prev.score){
@@ -582,7 +586,18 @@ function scDerivedChips(s,balls,key,feed){
    (d.prev.batBalls!=null&&exNow.batBalls!=null&&exNow.batBalls>d.prev.batBalls);
   const chip=isNB?(runs>1&&runs<=10?(runs-1)+"+NB":"NB"):(runs>1&&runs<=9?runs+"WD":"WD");
   retOver=balls>0&&balls%6===0?overIdx+1:overIdx;
-  (d.overs[retOver]=d.overs[retOver]||[]).push(chip);
+  /* 30 Dec NB/WD auto-badhna fix (Bhanu bhai: NB WD NB WD auto
+     badh raha, Aashish 0-139): score purana/naya flip ho to wahi
+     wide har flip par naya chip bankar jud jata tha, type bhi
+     batBalls signal flip se NB/WD badalta rehta tha. Ek hi
+     (over,balls,score,wickets) par extra chip sirf ek baar.
+     Asal dusri wide par score aage badhega, woh chip lagega.
+     Ek over me 12 se zyada extra chip kabhi nahi (139 wala rok). */
+  const sig=retOver+"|"+balls+"|"+score+"|"+wk;
+  const curOver=d.overs[retOver]=d.overs[retOver]||[];
+  if(!d.seen[sig]&&curOver.filter(c=>/(WD|NB)/i.test(String(c))).length<12){
+   d.seen[sig]=1;curOver.push(chip);
+  }
  }else if(!feedNew&&d.prev&&balls>d.prev.balls){
   /* Ek se zyada ball ek saath aaye (strip beech me khula / poll
      jump) to bhi har ball ka chip turant bane, This Over atke nahi.
@@ -595,7 +610,11 @@ function scDerivedChips(s,balls,key,feed){
    (d.overs[oi]=d.overs[oi]||[]).push(chip);
   }
  }
- if(!d.prev||balls>=d.prev.balls)d.prev={balls,score,wk,...exNow};
+ /* Prev kabhi peeche nahi: purani snapshot score peeche le jaye to
+    prev wahi nahi hoga, warna fresh score wapas aate hi wahi
+    wide/no-ball dobara chip bankar jud jata tha (NB WD auto). */
+ if(!d.prev||balls>d.prev.balls||(balls===d.prev.balls&&score>=d.prev.score&&wk>=d.prev.wk))
+  d.prev={balls,score,wk,...exNow};
  /* Beech over me khula aur feed bhi peeche: anjaan purani ball par
     dot lagakar count pura rakho, taaki patti This Over khaali na
     dikhaye; agli har ball asal chip turant judega. */
@@ -611,13 +630,40 @@ function normalizeThisOver(s){
  if(!s||s.error)return s;
  const om=String(s.overs??"").match(/^(\d+)(?:\.([0-5]))?$/);
  const balls=num(s.balls)??(om?+om[1]*6+Number(om[2]||0):null);
- const chips=Array.isArray(s.thisOver)?s.thisOver.filter(c=>{const m=String(c?.label??c).trim().match(/^(\d+)W$/i);return !(m&&+m[1]>6)}).map(scSanChip):[];
- if(Array.isArray(s.thisOver))s.thisOver=[...chips];
- const legal=chips.filter(c=>!/(WD|NB)/i.test(String(c?.label??c).trim())).length;
+ let chips=Array.isArray(s.thisOver)?s.thisOver.filter(c=>{const m=String(c?.label??c).trim().match(/^(\d+)W$/i);return !(m&&+m[1]>6)}).map(scSanChip):[];
  const max=num(s.maxOvers)||num(s.totalOvers)||0;
  const key=String(s.matchId||settings.matchId||"")+"|"+(Number(s.innings)||1);
  const inOver=balls===null?null:balls%6;
  const overIdx=balls===null||balls===0?null:(inOver===0?balls/6-1:Math.floor(balls/6));
+ /* 30 Dec 2W chip fix (9W ke baad Bhanu bhai: ab 2W aa raha hai):
+    wahi purana fall-of-wicket chip hai, bas runs chhote (2) hone se
+    >6 wala guard paar kar gaya. Asal saboot fallOfWickets hai: is
+    over me wicket gira hi nahi (FOW me is over ki entry nahi) to
+    feed ka W chip purana hai - hatao, derived asal chip (WD/1/dot)
+    lagega. FOW list adhoori ho (wickets se kam) to ye filter nahi
+    chalega, asal wicket kabhi nahi katega. Naye over ki pehli
+    wide/no-ball par legal ball 0 hai, wahan legal chip (2W) ho hi
+    nahi sakta - sirf WD/NB chip rahega. */
+ if(balls!==null&&inOver===0&&scLegalChips(chips)<6)
+  chips=chips.filter(c=>/(WD|NB)/i.test(String(c)));
+ const fowList=Array.isArray(s.fallOfWickets)?s.fallOfWickets:(Array.isArray(s.fow)?s.fow:null);
+ if(fowList&&balls!==null&&fowList.length>=(num(s.wickets)??0)){
+  const chipOver=inOver===0?(balls>0?overIdx+1:0):overIdx;
+  const fowThisOver=fowList.filter(f=>{const fm=String(f?.over??"").match(/^(\d+)(?:\.\d+)?$/);return fm&&+fm[1]===chipOver}).length;
+  let excess=chips.filter(c=>/W$/.test(c)).length-fowThisOver;
+  if(excess>0){
+   const at=chips.findIndex(c=>/W$/.test(c));
+   chips=chips.filter(c=>{if(excess>0&&/W$/.test(c)){excess--;return false}return true});
+   /* Hataaya gaya chip extra delivery tha (legal count pura hai)
+      to usi jagah WD rakho, wide gayab nahi hogi. */
+   if(inOver>0&&scLegalChips(chips)===inOver&&at>=0)chips.splice(at,0,"WD");
+  }
+ }
+ /* Feed khud NB/WD chip auto-badha kar bheje to bhi seema: ek over
+    me 12 se zyada extra chip screen par kabhi nahi. */
+ {let ex=0;chips=chips.filter(c=>{if(/(WD|NB)/i.test(String(c))){ex++;return ex<=12}return true});}
+ if(Array.isArray(s.thisOver))s.thisOver=[...chips];
+ const legal=chips.filter(c=>!/(WD|NB)/i.test(String(c?.label??c).trim())).length;
  /* Wicket gira hi nahi aur feed current over me W chip de raha hai
     to woh purana fall-of-wicket chip hai - hatao, derived asal chip
     lagega. Asal wicket par wk badhta hai, tab W chip rahega. */
@@ -1714,7 +1760,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="9wchip-20261230";
+const SC_BUILD="2w-nbwd-20261230";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  let lastCheck=0;
  async function check(){if((window.__scLinkRemoved||window.__scTournamentStopped)&&Date.now()-lastCheck<600000)return;lastCheck=Date.now();try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
