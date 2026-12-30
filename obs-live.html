@@ -1164,12 +1164,15 @@ function scForgetFinished(id){
  try{$("waiting").classList.add("show");}catch(e){}
 }
 async function fetchScore(){
+ if(r2Expired())return;
  if(blockedReason||!settings.matchId||scLinkRemoved||scScoreStoppedId===String(settings.matchId))return
  const id=settings.matchId,seq=++scoreRequest
  try{
   let s=null;
   if(window.SCCricAce&&SCCricAce.isCricAceId(id)){try{s=await SCCricAce.fetchScore(id);if(s&&!s.error){presenceWorker="CricAce Direct";presenceScoreAt=Date.now();}}catch(e){}}
   else{try{s=await fetchScoreFast(id);}catch(e){} if(!s||s.error||s.loaded===false){const bs=await fetchBridgeScore(id); if(bs){s=bs;presenceWorker="Browser Bridge";presenceScoreAt=Date.now();}}}
+  if(r2Expired()||settings.matchId!==id||scLinkRemoved)return;
+  if(q.get('t')&&s&&[s.matchId,s.match_id,s.data?.match_id,s.scorecard?.data?.match_id].some(x=>x!=null&&String(x)!==String(id)))return;
   normalizeThisOver(s);
   /* First-innings NEED fix (24 Dec 2026): feed/demo kabhi pehli innings me
      target/needLine bhej deta tha, patti par galat NEED aa jata tha.
@@ -1300,7 +1303,7 @@ async function applySettings(d,src){
       jab Worker setting bilkul mili hi na ho. Scan/Start wala match
       Worker se hi aayega aur tika rahega. */
    /* JAD FIX: Firestore purani copy ka fallback BAND - ek hi final source Worker */
-   d={...d};delete d.template;delete d.matchId;delete d.matchLink;delete d.tournamentUrl;delete d.animation;delete d.animOn;
+   d={...d};delete d.card;delete d.cardAt;delete d.event;delete d.eventAt;delete d.linkRemoved;delete d.linkActive;delete d.template;delete d.matchId;delete d.matchLink;delete d.tournamentUrl;delete d.animation;delete d.animOn;
  }
  settingsKnown=true;let changed=false;
  /* Live Links presence ke liye owner/channel meta yaad rakho (jo field
@@ -1425,6 +1428,7 @@ async function applySettings(d,src){
 let autoTournamentUrl="",autoPendingId="",autoPendingCount=0,autoBusy=false;
 function autoTournamentId(){const m=String(autoTournamentUrl||"").match(/cricheroes\.(?:com|in)\/tournament\/(\d{3,15})/i);return m?m[1]:"";}
 async function autoTournamentTick(){
+ if(q.get("t")&&r2Version>=0)return;
  const tid=autoTournamentId();if(!tid||autoBusy||blockedReason||scLinkRemoved||scTournamentStopped)return;
  /* Chal raha live match ho to tournament list baar-baar check karke load
     mat badhao; match khatm hote hi check apne aap shuru hoga. */
@@ -1460,14 +1464,36 @@ async function autoTournamentTick(){
 }
 setInterval(autoTournamentTick,10000);
 
-let lastSettingsAt=0;
+let lastSettingsAt=0,r2End=0,r2Version=-1,r2Fingerprint='',r2Cmd=0;
+function r2Accept(d){
+ if(d?.scBuild!=='SC-FRESH-R1'||!Number.isSafeInteger(d.version)||d.version<0||d.version<r2Version||
+   typeof d.matchId!=='string'||d.matchId&&!/^\d{5,15}$/.test(d.matchId))return false;
+ const sig=JSON.stringify([d.matchId,d.matchLink,d.template,d.animation,d.animOn]);
+ if(d.version===r2Version&&(r2Fingerprint!==sig||(d.cardAt||0)<r2Cmd||(d.eventAt||0)<r2Event))return false;
+ r2Version=d.version;r2Fingerprint=sig;r2End=Date.now()+12000;
+ r2Cmd=d.cardAt||0;r2Event=d.eventAt||0;
+ return true;
+}
+let r2Event=0;
+function r2Expired(){
+ if(!q.get("t")||Date.now()<r2End)return false;
+ if(r2End){r2End=0;lastSettingsAt=0;scoreRequest++;scRemoveLinkNow()}
+ return true;
+}
 async function pollSettings(){
  const token=q.get("t");if(!token)return;
- try{const r=await fetch(ASSETS+"settings/"+encodeURIComponent(token),{cache:"no-store"});
-  if(!r.ok)return;const d=await r.json();
-  if(d.updatedAt&&d.updatedAt===lastSettingsAt&&!atvSelected()&&!blockedReason&&!SCSeven.isSeven(tplId())&&!SCSeven.isSeven(d.template))return;
-  lastSettingsAt=d.updatedAt||0;applySettings(d,"worker");}catch(e){}}
-
+ try{
+  const r=await fetch(ASSETS+'settings/'+encodeURIComponent(token),{cache:'no-store',signal:AbortSignal.timeout(3200)});
+  if(!r.ok)return;
+  const d=await r.json(),prior=r2Version,expired=!r2End;
+  if(!r2Accept(d))return;
+  if(!expired&&prior===d.version&&!atvSelected()&&!blockedReason&&!SCSeven.isSeven(tplId())&&!SCSeven.isSeven(d.template)&&lastSettingsAt===JSON.stringify([d.updatedAt,r2Cmd,r2Event]))return;
+  if(expired&&d.matchId)scWakeLink();
+  scLastWorkerAt=0;
+  await applySettings(d,'worker');
+  if(r2Version===d.version&&r2Cmd===(d.cardAt||0)&&r2Event===(d.eventAt||0))lastSettingsAt=JSON.stringify([d.updatedAt,d.cardAt||0,d.eventAt||0]);
+ }catch{}
+}
 /* OBS browser-source API: if this source is placed in a Replay scene and
    becomes visible/active again after first load, play REPLAY animation first. */
 (function(){let seen=false,wasVisible=null;
