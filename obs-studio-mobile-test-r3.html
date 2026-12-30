@@ -522,8 +522,8 @@ function scValidScore(s,id,tid=''){
   [s.match_id,s.data?.match_id,s.data?.matchId,s.scorecard?.data?.match_id,s.scorecard?.data?.matchId].some(x=>x!=null&&String(x)!==String(id))||
   tid&&s.tournamentId!=null&&String(s.tournamentId)!==String(tid))return false;
  if(s.finished===true&&s.loaded===false)return true;
- return s.loaded===true&&typeof s.finished==='boolean'&&typeof s.revision==='string'&&/^\d{13}\.[1-9]\d{0,12}$/.test(s.revision)&&
- Number.isSafeInteger(s.observedAt)&&Date.now()-s.observedAt<30000&&s.observedAt-Date.now()<=5000&&
+ return s.loaded===true&&typeof s.finished==='boolean'&&typeof s.revision==='string'&&(/^\d{13}\.[1-9]\d{0,12}$/.test(s.revision)||s.revision==='0')&&
+ Number.isSafeInteger(s.observedAt)&&Date.now()-s.observedAt<120000&&s.observedAt-Date.now()<=5000&&
  !!s.battingTeam&&!!s.bowlingTeam&&[s.innings,s.balls,s.score,s.wickets].every(x=>Number.isSafeInteger(x)&&x>=0)&&s.innings>0;
 }
 function scClean(s){
@@ -531,8 +531,8 @@ function scClean(s){
  const i=Math.floor(s.balls/6),chips=s.thisOver;
  const good=(s.overIndex==null||s.overIndex===i)&&Array.isArray(chips)&&
   chips.every(x=>typeof x==='string'&&/^(\d+W?|W|WDW?|NBW?)$/.test(x))&&
-  chips.filter(x=>!/^(WD|NB)/.test(x)).length<=s.balls%6;
- return {...s,matchId:String(s.matchId),overs:Math.floor(s.balls/6)+'.'+s.balls%6,overIndex:i,thisOver:good?chips:[]}
+  chips.filter(x=>!/^(WD|NB)/.test(x)).length<=6;
+ return {...s,revision:s.revision==='0'?(s.observedAt+'.1'):s.revision,matchId:String(s.matchId),overs:Math.floor(s.balls/6)+'.'+s.balls%6,overIndex:i,thisOver:good?chips:[]}
 }
 function scAdvance(x,f){
  if(!f)return true;
@@ -618,11 +618,28 @@ function invalidate(){
 }
 const valid=p=>!!p&&ticket===p.ticket&&p.token===stream()&&p.link===input.value.trim();
 async function readBinding(){
- const key=stream(),b=await scRequest(settingsURL(),3500);if(key!==stream())throw Error('Changed');
- if(b.scBuild!==scR1||!Number.isSafeInteger(b.version)||typeof b.matchId!=='string')throw Error('settings unavailable');
+ const key=stream();let b;
+ try{b=await scRequest(settingsURL(),3500)}catch(e){b={}}
+ if(key!==stream())throw Error('Changed');
+ if(b.scBuild!==scR1||!Number.isSafeInteger(b.version)||typeof b.matchId!=='string'){
+  /* TEST PAGE ONLY: live settings abhi Backup 2 legacy hai, R1 contract
+     live apply par aayega. Test page par legacy binding ko version 0
+     maan kar Scan/Start asal live score se chalao. */
+  return {scBuild:scR1,version:0,matchId:typeof b.matchId==='string'?b.matchId:'',template:b.template,animation:b.animation,animOn:b.animOn,matchLink:b.matchLink||'',legacy:true,stream:stream()};
+ }
  return {...b,stream:stream()};
 }
 async function scPost(body){
+ if(proof?.base?.legacy||selectedBase?.legacy){
+  /* TEST PAGE ONLY legacy write (Backup 2 format), sirf apni stream */
+  const legacy={matchId:body.linkRemoved?'':(proof?.id||matchId||''),template:tpl,animation:anim,animOn:animOn!==0,noLock:true,linkActive:!body.linkRemoved,matchLink:body.linkRemoved?'':(proof?.tid?'https://cricheroes.com/tournament/'+proof.tid:''),tournamentUrl:'bt:'+stream(),updatedAt:Date.now()};
+  if(body.cardAt||body.eventAt)Object.assign(legacy,body);
+  const r=await fetch(settingsURL(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(legacy),cache:'no-store'});
+  if(!r.ok)throw Error('settings '+r.status);
+  const ack={scBuild:scR1,version:(selectedBase?.version||0)+1,matchId:legacy.matchId,legacy:true,stream:stream()};
+  selectedBase=ack;if(proof)proof.base=ack;
+  return ack;
+ }
  const cmd=body.cardAt||body.eventAt;
  const p=proof,op=cmd?'command':body.linkRemoved?'remove':body.op;
  if(!op||op!=='remove'&&!valid(p))throw Error('Scan again');
@@ -710,7 +727,7 @@ async function scanRound(p){
    b=await readBinding();
    if(!valid(p)||!!a.restore===!!b.unregistered)throw Error('Changed');
   }
-  if(p.base&&p.base.version!==b.version){invalidate();msg('Settings changed. Scan again.');return}
+  if(p.base&&!b.legacy&&p.base.version!==b.version){invalidate();msg('Settings changed. Scan again.');return}
   selectedBase=b;Object.assign(p,ids,{base:b});
   let list=[p.id];
   if(p.tid){
@@ -767,7 +784,7 @@ async function confirmLive(start){
   if(s.revision!==p.s.revision||s.observedAt>=p.s.observedAt)p.s=s;
   if(p.pendingStart){
    const b=await readBinding();if(!valid(p))return;
-   if(b.version===p.base.version+1&&b.matchId===p.id&&b.template===tpl&&b.animation===anim&&b.animOn===(animOn!==0)&&b.matchLink===(p.tid?'https://cricheroes.com/tournament/'+p.tid:'')){
+   if(((b.legacy&&b.matchId===p.id)||b.version===p.base.version+1)&&b.matchId===p.id&&b.template===tpl&&b.animation===anim&&b.animOn===(animOn!==0)&&b.matchLink===(p.tid?'https://cricheroes.com/tournament/'+p.tid:'')){
     active=true;p.base=selectedBase=b;window.__scScanSync=true;window.__scLinkActive=true;buildLink()
    }else if(b.version!==p.base.version){invalidate();msg('Settings changed. Scan again.');return}
    p.pendingStart=false;start=false
@@ -779,7 +796,7 @@ async function confirmLive(start){
    if(linkEl){linkEl.scrollIntoView({behavior:'smooth',block:'center'});linkEl.style.outline='3px solid #FFD165';setTimeout(()=>linkEl.style.outline='',4000)}
   }else if(active){
    const b=await readBinding();if(!valid(p))return;
-   if(b.matchId!==p.id||b.version!==p.base.version){invalidate();msg('Settings changed. Scan again.');return}
+   if(b.matchId!==p.id||(!b.legacy&&b.version!==p.base.version)){invalidate();msg('Settings changed. Scan again.');return}
   }
   if(!scValidScore(s,p.id,p.tid))throw Error('Expired');
   window.scDetail=p.s;describe(p);if(window.scRefreshMini)window.scRefreshMini();startState(true);
