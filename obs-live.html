@@ -1160,6 +1160,76 @@ function detect(s){
 let scoreRequest=0,scoreApplied=0,staleScoreKey="",staleScoreSince=0
 let scRevHigh={};
 function scRevCmp(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);return (x[0]-y[0])||((x[1]||0)-(y[1]||0));}
+
+/* STRIKER FIX (30 Dec 2026, Bhanu bhai: Janak khel raha, Raju striker
+   dikh raha): backend striker flag kabhi purani snapshot se flip/lag
+   karta hai. Asal striker ball-by-ball delta se pakdo: jisne ball
+   face ki (balls badhe, na badhe to pichla striker), runs ki parity
+   par end badla, over khatm par end badla. Same score par flag flip
+   ho to pichla striker tika rahega. Wicket/naya batsman/2+ ball jump
+   par feed hi chalega, phir tracker lock kar lega. Sirf striker flag
+   theek hota hai, score/bowler/chips bilkul nahi chhedte. */
+let scStrikerTrack={key:"",prev:null};
+function scBatKey(b){return String(b?.playerId||b?.id||"")||String(b?.name||"").replace(/\s+/g," ").trim().toUpperCase()}
+function normalizeStriker(s){
+ try{
+ if(!s||s.error||s.loaded===false||!Array.isArray(s.batsmen))return s;
+ const pair=s.batsmen.filter(b=>b&&String(b.name||"").trim());
+ if(pair.length!==2)return s;
+ const key=String(s.matchId||settings.matchId||"")+"|"+(Number(s.innings)||1);
+ const om=String(s.overs??"").match(/^(\d+)(?:\.([0-5]))?$/);
+ const balls=num(s.balls)??(om?+om[1]*6+Number(om[2]||0):null);
+ const runs=num(s.score),wk=num(s.wickets);
+ if(balls===null||runs===null)return s;
+ const feed=pair.find(b=>b.striker===true)||pair[0];
+ const apply=st=>{if(!st)return;pair.forEach(b=>b.striker=(b===st));
+   if(Array.isArray(s.battingCard))s.battingCard.forEach(r=>{if(r&&pair.some(b=>scBatKey(b)===scBatKey(r)))r.striker=scBatKey(r)===scBatKey(st)});
+   const other=pair.find(b=>b!==st);
+   if(s.cards&&typeof s.cards==="object"){
+     const prof=b=>b?{...(s.cards.strikerProfile&&scBatKey(s.cards.strikerProfile)===scBatKey(b)?s.cards.strikerProfile:s.cards.nonStrikerProfile&&scBatKey(s.cards.nonStrikerProfile)===scBatKey(b)?s.cards.nonStrikerProfile:{}),name:b.name,runs:b.runs,balls:b.balls,playerId:b.playerId}:null;
+     if(s.cards.strikerProfile)s.cards.strikerProfile=prof(st);
+     if(s.cards.nonStrikerProfile)s.cards.nonStrikerProfile=prof(other);
+   }
+   if(s.striker&&typeof s.striker==="object")s.striker={...s.striker,name:st.name,runs:st.runs,balls:st.balls,playerId:st.playerId};
+   if(s.nonStriker&&typeof s.nonStriker==="object"&&other)s.nonStriker={...s.nonStriker,name:other.name,runs:other.runs,balls:other.balls,playerId:other.playerId};
+ };
+ const snap=st=>({balls,runs,wk:wk??0,pair:pair.map(scBatKey),
+   fig:Object.fromEntries(pair.map(b=>[scBatKey(b),{runs:num(b.runs)??0,balls:num(b.balls)??0}])),
+   striker:scBatKey(st)});
+ if(scStrikerTrack.key!==key){scStrikerTrack={key,prev:snap(feed)};return s;}
+ const pv=scStrikerTrack.prev;
+ if(!pv){scStrikerTrack.prev=snap(feed);return s;}
+ const samePair=pv.pair.length===2&&pair.every(b=>pv.pair.includes(scBatKey(b)));
+ const prevStriker=pair.find(b=>scBatKey(b)===pv.striker);
+ /* Purani snapshot (balls/score peeche) tracker ko kharab nahi karegi;
+    same pair ho to tika hua striker hi dikhega, flip nahi. */
+ if(balls<pv.balls||(balls===pv.balls&&runs<pv.runs)){
+   if(samePair&&prevStriker)apply(prevStriker);
+   return s;
+ }
+ let expected=null;
+ if(samePair&&prevStriker){
+   const dBalls=balls-pv.balls,dRuns=runs-pv.runs,dWk=(wk??0)-pv.wk;
+   if(dBalls===0&&dRuns===0&&dWk===0){
+     expected=prevStriker; /* same score, sirf flag flip = purana data */
+   }else if(dWk===0&&dBalls<=1&&dRuns>=0&&dRuns<=12){
+     const facedList=pair.filter(b=>(num(b.balls)??0)>(pv.fig[scBatKey(b)]?.balls??0));
+     const faced=facedList.length===1?facedList[0]:prevStriker;
+     /* Legal ball: crossing = kul runs. Wide/no-ball: 1 penalty/extra
+        chhodkar baaki runs par end badla. */
+     const crossing=dBalls===1?dRuns:Math.max(0,dRuns-1);
+     expected=faced;
+     if(crossing%2===1)expected=pair.find(b=>b!==faced)||faced;
+     if(dBalls===1&&balls>0&&balls%6===0)expected=pair.find(b=>b!==expected)||expected;
+   }
+ }
+ const st=expected||feed;
+ apply(st);
+ scStrikerTrack.prev=snap(st);
+ return s;
+ }catch(e){return s}
+}
+
 function isStaleScore(s){
  /* SC-FRESH-R1 port + live correction fix: revision peeche = purana
     paint nahi hoga. Innings peeche = purana. Same innings me
@@ -1279,6 +1349,7 @@ async function fetchScore(){
   if(window.SCCricAce&&SCCricAce.isCricAceId(id)){try{s=await SCCricAce.fetchScore(id);if(s&&!s.error){presenceWorker="CricAce Direct";presenceScoreAt=Date.now();}}catch(e){}}
   else{try{s=await fetchScoreFast(id);}catch(e){} if(!s||s.error||s.loaded===false){const bs=await fetchBridgeScore(id); if(bs){s=bs;presenceWorker="Browser Bridge";presenceScoreAt=Date.now();}}}
   normalizeThisOver(s);
+  normalizeStriker(s);
   /* First-innings NEED fix (24 Dec 2026): feed/demo kabhi pehli innings me
      target/needLine bhej deta tha, patti par galat NEED aa jata tha.
      Yahan central sanitize: pehli innings me target/need/needLine saaf,
@@ -1610,7 +1681,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="bowler-20261230";
+const SC_BUILD="striker-20261230";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  let lastCheck=0;
  async function check(){if((window.__scLinkRemoved||window.__scTournamentStopped)&&Date.now()-lastCheck<600000)return;lastCheck=Date.now();try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
