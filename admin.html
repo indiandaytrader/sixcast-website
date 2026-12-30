@@ -192,7 +192,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <span class="material-symbols-outlined text-title-md" aria-hidden="true">forum</span>
               <span data-design-text-token="label-sm">Broadcast &amp; Support</span>
             </span>
-            <span class="px-1.5 py-0.5 rounded bg-primary/15 border border-primary/40 text-primary font-mono text-mono-sm tabular-nums">5</span>
+            <span class="px-1.5 py-0.5 rounded bg-primary/15 border border-primary/40 text-primary font-mono text-mono-sm tabular-nums">—</span>
           </a>
           <a href="#security-controls" class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm transition-colors duration-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">admin_panel_settings</span>
@@ -274,9 +274,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <section aria-labelledby="section-top-status" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md md:p-gutter-lg flex flex-col gap-gutter-lg">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-outline-variant pb-gutter-md">
           <div class="flex flex-col gap-1">
-            <span class="font-label text-label-sm uppercase text-primary" data-design-text-token="label-sm">Broadcast Failover &amp; Telemetry</span>
+            <span class="font-label text-label-sm uppercase text-primary" data-design-text-token="label-sm">Studio Selection &amp; Telemetry</span>
             <div class="flex flex-wrap items-center gap-3">
-              <h2 id="section-top-status" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Active System:</h2>
+              <h2 id="section-top-status" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Active Studio Variant:</h2>
               <span id="active-system-pill" class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-primary/15 text-primary border border-primary font-label text-label-lg" data-design-text-token="label-lg">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dns</span>
                 <span id="active-system-name">Check ho raha hai…</span>
@@ -288,11 +288,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <button id="btn-transfer-main" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" disabled onclick="openTransferModal(&#39;Main Backup&#39;)" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary text-on-primary hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface transition-colors duration-state-change ease-state-change disabled:opacity-40 disabled:pointer-events-none">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">swap_horiz</span>
-              <span class="font-label text-label-lg" data-design-text-token="label-lg">Transfer to Main Backup</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Select Main Backup (Studio)</span>
             </button>
             <button id="btn-transfer-backup2" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="openTransferModal(&#39;Backup 2&#39;)" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary text-on-primary hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface transition-colors duration-state-change ease-state-change disabled:opacity-40 disabled:pointer-events-none">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">swap_horiz</span>
-              <span class="font-label text-label-lg" data-design-text-token="label-lg">Transfer to Backup 2</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Select Backup 2 (Studio)</span>
             </button>
           </div>
         </div>
@@ -301,12 +301,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-md">
           <!-- Active Cluster Indicator -->
           <div class="bg-surface-container border border-primary rounded-md p-gutter-md flex flex-col justify-between gap-2">
-            <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Cluster Routing</span>
+            <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Studio Loader Selection</span>
             <div class="flex items-center justify-between gap-2">
               <span id="routing-main-tag" class="font-title text-title-md text-primary" data-design-text-token="title-md">Check ho raha hai…</span>
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-status-green-container text-on-status-green-container font-label text-label-sm" data-design-text-token="label-sm">PRIMARY</span>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-status-green-container text-on-status-green-container font-label text-label-sm" data-design-text-token="label-sm">VARIANT ONLY</span>
             </div>
-            <span id="routing-standby-tag" class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Standby: scan ke baad</span>
+            <span id="routing-standby-tag" class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Independent backup not verified</span>
           </div>
 
           <!-- Live Score State -->
@@ -324,23 +324,23 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
           <!-- Live Matches -->
           <div class="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-2">
-            <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Live Matches</span>
+            <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Watched Match IDs</span>
             <p id="live-matches-count" class="font-mono text-mono-lg text-on-surface tabular-nums" data-design-text-token="mono-lg">—</p>
-            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">PC watcher count, scan se</span>
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Reported PC watchers, not confirmed live matches</span>
           </div>
 
           <!-- Last Update -->
           <div class="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-2">
-            <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Last Update</span>
+            <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Last Verified Probe</span>
             <p id="last-update-time" class="font-mono text-mono-lg text-on-surface tabular-nums" data-design-text-token="mono-lg">—</p>
             <span id="last-scan-clock" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">Scan ke baad</span>
           </div>
 
           <!-- Delay Seconds -->
           <div class="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-2">
-            <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Delay Seconds</span>
+            <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">End-to-end Score Delay</span>
             <p class="font-mono text-mono-lg text-status-green tabular-nums" data-design-text-token="mono-lg">—</p>
-            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Target &lt; 2.5s MQTT</span>
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Not measured; target &lt; 2.5s</span>
           </div>
         </div>
       </section>
@@ -373,7 +373,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </header>
             <div>
               <p class="font-mono text-mono-lg text-status-green tabular-nums" data-design-text-token="mono-lg">—</p>
-              <p class="font-body text-body-sm text-on-surface-variant mt-1" data-design-text-token="body-sm">Active viewers</p>
+              <p class="font-body text-body-sm text-on-surface-variant mt-1" data-design-text-token="body-sm">Viewer count not measured</p>
             </div>
           </article>
 
@@ -397,7 +397,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </header>
             <div>
               <p id="matches-count" class="font-mono text-mono-lg text-on-surface tabular-nums" data-design-text-token="mono-lg">—</p>
-              <p class="font-body text-body-sm text-on-surface-variant mt-1" data-design-text-token="body-sm">PC watcher count, scan se</p>
+              <p class="font-body text-body-sm text-on-surface-variant mt-1" data-design-text-token="body-sm">Reported PC watchers, not confirmed live matches</p>
             </div>
           </article>
 
@@ -436,10 +436,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <div class="flex flex-col gap-1">
             <h2 id="section-bot-health" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Bot Health</h2>
             <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
-              7 Healthy · 2 Degraded · 1 Offline · 1 Idle — Status legend: Green (Healthy), Yellow (Degraded), Red (Offline), Grey (Idle)
+              <span id="sc-bot-summary" aria-live="polite">Awaiting authenticated checks — status unknown</span> · Green = health check OK, yellow = degraded, red = check failed, grey = limited/idle/unknown
             </p>
             <p class="font-mono text-mono-sm text-primary" data-design-text-token="mono-sm">
-              AI Repair Flow: Download error file → give to AI (Muse / GPT) → upload fix file → bot fixed
+              AI Repair Flow: download diagnostic → review fix → test off-air. Upload stores a repair file; successful repair requires verification.
             </p>
           </div>
 
@@ -457,8 +457,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">PC Score Bot MQTT</h3>
                 <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums bot-last-active" data-design-text-token="mono-sm">Last active: scan ke baad asal data</p>
               </div>
-              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-green-container text-on-status-green-container shrink-0">
-                <span class="w-2 h-2 rounded-full bg-status-green" aria-hidden="true"></span>
+              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-grey-container text-on-status-grey-container shrink-0">
+                <span class="w-2 h-2 rounded-full bg-status-grey" aria-hidden="true"></span>
                 <span class="font-label text-label-sm" data-design-text-token="label-sm">CHECK PENDING</span>
               </span>
             </header>
@@ -486,8 +486,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">OBS Score Worker</h3>
                 <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums bot-last-active" data-design-text-token="mono-sm">Last active: scan ke baad asal data</p>
               </div>
-              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-green-container text-on-status-green-container shrink-0">
-                <span class="w-2 h-2 rounded-full bg-status-green" aria-hidden="true"></span>
+              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-grey-container text-on-status-grey-container shrink-0">
+                <span class="w-2 h-2 rounded-full bg-status-grey" aria-hidden="true"></span>
                 <span class="font-label text-label-sm" data-design-text-token="label-sm">CHECK PENDING</span>
               </span>
             </header>
@@ -515,8 +515,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Android Score Worker</h3>
                 <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums bot-last-active" data-design-text-token="mono-sm">Last active: scan ke baad asal data</p>
               </div>
-              <span data-component-id="badge-error" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-red-container text-on-status-red-container shrink-0">
-                <span class="w-2 h-2 rounded-full bg-status-red" aria-hidden="true"></span>
+              <span data-component-id="badge-error" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-grey-container text-on-status-grey-container shrink-0">
+                <span class="w-2 h-2 rounded-full bg-status-grey" aria-hidden="true"></span>
                 <span class="font-label text-label-sm" data-design-text-token="label-sm">CHECK PENDING</span>
               </span>
             </header>
@@ -544,8 +544,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Settings Worker</h3>
                 <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums bot-last-active" data-design-text-token="mono-sm">Last active: scan ke baad asal data</p>
               </div>
-              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-green-container text-on-status-green-container shrink-0">
-                <span class="w-2 h-2 rounded-full bg-status-green" aria-hidden="true"></span>
+              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-grey-container text-on-status-grey-container shrink-0">
+                <span class="w-2 h-2 rounded-full bg-status-grey" aria-hidden="true"></span>
                 <span class="font-label text-label-sm" data-design-text-token="label-sm">CHECK PENDING</span>
               </span>
             </header>
@@ -573,8 +573,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Tournament Watcher</h3>
                 <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums bot-last-active" data-design-text-token="mono-sm">Last active: scan ke baad asal data</p>
               </div>
-              <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-yellow-container text-on-status-yellow-container shrink-0">
-                <span class="w-2 h-2 rounded-full bg-status-yellow" aria-hidden="true"></span>
+              <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-grey-container text-on-status-grey-container shrink-0">
+                <span class="w-2 h-2 rounded-full bg-status-grey" aria-hidden="true"></span>
                 <span class="font-label text-label-sm" data-design-text-token="label-sm">CHECK PENDING</span>
               </span>
             </header>
@@ -602,8 +602,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Mini Control (Allow-List Check)</h3>
                 <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums bot-last-active" data-design-text-token="mono-sm">Last active: scan ke baad asal data</p>
               </div>
-              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-green-container text-on-status-green-container shrink-0">
-                <span class="w-2 h-2 rounded-full bg-status-green" aria-hidden="true"></span>
+              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-grey-container text-on-status-grey-container shrink-0">
+                <span class="w-2 h-2 rounded-full bg-status-grey" aria-hidden="true"></span>
                 <span class="font-label text-label-sm" data-design-text-token="label-sm">CHECK PENDING</span>
               </span>
             </header>
@@ -660,8 +660,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">WhatsApp Link Check</h3>
                 <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums bot-last-active" data-design-text-token="mono-sm">Last active: scan ke baad asal data</p>
               </div>
-              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-green-container text-on-status-green-container shrink-0">
-                <span class="w-2 h-2 rounded-full bg-status-green" aria-hidden="true"></span>
+              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-grey-container text-on-status-grey-container shrink-0">
+                <span class="w-2 h-2 rounded-full bg-status-grey" aria-hidden="true"></span>
                 <span class="font-label text-label-sm" data-design-text-token="label-sm">CHECK PENDING</span>
               </span>
             </header>
@@ -689,8 +689,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">YouTube Quota Checker</h3>
                 <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums bot-last-active" data-design-text-token="mono-sm">Last active: scan ke baad asal data</p>
               </div>
-              <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-yellow-container text-on-status-yellow-container shrink-0">
-                <span class="w-2 h-2 rounded-full bg-status-yellow" aria-hidden="true"></span>
+              <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-grey-container text-on-status-grey-container shrink-0">
+                <span class="w-2 h-2 rounded-full bg-status-grey" aria-hidden="true"></span>
                 <span class="font-label text-label-sm" data-design-text-token="label-sm">CHECK PENDING</span>
               </span>
             </header>
@@ -718,8 +718,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Health Monitor</h3>
                 <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums bot-last-active" data-design-text-token="mono-sm">Last active: scan ke baad asal data</p>
               </div>
-              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-green-container text-on-status-green-container shrink-0">
-                <span class="w-2 h-2 rounded-full bg-status-green" aria-hidden="true"></span>
+              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-grey-container text-on-status-grey-container shrink-0">
+                <span class="w-2 h-2 rounded-full bg-status-grey" aria-hidden="true"></span>
                 <span class="font-label text-label-sm" data-design-text-token="label-sm">CHECK PENDING</span>
               </span>
             </header>
@@ -746,7 +746,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <section aria-labelledby="section-clusters" class="flex flex-col gap-gutter-md">
         <div class="flex items-center justify-between gap-4">
           <h2 id="section-clusters" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Cluster Bot Pools</h2>
-          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Active cluster highlighted in gold</span>
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Selected Studio variant highlighted in gold; not independent score routing</span>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-stretch">
@@ -757,7 +757,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span class="material-symbols-outlined text-[22px] text-primary" aria-hidden="true">dns</span>
                 <div>
                   <h3 id="title-main-backup" class="font-headline text-headline-md text-primary" data-design-text-token="headline-md">Main Backup Bots</h3>
-                  <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">OBS/Android/Settings test-r4 standby · baaki shared bot (ek hi PC/auction/health)</p>
+                  <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">R4 probe targets (not proven active Studio route) · shared PC score origin</p>
                 </div>
               </div>
               <span id="badge-main-backup" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/15 text-primary border border-primary font-label text-label-sm" data-design-text-token="label-sm">CHECK PENDING</span>
@@ -844,10 +844,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span class="material-symbols-outlined text-[22px] text-on-surface-variant" id="icon-backup-2" aria-hidden="true">cloud_sync</span>
                 <div>
                   <h3 id="title-backup-2" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Backup 2 Bots</h3>
-                  <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Live worker · Mini = Studio allow-list check · WhatsApp = homepage link check</p>
+                  <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Live worker probe targets · shared PC score origin · Mini/WhatsApp page markers only</p>
                 </div>
               </div>
-              <span id="badge-backup-2" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">STANDBY</span>
+              <span id="badge-backup-2" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">CHECK PENDING</span>
             </header>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -986,9 +986,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <dialog id="transfer-modal" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="transfer-modal-title" aria-describedby="transfer-modal-desc transfer-modal-body" class="bg-surface-container border border-primary rounded-lg p-6 max-w-md w-full text-on-surface backdrop:bg-scrim/80">
       <header class="flex items-start justify-between gap-4 mb-4">
         <div>
-          <h2 id="transfer-modal-title" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Confirm System Transfer</h2>
+          <h2 id="transfer-modal-title" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Confirm Studio Selection</h2>
           <p id="transfer-modal-desc" class="font-body text-body-sm text-on-surface-variant mt-1" data-design-text-token="body-sm">
-            Switching active overlay cluster to <span id="target-cluster-label" class="text-primary font-semibold">Backup 2</span>.
+            Selecting Studio variant <span id="target-cluster-label" class="text-primary font-semibold">Backup 2</span>.
           </p>
         </div>
         <button id="modal-close-btn" type="button" onclick="closeTransferModal()" aria-label="Close dialog" class="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container-high text-on-surface-variant hover:text-on-surface">
@@ -1000,14 +1000,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <div class="p-3 rounded bg-status-green-container text-on-status-green-container flex items-center gap-2.5">
           <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">verified_user</span>
           <p class="font-label text-label-sm" data-design-text-token="label-sm">
-            Score will not stop. Live MQTT score feeds and OBS overlays stay continuous during handoff (&lt; 1 minute).
+            This changes the Studio loader selection only. Both variants share the PC origin. Full score failover and uninterrupted delivery are not verified.
           </p>
         </div>
 
         <!-- Progress Panel (shown during transfer) -->
         <div id="transfer-progress-panel" hidden class="space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <span id="transfer-step-text" class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Syncing live score state...</span>
+            <span id="transfer-step-text" class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Requesting Studio selection…</span>
             <span id="transfer-percent-text" class="font-mono text-mono-sm text-primary tabular-nums" data-design-text-token="mono-sm">0%</span>
           </div>
           <div class="w-full h-2 bg-surface-container-highest rounded-full overflow-hidden">
@@ -1090,12 +1090,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">system_update</span>
                 <h2 data-design-text-token="headline-md" class="font-title text-headline-md text-on-surface">App Version Control</h2>
               </div>
-              <span class="px-2 py-0.5 rounded bg-success-container text-on-success-container font-label text-label-sm">Synced</span>
+              <span class="px-2 py-0.5 rounded bg-success-container text-on-success-container font-label text-label-sm">Version check</span>
             </div>
             <div class="flex flex-col gap-2">
               <div class="flex items-center justify-between px-3 py-2 rounded bg-surface-container border border-outline-variant">
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Android APK</span>
-                <span class="font-mono text-mono-sm text-primary tabular-nums">v4.8.2 (Live)</span>
+                <span class="font-mono text-mono-sm text-primary tabular-nums">Awaiting version.json</span>
               </div>
               <div class="flex items-center justify-between px-3 py-2 rounded bg-surface-container border border-outline-variant">
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Windows Studio</span>
@@ -1108,10 +1108,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </div>
             <div class="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant">
               <label class="inline-flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked class="rounded border-outline-variant bg-surface-container text-primary focus:ring-primary">
+                <input disabled title="Unavailable — no verified control API" type="checkbox" class="rounded border-outline-variant bg-surface-container text-primary focus:ring-primary">
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">—</span>
               </label>
-              <button type="button" data-toast-msg="Update prompt abhi bheja nahi gaya" class="toast-trigger px-3 py-1.5 rounded bg-primary text-on-primary hover:bg-primary-container font-label text-label-sm">Push Update</button>
+              <button type="button" title="Unavailable — no verified action API" class="toast-trigger px-3 py-1.5 rounded bg-primary text-on-primary hover:bg-primary-container font-label text-label-sm" disabled>Push Update</button>
             </div>
           </article>
 
@@ -1122,14 +1122,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">smart_display</span>
                 <h2 data-design-text-token="headline-md" class="font-title text-headline-md text-on-surface">YouTube API Quota</h2>
               </div>
-              <span class="font-mono text-mono-sm text-primary tabular-nums">68.4%</span>
+              <span class="font-mono text-mono-sm text-primary tabular-nums">Check pending</span>
             </div>
             <div class="flex flex-col gap-2">
               <div class="w-full h-3 rounded-full bg-surface-container border border-outline-variant overflow-hidden">
-                <div class="h-full bg-primary rounded-full" style="width: 68.4%;"></div>
+                <div class="h-full bg-primary rounded-full" style="width: 0%;"></div>
               </div>
               <div class="flex items-center justify-between font-mono text-mono-sm text-on-surface-variant tabular-nums">
-                <span>684,200 / 1,000,000 units</span>
+                <span>Limit 10,000 / day</span>
                 <span>—</span>
               </div>
               <div class="grid grid-cols-2 gap-2 pt-1">
@@ -1145,7 +1145,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </div>
             <div class="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant">
               <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">—</span>
-              <button type="button" data-toast-msg="Switched to backup YouTube API key YT-PROD-02" class="toast-trigger px-3 py-1.5 rounded bg-surface-container border border-outline-variant hover:border-primary text-on-surface font-label text-label-sm">Rotate Key</button>
+              <button type="button" title="Unavailable — no verified action API" class="toast-trigger px-3 py-1.5 rounded bg-surface-container border border-outline-variant hover:border-primary text-on-surface font-label text-label-sm" disabled>Rotate Key</button>
             </div>
           </article>
 
@@ -1156,12 +1156,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">smart_toy</span>
                 <h2 data-design-text-token="headline-md" class="font-title text-headline-md text-on-surface">Tournament Bots Health</h2>
               </div>
-              <span class="px-2 py-0.5 rounded bg-success-container text-on-success-container font-label text-label-sm">Healthy</span>
+              <span class="px-2 py-0.5 rounded bg-success-container text-on-success-container font-label text-label-sm">Awaiting verified data</span>
             </div>
             <div class="flex flex-col gap-2">
               <div class="flex items-center justify-between px-3 py-2 rounded bg-surface-container border border-outline-variant">
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">CricHeroes Sync Bot</span>
-                <span class="font-mono text-mono-sm text-success tabular-nums">99.98% • 18ms</span>
+                <span class="font-mono text-mono-sm text-success tabular-nums">Unknown — score freshness not verified</span>
               </div>
               <div class="flex items-center justify-between px-3 py-2 rounded bg-surface-container border border-outline-variant">
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">CricAce Parser Bot</span>
@@ -1178,7 +1178,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </div>
             <div class="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant">
               <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">—</span>
-              <button type="button" data-toast-msg="Tournament bot workers restarted cleanly" class="toast-trigger px-3 py-1.5 rounded bg-surface-container border border-outline-variant hover:border-primary text-on-surface font-label text-label-sm">Restart Bots</button>
+              <button type="button" title="Unavailable — no verified action API" class="toast-trigger px-3 py-1.5 rounded bg-surface-container border border-outline-variant hover:border-primary text-on-surface font-label text-label-sm" disabled>Restart Bots</button>
             </div>
           </article>
         </section>
@@ -1207,78 +1207,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <th class="px-3 py-2.5 font-label text-label-sm text-on-surface-variant text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody id="live-links-tbody" class="divide-y divide-outline-variant bg-surface-container">
-                <tr class="searchable-row hover:bg-surface-container-high/60">
-                  <td class="px-3 py-2.5">
-                    <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">Barmer Night Cup — Final</span>
-                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Raghav Sports TV</span>
-                  </td>
-                  <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded bg-surface-dim border border-outline-variant font-mono text-mono-sm text-primary">CricHeroes</span></td>
-                  <td class="px-3 py-2.5 font-body text-body-sm text-on-surface">01 Royal Gold</td>
-                  <td class="px-3 py-2.5 font-mono text-mono-sm text-on-surface-variant">—</td>
-                  <td class="px-3 py-2.5 font-mono text-mono-sm text-success tabular-nums">—</td>
-                  <td class="px-3 py-2.5 text-right whitespace-nowrap">
-                    <button type="button" data-toast-msg="Copied OBS link: —" class="toast-trigger px-2.5 py-1 rounded bg-surface-dim border border-outline-variant hover:border-primary text-primary font-label text-label-sm mr-1">Copy Link</button>
-                    <button type="button" data-toast-msg="Stream bnc-9821 flagged for review" class="toast-trigger px-2.5 py-1 rounded bg-error-container text-on-error-container font-label text-label-sm">Stop</button>
-                  </td>
-                </tr>
-                <tr class="searchable-row hover:bg-surface-container-high/60">
-                  <td class="px-3 py-2.5">
-                    <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">—</span>
-                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Marwar Live HD</span>
-                  </td>
-                  <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded bg-surface-dim border border-outline-variant font-mono text-mono-sm text-replay">CricAce</span></td>
-                  <td class="px-3 py-2.5 font-body text-body-sm text-on-surface">03 Crimson Powerplay</td>
-                  <td class="px-3 py-2.5 font-mono text-mono-sm text-on-surface-variant">—</td>
-                  <td class="px-3 py-2.5 font-mono text-mono-sm text-success tabular-nums">—</td>
-                  <td class="px-3 py-2.5 text-right whitespace-nowrap">
-                    <button type="button" data-toast-msg="Copied OBS link: —" class="toast-trigger px-2.5 py-1 rounded bg-surface-dim border border-outline-variant hover:border-primary text-primary font-label text-label-sm mr-1">Copy Link</button>
-                    <button type="button" data-toast-msg="Stream jct-4410 flagged for review" class="toast-trigger px-2.5 py-1 rounded bg-error-container text-on-error-container font-label text-label-sm">Stop</button>
-                  </td>
-                </tr>
-                <tr class="searchable-row hover:bg-surface-container-high/60">
-                  <td class="px-3 py-2.5">
-                    <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">Surat Box Cricket League</span>
-                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Karan Patel (APK)</span>
-                  </td>
-                  <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded bg-surface-dim border border-outline-variant font-mono text-mono-sm text-primary">CricHeroes</span></td>
-                  <td class="px-3 py-2.5 font-body text-body-sm text-on-surface">10 Neon Volt</td>
-                  <td class="px-3 py-2.5 font-mono text-mono-sm text-on-surface-variant">—</td>
-                  <td class="px-3 py-2.5 font-mono text-mono-sm text-success tabular-nums">—</td>
-                  <td class="px-3 py-2.5 text-right whitespace-nowrap">
-                    <button type="button" data-toast-msg="Copied RTMP stream ref: sbcl-119" class="toast-trigger px-2.5 py-1 rounded bg-surface-dim border border-outline-variant hover:border-primary text-primary font-label text-label-sm mr-1">Copy Link</button>
-                    <button type="button" data-toast-msg="Stream sbcl-119 flagged for review" class="toast-trigger px-2.5 py-1 rounded bg-error-container text-on-error-container font-label text-label-sm">Stop</button>
-                  </td>
-                </tr>
-                <tr class="searchable-row hover:bg-surface-container-high/60">
-                  <td class="px-3 py-2.5">
-                    <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">Jaipur Champions Trophy</span>
-                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">PinkCity Broadcasters</span>
-                  </td>
-                  <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded bg-surface-dim border border-outline-variant font-mono text-mono-sm text-primary">CricHeroes</span></td>
-                  <td class="px-3 py-2.5 font-body text-body-sm text-on-surface">13 Black Diamond</td>
-                  <td class="px-3 py-2.5 font-mono text-mono-sm text-on-surface-variant">—</td>
-                  <td class="px-3 py-2.5 font-mono text-mono-sm text-success tabular-nums">—</td>
-                  <td class="px-3 py-2.5 text-right whitespace-nowrap">
-                    <button type="button" data-toast-msg="Copied OBS link: —" class="toast-trigger px-2.5 py-1 rounded bg-surface-dim border border-outline-variant hover:border-primary text-primary font-label text-label-sm mr-1">Copy Link</button>
-                    <button type="button" data-toast-msg="Stream jct-7730 flagged for review" class="toast-trigger px-2.5 py-1 rounded bg-error-container text-on-error-container font-label text-label-sm">Stop</button>
-                  </td>
-                </tr>
-                <tr class="searchable-row hover:bg-surface-container-high/60">
-                  <td class="px-3 py-2.5">
-                    <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">Udaipur Premier League</span>
-                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Mewar Cricket Media</span>
-                  </td>
-                  <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded bg-surface-dim border border-outline-variant font-mono text-mono-sm text-replay">CricAce</span></td>
-                  <td class="px-3 py-2.5 font-body text-body-sm text-on-surface">24 Prism Royale</td>
-                  <td class="px-3 py-2.5 font-mono text-mono-sm text-on-surface-variant">—</td>
-                  <td class="px-3 py-2.5 font-mono text-mono-sm text-success tabular-nums">—</td>
-                  <td class="px-3 py-2.5 text-right whitespace-nowrap">
-                    <button type="button" data-toast-msg="Copied OBS link: —" class="toast-trigger px-2.5 py-1 rounded bg-surface-dim border border-outline-variant hover:border-primary text-primary font-label text-label-sm mr-1">Copy Link</button>
-                    <button type="button" data-toast-msg="Stream upl-3044 flagged for review" class="toast-trigger px-2.5 py-1 rounded bg-error-container text-on-error-container font-label text-label-sm">Stop</button>
-                  </td>
-                </tr>
-              </tbody>
+              <tbody id="live-links-tbody" class="divide-y divide-outline-variant bg-surface-container"><tr class="searchable-row"><td class="px-3 py-2.5">Awaiting verified record</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td></tr><tr class="searchable-row"><td class="px-3 py-2.5">Awaiting verified record</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td></tr><tr class="searchable-row"><td class="px-3 py-2.5">Awaiting verified record</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td></tr><tr class="searchable-row"><td class="px-3 py-2.5">Awaiting verified record</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td></tr><tr class="searchable-row"><td class="px-3 py-2.5">Awaiting verified record</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td></tr></tbody>
             </table>
           </div>
         </section>
@@ -1308,56 +1237,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <th class="px-3 py-2.5 font-label text-label-sm text-on-surface-variant text-right">Moderation</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-outline-variant bg-surface-container">
-                <tr class="searchable-row user-row" data-status="active">
-                  <td class="px-3 py-2.5">
-                    <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">Raghavendra Singh</span>
-                    <span class="font-mono text-mono-sm text-on-surface-variant">—</span>
-                  </td>
-                  <td class="px-3 py-2.5 font-body text-body-sm text-on-surface">Windows Studio</td>
-                  <td class="px-3 py-2.5 font-mono text-mono-sm text-on-surface tabular-nums">—</td>
-                  <td class="px-3 py-2.5"><span class="user-status-badge px-2 py-0.5 rounded bg-success-container text-on-success-container font-label text-label-sm">Active</span></td>
-                  <td class="px-3 py-2.5 text-right">
-                    <button type="button" class="ban-toggle-btn px-2.5 py-1 rounded bg-error-container text-on-error-container font-label text-label-sm">Ban User</button>
-                  </td>
-                </tr>
-                <tr class="searchable-row user-row" data-status="active">
-                  <td class="px-3 py-2.5">
-                    <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">Karan Patel</span>
-                    <span class="font-mono text-mono-sm text-on-surface-variant">—</span>
-                  </td>
-                  <td class="px-3 py-2.5 font-body text-body-sm text-on-surface">Android APK</td>
-                  <td class="px-3 py-2.5 font-mono text-mono-sm text-on-surface tabular-nums">—</td>
-                  <td class="px-3 py-2.5"><span class="user-status-badge px-2 py-0.5 rounded bg-success-container text-on-success-container font-label text-label-sm">Active</span></td>
-                  <td class="px-3 py-2.5 text-right">
-                    <button type="button" class="ban-toggle-btn px-2.5 py-1 rounded bg-error-container text-on-error-container font-label text-label-sm">Ban User</button>
-                  </td>
-                </tr>
-                <tr class="searchable-row user-row" data-status="banned">
-                  <td class="px-3 py-2.5">
-                    <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">Vikram SpamBot</span>
-                    <span class="font-mono text-mono-sm text-on-surface-variant">—</span>
-                  </td>
-                  <td class="px-3 py-2.5 font-body text-body-sm text-on-surface">Web OBS</td>
-                  <td class="px-3 py-2.5 font-mono text-mono-sm text-on-surface tabular-nums">9</td>
-                  <td class="px-3 py-2.5"><span class="user-status-badge px-2 py-0.5 rounded bg-error-container text-on-error-container font-label text-label-sm">Banned</span></td>
-                  <td class="px-3 py-2.5 text-right">
-                    <button type="button" class="ban-toggle-btn px-2.5 py-1 rounded bg-surface-dim border border-outline-variant text-primary font-label text-label-sm">Unban</button>
-                  </td>
-                </tr>
-                <tr class="searchable-row user-row" data-status="banned">
-                  <td class="px-3 py-2.5">
-                    <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">Arjun CloneStreams</span>
-                    <span class="font-mono text-mono-sm text-on-surface-variant">—</span>
-                  </td>
-                  <td class="px-3 py-2.5 font-body text-body-sm text-on-surface">Android APK</td>
-                  <td class="px-3 py-2.5 font-mono text-mono-sm text-on-surface tabular-nums">—</td>
-                  <td class="px-3 py-2.5"><span class="user-status-badge px-2 py-0.5 rounded bg-error-container text-on-error-container font-label text-label-sm">Banned</span></td>
-                  <td class="px-3 py-2.5 text-right">
-                    <button type="button" class="ban-toggle-btn px-2.5 py-1 rounded bg-surface-dim border border-outline-variant text-primary font-label text-label-sm">Unban</button>
-                  </td>
-                </tr>
-              </tbody>
+              <tbody class="divide-y divide-outline-variant bg-surface-container"><tr><td colspan="5" class="px-3 py-2.5">Owner login required — data unknown.</td></tr></tbody>
             </table>
           </div>
         </section>
@@ -1382,7 +1262,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 </div>
                 <div class="flex items-center gap-3">
                   <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">—</span>
-                  <input type="checkbox" checked aria-label="Toggle Royal Gold" class="rounded border-outline-variant bg-surface-dim text-primary focus:ring-primary">
+                  <input type="checkbox" disabled title="Unavailable — no verified control API" aria-label="Toggle Royal Gold (unknown)" class="rounded border-outline-variant bg-surface-dim text-primary focus:ring-primary">
                 </div>
               </div>
               <div class="flex items-center justify-between px-3 py-2 rounded bg-surface-container border border-outline-variant">
@@ -1392,7 +1272,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 </div>
                 <div class="flex items-center gap-3">
                   <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">—</span>
-                  <input type="checkbox" checked aria-label="Toggle Crimson Powerplay" class="rounded border-outline-variant bg-surface-dim text-primary focus:ring-primary">
+                  <input type="checkbox" disabled title="Unavailable — no verified control API" aria-label="Toggle Crimson Powerplay (unknown)" class="rounded border-outline-variant bg-surface-dim text-primary focus:ring-primary">
                 </div>
               </div>
               <div class="flex items-center justify-between px-3 py-2 rounded bg-surface-container border border-outline-variant">
@@ -1402,7 +1282,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 </div>
                 <div class="flex items-center gap-3">
                   <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">—</span>
-                  <input type="checkbox" checked aria-label="Toggle Black Diamond" class="rounded border-outline-variant bg-surface-dim text-primary focus:ring-primary">
+                  <input type="checkbox" disabled title="Unavailable — no verified control API" aria-label="Toggle Black Diamond (unknown)" class="rounded border-outline-variant bg-surface-dim text-primary focus:ring-primary">
                 </div>
               </div>
               <div class="flex items-center justify-between px-3 py-2 rounded bg-surface-container border border-outline-variant">
@@ -1412,7 +1292,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 </div>
                 <div class="flex items-center gap-3">
                   <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">—</span>
-                  <input type="checkbox" checked aria-label="Toggle Prism Royale" class="rounded border-outline-variant bg-surface-dim text-primary focus:ring-primary">
+                  <input type="checkbox" disabled title="Unavailable — no verified control API" aria-label="Toggle Prism Royale (unknown)" class="rounded border-outline-variant bg-surface-dim text-primary focus:ring-primary">
                 </div>
               </div>
             </div>
@@ -1432,23 +1312,23 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
                 <div>
                   <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">—</span>
-                  <span class="font-mono text-mono-sm text-on-surface-variant">142 players • 8 teams • —</span>
+                  <span class="font-mono text-mono-sm text-on-surface-variant">Unknown — no verified tenant record</span>
                 </div>
-                <span class="px-2 py-0.5 rounded bg-success-container text-on-success-container font-label text-label-sm">Live</span>
+                <span class="px-2 py-0.5 rounded bg-success-container text-on-success-container font-label text-label-sm">Unknown</span>
               </div>
               <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
                 <div>
                   <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">—</span>
-                  <span class="font-mono text-mono-sm text-on-surface-variant">96 players • 6 teams • —</span>
+                  <span class="font-mono text-mono-sm text-on-surface-variant">Unknown — no verified tenant record</span>
                 </div>
-                <span class="px-2 py-0.5 rounded bg-primary/15 border border-primary/40 text-primary font-label text-label-sm">Scheduled</span>
+                <span class="px-2 py-0.5 rounded bg-primary/15 border border-primary/40 text-primary font-label text-label-sm">Unknown</span>
               </div>
               <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
                 <div>
-                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">Jaipur Super Smash Auction</span>
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">Unknown tenant</span>
                   <span class="font-mono text-mono-sm text-on-surface-variant">—</span>
                 </div>
-                <span class="px-2 py-0.5 rounded bg-surface-dim border border-outline-variant text-on-surface-variant font-label text-label-sm">Archived</span>
+                <span class="px-2 py-0.5 rounded bg-surface-dim border border-outline-variant text-on-surface-variant font-label text-label-sm">Unknown</span>
               </div>
             </div>
           </article>
@@ -1479,7 +1359,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Revenue &amp; Payments</h2>
               <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Optional custom tournament branding, sponsor tickers &amp; dedicated auction hosting</p>
             </div>
-            <button type="button" data-toast-msg="Exported 30-day revenue ledger CSV" class="toast-trigger inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface-container border border-outline-variant hover:border-primary text-on-surface font-label text-label-sm">
+            <button type="button" title="Unavailable — no verified action API" class="toast-trigger inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface-container border border-outline-variant hover:border-primary text-on-surface font-label text-label-sm" disabled>
               <span class="material-symbols-outlined text-title-md" aria-hidden="true">download</span>
               <span data-design-text-token="label-sm">Export Ledger</span>
             </button>
@@ -1496,29 +1376,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <th class="px-3 py-2.5 font-label text-label-sm text-on-surface-variant">Status</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-outline-variant bg-surface-container">
-                <tr class="searchable-row">
-                  <td class="px-3 py-2.5 font-mono text-mono-sm text-primary">—</td>
-                  <td class="px-3 py-2.5 font-body text-body-sm text-on-surface">Barmer Premier League</td>
-                  <td class="px-3 py-2.5 font-body text-body-sm text-on-surface-variant">Custom Auction + Sponsor Ticker</td>
-                  <td class="px-3 py-2.5 font-mono text-mono-sm text-on-surface tabular-nums">—</td>
-                  <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded bg-success-container text-on-success-container font-label text-label-sm">Paid</span></td>
-                </tr>
-                <tr class="searchable-row">
-                  <td class="px-3 py-2.5 font-mono text-mono-sm text-primary">—</td>
-                  <td class="px-3 py-2.5 font-body text-body-sm text-on-surface">PinkCity Broadcasters</td>
-                  <td class="px-3 py-2.5 font-body text-body-sm text-on-surface-variant">White-Label OBS Overlay Pack</td>
-                  <td class="px-3 py-2.5 font-mono text-mono-sm text-on-surface tabular-nums">—</td>
-                  <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded bg-success-container text-on-success-container font-label text-label-sm">Paid</span></td>
-                </tr>
-                <tr class="searchable-row">
-                  <td class="px-3 py-2.5 font-mono text-mono-sm text-primary">—</td>
-                  <td class="px-3 py-2.5 font-body text-body-sm text-on-surface">Mewar Cricket Media</td>
-                  <td class="px-3 py-2.5 font-body text-body-sm text-on-surface-variant">Dedicated 1080p Auction Room</td>
-                  <td class="px-3 py-2.5 font-mono text-mono-sm text-on-surface tabular-nums">—</td>
-                  <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded bg-primary/15 border border-primary/40 text-primary font-label text-label-sm">Pending UPI</span></td>
-                </tr>
-              </tbody>
+              <tbody><tr><td colspan="5" class="px-3 py-2.5">Unknown — no verified revenue ledger API connected.</td></tr></tbody>
             </table>
           </div>
         </section>
@@ -1553,7 +1411,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
             <div class="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant">
               <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">—</span>
-              <button type="button" data-toast-msg="WhatsApp broadcast queued for — users" class="toast-trigger px-4 py-2 rounded bg-primary text-on-primary hover:bg-primary-container font-label text-label-sm gold-cta-glow">Send Broadcast</button>
+              <button type="button" title="Unavailable — no verified action API" class="toast-trigger px-4 py-2 rounded bg-primary text-on-primary hover:bg-primary-container font-label text-label-sm gold-cta-glow" disabled>Send Broadcast</button>
             </div>
           </article>
 
@@ -1570,21 +1428,21 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <div class="flex flex-col gap-2">
               <div class="p-3 rounded bg-surface-container border border-outline-variant flex items-start justify-between gap-3">
                 <div>
-                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">Suresh Bishnoi • Barmer</span>
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">Unknown — no verified support record</span>
                   <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">—</p>
                 </div>
                 <span class="font-mono text-mono-sm text-primary shrink-0">—</span>
               </div>
               <div class="p-3 rounded bg-surface-container border border-outline-variant flex items-start justify-between gap-3">
                 <div>
-                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">Deepak Verma • Kota</span>
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">Unknown — no verified support record</span>
                   <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">—</p>
                 </div>
                 <span class="font-mono text-mono-sm text-on-surface-variant shrink-0">—</span>
               </div>
               <div class="p-3 rounded bg-surface-container border border-outline-variant flex items-start justify-between gap-3">
                 <div>
-                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">Ankit Yadav • Ahmedabad</span>
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">Unknown — no verified support record</span>
                   <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">—</p>
                 </div>
                 <span class="font-mono text-mono-sm text-on-surface-variant shrink-0">—</span>
@@ -1602,25 +1460,25 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">tune</span>
                 <h2 data-design-text-token="headline-md" class="font-title text-headline-md text-on-surface">System Feature Flags</h2>
               </div>
-              <span class="font-mono text-mono-sm text-on-surface-variant">Instant Edge Sync</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant">State unknown — no verified settings API</span>
             </header>
 
             <div class="flex flex-col gap-2">
               <label class="flex items-center justify-between px-3 py-2.5 rounded bg-surface-container border border-outline-variant cursor-pointer">
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">1-Second Live Score Polling (OBS &amp; vMix)</span>
-                <input type="checkbox" checked class="rounded border-outline-variant bg-surface-dim text-primary focus:ring-primary">
+                <input disabled title="Unavailable — no verified control API" type="checkbox" class="rounded border-outline-variant bg-surface-dim text-primary focus:ring-primary">
               </label>
               <label class="flex items-center justify-between px-3 py-2.5 rounded bg-surface-container border border-outline-variant cursor-pointer">
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">CricHeroes 2s Player Auto-Fill (Auction)</span>
-                <input type="checkbox" checked class="rounded border-outline-variant bg-surface-dim text-primary focus:ring-primary">
+                <input disabled title="Unavailable — no verified control API" type="checkbox" class="rounded border-outline-variant bg-surface-dim text-primary focus:ring-primary">
               </label>
               <label class="flex items-center justify-between px-3 py-2.5 rounded bg-surface-container border border-outline-variant cursor-pointer">
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Auto-Ban Suspicious Betting Overlay Links</span>
-                <input type="checkbox" checked class="rounded border-outline-variant bg-surface-dim text-primary focus:ring-primary">
+                <input disabled title="Unavailable — no verified control API" type="checkbox" class="rounded border-outline-variant bg-surface-dim text-primary focus:ring-primary">
               </label>
               <label class="flex items-center justify-between px-3 py-2.5 rounded bg-surface-container border border-outline-variant cursor-pointer">
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Maintenance Mode (Pause New Streams)</span>
-                <input type="checkbox" class="rounded border-outline-variant bg-surface-dim text-primary focus:ring-primary">
+                <input disabled title="Unavailable — no verified control API" type="checkbox" class="rounded border-outline-variant bg-surface-dim text-primary focus:ring-primary">
               </label>
             </div>
           </article>
@@ -1632,7 +1490,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">history</span>
                 <h2 data-design-text-token="headline-md" class="font-title text-headline-md text-on-surface">Admin Audit Log</h2>
               </div>
-              <span class="font-mono text-mono-sm text-on-surface-variant">Last 24h</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant">No audit endpoint connected</span>
             </header>
 
             <div class="flex flex-col gap-2">
@@ -1646,11 +1504,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               </div>
               <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">—</span>
-                <span class="font-mono text-mono-sm text-on-surface-variant shrink-0">Yesterday</span>
+                <span class="font-mono text-mono-sm text-on-surface-variant shrink-0">Unknown</span>
               </div>
               <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
-                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Rotated YouTube Quota Key to —</span>
-                <span class="font-mono text-mono-sm text-on-surface-variant shrink-0">Yesterday</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">No verified audit record</span>
+                <span class="font-mono text-mono-sm text-on-surface-variant shrink-0">Unknown</span>
               </div>
             </div>
           </article>
@@ -1725,34 +1583,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         });
       });
 
-      // Ban / Unban toggle
-      let bannedCount = 27;
-      const bannedEl = document.getElementById('kpi-banned-count');
-      document.querySelectorAll('.ban-toggle-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          const row = btn.closest('.user-row');
-          const badge = row.querySelector('.user-status-badge');
-          const isBanned = row.getAttribute('data-status') === 'banned';
-          if (isBanned) {
-            row.setAttribute('data-status', 'active');
-            badge.textContent = 'Active';
-            badge.className = 'user-status-badge px-2 py-0.5 rounded bg-success-container text-on-success-container font-label text-label-sm';
-            btn.textContent = 'Ban User';
-            btn.className = 'ban-toggle-btn px-2.5 py-1 rounded bg-[#B91C1C] text-white font-label text-label-sm';
-            bannedCount = Math.max(0, bannedCount - 1);
-            showToast('User unbanned');
-          } else {
-            row.setAttribute('data-status', 'banned');
-            badge.textContent = 'Banned';
-            badge.className = 'user-status-badge px-2 py-0.5 rounded bg-[#B91C1C] text-white font-label text-label-sm';
-            btn.textContent = 'Unban';
-            btn.className = 'ban-toggle-btn px-2.5 py-1 rounded bg-surface-dim border border-outline-variant text-primary font-label text-label-sm';
-            bannedCount += 1;
-            showToast('User banned');
-          }
-          if (bannedEl) bannedEl.textContent = String(bannedCount);
-        });
-      });
+      // Ban / Unban uses the authenticated Firestore handler below. No demo state mutation.
 
       // WhatsApp template chips
       const msgBox = document.getElementById('broadcast-message');
@@ -1774,7 +1605,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       }
       document.querySelectorAll('.toast-trigger').forEach(function (el) {
         el.addEventListener('click', function () {
-          showToast(el.getAttribute('data-toast-msg') || 'Action completed');
+          showToast('Unavailable — no verified action API. Nothing was changed.');
         });
       });
     })();
@@ -1809,8 +1640,8 @@ all('p').forEach(function(p){
 });
 /* Version bot */
 fetch('https://sixcast.in/version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
-  byText('v4.8.2 (Live)').forEach(function(e){txt(e,'v'+d.versionName+' / '+d.versionCode+' (Live)');});
-}).catch(function(){byText('v4.8.2 (Live)').forEach(function(e){txt(e,'Check failed');});});
+  byText('Awaiting version.json').forEach(function(e){txt(e,'v'+d.versionName+' / '+d.versionCode+' (Live)');});
+}).catch(function(){byText('Awaiting version.json').forEach(function(e){txt(e,'Check failed');});});
 byText('v2.4.0 (Live)').forEach(function(e){txt(e,'v1.0.4 (Live)');});
 byText('v1.9.1 (Beta)').forEach(function(e){txt(e,'Prism route');});
 /* Quota bot: asal limit 10,000/day, reset ~1:30 PM IST, fresh number source nahi */
@@ -1855,7 +1686,7 @@ function ping(url,label,old){
     }).then(function(o){
       var r=o.r, ms=o.ms;
       if((r.ok||r.status===400)){
-        els.forEach(function(e){txt(e,'Online \u2022 '+ms+'ms cached');});
+        els.forEach(function(e){txt(e,(r.ok?'Endpoint responded':'HTTP 400, health unknown')+' \u2022 '+ms+'ms cached probe');});
       }else{
         els.forEach(function(e){txt(e,(r.status===502?'No live data':'HTTP '+r.status)+' \u2022 '+ms+'ms');});
       }
@@ -1880,9 +1711,9 @@ byText('4/4 Nodes Active').forEach(function(e){txt(e,'Off');e.className='font-mo
   function check(){
     fetch('https://sixcast-live-score.majisacctv.workers.dev/api/pc-bot-health',{cache:'no-store'})
     .then(function(r){return r.json();}).then(function(d){
-      if(d&&d.online){el.textContent='Online \u2022 '+d.watcherMatches+' watcher \u2022 '+ago(d.scLastHitAgoMs)+' \u2022 '+d.ms+'ms';el.className='font-mono text-mono-sm text-success tabular-nums';}
-      else{el.textContent='Offline \u2022 '+(d&&d.ms!=null?d.ms+'ms':'no response');el.className='font-mono text-mono-sm text-error tabular-nums';}
-    }).catch(function(){el.textContent='Offline / blocked';el.className='font-mono text-mono-sm text-error tabular-nums';});
+      if(d&&d.online){el.textContent='PC health response \u2022 '+d.watcherMatches+' watcher \u2022 '+ago(d.scLastHitAgoMs)+' \u2022 '+d.ms+'ms';el.className='font-mono text-mono-sm text-success tabular-nums';}
+      else{el.textContent='PC health not confirmed \u2022 '+(d&&d.ms!=null?d.ms+'ms':'no response');el.className='font-mono text-mono-sm text-error tabular-nums';}
+    }).catch(function(){el.textContent='PC health unavailable';el.className='font-mono text-mono-sm text-error tabular-nums';});
   }
   check();setInterval(check,15000);
 })();
@@ -2217,6 +2048,25 @@ function openLogin(){
 (function(){
 var API="https://sixcast-admin-ops.majisacctv.workers.dev";
 var BOT_IDS=["pc-score","obs-score","android-score","settings","tournament","mini","auction","whatsapp","youtube-quota","health"];
+// Presentation only. No network calls or switch control changes.
+var SC_MARKER_IDS=new Set(["settings","tournament","mini","auction","whatsapp","health","mb-settings","mb-tournament","mb-mini","mb-auction","mb-whatsapp","mb-health"]);
+function scTime(v){var t=typeof v==="string"?Date.parse(v):NaN;return Number.isFinite(t)?t:null;}
+function scStatus(b,now){
+ if(!b||!["healthy","degraded","error","offline","idle"].includes(b.status))return "unknown";
+ var t=scTime(b.checkedAt);if(t===null||t>now+30000)return "unknown";if(now-t>120000)return "stale";
+ if(b.status==="offline")return "error";
+ if(b.status==="healthy"&&SC_MARKER_IDS.has(b.id))return "marker";
+ return b.status;
+}
+function scLabel(s){return ({healthy:"HEALTH CHECK OK",marker:"LIMITED PROBE OK",degraded:"DEGRADED",error:"CHECK FAILED",idle:"NO LIVE PROBE",stale:"STALE",unknown:"UNKNOWN"})[s]||"UNKNOWN";}
+function scTone(s){return s==="healthy"?"green":s==="degraded"?"yellow":s==="error"?"red":"grey";}
+function scWhen(v){var t=scTime(v);return t===null?"Unknown":new Date(t).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST";}
+function scLatency(v){return typeof v==="number"&&Number.isFinite(v)&&v>=0?v:null;}
+function scSummary(ids,map,now){var n={healthy:0,marker:0,degraded:0,error:0,idle:0,stale:0,unknown:0};new Set(ids).forEach(id=>n[scStatus(map.get(id),now)]++);
+ return n.healthy+" health checks OK · "+n.marker+" limited checks OK · "+n.degraded+" degraded · "+n.error+" failed · "+n.idle+" no probe · "+n.stale+" stale · "+n.unknown+" unknown";}
+function scScope(id){var s=String(id||"").replace(/^mb-/,"");return ({"pc-score":"Shared PC health endpoint; not end-to-end scoring","pc":"Shared PC health endpoint; not end-to-end scoring","obs-score":"OBS worker health endpoint","obs":"R4 OBS probe target, not proven active Studio route","android-score":"Android worker health endpoint","android":"R4 Android probe target, not proven active Studio route","settings":"HTTP marker only; read/write correctness unknown","tournament":"Shared PC watcher check only, not a separate bot","mini":"Studio allow-list marker only","auction":"Auction homepage marker only, not stats import","whatsapp":"WhatsApp homepage link marker only","youtube-quota":"No live health endpoint","quota":"No live health endpoint","health":"version.json marker only"})[s]||"Component probe; full function unverified";}
+
+var scReports=new Map();
 var msg=document.getElementById("ops-msg");
 var cards=Array.prototype.slice.call(document.querySelectorAll("[data-bot-card]"));
 cards.forEach(function(c,i){c.setAttribute("data-bot-id",BOT_IDS[i]||"");});
@@ -2230,36 +2080,35 @@ function paintBot(b){
  paintPool(b);
  var card=document.querySelector('[data-bot-id="'+b.id+'"]');if(!card)return;
  var badge=card.querySelector('[role="status"]');
- var label=b.status==="healthy"?"HEALTHY":b.status==="degraded"?"DEGRADED":b.status==="idle"?"IDLE":"OFFLINE";
- var tone=b.status==="healthy"?"green":b.status==="degraded"?"yellow":b.status==="idle"?"grey":"red";
+ var status=scStatus(b,Date.now()),label=scLabel(status),tone=scTone(status);
  if(badge){badge.className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-"+tone+"-container text-on-status-"+tone+"-container shrink-0";
   badge.innerHTML='<span class="w-2 h-2 rounded-full bg-status-'+tone+'"></span><span class="font-label text-label-sm">'+label+"</span>";}
  var last=card.querySelector(".bot-last-active");
- if(last)last.textContent="Last active: just now"+(b.latencyMs!=null?" · "+b.latencyMs+"ms":"");
+ if(last)last.textContent="Checked: "+scWhen(b.checkedAt)+(scLatency(b.latencyMs)!==null?" · "+b.latencyMs+"ms probe":"");
  var err=card.querySelector("p.font-body");
- if(err){err.textContent=b.error?("Error: "+b.error):(b.detail||"Scan OK.");err.className="font-body text-body-sm text-status-"+tone;}
+ if(err){err.textContent=scScope(b.id)+" · "+scLabel(status)+(b.error?" · "+b.error:"")+(b.detail?" · "+b.detail:"");err.className="font-body text-body-sm text-status-"+tone;}
  card.className="h-full bg-surface-container border "+(b.status==="error"?"border-status-red":b.status==="degraded"?"border-status-yellow":"border-outline-variant")+" rounded-md p-gutter-md flex flex-col justify-between gap-3";
 }
 function paintPool(b){
  document.querySelectorAll('[data-pool-bot="'+b.id+'"]').forEach(function(el){
-  el.textContent=b.status==="idle"?"IDLE":b.status==="error"?"ERR":(b.latencyMs!=null?b.latencyMs+"ms":b.status.toUpperCase());
-  el.title=(b.name||"")+" — "+(b.error||b.detail||b.desc||"");
-  el.className="font-mono text-mono-sm tabular-nums text-status-"+(b.status==="healthy"?"green":b.status==="degraded"?"yellow":b.status==="idle"?"grey":"red");
+  var status=scStatus(b,Date.now());el.textContent=scLabel(status)+(scLatency(b.latencyMs)!==null?" · "+b.latencyMs+"ms":"");
+  el.title=(b.name||"")+" — "+scScope(b.id)+" — checked "+scWhen(b.checkedAt)+" — "+(b.error||b.detail||b.desc||"");
+  el.className="font-mono text-mono-sm tabular-nums text-status-"+scTone(status);
   var row=el.closest("div.flex");var dot=row?row.querySelector("span.w-2"):null;
-  if(dot)dot.className="w-2 h-2 rounded-full shrink-0 bg-status-"+(b.status==="healthy"?"green":b.status==="degraded"?"yellow":b.status==="idle"?"grey":"red");
+  if(dot)dot.className="w-2 h-2 rounded-full shrink-0 bg-status-"+scTone(status);
  });
 }
 function paintErrors(bots){
  var bad=bots.filter(function(b){return (b.status==="error"||b.status==="degraded")&&(b.pool!=="main-backup"||["mb-obs","mb-android","mb-settings","mb-mini"].indexOf(b.id)>-1);});
  var cnt=document.getElementById("errors-count");
- if(cnt)cnt.textContent=bad.length?(bad.length+" Active"):"0 Active — sab scan OK";
+ if(cnt)cnt.textContent=bad.length?(bad.length+" failed/degraded reports"):"No failure in returned checks; not proof all systems work";
  var sec=document.querySelector('[aria-labelledby="section-errors-feed"]');
  if(!sec)return;
  var rows=sec.querySelectorAll(":scope > div");
  // header ke baad wale purane row div hatao, asal rows banao
  rows.forEach(function(r,i){if(i>0)r.remove();});
  var list=document.createElement("div");list.className="flex flex-col gap-2";
- if(!bad.length){list.innerHTML='<p class="font-body text-body-sm text-on-surface-variant">Asal scan me koi error nahi mila. Fake feed nahi dikhegi.</p>';}
+ if(!bad.length){list.innerHTML='<p class="font-body text-body-sm text-on-surface-variant">No failure in returned checks. Unavailable or limited checks do not verify the entire system.</p>';}
  else bad.forEach(function(b){
   var d=document.createElement("div");
   d.className="flex flex-wrap items-center gap-3 px-3 py-2 rounded bg-surface-container border border-outline-variant";
@@ -2275,12 +2124,12 @@ function paintErrors(bots){
 function applyCluster(cluster){
  document.getElementById("active-system-name").textContent=cluster;
  var rt=document.getElementById("routing-main-tag");if(rt)rt.textContent=cluster;
- var st=document.getElementById("routing-standby-tag");if(st)st.textContent="Standby: "+(cluster==="Main Backup"?"Backup 2":"Main Backup")+" (Warm)";
+ var st=document.getElementById("routing-standby-tag");if(st)st.textContent="Other Studio variant: "+(cluster==="Main Backup"?"Backup 2":"Main Backup")+" · shared PC origin";
  document.getElementById("btn-transfer-main").disabled=(cluster==="Main Backup");
  document.getElementById("btn-transfer-backup2").disabled=(cluster==="Backup 2");
  var bm=document.getElementById("badge-main-backup"),b2=document.getElementById("badge-backup-2");
- if(bm)bm.textContent=cluster==="Main Backup"?"ACTIVE SYSTEM":"STANDBY";
- if(b2)b2.textContent=cluster==="Backup 2"?"ACTIVE SYSTEM":"STANDBY";
+ if(bm)bm.textContent=cluster==="Main Backup"?"SELECTED STUDIO":"OTHER VARIANT";
+ if(b2)b2.textContent=cluster==="Backup 2"?"SELECTED STUDIO":"OTHER VARIANT";
 }
 window.openTransferModal=function(target){window._opsTarget=target;
  document.getElementById("target-cluster-label").textContent=target;
@@ -2292,36 +2141,46 @@ window.startTransfer=async function(){
  var target=window._opsTarget||"Backup 2";
  var panel=document.getElementById("transfer-progress-panel"),footer=document.getElementById("transfer-modal-footer");
  var bar=document.getElementById("transfer-progress-bar"),step=document.getElementById("transfer-step-text"),pct=document.getElementById("transfer-percent-text");
- panel.hidden=false;footer.hidden=true;bar.style.width="40%";pct.textContent="40%";step.textContent="Transfer request bhej raha hoon, score continuous...";
+ panel.hidden=false;footer.hidden=true;bar.style.width="40%";pct.textContent="40%";step.textContent="Requesting Studio loader selection…";
  try{var d=await call("/api/ops/transfer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({target:target==="Main Backup"?"main-backup":"backup-2"})});
-  bar.style.width="100%";pct.textContent="100%";step.textContent=d.message;applyCluster(target);
+  bar.style.width="100%";pct.textContent="100%";step.textContent="Server responded to Studio selection. Score continuity not independently verified.";applyCluster(target);
   setTimeout(function(){closeTransferModal();scanAllBots();},900);
  }catch(e){step.textContent=e.message;bar.style.width="0%";pct.textContent="0%";footer.hidden=false;msg.textContent=e.message;}
 };
+function scPaintSummary(){
+ var el=document.getElementById("sc-bot-summary");
+ if(el)el.textContent=scSummary(BOT_IDS,scReports,Date.now())+" · 10 displayed checks, not 10 independent processes";
+ BOT_IDS.forEach(function(id){paintBot(scReports.get(id)||{id:id,status:"unknown"});});
+ document.querySelectorAll("[data-pool-bot]").forEach(function(el){var id=el.getAttribute("data-pool-bot");if(id&&/^[a-z0-9-]+$/.test(id))paintPool(scReports.get(id)||{id:id,status:"unknown"});});
+ var pc=scReports.get("pc-score"),st=scStatus(pc,Date.now());
+ var live=document.getElementById("live-score-text");if(live)live.textContent=st==="healthy"?"PROBE OK":scLabel(st);
+ var lu=document.getElementById("last-update-time");if(lu)lu.textContent=scWhen(pc&&pc.checkedAt);
+ if(st!=="healthy"){["live-matches-count","matches-count"].forEach(function(id){var n=document.getElementById(id);if(n)n.textContent="Unknown";});}
+}
 window.scanAllBots=async function(){
  var btn=document.getElementById("btn-scan-all"),label=document.getElementById("scan-all-label");
  label.textContent="Scanning 10 Bots...";btn.disabled=true;
  try{var d=await call("/api/ops/bots");
-  d.bots.forEach(paintBot);paintErrors(d.bots);
+  if(!d||!Array.isArray(d.bots))throw new Error("Invalid health response");
+  scReports=new Map(d.bots.filter(function(b){return b&&typeof b.id==="string"&&/^[a-z0-9-]+$/.test(b.id);}).map(function(b){return[b.id,b];}));
+  paintErrors(d.bots);
   var lm=document.getElementById("live-matches-count"),mc=document.getElementById("matches-count");
   if(lm)lm.textContent=d.liveMatches==null?"—":d.liveMatches;
   if(mc)mc.textContent=d.liveMatches==null?"—":d.liveMatches;
   var lc=document.getElementById("last-scan-clock");
   if(lc)lc.textContent=new Date(d.checkedAt).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"})+" IST";
-  applyCluster(d.activeSystem==="main-backup"?"Main Backup":"Backup 2");
-  var pc=d.bots.filter(function(b){return b.id==="pc-score";})[0];
-  document.getElementById("live-score-text").textContent=pc&&pc.status==="healthy"?"LIVE":"CHECK";
-  var lu=document.getElementById("last-update-time");if(lu)lu.textContent="just now";
-  msg.textContent="Real scan complete "+new Date().toLocaleTimeString("en-IN")+(d.transferReady?"":" · Transfer/fix seedha deploy ke liye ek secret set karna baki hai, baaki sab live hai.");
- }catch(e){msg.textContent=e.message;}
+  if(d.activeSystem==="main-backup"||d.activeSystem==="backup-2")applyCluster(d.activeSystem==="main-backup"?"Main Backup":"Backup 2");
+  scPaintSummary();
+  msg.textContent="Health checks received "+scWhen(d.checkedAt)+". Limited checks are not proof of full functionality. Studio switch uses shared score origin.";
+ }catch(e){scReports.clear();scPaintSummary();var ec=document.getElementById("errors-count");if(ec)ec.textContent="Scan failed — unknown";msg.textContent="Health scan failed; status unknown: "+e.message;}
  label.textContent="Scan All";btn.disabled=false;
 };
 window.scanSingleBot=async function(btn){
  var card=btn.closest("[data-bot-card]"),id=card.getAttribute("data-bot-id");
  var label=btn.querySelector("span:last-child")||btn;var orig=label.textContent;label.textContent="Scanning...";btn.disabled=true;
  try{var d=await call("/api/ops/scan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({botId:id})});
-  paintBot(d.bot);msg.textContent=d.bot.name+": "+d.bot.status+(d.bot.error?" — "+d.bot.error:"");
- }catch(e){msg.textContent=e.message;}
+  if(!d.bot||d.bot.id!==id)throw new Error("Invalid probe response");scReports.set(id,d.bot);scPaintSummary();msg.textContent=d.bot.name+": "+scLabel(scStatus(d.bot,Date.now()))+(d.bot.error?" — "+d.bot.error:"");
+ }catch(e){scReports.delete(id);scPaintSummary();msg.textContent="Probe failed; status unknown: "+e.message;}
  label.textContent=orig;btn.disabled=false;
 };
 window.downloadErrorFile=async function(btn){
@@ -2343,13 +2202,13 @@ document.getElementById("bot-fix-file-input").addEventListener("change",async fu
  catch(e){msg.textContent=e.message;}
 });
 function clock(){var c=document.getElementById("header-clock");if(c)c.textContent=new Date().toLocaleTimeString("en-IN")+" IST";}
-clock();setInterval(clock,1000);
+clock();setInterval(clock,1000);setInterval(function(){if(scReports.size)scPaintSummary();},15000);
 fetch(API+"/api/ops/active-system",{cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
  if(d&&d.activeSystem)applyCluster(d.activeSystem==="main-backup"?"Main Backup":"Backup 2");
 }).catch(function(){});
 if(window.firebase&&firebase.auth)firebase.auth().onAuthStateChanged(function(u){
  if(u&&(u.email||"").toLowerCase()==="selgoyt@gmail.com"){scanAllBots();setInterval(scanAllBots,60000);}
- else msg.textContent="Owner login (selgoyt@gmail.com) ke baad real bot data aayega.";
+ else{scReports.clear();scPaintSummary();msg.textContent="Owner login (selgoyt@gmail.com) required; health unknown.";}
 });
 })();
 </script>
