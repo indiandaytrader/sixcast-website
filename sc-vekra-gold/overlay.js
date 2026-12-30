@@ -55,7 +55,7 @@ const events={four:'FOUR',six:'SIX',wicket:'WICKET',runout:'RUN OUT',noball:'NO 
 const key=k=>String(k||'').replace(/[\s_-]/g,'').toLowerCase()
 const titles={striker:'STRIKER',partner:'NON-STRIKER',bowler:'BOWLER',newbat:'NEW BATSMAN',last:'PREVIOUS BOWLER',newbowl:'NEW BOWLER',retbowl:'RETURNING BOWLER',out:'BATSMAN OUT'}
 const list=['xi','preview','stand','need','overnow','striker','partner','bowler','last','newbat','retbowl','newbowl','out','recent','i1','i2']
-let prior=null,held=false,keyTime=0,early=null
+let prior=null,held=false,keyTime=0,early=null,bowlLatch=null,bowlCardTag=''
 function prepare(s){
  const d=s.cards||{},m=d.matchPreview||{},x=s.playingXI||d.playingXI||{}
  const teamA=s.teamA||m.teamA||s.battingTeam,teamB=s.teamB||m.teamB||s.bowlingTeam
@@ -174,7 +174,7 @@ function preload(){
  return loaded
 }
 function reset(){
- held=false;prior=null;keyTime=0;early=null;cache={};birth=clock();changed=-99;add=0;serial++;clearTimeout(alarm);cancelAnimationFrame(raf);raf=alarm=0
+ held=false;prior=null;keyTime=0;early=null;bowlLatch=null;bowlCardTag='';cache={};birth=clock();changed=-99;add=0;serial++;clearTimeout(alarm);cancelAnimationFrame(raf);raf=alarm=0
  if(mid&&c)c.clearRect(0,0,1920,1080)
  mid=mainKey='';raw=action=card=main=null;pending=[];seen.clear();hidden=false;lastAt=0;firstBreak=false;autoOn=true
 }
@@ -231,6 +231,61 @@ function markPlayers(s){
  if(name(s.bowler))seen.add('bowl'+norm(s.bowler))
  for(let p of bowlRows(s))if(used(p)>0)seen.add('bowl'+norm(p))
 }
+
+/* 30 Dec bowler purana-data fix: backend bowler naam sahi/purana flip
+   karta hai aur figures balls se peeche/aage aate hain (5 ball par
+   Bahadur 2.3, 4 ball par Bhanu 1.0/11). Isliye ek over me bowler
+   latch: pehla sahi bowler tika rahega, purana flip ignore, overs/
+   runs/wkts chips se derive. Card sirf over me ek baar. */
+const chipRuns=a=>arr(a).reduce((t,v)=>{v=code(v);if(v.includes('+'))return t+v.split('+').reduce((x,y)=>x+(parseInt(y)||0),0);let n=parseInt(v);return t+(Number.isFinite(n)?n:/WD|NB/.test(v)?1:0)},0)
+const chipWkts=a=>arr(a).filter(v=>/W$/.test(code(v))&&!/WD$/.test(code(v))).length
+const overChips=(s,bio)=>{const a=chips(s);if(a.length)return a;const r=arr(s.thisOver).map(code).filter(Boolean);return bio===6&&r.length?r:a}
+function bowlCapture(s,bio){
+ const b=s.bowler,a=overChips(s,bio),bb=used(b);let balls=bb,runs=+b.runs||0,wkts=+b.wickets||0
+ if(bb==null){balls=bio;runs=chipRuns(a);wkts=chipWkts(a)}
+ else if(bio<6){
+  const frac=bb%6,eff=bio
+  if(bio>0&&frac===0&&bio<6){balls=bb-(6-bio);if(balls<6){runs=chipRuns(a);wkts=chipWkts(a)}}
+  else if(frac<eff){const miss=eff-frac,tail=a.slice(-miss);balls=bb+miss;runs+=chipRuns(tail);wkts+=chipWkts(tail)}
+  else if(frac>eff){balls=bb-(frac-eff);if(balls<6){runs=chipRuns(a);wkts=chipWkts(a)}}
+ }
+ return {name:norm(b),person:{...b},capBio:bio,capRuns:chipRuns(a),capWkts:chipWkts(a),capValid:a.length>0||bio===0,capScore:+s.score||0,capTeamWkts:+s.wickets||0,baseBalls:balls,baseRuns:runs,baseWkts:wkts}
+}
+function bowlFix(s){
+ if(!name(s.bowler))return {s,card:null}
+ const total=used(s),bio=total>0&&total%6===0?6:total%6,ov=total>0&&total%6===0?total/6-1:Math.floor(total/6),inn=+s.innings
+ let card=null
+ if(!bowlLatch||bowlLatch.inn!==inn||bowlLatch.ov!==ov){
+  const prevName=bowlLatch&&bowlLatch.inn===inn?bowlLatch.name:''
+  const prevPerson=bowlLatch&&bowlLatch.inn===inn?bowlLatch.person:null
+  const stale=!!prevName&&norm(s.bowler)===prevName&&bio>0&&bio<6
+  bowlLatch={inn,ov,prevName,stale,...bowlCapture(s,bio)}
+  if(prevPerson&&!stale)prior=prevPerson
+  if(stale)prior=prevPerson
+  /* Card sirf over ki pehli ball par (ya innings shuru), mid-over
+     strip khule to card replay nahi. Ek over me ek hi card. */
+  const tag=inn+'|'+ov
+  if(!stale&&bio<=1&&bowlCardTag!==tag&&prevName!==bowlLatch.name){card=bowlLatch.name;bowlCardTag=tag}
+ }else if(norm(s.bowler)!==bowlLatch.name){
+  const bb=used(s.bowler),consistent=bb!=null&&(bio===6?bb%6===0:bb%6===bio)
+  if(bowlLatch.stale&&norm(s.bowler)!==bowlLatch.prevName&&consistent){
+   /* Purana tika tha, ab sahi bowler aaya: use latch karo, ek card. */
+   const prevName=bowlLatch.prevName
+   bowlLatch={inn,ov,prevName,stale:false,...bowlCapture(s,bio)}
+   const tag=inn+'|'+ov
+   if(bowlCardTag!==tag){card=bowlLatch.name;bowlCardTag=tag}
+  }
+  /* Warna purana flip hai: latch wala bowler hi rahega, card nahi. */
+ }
+ const a=overChips(s,bio),useChips=bowlLatch.capValid&&(a.length>0||bio===0)
+ const db=Math.max(0,bowlLatch.baseBalls+(bio-bowlLatch.capBio))
+ const dr=Math.max(0,bowlLatch.baseRuns+(useChips?chipRuns(a)-bowlLatch.capRuns:(+s.score||0)-bowlLatch.capScore))
+ const dw=Math.max(0,bowlLatch.baseWkts+(useChips?chipWkts(a)-bowlLatch.capWkts:(+s.wickets||0)-bowlLatch.capTeamWkts))
+ const bowler={...bowlLatch.person,overs:overs(db),balls:db,runs:dr,wickets:dw}
+ const rows=arr(s.bowlingCard||s.bowling||s.bowlers)
+ const fixRows=rows.map(r=>norm(r)===bowlLatch.name?{...r,overs:bowler.overs,balls:db,runs:dr,wickets:dw}:r)
+ return {s:{...s,bowler,bowlingCard:fixRows.length?fixRows:s.bowlingCard},card}
+}
 function update(s,m,opt={}){
  if(!m||!s||!s.battingTeam||!s.bowlingTeam||used(s)==null||!numeric(s.innings)||s.error||s.stale||s.loaded===false||[s.matchId,s.match_id].some(v=>v!=null&&String(v)!==String(m))||!numeric(s.score)||!numeric(s.wickets))return false
  if(String(m)!==mid){let carry=early;reset();mid=String(m);early=carry}
@@ -239,8 +294,8 @@ function update(s,m,opt={}){
  if(!ready)preload()
  anim=opt.animOn!==false;if(!anim)action=null
  let p=raw,innChanged=false
- if(p&&String(s.innings)!==String(p.innings)){p=null;prior=null;cache={};changed=-99;seen.clear();pending=[];action=card=null;firstBreak=false;serial++;innChanged=true}
- if(p?.bowler&&name(s.bowler)&&norm(p.bowler)!==norm(s.bowler))prior=p.bowler
+ if(p&&String(s.innings)!==String(p.innings)){p=null;prior=null;bowlLatch=null;bowlCardTag='';cache={};changed=-99;seen.clear();pending=[];action=card=null;firstBreak=false;serial++;innChanged=true}
+ const bf=bowlFix(s);s=bf.s
  raw=s=prepare(s);if(early){const cmd=early;early=null;receive(cmd)}
  let final=result(s),pause=brk(s)||s.inningsComplete===true||(+s.innings===1&&used(s)>0&&used(s)===6*+(s.maxOvers||s.totalOvers||s.matchOvers))
  if(p){
@@ -255,14 +310,14 @@ function update(s,m,opt={}){
  for(let b of after)if(name(b)&&!before.includes(norm(b))){
  const returning=seen.has('bat'+norm(b))||b.returning===true||+b.balls>1
  if(!returning)request('newbat',name(b),null,true)}
- if(name(s.bowler)&&norm(p.bowler)!==norm(s.bowler)){
- let back=seen.has('bowl'+norm(s.bowler))||used(s.bowler)>=6
+ if(bf.card&&norm(s.bowler)===bf.card){
+ let back=seen.has('bowl'+norm(s.bowler))||used(s.bowler)>6
  request(back?'retbowl':'newbowl',name(s.bowler),null,true)}
  }
  /* 30 Dec: dusri innings ke pehle bowler ka card kabhi nahi banta tha
     (innings badalte hi p=null, bowler-change check skip). Ab innings
     shuru hote hi new bowler career card aayega. */
- if(innChanged&&!final&&!pause&&name(s.bowler))request('newbowl',name(s.bowler),null,true)
+ if(innChanged&&!final&&!pause&&name(s.bowler)&&!bf.card&&bowlLatch&&!bowlLatch.stale){const tag=(+s.innings)+'|'+bowlLatch.ov;if(bowlCardTag!==tag){bowlCardTag=tag;request('newbowl',name(s.bowler),null,true)}}
  markPlayers(s)
  let sig=JSON.stringify([s.score,s.wickets,s.overs,s.balls,s.battingTeam,s.bowlingTeam,s.battingTeamShort,s.bowlingTeamShort,s.innings,pair(s),s.bowler,tab(s),s.target,partnership(s),chips(s),final])
  if(sig!==mainKey){mainKey=sig;main=null;cache.dirty=true}
