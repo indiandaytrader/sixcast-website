@@ -16,6 +16,27 @@ var ORG='13950',FB='https://indiacric.firebaseio.com/v3/';
 var cv=document.getElementById('cv'),mid=null,cur=null,prevD=null,changed=-1e9,oldScore=null,start=performance.now(),scope='';
 function num(x){var n=Number(x);return isFinite(n)?n:0}
 function clean(x){return String(x||'').replace(/\s+/g,' ').trim()}
+function chipLabel(e){
+  var act=clean(e&&e.act).toLowerCase(),det=clean(e&&e.detact).toLowerCase();
+  if(act==='wd'||/wd$/.test(act)||/wide/.test(det)){var n=parseInt(act,10);return n>1?n+'WD':'WD'}
+  if(act==='nb'||/nb$/.test(act)||/no.?ball/.test(det))return 'NB';
+  if(act==='w'||act==='wk'||act==='out'||/wicket|run out|stumped|lbw|caught|bowled him|bowled out/.test(det))return 'W';
+  if(/^\d+$/.test(act))return act;
+  var mm=act.match(/\d+/);return mm?mm[0]:'';
+}
+function thisOverChips(m,ballsUsed){
+  /* IndiaCric asal ball-by-ball: overWithRunsForApp, newest pehle aata hai.
+     Chronological karke This Over chips banao; purana over kabhi na dikhe. */
+  var list=Array.isArray(m.overWithRunsForApp)?m.overWithRunsForApp:[];
+  if(!list.length)return [];
+  var maxOver=0,i;
+  for(i=0;i<list.length;i++)maxOver=Math.max(maxOver,num(list[i]&&list[i].over_no));
+  var curOver=Math.floor(ballsUsed/6)+1;
+  var doneOver=ballsUsed%6===0?ballsUsed/6:0;
+  if(maxOver&&maxOver!==curOver&&maxOver!==doneOver)return [];
+  return list.filter(function(e){return !maxOver||num(e&&e.over_no)===maxOver})
+    .slice().reverse().map(chipLabel).filter(function(x){return x!==''});
+}
 function map(m){
   if(!m||!m.teamscore)return null;
   var inn2=String(m.inning)!=='0';
@@ -43,6 +64,7 @@ function map(m){
     target:inn2?firstScore+1:undefined,
     runRate:ballsUsed?+(score/(ballsUsed/6)).toFixed(2):undefined,
     batsmen:rows,battingCard:rows,striker:striker,nonStriker:partner,bowler:bowler,
+    thisOver:thisOverChips(m,ballsUsed),
     tournamentName:clean(m.organizer),groundName:clean(m.ground_name),
     stage:'Match '+(m.match_no||''),tossText:clean(m.tosswin),
     inningsList:inn2?[{innings:1,battingTeam:clean(m.team1),bowlingTeam:clean(m.team2),
