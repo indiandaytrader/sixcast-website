@@ -197,7 +197,15 @@ function request(k,n='',rec=null,automatic=false){
  let epoch=serial
  Promise.resolve().then(()=>window.__scCareerFor(p.name,k.includes('bowl'))).then(v=>{if(epoch===serial&&v){a.rec=v;wake()}}).catch(()=>{})}
  if(!automatic){card=null;pending=[]}
- if(pending.length<6)pending.push(a)
+ /* 30 Dec: new batsman ek ball baad dikhta tha — wicket animation ke
+    baad BATSMAN OUT card (6s) queue me aage khada tha, NEW BATSMAN
+    uske peeche. Ab newbat queue me sabse aage, chal raha out card
+    turant band, pending out card newbat ke baad aayega. */
+ let outCard=null
+ if(k==='newbat'&&automatic){
+ if(card&&card.k==='out')card=null
+ pending=pending.filter(x=>{if(x.k==='out'){outCard=x;return false}return true})}
+ if(pending.length<6){if(k==='newbat'&&automatic)pending.unshift(a);else pending.push(a);if(outCard)pending.push(outCard)}
  wake();return true
 }
 function receive(d){
