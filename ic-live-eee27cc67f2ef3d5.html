@@ -2,6 +2,10 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Cache-Control" content="no-cache,no-store,must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="sc-page-ver" content="20261230-thisover-nocache1">
 <title>SixCast Live</title>
 <style>html,body{margin:0;padding:0;background:transparent;overflow:hidden;width:100%;height:100%}
 canvas{position:absolute;inset:0;width:100%;height:100%}</style></head><body>
@@ -100,6 +104,25 @@ function pollProd(){
 }
 pollProd();pollMatch();
 setInterval(pollProd,5000);setInterval(pollMatch,2000);
+/* Naya code bina manual refresh: har minute apni hi page no-store check karo,
+   version badla ho to ek baar khud reload. CDN purana/naya flip kare to
+   session guard loop rokta hai. */
+var PAGE_VER='20261230-thisover-nocache1';
+function checkPageUpdate(){
+  if(location.protocol!=='https:'&&location.protocol!=='http:')return;
+  fetch(location.pathname+'?scv='+Date.now(),{cache:'no-store'})
+    .then(function(r){return r.text()})
+    .then(function(t){
+      var mm=t.match(/name="sc-page-ver" content="([^"]+)"/);
+      if(!mm||mm[1]===PAGE_VER)return;
+      try{
+        if(sessionStorage.getItem('scReloadVer')===mm[1])return;
+        sessionStorage.setItem('scReloadVer',mm[1]);
+      }catch(e){}
+      location.reload();
+    }).catch(function(){});
+}
+setInterval(checkPageUpdate,60000);
 window.SCClubArt.ready().then(function(){
   setInterval(function(){
     if(!cur)return;
