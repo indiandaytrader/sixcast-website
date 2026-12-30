@@ -484,7 +484,7 @@ function scLegalChips(a){return (a||[]).filter(c=>!/(WD|NB)/i.test(String(c?.lab
 function scSanChip(c){
  const t=String(c?.label??c).trim();
  const m=t.match(/^(\d+)(W|WD|NB)?$/i);
- if(m&&+m[1]>9)return m[2]?m[2].toUpperCase():"\u2022";
+ if(m&&+m[1]>9)return (m[2]&&m[2].toUpperCase()!=="W")?m[2].toUpperCase():"\u2022";
  return t;
 }
 /* 30 Dec NB/WD chip fix (Bhanu bhai photo): asal no-ball par 1 run
@@ -519,7 +519,13 @@ function scDerivedChips(s,balls,key,feed){
     khulne par purani balls wahi se milti hain). */
  const feedChips=Array.isArray(feed)?feed.map(scSanChip):[];
  let feedNew=false;
- if(feedChips.length&&scLegalChips(feedChips)<=inOver&&(scLegalChips(feedChips)>scLegalChips(d.overs[overIdx])||scLegalChips(feedChips)===inOver)){
+ /* 30 Dec pehli ball W jad: commentary khaali ho to backend purane
+    over ka fall-of-wicket chip (12W/15W) current over me bhej deta
+    tha, strip use W dikhati thi. Wicket gira hi nahi (wk prev ke
+    barabar) aur feed W chip de to woh chip purana hai - seed mat
+    karo, score-delta se asal chip banega. */
+ const feedStaleW=!!(d.prev&&wk<=d.prev.wk&&balls>d.prev.balls&&balls-d.prev.balls<=6&&feedChips.some(c=>/W$/.test(c)));
+ if(!feedStaleW&&feedChips.length&&scLegalChips(feedChips)<=inOver&&(scLegalChips(feedChips)>scLegalChips(d.overs[overIdx])||scLegalChips(feedChips)===inOver)){
   /* Feed chip plain NB/WD deta hai, extra run gayab kar deta hai:
      derived ka asal "1+NB"/"2WD" usi jagah par barkarar rakho. */
   const old=d.overs[overIdx]||[];
@@ -583,13 +589,18 @@ function normalizeThisOver(s){
  if(!s||s.error)return s;
  const om=String(s.overs??"").match(/^(\d+)(?:\.([0-5]))?$/);
  const balls=num(s.balls)??(om?+om[1]*6+Number(om[2]||0):null);
- const chips=Array.isArray(s.thisOver)?s.thisOver.map(scSanChip):[];
+ const chips=Array.isArray(s.thisOver)?s.thisOver.filter(c=>{const m=String(c?.label??c).trim().match(/^(\d+)W$/i);return !(m&&+m[1]>9)}).map(scSanChip):[];
  if(Array.isArray(s.thisOver))s.thisOver=[...chips];
  const legal=chips.filter(c=>!/(WD|NB)/i.test(String(c?.label??c).trim())).length;
  const max=num(s.maxOvers)||num(s.totalOvers)||0;
  const key=String(s.matchId||settings.matchId||"")+"|"+(Number(s.innings)||1);
  const inOver=balls===null?null:balls%6;
  const overIdx=balls===null||balls===0?null:(inOver===0?balls/6-1:Math.floor(balls/6));
+ /* Wicket gira hi nahi aur feed current over me W chip de raha hai
+    to woh purana fall-of-wicket chip hai - hatao, derived asal chip
+    lagega. Asal wicket par wk badhta hai, tab W chip rahega. */
+ const scPrev=(scDerivedOver.key===key)?scDerivedOver.prev:null;
+ if(scPrev&&balls!==null&&balls>scPrev.balls&&balls-scPrev.balls<=6&&(num(s.wickets)??0)<=scPrev.wk&&chips.some(c=>/W$/.test(c))){chips.length=0;if(Array.isArray(s.thisOver))s.thisOver=[];}
  const derivedChips=(balls!==null&&balls>=0)?scDerivedChips(s,balls,key,chips):[];
  /* Feed ka plain NB/WD extra run gayab kar deta hai: derived ka
     "1+NB"/"2WD" usi jagah par ho to wahi asal chip dikhao. */
@@ -1599,7 +1610,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="chipnb-20261230";
+const SC_BUILD="wchip-20261230";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  let lastCheck=0;
  async function check(){if((window.__scLinkRemoved||window.__scTournamentStopped)&&Date.now()-lastCheck<600000)return;lastCheck=Date.now();try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
