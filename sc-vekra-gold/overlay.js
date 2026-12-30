@@ -170,7 +170,7 @@ function delivery(s,p){
 function preload(){
  if(loaded)return loaded
  const img=async f=>{let i=new Image();i.src=(window.VG_ASSETS&&VG_ASSETS[f])||new URL(f,url);await i.decode();return i}
- loaded=Promise.all([img('cup.png'),img('atv.png'),img('sixcast.png'),VekraGoldArt.ready(),...Object.entries({B:'BarlowCondensed_700Bold',M:'Montserrat_700Bold',O:'Oswald-Bold',I:'Inter_700Bold'}).map(async([k,f])=>{let font=new FontFace('Cup'+k,'url("'+new URL('fonts/'+f+'.ttf',url)+'")',{weight:'700'});document.fonts.add(await font.load())})]).then(v=>{[cup,atv,sc]=v;ready=true;wake();return true}).catch(()=>{loaded=null;return false})
+ loaded=Promise.all([img('cup.png'),img('atv.png'),img('sixcast.png'),VekraGoldArt.ready(),...Object.entries({B:'BarlowCondensed_700Bold',M:'Montserrat_700Bold',O:'Oswald-Bold',I:'Inter_700Bold'}).map(async([k,f])=>{try{let font=new FontFace('Cup'+k,'url("'+((window.VG_ASSETS&&VG_ASSETS['fonts/'+f+'.ttf'])||new URL('fonts/'+f+'.ttf',url))+'")',{weight:'700'});document.fonts.add(await font.load())}catch{}})]).then(v=>{[cup,atv,sc]=v;ready=true;wake();return true}).catch(()=>{loaded=null;return false})
  return loaded
 }
 function reset(){

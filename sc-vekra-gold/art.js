@@ -21,10 +21,10 @@ let c,t,logo,D,meta,now,battingTeam,opponent,league,score,before,change,wickAge
 const logos=new Map()
 let cup,loaded
 function ready(){
- if(!loaded)loaded=Promise.all([image('emblem.png'),image('cup.png'),(async()=>{try{const face=new FontFace('VKGO','url("'+((window.VG_ASSETS&&VG_ASSETS['fonts/Oswald-Bold.ttf'])||new URL('fonts/Oswald-Bold.ttf',root))+'")');document.fonts.add(await face.load())}catch{}})(),...Object.entries({B:'BarlowCondensed',S:'SpaceGrotesk',M:'Montserrat',I:'Inter'}).map(async([k,f])=>{
+ if(!loaded)loaded=Promise.all([image('emblem.png'),image('cup.png'),(async()=>{try{const face=new FontFace('VKGO','url("'+((window.VG_ASSETS&&VG_ASSETS['fonts/Oswald-Bold.ttf'])||new URL('fonts/Oswald-Bold.ttf',root))+'")');document.fonts.add(await face.load())}catch{}})(),...Object.entries({B:'BarlowCondensed',S:'SpaceGrotesk',M:'Montserrat',I:'Inter'}).map(async([k,f])=>{try{
  const face=new FontFace('VKG'+k,'url("'+((window.VG_ASSETS&&VG_ASSETS['fonts/'+f+'_700Bold.ttf'])||new URL('fonts/'+f+'_700Bold.ttf',root))+'")')
  document.fonts.add(await face.load())
- })]).then(([img,cupImg])=>{logo=img;cup=cupImg}).catch(e=>{loaded=null;throw e})
+ }catch{}})]).then(([img,cupImg])=>{logo=img;cup=cupImg}).catch(e=>{loaded=null;throw e})
  return loaded
 }
 async function image(file){const im=new Image();im.src=(window.VG_ASSETS&&VG_ASSETS[file])||new URL(file,root);await im.decode();return im}
