@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>SixCast Live</title>
+<style>html,body{margin:0;padding:0;background:transparent;overflow:hidden;width:100%;height:100%}
+canvas{position:absolute;inset:0;width:100%;height:100%}</style></head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script src="sc-manual/data.js?v=boards3"></script>
+<script src="sc-club-t10/art.js?v=boards3"></script>
+<script>
+'use strict';
+/* SixCast Club T10 patti — IndiaCric live tournament 13950.
+   Ek hi secure link poora din: match badle to score apne aap update. */
+var ORG='13950',FB='https://indiacric.firebaseio.com/v3/';
+var cv=document.getElementById('cv'),mid=null,cur=null,prevD=null,changed=-1e9,oldScore=null,start=performance.now(),scope='';
+function num(x){var n=Number(x);return isFinite(n)?n:0}
+function clean(x){return String(x||'').replace(/\s+/g,' ').trim()}
+function map(m){
+  if(!m||!m.teamscore)return null;
+  var inn2=String(m.inning)!=='0';
+  var batId=inn2?m.team2id:m.team1id, bowlId=inn2?m.team1id:m.team2id;
+  var batTeam=clean(inn2?m.team2:m.team1), bowlTeam=clean(inn2?m.team1:m.team2);
+  var ts=m.teamscore;
+  var score=num(inn2?ts.t2_score:ts.t1_score), wk=num(inn2?ts.t2_wicket:ts.t1_wicket);
+  var overs=String((inn2?ts.t2_overs:ts.t1_overs)||'0.0');
+  var firstScore=num(ts.t1_score);
+  var rows=((m.scoreboard||{})[batId]||[]).map(function(r){
+    return {name:clean(r.batsman_name),runs:num(r.total),balls:num(r.balls),
+      fours:num(r.four),sixes:num(r.six),status:'NOT_OUT',striker:r.on_strike==='Y'};
+  }).filter(function(r){return r.name});
+  var striker=rows.find(function(r){return r.striker})||rows[0];
+  var partner=rows.find(function(r){return r!==striker});
+  var b=m.bowlerDetForApp||{};
+  var bowler=b.name?{name:clean(b.name),runs:num(b.total),wickets:num(b.wicket),
+    overs:String(b.over||'0.0'),balls:Math.floor(num(b.over))*6+Math.round((num(b.over)%1)*10)}:undefined;
+  var ballsUsed=Math.floor(num(overs))*6+Math.round((num(overs)%1)*10);
+  var s={matchId:String(m.m_id||mid),innings:inn2?2:1,
+    teamA:clean(m.team1),teamB:clean(m.team2),
+    battingTeam:batTeam,bowlingTeam:bowlTeam,
+    score:score,wickets:wk,overs:overs,balls:ballsUsed,
+    maxOvers:num(m.match_overs)||undefined,
+    target:inn2?firstScore+1:undefined,
+    runRate:ballsUsed?+(score/(ballsUsed/6)).toFixed(2):undefined,
+    batsmen:rows,battingCard:rows,striker:striker,nonStriker:partner,bowler:bowler,
+    tournamentName:clean(m.organizer),groundName:clean(m.ground_name),
+    stage:'Match '+(m.match_no||''),tossText:clean(m.tosswin),
+    inningsList:inn2?[{innings:1,battingTeam:clean(m.team1),bowlingTeam:clean(m.team2),
+      score:firstScore,wickets:num(ts.t1_wicket),overs:String(ts.t1_overs||'0.0')}]:[]};
+  if(String(m.winner_team)&&m.winner_team!=='0'&&m.winner_team!==0){
+    var wname=String(m.winner_team)===String(m.team1id)?clean(m.team1):clean(m.team2);
+    s.resultText=wname+' won the match';
+  }
+  return s;
+}
+function apply(m){
+  var s=map(m); if(!s)return;
+  var sc=s.matchId+'|'+s.innings+'|'+s.battingTeam;
+  if(sc!==scope){scope=sc;start=performance.now();prevD=null;oldScore=null;changed=-1e9}
+  var d=window.SCClubArt.enrich(s,window.SCData.build(s,prevD));
+  if(!d||!d.innings||!d.innings[d.inn]||!d.innings[d.inn].score)return;
+  if(cur&&cur.innings[cur.inn].score!==d.innings[d.inn].score){
+    oldScore=cur.innings[cur.inn].score;changed=performance.now();
+  }
+  cur=d;prevD=d;
+}
+function pollMatch(){
+  if(!mid)return;
+  fetch(FB+'series/'+ORG+'/'+mid+'.json',{cache:'no-store'})
+    .then(function(r){return r.json()}).then(apply).catch(function(){});
+}
+function pollProd(){
+  fetch(FB+'youtube/'+ORG+'/prod.json',{cache:'no-store'})
+    .then(function(r){return r.json()})
+    .then(function(p){
+      if(p&&p.mid&&String(p.mid)!==String(mid)){mid=String(p.mid);cur=null;prevD=null;scope='';pollMatch()}
+    }).catch(function(){});
+}
+pollProd();pollMatch();
+setInterval(pollProd,5000);setInterval(pollMatch,2000);
+window.SCClubArt.ready().then(function(){
+  setInterval(function(){
+    if(!cur)return;
+    var now=performance.now();
+    window.SCClubArt.strip(cv,cur,(now-start)/1000,
+      {before:oldScore,elapsed:(now-changed)/1000,wicket:99,suppress:false});
+  },200);
+});
+</script></body></html>
