@@ -2067,6 +2067,14 @@ function scSummary(ids,map,now){var n={healthy:0,marker:0,degraded:0,error:0,idl
 function scScope(id){var s=String(id||"").replace(/^mb-/,"");return ({"pc-score":"Shared PC health endpoint; not end-to-end scoring","pc":"Shared PC health endpoint; not end-to-end scoring","obs-score":"OBS worker health endpoint","obs":"R4 OBS probe target, not proven active Studio route","android-score":"Android worker health endpoint","android":"R4 Android probe target, not proven active Studio route","settings":"HTTP marker only; read/write correctness unknown","tournament":"Shared PC watcher check only, not a separate bot","mini":"Studio allow-list marker only","auction":"Auction homepage marker only, not stats import","whatsapp":"WhatsApp homepage link marker only","youtube-quota":"No live health endpoint","quota":"No live health endpoint","health":"version.json marker only"})[s]||"Component probe; full function unverified";}
 
 var scReports=new Map();
+var scAuthEpoch=0,scScanSerial=0,scScanTimer=null;
+function scOwnerSession(epoch){var u=firebase.auth().currentUser;return epoch===scAuthEpoch&&!!u&&(u.email||"").toLowerCase()==="selgoyt@gmail.com";}
+function scClearReports(){
+ scReports.clear();scPaintSummary();paintErrors([]);
+ var ec=document.getElementById("errors-count");if(ec)ec.textContent="Unverified — no current reports";
+ var lc=document.getElementById("last-scan-clock");if(lc)lc.textContent="Unknown";
+}
+
 var msg=document.getElementById("ops-msg");
 var cards=Array.prototype.slice.call(document.querySelectorAll("[data-bot-card]"));
 cards.forEach(function(c,i){c.setAttribute("data-bot-id",BOT_IDS[i]||"");});
@@ -2158,9 +2166,10 @@ function scPaintSummary(){
  if(st!=="healthy"){["live-matches-count","matches-count"].forEach(function(id){var n=document.getElementById(id);if(n)n.textContent="Unknown";});}
 }
 window.scanAllBots=async function(){
- var btn=document.getElementById("btn-scan-all"),label=document.getElementById("scan-all-label");
+ var btn=document.getElementById("btn-scan-all"),label=document.getElementById("scan-all-label"),epoch=scAuthEpoch,serial=++scScanSerial;
  label.textContent="Scanning 10 Bots...";btn.disabled=true;
  try{var d=await call("/api/ops/bots");
+  if(!scOwnerSession(epoch)||serial!==scScanSerial)return;
   if(!d||!Array.isArray(d.bots))throw new Error("Invalid health response");
   scReports=new Map(d.bots.filter(function(b){return b&&typeof b.id==="string"&&/^[a-z0-9-]+$/.test(b.id);}).map(function(b){return[b.id,b];}));
   paintErrors(d.bots);
@@ -2172,16 +2181,19 @@ window.scanAllBots=async function(){
   if(d.activeSystem==="main-backup"||d.activeSystem==="backup-2")applyCluster(d.activeSystem==="main-backup"?"Main Backup":"Backup 2");
   scPaintSummary();
   msg.textContent="Health checks received "+scWhen(d.checkedAt)+". Limited checks are not proof of full functionality. Studio switch uses shared score origin.";
- }catch(e){scReports.clear();scPaintSummary();var ec=document.getElementById("errors-count");if(ec)ec.textContent="Scan failed — unknown";msg.textContent="Health scan failed; status unknown: "+e.message;}
- label.textContent="Scan All";btn.disabled=false;
+ }catch(e){
+  if(epoch!==scAuthEpoch||serial!==scScanSerial)return;
+  scClearReports();var ec=document.getElementById("errors-count");if(ec)ec.textContent="Scan failed — unknown";msg.textContent="Health scan failed; status unknown: "+e.message;
+ }finally{if(serial===scScanSerial){label.textContent="Scan All";btn.disabled=false;}}
 };
 window.scanSingleBot=async function(btn){
  var card=btn.closest("[data-bot-card]"),id=card.getAttribute("data-bot-id");
- var label=btn.querySelector("span:last-child")||btn;var orig=label.textContent;label.textContent="Scanning...";btn.disabled=true;
+ var epoch=scAuthEpoch,label=btn.querySelector("span:last-child")||btn;var orig=label.textContent;label.textContent="Scanning...";btn.disabled=true;
  try{var d=await call("/api/ops/scan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({botId:id})});
+  if(!scOwnerSession(epoch))return;
   if(!d.bot||d.bot.id!==id)throw new Error("Invalid probe response");scReports.set(id,d.bot);scPaintSummary();msg.textContent=d.bot.name+": "+scLabel(scStatus(d.bot,Date.now()))+(d.bot.error?" — "+d.bot.error:"");
- }catch(e){scReports.delete(id);scPaintSummary();msg.textContent="Probe failed; status unknown: "+e.message;}
- label.textContent=orig;btn.disabled=false;
+ }catch(e){if(epoch===scAuthEpoch){scReports.delete(id);scPaintSummary();msg.textContent="Probe failed; status unknown: "+e.message;}}
+ finally{label.textContent=orig;btn.disabled=false;}
 };
 window.downloadErrorFile=async function(btn){
  var card=btn.closest("[data-bot-card]"),id=card.getAttribute("data-bot-id");
@@ -2207,8 +2219,13 @@ fetch(API+"/api/ops/active-system",{cache:"no-store"}).then(function(r){return r
  if(d&&d.activeSystem)applyCluster(d.activeSystem==="main-backup"?"Main Backup":"Backup 2");
 }).catch(function(){});
 if(window.firebase&&firebase.auth)firebase.auth().onAuthStateChanged(function(u){
- if(u&&(u.email||"").toLowerCase()==="selgoyt@gmail.com"){scanAllBots();setInterval(scanAllBots,60000);}
- else{scReports.clear();scPaintSummary();msg.textContent="Owner login (selgoyt@gmail.com) required; health unknown.";}
+ scAuthEpoch++;scScanSerial++;
+ if(scScanTimer!==null){clearInterval(scScanTimer);scScanTimer=null;}
+ scClearReports();
+ var btn=document.getElementById("btn-scan-all"),label=document.getElementById("scan-all-label");
+ if(btn)btn.disabled=false;if(label)label.textContent="Scan All";
+ if(u&&(u.email||"").toLowerCase()==="selgoyt@gmail.com"){scanAllBots();scScanTimer=setInterval(scanAllBots,60000);}
+ else msg.textContent="Owner login (selgoyt@gmail.com) required; health unknown.";
 });
 })();
 </script>
