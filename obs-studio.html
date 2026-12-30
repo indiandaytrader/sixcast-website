@@ -898,289 +898,30 @@ var miniMap={'Points Table':'points','Best Batsman':'bestbat','Best Bowler':'bes
 var miniNames=Object.keys(miniMap);
 var SETTINGS='https://sixcast-obs-assets.sixcast.workers.dev/settings/';
 var scBits=0, scKey='idle', scWhen=0, scSerial=0;
-// SC-FRESH-R1. Transport revisions are two integers, never decimal fractions.
-const scR1='SC-FRESH-R1';
-const scCompare=(a,b)=>{const [e,n]=a.split('.').map(Number),[f,m]=b.split('.').map(Number);return e-f||n-m};
-function scValidScore(s,id,tid=''){
- if(!s||s.error||s.stale||s.scBuild!==scR1||String(s.matchId)!==String(id)||
-  [s.match_id,s.data?.match_id,s.scorecard?.data?.match_id,s.scorecard?.data?.matchId].some(x=>x!=null&&String(x)!==String(id)))return false;
- if(s.finished===true&&s.loaded===false)return true;
- return s.loaded===true&&typeof s.finished==='boolean'&&(!tid||s.tournamentId==null||String(s.tournamentId)===tid)&&
- typeof s.revision==='string'&&/^\d{13}\.[1-9]\d{0,12}$/.test(s.revision)&&Number.isSafeInteger(s.observedAt)&&
- Date.now()-s.observedAt<120000&&s.observedAt-Date.now()<=5000&&
- !!s.battingTeam&&!!s.bowlingTeam&&[s.innings,s.balls,s.score,s.wickets].every(x=>Number.isSafeInteger(x)&&x>=0)&&s.innings>0&&
- s.overIndex===Math.floor(s.balls/6)&&Array.isArray(s.thisOver)&&s.thisOver.every(x=>typeof x==='string'&&/^(\d+W?|W|WDW?|NBW?)$/.test(x))&&
- s.thisOver.filter(x=>!/^(WD|NB)/.test(x)).length<=6;
+function scPost(body){
+  body.matchId=body.linkRemoved?'':(matchId||body.matchId||''); body.template=tpl; body.animation=anim; body.animOn=animOn!==0;
+  body.linkActive=!!window.__scScanSync&&!body.linkRemoved;
+  body.noLock=true; body.updatedAt=Date.now(); body.tournamentUrl='bt:'+(window.scStreamToken||scToken);
+  var _tid=((input.value||'').match(/tournament\/(\d{3,15})/)||[])[1]||(/scorecard\//.test(input.value||'')?'':(function(){try{return ((JSON.parse(localStorage.getItem('scDemoStudio')||'{}').link||'').match(/tournament\/(\d{3,15})/)||[])[1]||'';}catch(e){return '';}})())||''; /* PURANA DATA GUARD: direct match link ho to purana tournament chipka nahi rahega */
+  body.matchLink=body.linkRemoved?'':(_tid?('https://cricheroes.com/tournament/'+_tid):''); if(_tid&&!body.linkRemoved){body.matchLink='https://cricheroes.com/tournament/'+_tid;try{localStorage.setItem('scTid',_tid)}catch(e){}}
+  /* 27 Dec fix: settings Browser Link wale token AUR login account token
+     dono par bhejo - OBS me jo link laga hai usi par animation OFF pahunche,
+     Mini Panel account token par padhta hai use bhi wahi setting mile */
+  var toks=[window.scStreamToken||scToken];
+  if((window.scStreamSlot||0)===0&&window.scAccountToken&&window.scAccountToken!==scToken)toks.push(window.scAccountToken); /* 29 Dec: Stream 2-4 ki setting Stream 1/account par nahi jayegi */
+  return Promise.all(toks.map(function(tk){
+    return fetch(SETTINGS+encodeURIComponent(tk),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'})
+      .then(function(r){if(!r.ok)throw new Error('settings '+r.status);return r;});
+  })).then(function(rs){return rs[0];});
 }
-function scAdvance(x,f){
- if(!f)return true;
- if(f.closed)return false;
- if(x.finished&&!x.loaded)return true;
- const c=scCompare(x.revision,f.rev);
- return c>=0&&x.observedAt>=f.at&&x.innings>=f.inn&&(x.innings>f.inn||x.balls>=f.balls)&&
- (c>0||x.innings===f.inn&&x.balls===f.balls&&x.score===f.r&&x.wickets===f.w);
-}
-function scHead(x){return x.finished?{closed:true}:{rev:x.revision,at:x.observedAt,inn:x.innings,balls:x.balls,r:x.score,w:x.wickets}}
-async function scRequest(url,timeout=2500,options={}){
- const c=new AbortController(),timer=setTimeout(()=>c.abort(),timeout);
- try{
-  const r=await fetch(url,{...options,cache:'no-store',signal:c.signal});
-  if(!r.ok)throw Error('HTTP '+r.status);
-  return await r.json();
- }finally{clearTimeout(timer)}
-}
-async function scLatest(id,tid,urls){
- const list=(await Promise.all(urls.map(u=>scRequest(u+'?matchId='+encodeURIComponent(id)+'&_='+Date.now()).catch(()=>null))))
-  .map(v=>v&&v.revision==='0'&&Number.isSafeInteger(v.observedAt)?{...v,revision:String(v.observedAt)+'.1'}:v).filter(v=>scValidScore(v,id,tid));
- if(!list.length)return null;
- const closed=list.find(x=>x.finished);
- if(closed){
-  const final=list.find(x=>x.finished&&x.loaded);
-  if(final&&list.every(x=>x.finished||scAdvance(final,scHead(x))))return final;
-  return {matchId:id,scBuild:scR1,finished:true,loaded:false};
- }
- list.sort((a,b)=>scCompare(b.revision,a.revision));
- const x=list[0];
- for(const y of list.slice(1)){
-  if(!scAdvance(x,scHead(y))||x.revision===y.revision&&(x.score!==y.score||x.wickets!==y.wickets))return null;
- }
- return x;
-}
-function scScrub(id){
- try{
-  for(const key of ['obsSettings','obsLastScore','scTid'])localStorage.removeItem(key);
-  const remove=s=>{
-   if(!s)return false;
-   const m=String(s.link||s.matchLink||'').match(/\/(?:scorecard|match)\/(\d+)/);
-   if(String(s.matchId||m?.[1]||'')!==String(id))return false;
-   for(const k of ['matchId','matchTitle','link','matchLink','tid','lastScore'])delete s[k];
-   return true;
-  };
-  const edit=(k,fn)=>{try{const a=JSON.parse(localStorage.getItem(k));if(a&&fn(a))localStorage.setItem(k,JSON.stringify(a))}catch{}};
-  edit('scDemoStudio',s=>{if(remove(s)){localStorage.removeItem('scTid');return true}});
-  for(const k of Object.keys(localStorage))if(k==='scStreamsV2'||k.startsWith('obsStreams-'))
-   edit(k,a=>{let changed=false;for(const v of a){if(remove(v.state)|remove(v.settings)|remove(v)){delete v.link;changed=true}}return changed});
- }catch{}
-}
-// SC-FRESH-R1. A scan is read-only. Only Start may replace a binding.
-let ticket=0,proof=null,busy=false,active=false,selectedBase=null;
-const links=['https://sixcast-live-score.majisacctv.workers.dev/api/obs-score','https://sixcast-android-score.pubgbhabhutsingh.workers.dev/api/obs-score'];
-const stream=()=>window.scStreamToken||scToken;
-const settingsURL=()=>SETTINGS+encodeURIComponent(stream());
-const msg=m=>{const e=document.getElementById('sc-scan-detail');if(e){e.style.display='block';e.textContent=m}};
-function startState(ok){
- for(const b of [startBtn,document.getElementById('sc-start-match-visible')])if(b){
-  b.disabled=!ok;
-  if(!ok)b.style.setProperty('display','none','important');
-  else if(b!==startBtn||!document.getElementById('sc-start-match-visible'))b.style.setProperty('display','block','important');
- }
-}
-function invalidate(){
- clearTimeout(recoveryTimer);
- ++ticket;proof=null;active=false;busy=false;matchId='';window.__scScanSync=false;window.__scLinkActive=false;window.scDetail=null;window.scTournament=null;
- startState(false);msg('');
- if(window.scBotState)for(const v of Object.values(window.scBotState)){v.ready=false;v.lines=[]}
- if(window.scRefreshMini)window.scRefreshMini();
- try{localStorage.removeItem('scTid')}catch{}
- const fr=document.getElementById('sc-real-preview-frame');if(fr)fr.removeAttribute('src');
-}
-const valid=p=>!!p&&ticket===p.ticket&&p.token===stream()&&p.link===input.value.trim();
-async function readBinding(){
- const key=stream(),b=await scRequest(settingsURL(),3500);if(key!==stream())throw Error('Changed');
- if(b.scBuild!==scR1||!Number.isSafeInteger(b.version)||typeof b.matchId!=='string')throw Error('settings unavailable');
- return {...b,stream:stream()};
-}
-async function scPost(body){
- const cmd=body.cardAt||body.eventAt;
- const p=proof,op=cmd?'command':body.linkRemoved?'remove':body.op;
- if(!op||op!=='remove'&&!valid(p))throw Error('Scan again');
- const b=op==='remove'?(selectedBase?.stream===stream()?selectedBase:null):p.base;
- if(!b)throw Error('Missing settings version');
- const req={scBuild:scR1,op,expectedVersion:b.version,matchId:op==='remove'?'':p.id};
- if(op==='start'&&b.unregistered){
-  req.slot=Number(window.scStreamSlot||0)+1;
-  req.proof=p.seed;
- }
- if(cmd)Object.assign(req,body);
- if(op==='start'||op==='style')Object.assign(req,{template:tpl,animation:anim,animOn:animOn!==0,noLock:true});
- if(op==='start')Object.assign(req,{matchLink:p.tid?'https://cricheroes.com/tournament/'+p.tid:'',linkActive:true,tournamentUrl:'bt:'+p.token,revision:p.s.revision});
- const url=settingsURL();
- const user=window.firebase?.auth?.()?.currentUser;
- if(!user||p?.owner&&p.owner!==user)throw Error('Sign in required');
- const idToken=await user.getIdToken();
- if(user!==window.firebase.auth().currentUser||url!==settingsURL()||new URL(url).origin!=='https://sixcast-obs-assets.sixcast.workers.dev'||(op!=='remove'&&!valid(p)))throw Error('Changed');
- const ack=await scRequest(url,6500,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json',Authorization:'Bearer '+idToken},body:JSON.stringify(req)});
- if(ack.scBuild!==scR1||ack.matchId!==req.matchId||!Number.isSafeInteger(ack.version)||ack.version<b.version||!cmd&&ack.version===b.version)throw Error('Write conflict');
- if(url===settingsURL()&&(op==='remove'||valid(p))){selectedBase={...ack,stream:stream()};if(op!=='remove')p.base=selectedBase}
- return ack;
-}
-window.scSyncStream=()=>active&&valid(proof)?scPost({op:'style'}).catch(()=>{invalidate();msg('Settings changed. Scan again.')}):Promise.resolve();
-async function resolve(v){
- const found=v.match(/https:\/\/[^\s<>"']+/gi);
- if(found?.length!==1)throw Error('Ambiguous link');
- v=found[0];let u=new URL(v);
- if(u.protocol!=='https:'||u.username||u.password||u.port)throw Error('Bad link');
- if(/(^|\.)chshare\.link$/i.test(u.hostname)){
-  const x=await scRequest('https://auction.sixcast.in/api/resolve-link?url='+encodeURIComponent(v),5000);
-  if(x.url&&new URL(x.url).hostname.match(/(^|\.)cricheroes\.(com|in)$/)){
-   const y=await resolve(x.url);
-   if(x.matchId&&String(x.matchId)!==y.id||!y.id&&x.tournamentId&&String(x.tournamentId)!==y.tid)throw Error('Resolver conflict');
-   return y;
-  }
-  if(x.matchId&&!x.tournamentId&&/^\d{5,15}$/.test(x.matchId))return {id:String(x.matchId),tid:''};
-  if(!x.matchId&&/^\d{3,15}$/.test(x.tournamentId))return {id:'',tid:String(x.tournamentId)};
-  throw Error('Unresolved');
- }
- if(!/(^|\.)cricheroes\.(com|in)$/i.test(u.hostname))throw Error('Unknown link');
- const m=/^\/(scorecard|match|tournament)\/(\d{3,15})(?:\/|$)/i.exec(u.pathname);
- if(!m)throw Error('Invalid link');
- return m[1].toLowerCase()==='tournament'?{id:'',tid:m[2]}:{id:m[2],tid:''};
-}
-// SC-RECOVERY-R2
-let recoveryTimer=0;
-function scheduleScan(p){
- if(!valid(p)||proof||active)return;
- if(Date.now()-p.started>=900000){invalidate();msg('Scan Match again.');return}
- const ms=Math.min(30000,2500*2**Math.min(4,p.tries++));
- recoveryTimer=setTimeout(()=>{if(valid(p)&&!proof&&!active)void scanRound(p)},ms+Math.floor(Math.random()*350));
-}
-async function scanMatch(){
- invalidate();const p={ticket,token:stream(),link:input.value.trim(),tries:0,offset:0,started:Date.now()};
- msg('Scanning match…');
- return scanRound(p)
-}
-async function scanRound(p){
- if(!valid(p)||proof||active)return;
- if(Date.now()-p.started>=900000){invalidate();msg('Scan Match again.');return}
- try{
-  const ids=await resolve(p.link);if(!valid(p))return;
-  if(ids.tid&&Date.now()-p.started>=900000){invalidate();msg("Scan Match again.");return}
-  if(!valid(p))return;
-  let b=await readBinding();
-  if(!valid(p))return;
-  if(b.unregistered){
-   const u=window.firebase?.auth?.()?.currentUser;
-   const url=settingsURL(),slot=Number(window.scStreamSlot||0)+1;
-   if(!u||new URL(url).origin!=='https://sixcast-obs-assets.sixcast.workers.dev')throw Error('Changed');
-   const a=await scRequest(url+'?slot='+slot,6000,{redirect:'error',headers:{Authorization:'Bearer '+await u.getIdToken()}});
-   if(!valid(p)||u!==window.firebase.auth().currentUser||!a.unregistered)throw Error('Changed');
-   p.owner=u;
-   let next=a.restore;
-   if(!next){
-    const hex=v=>Array.from(v,n=>n.toString(16).padStart(2,'0')).join('');
-    p.seed=p.seed||hex(crypto.getRandomValues(new Uint8Array(32)));
-    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('SixCast:stream:v1:'+p.seed));
-    next=hex(new Uint8Array(digest,0,16));
-   }
-   if(!valid(p)||!/^[a-zA-Z0-9_-]{16,128}$/.test(next))throw Error('Changed');
-   if(next!==p.token){window.scAdoptSlot(p.token,next);p.token=next}
-   b=await readBinding();
-   if(!valid(p)||!!a.restore===!!b.unregistered)throw Error('Changed');
-  }
-  if(p.base&&p.base.version!==b.version){invalidate();msg('Settings changed. Scan again.');return}
-  selectedBase=b;Object.assign(p,ids,{base:b});
-  let list=[p.id];
-  if(p.tid){
-   let t;
-   for(const root of links){
-    if(!valid(p))return;
-    const url=root.replace('obs-score','tournament-live')+'?fast=1&tournamentId='+p.tid+'&tournamentUrl='+encodeURIComponent('https://cricheroes.com/tournament/'+p.tid+((p.link.match(/\/tournament\/\d+\/([a-zA-Z0-9-]+)/)||[])[1]?'/'+p.link.match(/\/tournament\/\d+\/([a-zA-Z0-9-]+)/)[1]:''));
-    const res=await scRequest(url,6500).catch(()=>null);
-    if((res?.scBuild===scR1||res?.loaded===true&&!res.scBuild)&&String(res.tournamentId)===p.tid&&Array.isArray(res.live)){t=res;if(t.live.length)break}
-   }
-   if(!valid(p))return;
-   if(!t)throw Error('Discovery');
-   list=[...new Set(t.live.map(x=>String(x?.matchId)).filter(x=>/^\d{5,15}$/.test(x)))];
-   window.scTournament=t;
-  }
-  const slice=list.length?Array.from({length:Math.min(4,list.length)},(_,i)=>list[(i+p.offset)%list.length]):[];
-  p.offset=list.length?(p.offset+slice.length)%list.length:0;
-  for(let i=0;i<slice.length;i+=2){
-   if(!valid(p))return;
-   const group=await Promise.all(slice.slice(i,i+2).map(async id=>{
-    if(!/^\d{5,15}$/.test(id))return null;
-    const s=await scLatest(id,p.tid,links);
-    if(!valid(p))return null;
-    if(s?.finished){scScrub(id);if(!p.tid)p.completed=true;return null}
-    return s?.loaded&&scValidScore(s,id,p.tid)?{id,s}:null
-   }));
-   if(!valid(p))return;
-   const pick=group.find(Boolean);if(!pick)continue;
-   Object.assign(p,pick);proof=p;matchId=p.id;window.scDetail=p.s;
-   try{if(p.tid)localStorage.setItem('scTid',p.tid);else localStorage.removeItem('scTid')}catch{}
-   buildLink();startState(true);describe(p);return
-  }
-  if(valid(p)&&p.completed){invalidate();msg('Match finished.');return}
-  if(valid(p)){msg('Waiting for a verified live match. Checking again…');scheduleScan(p)}
- }catch(e){
-  if(!valid(p))return;
-  if(['Unknown link','Ambiguous link','Invalid link','Bad link','Changed'].includes(e.message)){msg('Check the link and scan again.');return}
-  msg('Waiting for verification. Reconnecting…');scheduleScan(p)
- }
-}
-function describe(p){
- const s=p.s;msg((active?'Match started: ':'Match scanned: ')+s.battingTeam+' '+s.score+'/'+s.wickets+' ('+s.overs+' OV) vs '+s.bowlingTeam+(s.needLine?' · '+s.needLine:'')+(active?'':'. Now click Start Match.'));
-}
-async function confirmLive(start){
- const p=proof;if(!valid(p))return;if(busy){if(start)p.queued=true;return}
- busy=true;
- if(start)startState(false);
- try{
-  const s=await scLatest(p.id,p.tid,links);
-  if(!valid(p))return;
-  if(s?.finished){scScrub(p.id);invalidate();msg('Match finished.');return}
-  if(!s?.loaded||!scAdvance(s,scHead(p.s)))throw Error('No live match');
-  p.s=s;
-  if(p.pendingStart){
-   const b=await readBinding();if(!valid(p))return;
-   if(b.version===p.base.version+1&&b.matchId===p.id&&b.template===tpl&&b.animation===anim&&b.animOn===(animOn!==0)&&b.matchLink===(p.tid?'https://cricheroes.com/tournament/'+p.tid:'')){
-    active=true;p.base=selectedBase=b;window.__scScanSync=true;window.__scLinkActive=true;buildLink()
-   }else if(b.version!==p.base.version){invalidate();msg('Settings changed. Scan again.');return}
-   p.pendingStart=false;start=false
-  }
-  if(start){
-   await scPost({op:'start'});
-   if(!valid(p))return;
-   active=true;window.__scScanSync=true;window.__scLinkActive=true;buildLink();scSaveState();
-   if(linkEl){linkEl.scrollIntoView({behavior:'smooth',block:'center'});linkEl.style.outline='3px solid #FFD165';setTimeout(()=>linkEl.style.outline='',4000)}
-  }else if(active){
-   const b=await readBinding();if(!valid(p))return;
-   if(b.matchId!==p.id||b.version!==p.base.version){invalidate();msg('Settings changed. Scan again.');return}
-  }
-  if(!scValidScore(s,p.id,p.tid))throw Error('Expired');
-  window.scDetail=s;describe(p);if(window.scRefreshMini)window.scRefreshMini();startState(true);
- }catch(e){
-  if(!valid(p))return;
-  startState(false);window.scDetail=null;if(window.scBotState)for(const v of Object.values(window.scBotState)){v.ready=false;v.lines=[]}
-  if(e.message==='Write conflict'||e.message==='HTTP 409'){invalidate();msg('Settings changed. Scan again.');return}
-  if(start){
-   // Never retry a possibly committed Start. Read back the canonical binding.
-   p.queued=false;p.pendingStart=true;
-  }
-  msg('Rechecking live score and settings…');
- }
- finally{if(valid(p)){busy=false;if(p.queued){p.queued=false;if(!active)confirmLive(true)}}}
-}
-function initFresh(){
- startState(false);
- input.addEventListener('input',invalidate,true);
- 
- window.addEventListener('click',e=>{
-  if(e.target.closest?.('#sync-match-btn')||e.target===scanBtn){
-   e.preventDefault();e.stopImmediatePropagation();scanMatch();return
-  }
-  if(!e.target.closest?.('#sc-start-match-visible,#start-match-btn')&&e.target!==startBtn)return;
-  e.preventDefault();e.stopImmediatePropagation();confirmLive(true)
- },true);
- if(startBtn&&!startBtn.id)startBtn.id='start-match-btn';
- const token=stream();
- readBinding().then(b=>{if(!selectedBase&&token===stream())selectedBase=b}).catch(()=>{});
- setInterval(()=>{if(proof&&!valid(proof))invalidate();else if(proof)confirmLive(false);else startState(false)},3000);
-}
-if(typeof scanBtn!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initFresh);else initFresh()}
-
+window.scSyncStream=function(){ if(!window.__scScanSync)return Promise.resolve(); if(!matchId&&!/tournament\/\d{3,15}/.test(input.value||''))return Promise.resolve(); var n=0; function go(){return scPost({}).catch(function(e){ if(++n>=3)throw e; return new Promise(function(r){setTimeout(r,n*900);}).then(go); });} return go().catch(function(){}); }; /* 29 Dec Waiting fix: setting POST ek baar fail ho to dobara bhejo, OBS Waiting par na atke */ /* JAD FIX: localStorage ka purana match dobara nahi likhega */
+/* WAITING2 FIX 29 Dec 2026: Scan script scSetMatch bulata tha par ye
+   tha hi nahi - scanned match sirf localStorage me rehta tha, asal
+   matchId khaali rehta tha. Start/Copy par scSaveState saved match
+   mita deta tha, Worker setting me match gaya hi nahi, link khulte
+   hi Waiting For Match. Ab scan wala match asal state me aayega. */
+window.scSetMatch=function(id){matchId=id?String(id):'';buildLink();};
 window.scRemoveLink=function(){
-  invalidate();
   window.__scScanSync=false;window.__scLinkActive=false;matchId='';input.value='';
   window.scDetail=null;window.scTournament=null;
   try{var s=JSON.parse(localStorage.getItem('scDemoStudio')||'{}');delete s.link;delete s.matchId;delete s.matchTitle;delete s.tid;localStorage.setItem('scDemoStudio',JSON.stringify(s));localStorage.removeItem('scTid');}catch(e){}
@@ -1192,8 +933,8 @@ window.scRemoveLink=function(){
   var box=document.getElementById('sc-scan-detail');
   if(box){box.style.display='block';box.textContent='Link removed. The strip will stop and show Waiting. Paste a link and click Scan Match to start again.';}
   showDetail('Link removed','','Paste a link and click Scan Match to start again.');
-  /* Cleanup is committed by the settings service. */
-  return scPost({linkRemoved:true}).catch(function(){msg('Removal not confirmed. Refresh and check the active link.')});
+  if(window.scSaveStreamsProfile)try{scSaveStreamsProfile();}catch(e){}
+  return scPost({matchId:'',matchLink:'',linkRemoved:true}).catch(function(){});
 };
 /* 27 Dec fix (animation OFF bina kuch kiye band): purane page par OFF
    click sirf localStorage me gaya tha, stream tak gaya hi nahi. Ab Studio
@@ -1739,6 +1480,47 @@ if(miniBtns.length){
 </script>
 
 <script>
+/* Backend fix 27 Dec 2026: Start Match click pakka kaam kare —
+   stream sync + Browser Link tak scroll + highlight. */
+(function(){
+ function go(e){
+   var btn=e.target.closest('#sc-start-match-visible,#start-match-btn');
+   if(!btn)return;
+   /* purana hidden handler bhi chale, par scroll/sync yahan pakka */
+   setTimeout(function(){
+     if(!window.__scScanSync){var d0=document.getElementById('sc-scan-detail');if(d0){d0.style.display='block';d0.textContent='Click Scan Match first — the bot starts only after Scan. Then click Start Match.';}return;}
+     var saved=null; try{saved=JSON.parse(localStorage.getItem('scDemoStudio')||'{}')}catch(err){}
+     var token=localStorage.getItem('scDemoToken')||'';
+     if(token&&saved.matchId){
+       /* 27 Dec fix: Start sync Browser Link token + account token dono par */
+       var toks=[token];
+       if((window.scStreamSlot||0)===0&&window.scAccountToken&&window.scAccountToken!==token)toks.push(window.scAccountToken);
+       toks.forEach(function(tk){
+         fetch('https://sixcast-obs-assets.sixcast.workers.dev/settings/'+encodeURIComponent(tk),
+           {method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
+            body:JSON.stringify({matchId:String(saved.matchId),template:saved.tpl||'obs-five-royal-garnet',
+              animation:saved.anim||'D02',animOn:saved.animOn!==0,noLock:true,updatedAt:Date.now(),tournamentUrl:'bt:'+token,matchLink:(function(){var t=((saved.link||'').match(/tournament\/(\d{3,15})/)||[])[1]||'';return t?'https://cricheroes.com/tournament/'+t:''})()})}).catch(function(){});
+       });
+     }
+     var target=document.getElementById('obs-url-output')||document.getElementById('obs-url-box');
+     if(!target)document.querySelectorAll('*').forEach(function(el){
+       if(!target&&el.children.length===0&&/obs-live\.html\?/.test(el.textContent))target=el;});
+     var copy=null;document.querySelectorAll('button').forEach(function(b){
+       if(!copy&&/Copy Browser/.test(b.textContent))copy=b;});
+     var dest=target||copy;
+     if(dest){
+       dest.scrollIntoView({behavior:'smooth',block:'center'});
+       var box=dest.closest('section')||dest.parentElement||dest;
+       box.style.outline='3px solid #FFD165';box.style.boxShadow='0 0 24px rgba(255,209,101,.65)';
+       setTimeout(function(){box.style.outline='';box.style.boxShadow='';},4000);
+     }
+     var detail=document.getElementById('sc-scan-detail');
+     if(detail){detail.style.display='block';
+       detail.textContent='Match started on stream'+(saved&&saved.matchTitle?': '+saved.matchTitle:'')+'. Copy the Browser Link below and paste it in OBS / Prism.';}
+   },80);
+ }
+ document.addEventListener('click',go,true);
+})();
 </script>
 
 <script>
@@ -2232,14 +2014,6 @@ if(miniBtns.length){
  if(!(slot>=0&&slot<streams.length))slot=0;
  window.scStreamSlot=slot;
  window.scStreamToken=streams[slot].token;
- window.scAdoptSlot=function(old,next){
-  if(streams[slot].token!==old||streams.some((v,i)=>i!==slot&&v.token===next))throw Error('Changed');
-  const stored=JSON.parse(localStorage.getItem('scStreamsV2')||'null');
-  if(stored?.[slot]&&stored[slot].token!==old&&stored[slot].token!==next)throw Error('Changed');
-  streams[slot].token=next;
-  window.scStreamToken=next;
-  save(true);rebuildLink();
- };
  function inputEl(){return document.getElementById('match-url-input')||document.querySelector('input[type=url]');}
  function capture(){
   try{
