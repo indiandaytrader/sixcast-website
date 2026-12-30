@@ -125,9 +125,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       0%, 100% { opacity: 1; transform: scale(1); }
       50% { opacity: 0.45; transform: scale(1.25); }
     }
-    .live-dot { animation: livePulse 1.4s ease-in-out infinite; }
+    .live-dot { animation: livePulse — ease-in-out infinite; }
   </style>
-</head>
+<script>try{Object.assign(globalThis.tailwind.config.theme.extend.colors,{'status-green':'#34D399','on-status-green':'#022C22','status-green-container':'#064E3B','on-status-green-container':'#A7F3D0','status-yellow':'#FBBF24','on-status-yellow':'#451A03','status-yellow-container':'#78350F','on-status-yellow-container':'#FDE68A','status-red':'#F87171','on-status-red':'#450A0A','status-red-container':'#7F1D1D','on-status-red-container':'#FECACA','status-grey':'#94A3B8','on-status-grey':'#0F172A','status-grey-container':'#1E293B','on-status-grey-container':'#CBD5E1'});}catch(e){}</script></head>
 <body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
   <div class="min-h-[1024px] flex bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
 
@@ -268,6 +268,765 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </div>
         </section>
 
+<div id="ops-exact" class="flex-1 max-w-[1440px] w-full mx-auto px-gutter-md md:px-page-margin py-gutter-lg flex flex-col gap-section">
+
+      <!-- SECTION 1: TOP STATUS & FAILOVER CONTROL -->
+      <section aria-labelledby="section-top-status" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md md:p-gutter-lg flex flex-col gap-gutter-lg">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-outline-variant pb-gutter-md">
+          <div class="flex flex-col gap-1">
+            <span class="font-label text-label-sm uppercase text-primary" data-design-text-token="label-sm">Broadcast Failover &amp; Telemetry</span>
+            <div class="flex flex-wrap items-center gap-3">
+              <h2 id="section-top-status" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Active System:</h2>
+              <span id="active-system-pill" class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-primary/15 text-primary border border-primary font-label text-label-lg" data-design-text-token="label-lg">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dns</span>
+                <span id="active-system-name">Main Backup</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- One-Click Transfer Buttons -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <button id="btn-transfer-main" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" disabled onclick="openTransferModal(&#39;Main Backup&#39;)" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary text-on-primary hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface transition-colors duration-state-change ease-state-change disabled:opacity-40 disabled:pointer-events-none">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">swap_horiz</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Transfer to Main Backup</span>
+            </button>
+            <button id="btn-transfer-backup2" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="openTransferModal(&#39;Backup 2&#39;)" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary text-on-primary hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface transition-colors duration-state-change ease-state-change disabled:opacity-40 disabled:pointer-events-none">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">swap_horiz</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Transfer to Backup 2</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Top Status Telemetry Strip -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-md">
+          <!-- Active Cluster Indicator -->
+          <div class="bg-surface-container border border-primary rounded-md p-gutter-md flex flex-col justify-between gap-2">
+            <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Cluster Routing</span>
+            <div class="flex items-center justify-between gap-2">
+              <span id="routing-main-tag" class="font-title text-title-md text-primary" data-design-text-token="title-md">Main Backup</span>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-status-green-container text-on-status-green-container font-label text-label-sm" data-design-text-token="label-sm">PRIMARY</span>
+            </div>
+            <span id="routing-standby-tag" class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Standby: Backup 2 (Warm)</span>
+          </div>
+
+          <!-- Live Score State -->
+          <div class="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-2">
+            <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Live Score Engine</span>
+            <div class="flex items-center justify-between gap-2">
+              <span id="live-score-badge" data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-status-green-container text-on-status-green-container">
+                <span class="w-2 h-2 rounded-full bg-status-green" aria-hidden="true"></span>
+                <span class="font-label text-label-lg" id="live-score-text" data-design-text-token="label-lg">LIVE</span>
+              </span>
+              <button type="button" onclick="toggleScoreState()" class="font-label text-label-sm text-primary hover:underline">Toggle</button>
+            </div>
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Score feed continuous</span>
+          </div>
+
+          <!-- Live Matches -->
+          <div class="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-2">
+            <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Live Matches</span>
+            <p class="font-mono text-mono-lg text-on-surface tabular-nums" data-design-text-token="mono-lg">18</p>
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Real matches scan se</span>
+          </div>
+
+          <!-- Last Update -->
+          <div class="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-2">
+            <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Last Update</span>
+            <p id="last-update-time" class="font-mono text-mono-lg text-on-surface tabular-nums" data-design-text-token="mono-lg">2s ago</p>
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">14:13:43 UTC</span>
+          </div>
+
+          <!-- Delay Seconds -->
+          <div class="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-2">
+            <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Delay Seconds</span>
+            <p class="font-mono text-mono-lg text-status-green tabular-nums" data-design-text-token="mono-lg">—</p>
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Target &lt; 2.5s MQTT</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: LIVE NUMBERS -->
+      <section aria-labelledby="section-live-numbers" class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-4">
+          <h2 id="section-live-numbers" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Live Platform Numbers</h2>
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Real-time telemetry across all SixCast overlays</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-gutter-md items-stretch">
+          <!-- Total Users -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-2">
+            <header class="flex items-center justify-between gap-2">
+              <h3 class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Total Users</h3>
+              <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">group</span>
+            </header>
+            <div>
+              <p class="font-mono text-mono-lg text-on-surface tabular-nums" data-design-text-token="mono-lg">—</p>
+              <p class="font-body text-body-sm text-on-surface-variant mt-1" data-design-text-token="body-sm">Registered creators</p>
+            </div>
+          </article>
+
+          <!-- Live Now -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-2">
+            <header class="flex items-center justify-between gap-2">
+              <h3 class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Live Now</h3>
+              <span class="material-symbols-outlined text-[18px] text-status-green" aria-hidden="true">visibility</span>
+            </header>
+            <div>
+              <p class="font-mono text-mono-lg text-status-green tabular-nums" data-design-text-token="mono-lg">—</p>
+              <p class="font-body text-body-sm text-on-surface-variant mt-1" data-design-text-token="body-sm">Active viewers</p>
+            </div>
+          </article>
+
+          <!-- Streams -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-2">
+            <header class="flex items-center justify-between gap-2">
+              <h3 class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Streams</h3>
+              <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">live_tv</span>
+            </header>
+            <div>
+              <p class="font-mono text-mono-lg text-on-surface tabular-nums" data-design-text-token="mono-lg">—</p>
+              <p class="font-body text-body-sm text-on-surface-variant mt-1" data-design-text-token="body-sm">OBS &amp; mobile overlays</p>
+            </div>
+          </article>
+
+          <!-- Matches -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-2">
+            <header class="flex items-center justify-between gap-2">
+              <h3 class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Matches</h3>
+              <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">scoreboard</span>
+            </header>
+            <div>
+              <p class="font-mono text-mono-lg text-on-surface tabular-nums" data-design-text-token="mono-lg">18</p>
+              <p class="font-body text-body-sm text-on-surface-variant mt-1" data-design-text-token="body-sm">Live scorecards</p>
+            </div>
+          </article>
+
+          <!-- New Users -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-2">
+            <header class="flex items-center justify-between gap-2">
+              <h3 class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">New Users</h3>
+              <span class="material-symbols-outlined text-[18px] text-tertiary" aria-hidden="true">person_add</span>
+            </header>
+            <div>
+              <p class="font-mono text-mono-lg text-on-surface tabular-nums" data-design-text-token="mono-lg">+614</p>
+              <p class="font-body text-body-sm text-on-surface-variant mt-1" data-design-text-token="body-sm">Last 24 hours</p>
+            </div>
+          </article>
+
+          <!-- YouTube Quota -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-2">
+            <header class="flex items-center justify-between gap-2">
+              <h3 class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">YouTube Quota</h3>
+              <span class="material-symbols-outlined text-[18px] text-status-yellow" aria-hidden="true">data_usage</span>
+            </header>
+            <div>
+              <p class="font-mono text-mono-lg text-status-yellow tabular-nums" data-design-text-token="mono-lg">—</p>
+              <div class="w-full h-1.5 bg-surface-container-highest rounded-full mt-2 overflow-hidden">
+                <div class="h-full bg-status-yellow rounded-full w-[64%]"></div>
+              </div>
+              <p class="font-mono text-mono-sm text-on-surface-variant mt-1 tabular-nums" data-design-text-token="mono-sm">Quota card neeche real hai</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- SECTION 2: BOT HEALTH (ALL 10 BOTS) -->
+      <section aria-labelledby="section-bot-health" class="flex flex-col gap-gutter-md">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex flex-col gap-1">
+            <h2 id="section-bot-health" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Bot Health</h2>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+              7 Healthy · 2 Degraded · 1 Offline · 1 Idle — Status legend: Green (Healthy), Yellow (Degraded), Red (Offline), Grey (Idle)
+            </p>
+            <p class="font-mono text-mono-sm text-primary" data-design-text-token="mono-sm">
+              AI Repair Flow: Download error file → give to AI (Muse / GPT) → upload fix file → bot fixed
+            </p>
+          </div>
+
+          <button id="btn-scan-all" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" onclick="scanAllBots()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary text-on-primary hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">radar</span>
+            <span class="font-label text-label-lg" id="scan-all-label" data-design-text-token="label-lg">Scan All</span>
+          </button>
+        </div>
+
+        <div id="bot-health-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-gutter-md items-stretch">
+          <!-- 1. PC Score Bot MQTT (Green) -->
+          <article data-bot-card data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-3">
+            <header class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">PC Score Bot MQTT</h3>
+                <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums bot-last-active" data-design-text-token="mono-sm">Last active: 2s ago</p>
+              </div>
+              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-green-container text-on-status-green-container shrink-0">
+                <span class="w-2 h-2 rounded-full bg-status-green" aria-hidden="true"></span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">HEALTHY</span>
+              </span>
+            </header>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Error: None — 0 packet drops</p>
+            <footer class="pt-3 border-t border-outline-variant flex flex-col gap-2">
+              <button type="button" onclick="scanSingleBot(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-surface-container-high text-on-surface border border-outline-variant hover:bg-surface-container-highest transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">radar</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Scan Now</span>
+              </button>
+              <button type="button" onclick="downloadErrorFile(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-surface-container-high text-primary border border-outline-variant hover:border-primary transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Download Error File</span>
+              </button>
+              <button type="button" onclick="triggerUploadFix(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-primary/15 text-primary border border-primary/50 hover:bg-primary/25 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">upload_file</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Upload Fix File</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- 2. OBS Score Worker (Green) -->
+          <article data-bot-card data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-3">
+            <header class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">OBS Score Worker</h3>
+                <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums bot-last-active" data-design-text-token="mono-sm">Last active: 4s ago</p>
+              </div>
+              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-green-container text-on-status-green-container shrink-0">
+                <span class="w-2 h-2 rounded-full bg-status-green" aria-hidden="true"></span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">HEALTHY</span>
+              </span>
+            </header>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Error: None — 148 overlays active</p>
+            <footer class="pt-3 border-t border-outline-variant flex flex-col gap-2">
+              <button type="button" onclick="scanSingleBot(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-surface-container-high text-on-surface border border-outline-variant hover:bg-surface-container-highest transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">radar</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Scan Now</span>
+              </button>
+              <button type="button" onclick="downloadErrorFile(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-surface-container-high text-primary border border-outline-variant hover:border-primary transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Download Error File</span>
+              </button>
+              <button type="button" onclick="triggerUploadFix(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-primary/15 text-primary border border-primary/50 hover:bg-primary/25 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">upload_file</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Upload Fix File</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- 3. Android Score Worker (Red) -->
+          <article data-bot-card data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-surface-container border border-status-red rounded-md p-gutter-md flex flex-col justify-between gap-3">
+            <header class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Android Score Worker</h3>
+                <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums bot-last-active" data-design-text-token="mono-sm">Last active: 3m ago</p>
+              </div>
+              <span data-component-id="badge-error" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-red-container text-on-status-red-container shrink-0">
+                <span class="w-2 h-2 rounded-full bg-status-red" aria-hidden="true"></span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">OFFLINE</span>
+              </span>
+            </header>
+            <p class="font-body text-body-sm text-status-red" data-design-text-token="body-sm">Error: ECONNREFUSED on port 1883</p>
+            <footer class="pt-3 border-t border-outline-variant flex flex-col gap-2">
+              <button type="button" onclick="scanSingleBot(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-surface-container-high text-on-surface border border-outline-variant hover:bg-surface-container-highest transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">radar</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Scan Now</span>
+              </button>
+              <button type="button" onclick="downloadErrorFile(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-surface-container-high text-primary border border-outline-variant hover:border-primary transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Download Error File</span>
+              </button>
+              <button type="button" onclick="triggerUploadFix(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-primary/15 text-primary border border-primary/50 hover:bg-primary/25 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">upload_file</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Upload Fix File</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- 4. Settings Worker (Green) -->
+          <article data-bot-card data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-3">
+            <header class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Settings Worker</h3>
+                <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums bot-last-active" data-design-text-token="mono-sm">Last active: 9s ago</p>
+              </div>
+              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-green-container text-on-status-green-container shrink-0">
+                <span class="w-2 h-2 rounded-full bg-status-green" aria-hidden="true"></span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">HEALTHY</span>
+              </span>
+            </header>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Error: None — Theme sync OK</p>
+            <footer class="pt-3 border-t border-outline-variant flex flex-col gap-2">
+              <button type="button" onclick="scanSingleBot(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-surface-container-high text-on-surface border border-outline-variant hover:bg-surface-container-highest transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">radar</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Scan Now</span>
+              </button>
+              <button type="button" onclick="downloadErrorFile(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-surface-container-high text-primary border border-outline-variant hover:border-primary transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Download Error File</span>
+              </button>
+              <button type="button" onclick="triggerUploadFix(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-primary/15 text-primary border border-primary/50 hover:bg-primary/25 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">upload_file</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Upload Fix File</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- 5. Tournament Watcher (Yellow) -->
+          <article data-bot-card data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-surface-container border border-status-yellow rounded-md p-gutter-md flex flex-col justify-between gap-3">
+            <header class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Tournament Watcher</h3>
+                <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums bot-last-active" data-design-text-token="mono-sm">Last active: 28s ago</p>
+              </div>
+              <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-yellow-container text-on-status-yellow-container shrink-0">
+                <span class="w-2 h-2 rounded-full bg-status-yellow" aria-hidden="true"></span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">DEGRADED</span>
+              </span>
+            </header>
+            <p class="font-body text-body-sm text-status-yellow" data-design-text-token="body-sm">Error: Feed latency spike 1,420ms</p>
+            <footer class="pt-3 border-t border-outline-variant flex flex-col gap-2">
+              <button type="button" onclick="scanSingleBot(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-surface-container-high text-on-surface border border-outline-variant hover:bg-surface-container-highest transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">radar</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Scan Now</span>
+              </button>
+              <button type="button" onclick="downloadErrorFile(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-surface-container-high text-primary border border-outline-variant hover:border-primary transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Download Error File</span>
+              </button>
+              <button type="button" onclick="triggerUploadFix(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-primary/15 text-primary border border-primary/50 hover:bg-primary/25 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">upload_file</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Upload Fix File</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- 6. Mini Control Bot (Green) -->
+          <article data-bot-card data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-3">
+            <header class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Mini Control Bot</h3>
+                <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums bot-last-active" data-design-text-token="mono-sm">Last active: 6s ago</p>
+              </div>
+              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-green-container text-on-status-green-container shrink-0">
+                <span class="w-2 h-2 rounded-full bg-status-green" aria-hidden="true"></span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">HEALTHY</span>
+              </span>
+            </header>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Error: None — Hotkeys responsive</p>
+            <footer class="pt-3 border-t border-outline-variant flex flex-col gap-2">
+              <button type="button" onclick="scanSingleBot(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-surface-container-high text-on-surface border border-outline-variant hover:bg-surface-container-highest transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">radar</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Scan Now</span>
+              </button>
+              <button type="button" onclick="downloadErrorFile(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-surface-container-high text-primary border border-outline-variant hover:border-primary transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Download Error File</span>
+              </button>
+              <button type="button" onclick="triggerUploadFix(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-primary/15 text-primary border border-primary/50 hover:bg-primary/25 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">upload_file</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Upload Fix File</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- 7. Auction Bot (Grey) -->
+          <article data-bot-card data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-3">
+            <header class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Auction Bot</h3>
+                <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums bot-last-active" data-design-text-token="mono-sm">Last active: 2h ago</p>
+              </div>
+              <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-grey-container text-on-status-grey-container shrink-0">
+                <span class="w-2 h-2 rounded-full bg-status-grey" aria-hidden="true"></span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">IDLE</span>
+              </span>
+            </header>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Error: None — No active auction</p>
+            <footer class="pt-3 border-t border-outline-variant flex flex-col gap-2">
+              <button type="button" onclick="scanSingleBot(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-surface-container-high text-on-surface border border-outline-variant hover:bg-surface-container-highest transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">radar</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Scan Now</span>
+              </button>
+              <button type="button" onclick="downloadErrorFile(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-surface-container-high text-primary border border-outline-variant hover:border-primary transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Download Error File</span>
+              </button>
+              <button type="button" onclick="triggerUploadFix(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-primary/15 text-primary border border-primary/50 hover:bg-primary/25 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">upload_file</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Upload Fix File</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- 8. WhatsApp Bot (Green) -->
+          <article data-bot-card data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-3">
+            <header class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">WhatsApp Bot</h3>
+                <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums bot-last-active" data-design-text-token="mono-sm">Last active: 11s ago</p>
+              </div>
+              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-green-container text-on-status-green-container shrink-0">
+                <span class="w-2 h-2 rounded-full bg-status-green" aria-hidden="true"></span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">HEALTHY</span>
+              </span>
+            </header>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Error: None — Alerts delivered</p>
+            <footer class="pt-3 border-t border-outline-variant flex flex-col gap-2">
+              <button type="button" onclick="scanSingleBot(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-surface-container-high text-on-surface border border-outline-variant hover:bg-surface-container-highest transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">radar</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Scan Now</span>
+              </button>
+              <button type="button" onclick="downloadErrorFile(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-surface-container-high text-primary border border-outline-variant hover:border-primary transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Download Error File</span>
+              </button>
+              <button type="button" onclick="triggerUploadFix(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-primary/15 text-primary border border-primary/50 hover:bg-primary/25 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">upload_file</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Upload Fix File</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- 9. YouTube Quota Checker (Yellow) -->
+          <article data-bot-card data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-surface-container border border-status-yellow rounded-md p-gutter-md flex flex-col justify-between gap-3">
+            <header class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">YouTube Quota Checker</h3>
+                <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums bot-last-active" data-design-text-token="mono-sm">Last active: 15s ago</p>
+              </div>
+              <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-yellow-container text-on-status-yellow-container shrink-0">
+                <span class="w-2 h-2 rounded-full bg-status-yellow" aria-hidden="true"></span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">DEGRADED</span>
+              </span>
+            </header>
+            <p class="font-body text-body-sm text-status-yellow" data-design-text-token="body-sm">Error: Daily quota at —</p>
+            <footer class="pt-3 border-t border-outline-variant flex flex-col gap-2">
+              <button type="button" onclick="scanSingleBot(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-surface-container-high text-on-surface border border-outline-variant hover:bg-surface-container-highest transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">radar</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Scan Now</span>
+              </button>
+              <button type="button" onclick="downloadErrorFile(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-surface-container-high text-primary border border-outline-variant hover:border-primary transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Download Error File</span>
+              </button>
+              <button type="button" onclick="triggerUploadFix(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-primary/15 text-primary border border-primary/50 hover:bg-primary/25 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">upload_file</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Upload Fix File</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- 10. Health Monitor (Green) -->
+          <article data-bot-card data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-3">
+            <header class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Health Monitor</h3>
+                <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums bot-last-active" data-design-text-token="mono-sm">Last active: 1s ago</p>
+              </div>
+              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-green-container text-on-status-green-container shrink-0">
+                <span class="w-2 h-2 rounded-full bg-status-green" aria-hidden="true"></span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">HEALTHY</span>
+              </span>
+            </header>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Error: None — Watchdog active</p>
+            <footer class="pt-3 border-t border-outline-variant flex flex-col gap-2">
+              <button type="button" onclick="scanSingleBot(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-surface-container-high text-on-surface border border-outline-variant hover:bg-surface-container-highest transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">radar</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Scan Now</span>
+              </button>
+              <button type="button" onclick="downloadErrorFile(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-surface-container-high text-primary border border-outline-variant hover:border-primary transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Download Error File</span>
+              </button>
+              <button type="button" onclick="triggerUploadFix(this)" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-primary/15 text-primary border border-primary/50 hover:bg-primary/25 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">upload_file</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Upload Fix File</span>
+              </button>
+            </footer>
+          </article>
+        </div>
+      </section>
+
+      <!-- SECTION 3: MAIN BACKUP BOTS & BACKUP 2 BOTS -->
+      <section aria-labelledby="section-clusters" class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-4">
+          <h2 id="section-clusters" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Cluster Bot Pools</h2>
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Active cluster highlighted in gold</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-stretch">
+          <!-- Main Backup Bots Panel -->
+          <article id="panel-main-backup" data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full bg-surface-container-low border-2 border-primary rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between gap-3 border-b border-outline-variant pb-gutter-md">
+              <div class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-[22px] text-primary" aria-hidden="true">dns</span>
+                <div>
+                  <h3 id="title-main-backup" class="font-headline text-headline-md text-primary" data-design-text-token="headline-md">Main Backup Bots</h3>
+                  <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Cluster IN-MUM-01 · 10 workers</p>
+                </div>
+              </div>
+              <span id="badge-main-backup" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/15 text-primary border border-primary font-label text-label-sm" data-design-text-token="label-sm">ACTIVE SYSTEM</span>
+            </header>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-status-green shrink-0" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">PC Score Bot MQTT</span>
+                </div>
+                <span class="font-mono text-mono-sm text-status-green tabular-nums" data-design-text-token="mono-sm">18ms</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-status-green shrink-0" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">OBS Score Worker</span>
+                </div>
+                <span class="font-mono text-mono-sm text-status-green tabular-nums" data-design-text-token="mono-sm">24ms</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-status-red shrink-0" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Android Score Worker</span>
+                </div>
+                <span class="font-mono text-mono-sm text-status-red tabular-nums" data-design-text-token="mono-sm">ERR</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-status-green shrink-0" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Settings Worker</span>
+                </div>
+                <span class="font-mono text-mono-sm text-status-green tabular-nums" data-design-text-token="mono-sm">12ms</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-status-yellow shrink-0" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Tournament Watcher</span>
+                </div>
+                <span class="font-mono text-mono-sm text-status-yellow tabular-nums" data-design-text-token="mono-sm">—</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-status-green shrink-0" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Mini Control Bot</span>
+                </div>
+                <span class="font-mono text-mono-sm text-status-green tabular-nums" data-design-text-token="mono-sm">19ms</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-status-grey shrink-0" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Auction Bot</span>
+                </div>
+                <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">IDLE</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-status-green shrink-0" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">WhatsApp Bot</span>
+                </div>
+                <span class="font-mono text-mono-sm text-status-green tabular-nums" data-design-text-token="mono-sm">42ms</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-status-yellow shrink-0" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">YouTube Quota Checker</span>
+                </div>
+                <span class="font-mono text-mono-sm text-status-yellow tabular-nums" data-design-text-token="mono-sm">64%</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-status-green shrink-0" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Health Monitor</span>
+                </div>
+                <span class="font-mono text-mono-sm text-status-green tabular-nums" data-design-text-token="mono-sm">9ms</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Backup 2 Bots Panel -->
+          <article id="panel-backup-2" data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between gap-3 border-b border-outline-variant pb-gutter-md">
+              <div class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-[22px] text-on-surface-variant" id="icon-backup-2" aria-hidden="true">cloud_sync</span>
+                <div>
+                  <h3 id="title-backup-2" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Backup 2 Bots</h3>
+                  <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Cluster IN-BLR-02 · 10 workers (Warm)</p>
+                </div>
+              </div>
+              <span id="badge-backup-2" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">STANDBY</span>
+            </header>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-status-green shrink-0" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">PC Score Bot MQTT</span>
+                </div>
+                <span class="font-mono text-mono-sm text-status-green tabular-nums" data-design-text-token="mono-sm">21ms</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-status-green shrink-0" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">OBS Score Worker</span>
+                </div>
+                <span class="font-mono text-mono-sm text-status-green tabular-nums" data-design-text-token="mono-sm">26ms</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-status-green shrink-0" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Android Score Worker</span>
+                </div>
+                <span class="font-mono text-mono-sm text-status-green tabular-nums" data-design-text-token="mono-sm">29ms</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-status-green shrink-0" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Settings Worker</span>
+                </div>
+                <span class="font-mono text-mono-sm text-status-green tabular-nums" data-design-text-token="mono-sm">15ms</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-status-green shrink-0" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Tournament Watcher</span>
+                </div>
+                <span class="font-mono text-mono-sm text-status-green tabular-nums" data-design-text-token="mono-sm">180ms</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-status-green shrink-0" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Mini Control Bot</span>
+                </div>
+                <span class="font-mono text-mono-sm text-status-green tabular-nums" data-design-text-token="mono-sm">22ms</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-status-grey shrink-0" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Auction Bot</span>
+                </div>
+                <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">IDLE</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-status-green shrink-0" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">WhatsApp Bot</span>
+                </div>
+                <span class="font-mono text-mono-sm text-status-green tabular-nums" data-design-text-token="mono-sm">48ms</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-status-green shrink-0" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">YouTube Quota Checker</span>
+                </div>
+                <span class="font-mono text-mono-sm text-status-green tabular-nums" data-design-text-token="mono-sm">31ms</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded bg-surface-container border border-outline-variant">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-status-green shrink-0" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Health Monitor</span>
+                </div>
+                <span class="font-mono text-mono-sm text-status-green tabular-nums" data-design-text-token="mono-sm">11ms</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- SECTION 5: RECENT ERRORS FEED -->
+      <section aria-labelledby="section-errors-feed" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md md:p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-4 border-b border-outline-variant pb-gutter-md">
+          <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-[20px] text-status-red" aria-hidden="true">error</span>
+            <h2 id="section-errors-feed" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Recent Errors Feed</h2>
+          </div>
+          <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full bg-status-red-container text-on-status-red-container tabular-nums">
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">4 Active</span>
+          </span>
+        </div>
+
+        <ul class="divide-y divide-outline-variant">
+          <li class="py-3 flex flex-col md:flex-row md:items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">14:11:08 UTC</span>
+              <span class="px-2 py-0.5 rounded-full bg-status-red-container text-on-status-red-container font-label text-label-sm" data-design-text-token="label-sm">CRITICAL</span>
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Android Score Worker</span>
+              <span class="font-mono text-mono-sm text-status-red" data-design-text-token="mono-sm">MQTT broker ECONNREFUSED on port 1883</span>
+            </div>
+            <span class="font-mono text-mono-sm text-on-surface-variant shrink-0" data-design-text-token="mono-sm">Main Backup</span>
+          </li>
+
+          <li class="py-3 flex flex-col md:flex-row md:items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">14:09:41 UTC</span>
+              <span class="px-2 py-0.5 rounded-full bg-status-yellow-container text-on-status-yellow-container font-label text-label-sm" data-design-text-token="label-sm">WARNING</span>
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Tournament Watcher</span>
+              <span class="font-mono text-mono-sm text-status-yellow" data-design-text-token="mono-sm">Upstream CricAPI poll exceeded 1,200ms threshold (1,420ms)</span>
+            </div>
+            <span class="font-mono text-mono-sm text-on-surface-variant shrink-0" data-design-text-token="mono-sm">Main Backup</span>
+          </li>
+
+          <li class="py-3 flex flex-col md:flex-row md:items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">14:04:19 UTC</span>
+              <span class="px-2 py-0.5 rounded-full bg-status-yellow-container text-on-status-yellow-container font-label text-label-sm" data-design-text-token="label-sm">WARNING</span>
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">YouTube Quota Checker</span>
+              <span class="font-mono text-mono-sm text-status-yellow" data-design-text-token="mono-sm">Daily API quota crossed 60% mark (Quota card neeche real hai)</span>
+            </div>
+            <span class="font-mono text-mono-sm text-on-surface-variant shrink-0" data-design-text-token="mono-sm">Main Backup</span>
+          </li>
+
+          <li class="py-3 flex flex-col md:flex-row md:items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">13:52:33 UTC</span>
+              <span class="px-2 py-0.5 rounded-full bg-status-grey-container text-on-status-grey-container font-label text-label-sm" data-design-text-token="label-sm">RESOLVED</span>
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">OBS Score Worker</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">WebSocket reconnect recovered in 380ms</span>
+            </div>
+            <span class="font-mono text-mono-sm text-on-surface-variant shrink-0" data-design-text-token="mono-sm">Main Backup</span>
+          </li>
+        </ul>
+      </section>
+
+    </div>
+<!-- Transfer Confirmation & Progress Modal -->
+    <dialog id="transfer-modal" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="transfer-modal-title" aria-describedby="transfer-modal-desc transfer-modal-body" class="bg-surface-container border border-primary rounded-lg p-6 max-w-md w-full text-on-surface backdrop:bg-scrim/80">
+      <header class="flex items-start justify-between gap-4 mb-4">
+        <div>
+          <h2 id="transfer-modal-title" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Confirm System Transfer</h2>
+          <p id="transfer-modal-desc" class="font-body text-body-sm text-on-surface-variant mt-1" data-design-text-token="body-sm">
+            Switching active overlay cluster to <span id="target-cluster-label" class="text-primary font-semibold">Backup 2</span>.
+          </p>
+        </div>
+        <button id="modal-close-btn" type="button" onclick="closeTransferModal()" aria-label="Close dialog" class="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container-high text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <div id="transfer-modal-body" class="space-y-4 mb-6">
+        <div class="p-3 rounded bg-status-green-container text-on-status-green-container flex items-center gap-2.5">
+          <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">verified_user</span>
+          <p class="font-label text-label-sm" data-design-text-token="label-sm">
+            Score will not stop. Live MQTT score feeds and OBS overlays stay continuous during handoff (&lt; 1 minute).
+          </p>
+        </div>
+
+        <!-- Progress Panel (shown during transfer) -->
+        <div id="transfer-progress-panel" hidden class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span id="transfer-step-text" class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Syncing live score state...</span>
+            <span id="transfer-percent-text" class="font-mono text-mono-sm text-primary tabular-nums" data-design-text-token="mono-sm">0%</span>
+          </div>
+          <div class="w-full h-2 bg-surface-container-highest rounded-full overflow-hidden">
+            <div id="transfer-progress-bar" class="h-full bg-primary rounded-full w-0 transition-all duration-state-change"></div>
+          </div>
+        </div>
+      </div>
+
+      <footer id="transfer-modal-footer" class="flex items-center justify-end gap-3">
+        <button type="button" onclick="closeTransferModal()" class="px-4 py-2 rounded bg-surface-container-high text-on-surface border border-outline-variant hover:bg-surface-container-highest">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Cancel</span>
+        </button>
+        <button id="confirm-transfer-btn" type="button" onclick="startTransfer()" class="px-4 py-2 rounded bg-primary text-on-primary hover:bg-primary-container">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Confirm Transfer</span>
+        </button>
+      </footer>
+    </dialog>
+<input type="file" id="bot-fix-file-input" hidden accept=".json,.js,.ts,.py,.txt,.patch,.diff,.log,.html">
+<p id="ops-msg" class="font-body text-body-sm text-on-surface-variant"></p>
         <!-- Primary KPI Stats Cards -->
         <section aria-label="Key metrics" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md items-stretch">
           <article class="h-full bg-surface-container border border-primary/30 rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-sm gold-glow-card">
@@ -556,7 +1315,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                     <span class="font-mono text-mono-sm text-on-surface-variant">+91 98290 44120 • raghav@live.in</span>
                   </td>
                   <td class="px-3 py-2.5 font-body text-body-sm text-on-surface">Windows Studio</td>
-                  <td class="px-3 py-2.5 font-mono text-mono-sm text-on-surface tabular-nums">148</td>
+                  <td class="px-3 py-2.5 font-mono text-mono-sm text-on-surface tabular-nums">—</td>
                   <td class="px-3 py-2.5"><span class="user-status-badge px-2 py-0.5 rounded bg-success-container text-on-success-container font-label text-label-sm">Active</span></td>
                   <td class="px-3 py-2.5 text-right">
                     <button type="button" class="ban-toggle-btn px-2.5 py-1 rounded bg-error-container text-on-error-container font-label text-label-sm">Ban User</button>
@@ -1437,4 +2196,106 @@ function openLogin(){
 })();
 </script>
 
+
+<script>
+/* Operations Dashboard asal backend — Stitch design exact, data real.
+   sixcast-admin-ops worker, sirf selgoyt@gmail.com. */
+(function(){
+var API="https://sixcast-admin-ops.majisacctv.workers.dev";
+var BOT_IDS=["pc-score","obs-score","android-score","settings","tournament","mini","auction","whatsapp","youtube-quota","health"];
+var msg=document.getElementById("ops-msg");
+var cards=Array.prototype.slice.call(document.querySelectorAll("[data-bot-card]"));
+cards.forEach(function(c,i){c.setAttribute("data-bot-id",BOT_IDS[i]||"");});
+async function token(){var u=firebase.auth().currentUser;
+ if(!u||(u.email||"").toLowerCase()!=="selgoyt@gmail.com")throw new Error("Sirf selgoyt@gmail.com se Owner Login karo, phir Scan dabao.");
+ return await u.getIdToken();}
+async function call(path,opts){opts=opts||{};opts.headers=Object.assign({},opts.headers||{},{Authorization:"Bearer "+await token()});
+ var r=await fetch(API+path,opts),d=await r.json().catch(function(){return{};});
+ if(!r.ok)throw new Error(d.error||("HTTP "+r.status));return d;}
+function paintBot(b){
+ var card=document.querySelector('[data-bot-id="'+b.id+'"]');if(!card)return;
+ var badge=card.querySelector('[role="status"]');
+ var label=b.status==="healthy"?"HEALTHY":b.status==="degraded"?"DEGRADED":b.status==="idle"?"IDLE":"OFFLINE";
+ var tone=b.status==="healthy"?"green":b.status==="degraded"?"yellow":b.status==="idle"?"grey":"red";
+ if(badge){badge.className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-status-"+tone+"-container text-on-status-"+tone+"-container shrink-0";
+  badge.innerHTML='<span class="w-2 h-2 rounded-full bg-status-'+tone+'"></span><span class="font-label text-label-sm">'+label+"</span>";}
+ var last=card.querySelector(".bot-last-active");
+ if(last)last.textContent="Last active: just now"+(b.latencyMs!=null?" · "+b.latencyMs+"ms":"");
+ var err=card.querySelector("p.font-body");
+ if(err){err.textContent=b.error||"Working fine.";err.className="font-body text-body-sm text-status-"+tone;}
+ card.className="h-full bg-surface-container border "+(b.status==="error"?"border-status-red":b.status==="degraded"?"border-status-yellow":"border-outline-variant")+" rounded-md p-gutter-md flex flex-col justify-between gap-3";
+}
+function applyCluster(cluster){
+ document.getElementById("active-system-name").textContent=cluster;
+ var rt=document.getElementById("routing-main-tag");if(rt)rt.textContent=cluster;
+ var st=document.getElementById("routing-standby-tag");if(st)st.textContent="Standby: "+(cluster==="Main Backup"?"Backup 2":"Main Backup")+" (Warm)";
+ document.getElementById("btn-transfer-main").disabled=(cluster==="Main Backup");
+ document.getElementById("btn-transfer-backup2").disabled=(cluster==="Backup 2");
+ var bm=document.getElementById("badge-main-backup"),b2=document.getElementById("badge-backup-2");
+ if(bm)bm.textContent=cluster==="Main Backup"?"ACTIVE SYSTEM":"STANDBY";
+ if(b2)b2.textContent=cluster==="Backup 2"?"ACTIVE SYSTEM":"STANDBY";
+}
+window.openTransferModal=function(target){window._opsTarget=target;
+ document.getElementById("target-cluster-label").textContent=target;
+ document.getElementById("transfer-progress-panel").hidden=true;
+ document.getElementById("transfer-modal-footer").hidden=false;
+ document.getElementById("transfer-modal").showModal();};
+window.closeTransferModal=function(){document.getElementById("transfer-modal").close();};
+window.startTransfer=async function(){
+ var target=window._opsTarget||"Backup 2";
+ var panel=document.getElementById("transfer-progress-panel"),footer=document.getElementById("transfer-modal-footer");
+ var bar=document.getElementById("transfer-progress-bar"),step=document.getElementById("transfer-step-text"),pct=document.getElementById("transfer-percent-text");
+ panel.hidden=false;footer.hidden=true;bar.style.width="40%";pct.textContent="40%";step.textContent="Transfer request bhej raha hoon, score continuous...";
+ try{var d=await call("/api/ops/transfer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({target:target==="Main Backup"?"main-backup":"backup-2"})});
+  bar.style.width="100%";pct.textContent="100%";step.textContent=d.message;applyCluster(target);
+  setTimeout(function(){closeTransferModal();scanAllBots();},900);
+ }catch(e){step.textContent=e.message;bar.style.width="0%";pct.textContent="0%";footer.hidden=false;msg.textContent=e.message;}
+};
+window.scanAllBots=async function(){
+ var btn=document.getElementById("btn-scan-all"),label=document.getElementById("scan-all-label");
+ label.textContent="Scanning 10 Bots...";btn.disabled=true;
+ try{var d=await call("/api/ops/bots");
+  d.bots.forEach(paintBot);
+  applyCluster(d.activeSystem==="main-backup"?"Main Backup":"Backup 2");
+  var pc=d.bots.filter(function(b){return b.id==="pc-score";})[0];
+  document.getElementById("live-score-text").textContent=pc&&pc.status==="healthy"?"LIVE":"CHECK";
+  var lu=document.getElementById("last-update-time");if(lu)lu.textContent="just now";
+  msg.textContent="Real scan complete "+new Date().toLocaleTimeString("en-IN")+(d.transferReady?"":" · Transfer/fix seedha deploy ke liye ek secret set karna baki hai, baaki sab live hai.");
+ }catch(e){msg.textContent=e.message;}
+ label.textContent="Scan All";btn.disabled=false;
+};
+window.scanSingleBot=async function(btn){
+ var card=btn.closest("[data-bot-card]"),id=card.getAttribute("data-bot-id");
+ var label=btn.querySelector("span:last-child")||btn;var orig=label.textContent;label.textContent="Scanning...";btn.disabled=true;
+ try{var d=await call("/api/ops/scan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({botId:id})});
+  paintBot(d.bot);msg.textContent=d.bot.name+": "+d.bot.status+(d.bot.error?" — "+d.bot.error:"");
+ }catch(e){msg.textContent=e.message;}
+ label.textContent=orig;btn.disabled=false;
+};
+window.downloadErrorFile=async function(btn){
+ var card=btn.closest("[data-bot-card]"),id=card.getAttribute("data-bot-id");
+ try{var r=await fetch(API+"/api/ops/error-file?bot="+encodeURIComponent(id),{headers:{Authorization:"Bearer "+await token()}});
+  if(!r.ok)throw new Error("Download fail HTTP "+r.status);
+  var a=document.createElement("a");a.href=URL.createObjectURL(await r.blob());a.download="sixcast-"+id+"-error.txt";a.click();
+  msg.textContent="Error file download ho gayi. Muse ya GPT ko do, fix file wapas yahi upload karo.";
+ }catch(e){msg.textContent=e.message;}
+};
+var uploadCard=null;
+window.triggerUploadFix=function(btn){uploadCard=btn.closest("[data-bot-card]");
+ var input=document.getElementById("bot-fix-file-input");input.value="";input.click();};
+document.getElementById("bot-fix-file-input").addEventListener("change",async function(){
+ if(!uploadCard||!this.files.length)return;
+ var fd=new FormData();fd.append("botId",uploadCard.getAttribute("data-bot-id"));fd.append("file",this.files[0]);
+ msg.textContent="Fix file upload ho rahi hai...";
+ try{var d=await call("/api/ops/upload-fix",{method:"POST",body:fd});msg.textContent=d.message;scanAllBots();}
+ catch(e){msg.textContent=e.message;}
+});
+function clock(){var c=document.getElementById("header-clock");if(c)c.textContent=new Date().toLocaleTimeString("en-IN")+" IST";}
+clock();setInterval(clock,1000);
+if(window.firebase&&firebase.auth)firebase.auth().onAuthStateChanged(function(u){
+ if(u&&(u.email||"").toLowerCase()==="selgoyt@gmail.com"){scanAllBots();setInterval(scanAllBots,60000);}
+ else msg.textContent="Owner login (selgoyt@gmail.com) ke baad real bot data aayega.";
+});
+})();
+</script>
 </body></html>
