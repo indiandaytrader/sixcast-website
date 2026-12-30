@@ -941,7 +941,7 @@ function scAdvance(x,f){
 }
 let scPulseId='',scPulseAt=0;
 function scPulse(id){
- if(!/^\d{6,9}$/.test(id)||scPulseId===id&&Date.now()-scPulseAt<15000)return;
+ if(!/^\d{6,9}$/.test(id)||scPulseId===id&&Date.now()-scPulseAt<4000)return;
  scPulseId=id;scPulseAt=Date.now();
  void scRequest(links[0].replace(/obs-score$/,'heartbeat/')+id,3500,{method:'POST',redirect:'error'}).catch(()=>{});
 }

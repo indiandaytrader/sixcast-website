@@ -1026,6 +1026,11 @@ if(miniBtns.length){
  }
  function detail(matchId,link,reload,title){
    save(matchId,link,title||'');
+   /* 30 Dec scan-slow fix: uncached match par obs-score 502 deta tha aur
+      PC bot ko pata hi nahi chalta tha ki match watch karna hai — scan
+      'Score loading' par atka rehta tha. Main Backup jaisa heartbeat pulse
+      bhejo taaki bot match uthaye; score code nahi chheda. */
+   try{if(!window.__scHb||Date.now()-window.__scHb>4000){window.__scHb=Date.now();fetch('https://sixcast-live-score.majisacctv.workers.dev/api/heartbeat/'+encodeURIComponent(matchId),{method:'POST',cache:'no-store'}).catch(function(){});}}catch(e){}
    /* 29 Dec Waiting fix: Scan hote hi match OBS setting par bhejo,
       Start dabane ka wait nahi. Refresh-restore par ye nahi chalega
       (__scScanSync sirf asal Scan click par set hota hai), isliye
@@ -1089,6 +1094,11 @@ if(miniBtns.length){
           purana Score loading nahi, saaf No live dikhega, naya
           live aaya ho to wahi scan hoga. Start button design me
           hamesha dikhta hai, score aate hi detail badal jayegi. */
+   /* 30 Dec scan-slow fix: uncached match par obs-score 502 deta tha aur
+      PC bot ko pata hi nahi chalta tha ki match watch karna hai — scan
+      'Score loading' par atka rehta tha. Main Backup jaisa heartbeat pulse
+      bhejo taaki bot match uthaye; score code nahi chheda. */
+   try{if(!window.__scHb||Date.now()-window.__scHb>4000){window.__scHb=Date.now();fetch('https://sixcast-live-score.majisacctv.workers.dev/api/heartbeat/'+encodeURIComponent(matchId),{method:'POST',cache:'no-store'}).catch(function(){});}}catch(e){}
        if(n>=225||!window.__scScanSync)throw new Error('no detail');
        show('Match scanned'+(title?': '+title:'')+'. Score loading… Now click Start Match.');
        var delay=n<5?[400,800,1200,2000,3000][n]:4000;
