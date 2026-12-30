@@ -1284,7 +1284,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </section>
 
         <!-- Users & Banned Users Table -->
-        <section id="users-section" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md">
+        <section id="users-section" style="scroll-margin-top:90px" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md">
           <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
             <div>
               <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Users &amp; Banned Accounts</h2>
@@ -1709,7 +1709,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       // User status filter
       const userFilterBtns = document.querySelectorAll('.user-filter-btn');
-      const userRows = document.querySelectorAll('.user-row');
       userFilterBtns.forEach(function (btn) {
         btn.addEventListener('click', function () {
           const filter = btn.getAttribute('data-user-filter');
@@ -1720,7 +1719,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           btn.classList.remove('bg-surface-container', 'border', 'border-outline-variant', 'text-on-surface-variant');
           btn.classList.add('bg-primary', 'text-on-primary');
 
-          userRows.forEach(function (row) {
+          document.querySelectorAll('#users-section .user-row').forEach(function (row) {
             row.hidden = !(filter === 'all' || row.getAttribute('data-status') === filter);
           });
         });
@@ -1937,9 +1936,10 @@ function all(s){return Array.prototype.slice.call(document.querySelectorAll(s));
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function kpi(label){var a=all("article").filter(function(x){return x.textContent.indexOf(label)>-1;})[0];return a;}
 function setKpi(label,val,sub){
- var a=kpi(label);if(!a)return;
- var big=a.querySelector(".text-display-lg");if(big)big.textContent=val;
- if(sub){var p=a.querySelector("p");if(p)p.textContent=sub;}
+ all("article").filter(function(x){return x.textContent.indexOf(label)>-1;}).forEach(function(a){
+  var big=a.querySelector(".text-display-lg")||a.querySelector(".text-mono-lg");if(big)big.textContent=val;
+  if(sub){var ps=a.querySelectorAll("p");if(ps.length)ps[ps.length-1].textContent=sub;}
+ });
 }
 var bar=document.createElement("div");
 bar.style.cssText="position:fixed;right:16px;bottom:16px;z-index:9999;background:#151B2B;border:1px solid #FFD165;color:#DCE2F8;padding:10px 14px;border-radius:12px;font:14px sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.5)";
@@ -1970,11 +1970,13 @@ async function load(){
   /* Users table real rows */
   var tbody=document.querySelector("#users-section tbody");
   if(tbody){
-   var rows=obs.map(function(u){return{name:u.name||"OBS Customer",email:u.email||"",ch:u.channelName||u.channel||"",type:"OBS Studio",banned:u.banned===true};})
-     .concat(users.map(function(u){return{name:u.name||"Mobile User",email:u.email||"",ch:u.channelTitle||u.adminChannel||"",type:"Android App",banned:u.banned===true};}));
-   tbody.innerHTML=rows.slice(0,50).map(function(u){
-    return "<tr><td class=\"px-3 py-2.5\">"+esc(u.name)+"<br><span style=\"opacity:.7\">"+esc(u.email)+"</span></td><td class=\"px-3 py-2.5\">"+esc(u.type)+"</td><td class=\"px-3 py-2.5\">"+esc(u.ch||"—")+"</td><td class=\"px-3 py-2.5\">"+(u.banned?"Banned":"Active")+"</td></tr>";
+   var rows=obs.map(function(u){return{id:u.id,col:"obsUsers",name:u.name||"OBS Customer",email:u.email||"",ch:u.channelName||u.channel||"",type:"OBS Studio",banned:u.banned===true};})
+     .concat(users.map(function(u){return{id:u.id,col:"users",name:u.name||"Mobile User",email:u.email||"",ch:u.channelTitle||u.adminChannel||"",type:"Android App",banned:u.banned===true};}));
+   tbody.innerHTML=rows.map(function(u){
+    return "<tr class=\"searchable-row user-row\" data-status=\""+(u.banned?"banned":"active")+"\"><td class=\"px-3 py-2.5\">"+esc(u.name)+"<br><span style=\"opacity:.7\">"+esc(u.email)+"</span></td><td class=\"px-3 py-2.5\">"+esc(u.type)+"</td><td class=\"px-3 py-2.5\">"+esc(u.ch||"—")+"</td><td class=\"px-3 py-2.5\"><span class=\"user-status-badge\">"+(u.banned?"Banned":"Active")+"</span></td><td class=\"px-3 py-2.5 text-right\"><button type=\"button\" class=\"ban-toggle-btn px-2.5 py-1 rounded bg-error-container text-on-error-container font-label text-label-sm\" data-col=\""+esc(u.col)+"\" data-id=\""+esc(u.id)+"\">"+(u.banned?"Unban":"Ban User")+"</button></td></tr>";
    }).join("");
+   var uh=document.querySelector("#users-section header p");
+   if(uh)uh.textContent="Total "+total.toLocaleString("en-IN")+" users — OBS Studio "+obs.length.toLocaleString("en-IN")+" • Android App "+users.length.toLocaleString("en-IN")+" • Banned "+banned;
   }
   /* Live now: mobile heartbeat + OBS presence */
   var now=Date.now();
@@ -1994,6 +1996,18 @@ async function load(){
   st.textContent="Real data loaded: "+total+" users (OBS "+obs.length+", Android "+users.length+")";
  }catch(e){st.textContent="Data load failed: "+e.message;}
 }
+document.addEventListener("click",function(ev){
+ var btn=ev.target.closest?ev.target.closest("#users-section .ban-toggle-btn[data-col]"):null;
+ if(!btn)return;
+ var row=btn.closest(".user-row");var banned=row.getAttribute("data-status")==="banned";
+ if(!confirm(banned?"Is user ko Unban karein?":"Is user ko Ban karein?"))return;
+ btn.disabled=true;btn.textContent="...";
+ db.collection(btn.getAttribute("data-col")).doc(btn.getAttribute("data-id")).update({banned:!banned}).then(function(){
+  row.setAttribute("data-status",banned?"active":"banned");
+  var badge=row.querySelector(".user-status-badge");if(badge)badge.textContent=banned?"Active":"Banned";
+  btn.disabled=false;btn.textContent=banned?"Ban User":"Unban";
+ }).catch(function(e){btn.disabled=false;btn.textContent=banned?"Unban":"Ban User";alert("Ban update failed: "+e.message);});
+});
 document.querySelectorAll("#live-streams tbody,#users-section tbody").forEach(function(t){t.innerHTML='<tr><td class="px-3 py-2.5">Loading official data…</td></tr>';});
 auth.onAuthStateChanged(function(user){
  var email=(user&&user.email||"").toLowerCase();
