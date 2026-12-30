@@ -910,7 +910,7 @@ function scValidScore(s,id,tid=''){
  Date.now()-s.observedAt<120000&&s.observedAt-Date.now()<=5000&&
  !!s.battingTeam&&!!s.bowlingTeam&&[s.innings,s.balls,s.score,s.wickets].every(x=>Number.isSafeInteger(x)&&x>=0)&&s.innings>0&&
  s.overIndex===Math.floor(s.balls/6)&&Array.isArray(s.thisOver)&&s.thisOver.every(x=>typeof x==='string'&&/^(\d+W?|W|WDW?|NBW?)$/.test(x))&&
- s.thisOver.filter(x=>!/^(WD|NB)/.test(x)).length<=s.balls%6;
+ s.thisOver.filter(x=>!/^(WD|NB)/.test(x)).length<=6;
 }
 function scAdvance(x,f){
  if(!f)return true;
@@ -931,7 +931,7 @@ async function scRequest(url,timeout=2500,options={}){
 }
 async function scLatest(id,tid,urls){
  const list=(await Promise.all(urls.map(u=>scRequest(u+'?matchId='+encodeURIComponent(id)+'&_='+Date.now()).catch(()=>null))))
-  .filter(v=>scValidScore(v,id,tid));
+  .map(v=>v&&v.revision==='0'&&Number.isSafeInteger(v.observedAt)?{...v,revision:String(v.observedAt)+'.1'}:v).filter(v=>scValidScore(v,id,tid));
  if(!list.length)return null;
  const closed=list.find(x=>x.finished);
  if(closed){
