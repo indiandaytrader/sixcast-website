@@ -1090,21 +1090,21 @@ async function resolve(v){
 let recoveryTimer=0;
 function scheduleScan(p){
  if(!valid(p)||proof||active)return;
- if(Date.now()-p.started>=900000){invalidate();msg('Scan Match again.');return}
+ if(Date.now()-p.started>=(p.waitMs||900000)){invalidate();msg(p.waitMs<900000?'Match not live. It may be finished — paste a LIVE match link and scan again.':'Scan Match again.');return}
  const ms=Math.min(2000,400*2**Math.min(3,p.tries++));
  recoveryTimer=setTimeout(()=>{if(valid(p)&&!proof&&!active)void scanRound(p)},ms+Math.floor(Math.random()*350));
 }
 async function scanMatch(){
- invalidate();const p={ticket,token:stream(),link:input.value.trim(),tries:0,offset:0,started:Date.now()};
+ invalidate();const p={ticket,token:stream(),link:input.value.trim(),tries:0,offset:0,started:Date.now(),waitMs:/tournament\/\d+/i.test(input.value)?900000:60000};
  msg('Scanning match…');
  return scanRound(p)
 }
 async function scanRound(p){
  if(!valid(p)||proof||active)return;
- if(Date.now()-p.started>=900000){invalidate();msg('Scan Match again.');return}
+ if(Date.now()-p.started>=(p.waitMs||900000)){invalidate();msg(p.waitMs<900000?'Match not live. It may be finished — paste a LIVE match link and scan again.':'Scan Match again.');return}
  try{
   const ids=await resolve(p.link);if(!valid(p))return;
-  if(ids.tid&&Date.now()-p.started>=900000){invalidate();msg("Scan Match again.");return}
+  if(ids.tid){p.waitMs=900000;if(Date.now()-p.started>=900000){invalidate();msg("Scan Match again.");return}}
   if(!valid(p))return;
   const early=ids.id?scLatest(ids.id,'',links).catch(()=>null):null;
   let b=await readBinding();
