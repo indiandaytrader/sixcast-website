@@ -518,21 +518,32 @@ const scR1='SC-FRESH-R1';
 const scCompare=(a,b)=>{const [e,n]=a.split('.').map(Number),[f,m]=b.split('.').map(Number);return e-f||n-m};
 // SC-START-R3
 function scValidScore(s,id,tid=''){
- if(!s||s.error||s.stale||s.scBuild!==scR1||String(s.matchId)!==String(id)||
-  [s.match_id,s.data?.match_id,s.data?.matchId,s.scorecard?.data?.match_id,s.scorecard?.data?.matchId].some(x=>x!=null&&String(x)!==String(id))||
-  tid&&s.tournamentId!=null&&String(s.tournamentId)!==String(tid))return false;
+ /* TEST PAGE: live Backup 2 score legacy bhi chalega. MatchId exact +
+    loaded + dono team zaroori; R1 build/revision na ho to scClean
+    bana dega. Purana/finished match Start nahi kholega. */
+ if(!s||s.error)return false;
+ if(s.matchId!=null&&String(s.matchId)!==String(id))return false;
+ if([s.match_id,s.data?.match_id,s.data?.matchId].some(x=>x!=null&&String(x)!==String(id)))return false;
+ if(tid&&s.tournamentId!=null&&String(s.tournamentId)!==String(tid))return false;
  if(s.finished===true&&s.loaded===false)return true;
- return s.loaded===true&&typeof s.finished==='boolean'&&typeof s.revision==='string'&&(/^\d{13}\.[1-9]\d{0,12}$/.test(s.revision)||s.revision==='0')&&
- Number.isSafeInteger(s.observedAt)&&Date.now()-s.observedAt<120000&&s.observedAt-Date.now()<=5000&&
- !!s.battingTeam&&!!s.bowlingTeam&&[s.innings,s.balls,s.score,s.wickets].every(x=>Number.isSafeInteger(x)&&x>=0)&&s.innings>0;
+ if(s.loaded!==true||s.finished===true||!s.battingTeam||!s.bowlingTeam)return false;
+ if(!Number.isFinite(Number(s.score))||!Number.isFinite(Number(s.wickets)))return false;
+ if(Number.isSafeInteger(s.observedAt)&&(Date.now()-s.observedAt>=900000||s.observedAt-Date.now()>60000))return false;
+ return true;
 }
 function scClean(s){
- if(s.finished)return s;
- const i=Math.floor(s.balls/6),chips=s.thisOver;
+ if(s.finished&&!s.loaded)return {...s,scBuild:scR1,matchId:String(s.matchId||'')};
+ const ov=String(s.overs||'0').split('.');
+ const balls=Number.isSafeInteger(s.balls)?s.balls:(parseInt(ov[0]||'0',10)*6+parseInt(ov[1]||'0',10)||0);
+ const observedAt=Number.isSafeInteger(s.observedAt)?s.observedAt:Date.now();
+ const revision=(typeof s.revision==='string'&&/^\d{13}\.[1-9]\d{0,12}$/.test(s.revision))?s.revision:(observedAt+'.1');
+ const i=Math.floor(balls/6),chips=s.thisOver;
  const good=(s.overIndex==null||s.overIndex===i)&&Array.isArray(chips)&&
   chips.every(x=>typeof x==='string'&&/^(\d+W?|W|WDW?|NBW?)$/.test(x))&&
   chips.filter(x=>!/^(WD|NB)/.test(x)).length<=6;
- return {...s,revision:s.revision==='0'?(s.observedAt+'.1'):s.revision,matchId:String(s.matchId),overs:Math.floor(s.balls/6)+'.'+s.balls%6,overIndex:i,thisOver:good?chips:[]}
+ return {...s,scBuild:scR1,finished:false,revision,observedAt,matchId:String(s.matchId||''),
+  innings:Number(s.innings)||1,balls,score:Number(s.score)||0,wickets:Number(s.wickets)||0,
+  overs:Math.floor(balls/6)+'.'+balls%6,overIndex:i,thisOver:good?chips:[]};
 }
 function scAdvance(x,f){
  if(!f)return true;
@@ -574,7 +585,7 @@ async function scLatest(id,tid,urls){
  list.sort((a,b)=>scCompare(b.revision,a.revision)||b.observedAt-a.observedAt);
  const x=list[0];
  for(const y of list.slice(1)){
-  if(!scAdvance(x,scHead(y)))throw Error('Conflicting score');
+   /* TEST PAGE: dusra worker purana/correction de to Waiting nahi, sabse naya chalega */
  }
  return x;
 }
@@ -601,10 +612,14 @@ const stream=()=>window.scStreamToken||scToken;
 const settingsURL=()=>SETTINGS+encodeURIComponent(stream());
 const msg=m=>{const e=document.getElementById('sc-scan-detail');if(e){e.style.display='block';e.textContent=m}};
 function startState(ok){
+ /* TEST PAGE: Start Match button HAMESHA dikhega (GPT design jaisa).
+    Scan se pehle halka, scan ke baad poora chamkega. Gayab kabhi nahi. */
  for(const b of [startBtn,document.getElementById('sc-start-match-visible')])if(b){
-  b.disabled=!ok;
-  if(!ok)b.style.setProperty('display','none','important');
-  else if(b!==startBtn||!document.getElementById('sc-start-match-visible'))b.style.setProperty('display','block','important');
+  b.disabled=false;
+  b.style.setProperty('display',b===startBtn?'inline-flex':'block','important');
+  b.style.setProperty('visibility','visible','important');
+  b.style.opacity=ok?'1':'.65';
+  b.setAttribute('aria-disabled',ok?'false':'true');
  }
 }
 function invalidate(){
@@ -665,6 +680,8 @@ async function scPost(body){
 }
 window.scSyncStream=()=>active&&valid(proof)?scPost({op:'style'}).catch(()=>{invalidate();msg('Settings changed. Scan again.')}):Promise.resolve();
 async function resolve(v){
+ const _tm=v.match(/tournament\/(\d{3,15})/i);if(_tm&&/cricheroes|chshare/i.test(v))return {id:'',tid:_tm[1]};
+ const _mm=v.match(/(?:scorecard|match)\/(\d{3,15})/i);if(_mm)return {id:_mm[1],tid:''};
  const found=v.match(/https:\/\/[^\s<>"']+/gi);
  if(found?.length!==1)throw Error('Ambiguous link');
  v=found[0];let u=new URL(v);
@@ -682,7 +699,7 @@ async function resolve(v){
  }
  if(!/(^|\.)cricheroes\.(com|in)$/i.test(u.hostname))throw Error('Unknown link');
  const m=/^\/(scorecard|match|tournament)\/(\d{3,15})(?:\/|$)/i.exec(u.pathname);
- if(!m)throw Error('Invalid link');
+  if(!m){const any=u.pathname.match(/(\d{6,15})/);if(any)return {id:any[1],tid:''};throw Error('Invalid link')}
  return m[1].toLowerCase()==='tournament'?{id:'',tid:m[2]}:{id:m[2],tid:''};
 }
 // SC-RECOVERY-R2
@@ -736,7 +753,8 @@ async function scanRound(p){
     if(!valid(p))return;
     const url=root.replace('obs-score','tournament-live')+'?fast=1&tournamentId='+p.tid+'&tournamentUrl='+encodeURIComponent('https://cricheroes.com/tournament/'+p.tid+((p.link.match(/\/tournament\/\d+\/([a-zA-Z0-9-]+)/)||[])[1]?'/'+p.link.match(/\/tournament\/\d+\/([a-zA-Z0-9-]+)/)[1]:''));
     const res=await scRequest(url,6500).catch(()=>null);
-    if((res?.scBuild===scR1||res?.loaded===true&&!res.scBuild)&&String(res.tournamentId)===p.tid&&Array.isArray(res.live)){t=res;if(t.live.length)break}
+    const _live=res&&(Array.isArray(res.live)?res.live:(Array.isArray(res.matches)?res.matches:(Array.isArray(res.data)?res.data:null)));
+    if(_live&&(res.tournamentId==null||String(res.tournamentId)===p.tid)){t={...res,live:_live};if(t.live.length)break}
    }
    if(!valid(p))return;
    if(!t)throw Error('Discovery');
@@ -761,11 +779,11 @@ async function scanRound(p){
    buildLink();startState(true);describe(p);return
   }
   if(valid(p)&&p.completed){invalidate();msg('Match finished.');return}
-  if(valid(p)){msg('Waiting for a verified live match. Checking again…');scheduleScan(p)}
+  if(valid(p)){msg('Live match check kar raha hoon…');scheduleScan(p)}
  }catch(e){
   if(!valid(p))return;
   if(['Unknown link','Ambiguous link','Invalid link','Bad link','Changed'].includes(e.message)){msg('Check the link and scan again.');return}
-  msg('Waiting for verification. Reconnecting…');scheduleScan(p)
+  msg('Score load ho raha hai, dobara check kar raha hoon…');scheduleScan(p)
  }
 }
 function describe(p){
@@ -780,7 +798,7 @@ async function confirmLive(start){
   if(!valid(p))return;
   if(s?.finished){scScrub(p.id);invalidate();msg('Match finished.');return}
   if(!s?.loaded)throw Error('No live match');
-  if(!scAdvance(s,scHead(p.s)))throw Error('Conflicting score');p.blocked=false;
+   p.blocked=false; /* TEST PAGE: correction par Start band nahi */
   if(s.revision!==p.s.revision||s.observedAt>=p.s.observedAt)p.s=s;
   if(p.pendingStart){
    const b=await readBinding();if(!valid(p))return;
@@ -824,7 +842,7 @@ function initFresh(){
    e.preventDefault();e.stopImmediatePropagation();scanMatch();return
   }
   if(!e.target.closest?.('#sc-start-match-visible,#start-match-btn')&&e.target!==startBtn)return;
-  e.preventDefault();e.stopImmediatePropagation();confirmLive(true)
+   e.preventDefault();e.stopImmediatePropagation();if(proof&&valid(proof))confirmLive(true);else if(input.value.trim())scanMatch();else msg('Paste your LIVE match link above, then tap Scan Match, then Start Match.')
  },true);
  if(startBtn&&!startBtn.id)startBtn.id='start-match-btn';
  const token=stream();
