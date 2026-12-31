@@ -290,11 +290,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">swap_horiz</span>
               <span class="font-label text-label-lg" data-design-text-token="label-lg">Select Main Backup (Studio)</span>
             </button>
-            <button id="btn-transfer-backup2" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="openTransferModal(&#39;Backup 2&#39;)" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary text-on-primary hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface transition-colors duration-state-change ease-state-change disabled:opacity-40 disabled:pointer-events-none">
+            <button id="btn-transfer-backup2" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" disabled onclick="scBackup2Switch()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary text-on-primary hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface transition-colors duration-state-change ease-state-change disabled:opacity-40 disabled:pointer-events-none">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">swap_horiz</span>
-              <span class="font-label text-label-lg" data-design-text-token="label-lg">Select Backup 2 (Studio)</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Switch Backup 2 (Off-air)</span>
             </button>
           </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-3" aria-live="polite">
+          <span id="sc-backup2-status" class="font-body text-body-sm text-on-surface-variant">Backup 2 runtime unavailable — production transfer not verified.</span>
+          <button id="sc-backup2-refresh" type="button" disabled onclick="scBackup2Refresh()" class="px-3 py-1 rounded border border-outline-variant disabled:opacity-40">Refresh Backup 2</button>
         </div>
 
         <!-- Top Status Telemetry Strip -->
@@ -2084,6 +2088,61 @@ async function token(){var u=firebase.auth().currentUser;
 async function call(path,opts){opts=opts||{};opts.headers=Object.assign({},opts.headers||{},{Authorization:"Bearer "+await token()});
  var r=await fetch(API+path,opts),d=await r.json().catch(function(){return{};});
  if(!r.ok)throw new Error(d.error||("HTTP "+r.status));return d;}
+// OFF-AIR ADMIN UI policy. No fake status, no production transfer.
+const SC_RUNTIME_SCOPE="LOCAL_FOUR_PROCESS_STAGING_RUNTIME";
+const SC_RUNTIME_IDS=["main-backup","backup-2","backup-3","backup-4"];
+function scRuntimeView(data,now=Date.now()){
+ if(!data||data.ok!==true||data.scope!==SC_RUNTIME_SCOPE||data.verifiedProduction!==false||data.productionTransferReady!==false)return null;
+ const s=data.status;
+ if(!s||s.scope!==SC_RUNTIME_SCOPE||s.verifiedProduction!==false||s.productionTransferReady!==false||!Number.isSafeInteger(s.time)||Math.abs(now-s.time)>10000||!Number.isSafeInteger(s.generation)||s.generation<0||!SC_RUNTIME_IDS.includes(s.activeRoute)||s.routeCount!==4||s.independentHost!==false||s.redundancyMode!=="PROCESS_ONLY"||typeof s.activeReady!=="boolean"||typeof s.checkpointAvailable!=="boolean"||typeof s.processRedundantConfigured!=="boolean")return null;
+ if(!s.sharedIngest||typeof s.sharedIngest.ready!=="boolean"||!s.routes||!SC_RUNTIME_IDS.every(id=>s.routes[id]&&typeof s.routes[id].ready==="boolean"&&typeof s.routes[id].processAlive==="boolean"))return null;
+ if(s.readyCount!==SC_RUNTIME_IDS.filter(id=>s.routes[id].ready).length||s.activeReady!==s.routes[s.activeRoute].ready||s.allPathsReady!==(s.readyCount===4))return null;
+ return s;
+}
+function scRuntimeTargetReady(s,target,now=Date.now()){
+ if(!s||!SC_RUNTIME_IDS.includes(target)||Math.abs(now-s.time)>10000||!s.sharedIngest.ready||!s.checkpointAvailable||!s.processRedundantConfigured)return false;
+ const r=s.routes[target];return r.ready===true&&r.processAlive===true&&Number.isSafeInteger(r.lastCheck)&&Math.abs(now-r.lastCheck)<=10000;
+}
+function scRuntimeTransferConfirmed(data,target,prior,now=Date.now()){
+ const s=scRuntimeView(data,now);return !!(s&&data.changed===true&&data.confirmed===true&&data.reason==="transferred"&&s.activeRoute===target&&s.generation===prior+1&&s.activeReady&&scRuntimeTargetReady(s,target,now));
+}
+
+// Off-air runtime ONLY. Never mutate the legacy Studio marker or claim production failover.
+var scB2Current=null,scB2Busy=false,scB2Serial=0;
+function scB2Owner(e){var u=firebase.auth().currentUser;return scOwnerSession(e)&&u.emailVerified===true;}
+function scB2Controls(){
+ var owner=scB2Owner(scAuthEpoch),ready=scRuntimeTargetReady(scB2Current,'backup-2');
+ document.getElementById('btn-transfer-backup2').disabled=!owner||scB2Busy||!ready||scB2Current.activeRoute==='backup-2';
+ document.getElementById('sc-backup2-refresh').disabled=!owner||scB2Busy;
+}
+function scB2Display(s,note){scB2Current=s;document.getElementById('sc-backup2-status').textContent=note||(!s?'Backup 2 runtime unavailable — production transfer not verified.':('Off-air runtime: '+(s.activeRoute==='backup-2'?'Backup 2 selected':(scRuntimeTargetReady(s,'backup-2')?'Backup 2 ready':'Backup 2 not ready'))+' · production transfer not verified.'));scB2Controls();}
+function scBackup2Reset(){scB2Serial++;scB2Busy=false;scB2Display(null);}
+function scB2Still(e,q){return scB2Owner(e)&&q===scB2Serial;}
+async function scB2Call(path,body,e,q){
+ if(!scB2Still(e,q))throw Error('Verified owner required');
+ var idToken=await token();if(!scB2Still(e,q))throw Error('Owner session changed');
+ var r=await fetch(API+'/api/ops/runtime'+path,{method:body===undefined?'GET':'POST',cache:'no-store',headers:Object.assign({Authorization:'Bearer '+idToken},body===undefined?{}:{'Content-Type':'application/json'}),body:body===undefined?undefined:JSON.stringify(body)}),d=await r.json().catch(function(){return {};});
+ if(!r.ok)throw Error(d.reason||('HTTP '+r.status));
+ if(!scB2Still(e,q))throw Error('Owner session changed');return d;
+}
+async function scB2Read(e,q){var d=await scB2Call('/status',undefined,e,q),s=scRuntimeView(d);if(!s)throw Error('Runtime missing, stale or wrong scope');scB2Display(s);return s;}
+window.scBackup2Refresh=async function(){if(scB2Busy||!scB2Owner(scAuthEpoch))return;var e=scAuthEpoch,q=++scB2Serial;scB2Busy=true;scB2Display(null,'Reading authenticated Backup 2 runtime…');try{await scB2Read(e,q);}catch(err){if(scB2Still(e,q))scB2Display(null,'Backup 2 unavailable — '+err.message+'; production unchanged.');}finally{if(scB2Still(e,q)){scB2Busy=false;scB2Controls();}}};
+window.scBackup2Switch=async function(){
+ if(scB2Busy||!scB2Owner(scAuthEpoch)||!scRuntimeTargetReady(scB2Current,'backup-2')||scB2Current.activeRoute==='backup-2')return;
+ var e=scAuthEpoch,q=++scB2Serial,submitted=false;scB2Busy=true;scB2Controls();
+ try{var s=await scB2Read(e,q);if(!scRuntimeTargetReady(s,'backup-2'))throw Error('Backup 2 not ready');if(s.activeRoute==='backup-2')return;
+  var body={target:'backup-2',expectedGeneration:s.generation},p=await scB2Call('/transfer/preflight',body,e,q),ps=scRuntimeView(p);
+  if(!ps||p.changed!==false||p.reason!=='preflight_ready'||ps.generation!==s.generation||!scRuntimeTargetReady(ps,'backup-2'))throw Error('Preflight not verified');
+  if(!scB2Still(e,q)||!window.confirm('Switch the OFF-AIR runtime to Backup 2? Live Main and customer streams remain unchanged.'))return;
+  if(!scRuntimeTargetReady(ps,'backup-2'))throw Error('Preflight expired; refresh first');
+  submitted=true;var ack=await scB2Call('/transfer',body,e,q),confirmed=scRuntimeTransferConfirmed(ack,'backup-2',s.generation),readback=await scB2Read(e,q);
+  if(confirmed&&readback.activeRoute==='backup-2'&&readback.generation===s.generation+1&&readback.activeReady&&scRuntimeTargetReady(readback,'backup-2'))scB2Display(readback,'Confirmed actual OFF-AIR Backup 2 transfer. Production unchanged / not verified.');
+  else scB2Display(null,'Transfer outcome unverified. Refresh current runtime; do not retry blindly.');
+ }catch(err){if(!scB2Still(e,q))return;if(submitted){try{await scB2Read(e,q);}catch{}if(scB2Still(e,q))scB2Display(null,'Transfer outcome uncertain. Readback attempted; refresh before retry.');}else scB2Display(null,'Backup 2 not switched — '+err.message);}
+ finally{if(scB2Still(e,q)){scB2Busy=false;scB2Controls();}}
+};
+setInterval(function(){if(!scB2Busy&&scB2Current&&Math.abs(Date.now()-scB2Current.time)>10000)scB2Display(null,'Backup 2 status expired — refresh first.');},1000);
+
 function paintBot(b){
  paintPool(b);
  var card=document.querySelector('[data-bot-id="'+b.id+'"]');if(!card)return;
@@ -2134,23 +2193,23 @@ function applyCluster(cluster){
  var rt=document.getElementById("routing-main-tag");if(rt)rt.textContent=cluster;
  var st=document.getElementById("routing-standby-tag");if(st)st.textContent="Other Studio variant: "+(cluster==="Main Backup"?"Backup 2":"Main Backup")+" · shared PC origin";
  document.getElementById("btn-transfer-main").disabled=(cluster==="Main Backup");
- document.getElementById("btn-transfer-backup2").disabled=(cluster==="Backup 2");
+ // Legacy Studio marker must never enable the real Backup 2 control.
  var bm=document.getElementById("badge-main-backup"),b2=document.getElementById("badge-backup-2");
  if(bm)bm.textContent=cluster==="Main Backup"?"SELECTED STUDIO":"OTHER VARIANT";
  if(b2)b2.textContent=cluster==="Backup 2"?"SELECTED STUDIO":"OTHER VARIANT";
 }
-window.openTransferModal=function(target){window._opsTarget=target;
+window.openTransferModal=function(target){if(target!=="Main Backup")return;window._opsTarget=target;
  document.getElementById("target-cluster-label").textContent=target;
  document.getElementById("transfer-progress-panel").hidden=true;
  document.getElementById("transfer-modal-footer").hidden=false;
  document.getElementById("transfer-modal").showModal();};
 window.closeTransferModal=function(){document.getElementById("transfer-modal").close();};
 window.startTransfer=async function(){
- var target=window._opsTarget||"Backup 2";
+ var target=window._opsTarget;if(target!=="Main Backup")return;
  var panel=document.getElementById("transfer-progress-panel"),footer=document.getElementById("transfer-modal-footer");
  var bar=document.getElementById("transfer-progress-bar"),step=document.getElementById("transfer-step-text"),pct=document.getElementById("transfer-percent-text");
  panel.hidden=false;footer.hidden=true;bar.style.width="40%";pct.textContent="40%";step.textContent="Requesting Studio loader selection…";
- try{var d=await call("/api/ops/transfer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({target:target==="Main Backup"?"main-backup":"backup-2"})});
+ try{var d=await call("/api/ops/transfer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({target:"main-backup"})});
   bar.style.width="100%";pct.textContent="100%";step.textContent="Server responded to Studio selection. Score continuity not independently verified.";applyCluster(target);
   setTimeout(function(){closeTransferModal();scanAllBots();},900);
  }catch(e){step.textContent=e.message;bar.style.width="0%";pct.textContent="0%";footer.hidden=false;msg.textContent=e.message;}
@@ -2219,12 +2278,12 @@ fetch(API+"/api/ops/active-system",{cache:"no-store"}).then(function(r){return r
  if(d&&d.activeSystem)applyCluster(d.activeSystem==="main-backup"?"Main Backup":"Backup 2");
 }).catch(function(){});
 if(window.firebase&&firebase.auth)firebase.auth().onAuthStateChanged(function(u){
- scAuthEpoch++;scScanSerial++;
+ scAuthEpoch++;scScanSerial++;scBackup2Reset();
  if(scScanTimer!==null){clearInterval(scScanTimer);scScanTimer=null;}
  scClearReports();
  var btn=document.getElementById("btn-scan-all"),label=document.getElementById("scan-all-label");
  if(btn)btn.disabled=false;if(label)label.textContent="Scan All";
- if(u&&(u.email||"").toLowerCase()==="selgoyt@gmail.com"){scanAllBots();scScanTimer=setInterval(scanAllBots,60000);}
+ if(u&&(u.email||"").toLowerCase()==="selgoyt@gmail.com"){scanAllBots();scScanTimer=setInterval(scanAllBots,60000);if(u.emailVerified===true)window.scBackup2Refresh();}
  else msg.textContent="Owner login (selgoyt@gmail.com) required; health unknown.";
 });
 })();
