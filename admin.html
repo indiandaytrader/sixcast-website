@@ -1301,6 +1301,7 @@ body>div:has(> #sc-admin-status){max-width:calc(100vw - 32px);overflow-wrap:anyw
             </div>
           </header>
 
+          <p id="sc-presence-progress" class="font-body text-body-sm text-on-surface-variant" role="status">Presence unknown — awaiting owner-authorized checks.</p>
           <p class="sc-ui-evidence-note" role="note">This existing link / presence table is preserved. A link created, overlay heartbeat, watcher count or Android heartbeat does not confirm that a user is broadcasting live. No verified video, actual score-serving backend or score freshness is inferred here.</p>
           <div class="overflow-x-auto rounded border border-outline-variant">
             <table class="w-full text-left border-collapse min-w-[720px]">
@@ -1316,6 +1317,13 @@ body>div:has(> #sc-admin-status){max-width:calc(100vw - 32px);overflow-wrap:anyw
               </thead>
               <tbody id="live-links-tbody" class="divide-y divide-outline-variant bg-surface-container"><tr class="searchable-row"><td class="px-3 py-2.5">Awaiting verified record</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td></tr><tr class="searchable-row"><td class="px-3 py-2.5">Awaiting verified record</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td></tr><tr class="searchable-row"><td class="px-3 py-2.5">Awaiting verified record</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td></tr><tr class="searchable-row"><td class="px-3 py-2.5">Awaiting verified record</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td></tr><tr class="searchable-row"><td class="px-3 py-2.5">Awaiting verified record</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td></tr></tbody>
             </table>
+          </div>
+          <div id="sc-links-pager" class="flex flex-wrap items-center justify-between gap-2" hidden aria-label="Page navigation">
+            <span id="sc-links-page-info" class="font-body text-body-sm text-on-surface-variant" aria-live="polite"></span>
+            <div class="flex items-center gap-2">
+              <button id="sc-links-prev" type="button" disabled class="px-3 py-1.5 rounded border border-outline-variant text-on-surface disabled:opacity-40">Previous</button>
+              <button id="sc-links-next" type="button" disabled class="px-3 py-1.5 rounded border border-outline-variant text-on-surface disabled:opacity-40">Next</button>
+            </div>
           </div>
         </section>
 
@@ -1346,6 +1354,13 @@ body>div:has(> #sc-admin-status){max-width:calc(100vw - 32px);overflow-wrap:anyw
               </thead>
               <tbody class="divide-y divide-outline-variant bg-surface-container"><tr><td colspan="5" class="px-3 py-2.5">Owner login required — data unknown.</td></tr></tbody>
             </table>
+          </div>
+          <div id="sc-users-pager" class="flex flex-wrap items-center justify-between gap-2" hidden aria-label="Page navigation">
+            <span id="sc-users-page-info" class="font-body text-body-sm text-on-surface-variant" aria-live="polite"></span>
+            <div class="flex items-center gap-2">
+              <button id="sc-users-prev" type="button" disabled class="px-3 py-1.5 rounded border border-outline-variant text-on-surface disabled:opacity-40">Previous</button>
+              <button id="sc-users-next" type="button" disabled class="px-3 py-1.5 rounded border border-outline-variant text-on-surface disabled:opacity-40">Next</button>
+            </div>
           </div>
         </section>
 
@@ -1884,74 +1899,217 @@ bar.style.cssText="position:fixed;right:16px;bottom:16px;z-index:9999;background
 bar.innerHTML='<span id="sc-admin-status">Loading real users…</span> <button id="sc-admin-login" style="display:none;background:#FFD165;color:#3F2E00;border:0;padding:6px 12px;border-radius:8px;font-weight:700;cursor:pointer">Owner Login</button>';
 document.body.appendChild(bar);
 document.getElementById("sc-admin-login").onclick=function(){auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function(e){document.getElementById("sc-admin-status").textContent="Login failed: "+e.message;});};
-async function presence(token){
- try{
-  var buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token+":sixcast-presence-v1"));
-  var pt=Array.from(new Uint8Array(buf),function(b){return b.toString(16).padStart(2,"0");}).join("");
-  var r=await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+pt,{cache:"no-store"});
-  if(!r.ok)return null;var d=await r.json().catch(function(){return null;});
-  return d&&d.updatedAt?d:null;
- }catch(e){return null;}
+// Bounded Admin presentation/read scheduling only. Existing Firebase and presence routes retained.
+var SC_PAGE_SIZE=50,SC_PRESENCE_TIMEOUT=8000,SC_PRESENCE_BUDGET=25000;
+var scOwnerKey=null,scEpoch=0,scTimer=null,scBusy=false,scPending=false,scCache=null,scPresence=null,scPresenceCache=null,scPresenceExpiry=null;
+var scActiveView="overview",scUserPage=0,scLinkPage=0,scUserFilter="all",scPresenceRun=0,scControllers=new Set();
+function scKey(u){var email=(u&&u.email||"").toLowerCase();return u&&OWNERS.indexOf(email)>-1?String(u.uid||"")+"|"+email:null;}
+function scCurrent(e){return e===scEpoch&&scOwnerKey!==null&&scKey(auth.currentUser)===scOwnerKey;}
+function scRelevant(){return ["overview","users","links"].indexOf(scActiveView)>-1;}
+function scNeedsPresence(){return scActiveView==="overview"||scActiveView==="links";}
+function scCancelPresence(){scPresenceRun++;scControllers.forEach(function(c){c.abort();});}
+function scAge(t,now){t=Number(t);return Number.isFinite(t)&&t>0&&t<=now?now-t:Infinity;}
+function scQuery(){var i=document.getElementById("global-admin-search");return i?i.value.trim().toLowerCase():"";}
+function scPage(total,page){var max=Math.max(0,Math.ceil(total/SC_PAGE_SIZE)-1);page=Math.min(Math.max(0,page),max);return {page:page,max:max,start:page*SC_PAGE_SIZE,end:Math.min(total,(page+1)*SC_PAGE_SIZE)};}
+function scPager(kind,p,total){
+ var box=document.getElementById("sc-"+kind+"-pager"),prev=document.getElementById("sc-"+kind+"-prev"),next=document.getElementById("sc-"+kind+"-next"),info=document.getElementById("sc-"+kind+"-page-info");
+ if(!box)return;
+ box.hidden=!p;prev.disabled=!p||p.page===0;next.disabled=!p||p.page===p.max;
+ info.textContent=!p?"":(!total?"0 matching records":("Showing "+(p.start+1)+"–"+p.end+" of "+total+" matching records"));
 }
-async function load(){
- var st=document.getElementById("sc-admin-status");
+function scRowHTML(u){
+ return "<tr class=\"searchable-row user-row\" data-status=\""+(u.banned?"banned":"active")+"\"><td class=\"px-3 py-2.5\">"+esc(u.name)+"<br><span style=\"opacity:.7\">"+esc(u.email)+"</span></td><td class=\"px-3 py-2.5\">"+esc(u.type)+"</td><td class=\"px-3 py-2.5\">"+esc(u.ch||"—")+"</td><td class=\"px-3 py-2.5\"><span class=\"user-status-badge\">"+(u.banned?"Banned":"Active")+"</span></td><td class=\"px-3 py-2.5 text-right\"><button type=\"button\" class=\"ban-toggle-btn px-2.5 py-1 rounded bg-error-container text-on-error-container font-label text-label-sm\" data-col=\""+esc(u.col)+"\" data-id=\""+esc(u.id)+"\">"+(u.banned?"Unban":"Ban User")+"</button></td></tr>";
+}
+function scRenderUsers(){
+ var body=document.querySelector("#users-section tbody");if(!body)return;
+ if(scActiveView!=="users"){body.innerHTML='<tr><td colspan="5" class="px-3 py-2.5">Open Users to view paginated records.</td></tr>';scPager("users",null,0);return;}
+ if(!scCache){body.innerHTML='<tr><td colspan="5" class="px-3 py-2.5">'+(scOwnerKey?"User data unavailable or loading…":"Owner login required — data unknown.")+'</td></tr>';scPager("users",null,0);return;}
+ var q=scQuery(),filtered=scCache.rows.filter(function(u){
+  return (scUserFilter==="all"||(scUserFilter==="banned")===u.banned)&&(!q||[u.name,u.email,u.type,u.ch,u.banned?"Banned Unban":"Active Ban User"].join(" ").toLowerCase().indexOf(q)!==-1);
+ });
+ var p=scPage(filtered.length,scUserPage);scUserPage=p.page;
+ body.innerHTML=filtered.length?filtered.slice(p.start,p.end).map(scRowHTML).join(""):'<tr><td colspan="5" class="px-3 py-2.5">No matching user records.</td></tr>';
+ scPager("users",p,filtered.length);
+}
+function scLinkHTML(x){
+ return '<tr class="searchable-row"><td class="px-3 py-2.5">'+esc(x.name)+'</td><td class="px-3 py-2.5">OBS / Web</td><td class="px-3 py-2.5">'+esc(x.template||"—")+'</td><td class="px-3 py-2.5">Presence signal (unverified video)</td><td class="px-3 py-2.5">—</td><td class="px-3 py-2.5">—</td></tr>';
+}
+function scRenderLinks(){
+ var lt=document.querySelector("#live-streams tbody");if(!lt)return;
+ if(scActiveView!=="links"){lt.innerHTML='<tr><td colspan="6" class="px-3 py-2.5">Open Secure Links / Presence to view paginated indicators.</td></tr>';scPager("links",null,0);return;}
+ if(!scPresence){lt.innerHTML='<tr><td colspan="6" class="px-3 py-2.5">'+(scOwnerKey?"Presence unavailable or scan pending…":"Owner login required — presence unknown.")+'</td></tr>';scPager("links",null,0);return;}
+ var q=scQuery(),rows=scPresence.rows.filter(function(x){return !q||[x.name,x.template,"OBS Web presence signal"].join(" ").toLowerCase().indexOf(q)!==-1;});
+ var p=scPage(rows.length,scLinkPage);scLinkPage=p.page;
+ lt.innerHTML=rows.length?rows.slice(p.start,p.end).map(scLinkHTML).join(""):'<tr><td colspan="6" class="px-3 py-2.5">'+(scPresence.complete?"No recent presence signal in returned checks.":"Presence unknown — incomplete or unavailable checks.")+'</td></tr>';
+ scPager("links",p,rows.length);
+}
+function scDisplayPresence(p,note){
+ var v=p&&p.complete?String(p.mobile+p.rows.length):"Unknown";
+ var stamp=p?(" • observed "+new Date(p.observedAt).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"})+" IST"):"";
+ var sub=note||(!p?"Presence not currently verified.":(p.complete?"Observed OBS/Web "+p.rows.length+" • Android heartbeat "+p.mobile+" (not verified broadcasts)":"Incomplete presence: "+p.checked+"/"+p.total+" checks, "+p.rows.length+" OBS/Web signals observed; not a total")+stamp);
+ setKpi("Live Streams Now",v,sub);
+ var liveEl=document.getElementById("kpi-live-count");if(liveEl)liveEl.textContent=v;
+ var status=document.getElementById("sc-presence-progress");if(status)status.textContent=sub;
+ scRenderLinks();
+}
+function scShowPresence(p,note){
+ if(scPresenceExpiry!==null){clearTimeout(scPresenceExpiry);scPresenceExpiry=null;}
+ scPresence=p;scDisplayPresence(p,note);
+ if(p){
+  // A lightweight local UI timeout only; it never reads an endpoint or starts another scan.
+  var now=Date.now(),ttl=30000-scAge(p.observedAt,now);
+  p.rows.forEach(function(r){ttl=Math.min(ttl,30000-scAge(r.updatedAt,now));});
+  if(scCache)scCache.mobile.forEach(function(t){if(scAge(t,p.observedAt)<=90000)ttl=Math.min(ttl,90000-scAge(t,now));});
+  scPresenceExpiry=setTimeout(function(){scPresenceExpiry=null;if(scPresence===p)scShowPresence(null,"Presence snapshot expired; awaiting the next scheduled owner check.");},Math.max(1,ttl));
+ }
+}
+function scClearData(note){
+ scCache=null;scPresenceCache=null;scUserPage=0;scLinkPage=0;
+ setKpi("Total Users","Unknown",note);
+ setKpi("Banned Users","Unknown",note);
+ var ban=document.getElementById("kpi-banned-count");if(ban)ban.textContent="Unknown";
+ var uh=document.querySelector("#users-section header p");if(uh)uh.textContent=note;
+ scRenderUsers();scShowPresence(null,note);
+}
+async function presence(token,limit){
+ var c=new AbortController(),timer=null;
+ scControllers.add(c);
  try{
-  var us=await db.collection("users").get();
-  var os=await db.collection("obsUsers").get();
-  var users=us.docs.map(function(d){return Object.assign({id:d.id},d.data());});
-  var obs=os.docs.map(function(d){return Object.assign({id:d.id},d.data());});
-  var banned=users.concat(obs).filter(function(u){return u.banned===true;}).length;
-  var total=users.length+obs.length;
-  setKpi("Total Users",total.toLocaleString("en-IN"),"Android App "+users.length+" • OBS Studio "+obs.length+" (Windows/Web)");
-  setKpi("Banned Users",String(banned),"Mobile + OBS banned accounts");
-  var banEl=document.getElementById("kpi-banned-count");if(banEl)banEl.textContent=banned;
-  /* Users table real rows */
-  var tbody=document.querySelector("#users-section tbody");
-  if(tbody){
-   var rows=obs.map(function(u){return{id:u.id,col:"obsUsers",name:u.name||"OBS Customer",email:u.email||"",ch:u.channelName||u.channel||"",type:"OBS Studio",banned:u.banned===true};})
-     .concat(users.map(function(u){return{id:u.id,col:"users",name:u.name||"Mobile User",email:u.email||"",ch:u.channelTitle||u.adminChannel||"",type:"Android App",banned:u.banned===true};}));
-   tbody.innerHTML=rows.map(function(u){
-    return "<tr class=\"searchable-row user-row\" data-status=\""+(u.banned?"banned":"active")+"\"><td class=\"px-3 py-2.5\">"+esc(u.name)+"<br><span style=\"opacity:.7\">"+esc(u.email)+"</span></td><td class=\"px-3 py-2.5\">"+esc(u.type)+"</td><td class=\"px-3 py-2.5\">"+esc(u.ch||"—")+"</td><td class=\"px-3 py-2.5\"><span class=\"user-status-badge\">"+(u.banned?"Banned":"Active")+"</span></td><td class=\"px-3 py-2.5 text-right\"><button type=\"button\" class=\"ban-toggle-btn px-2.5 py-1 rounded bg-error-container text-on-error-container font-label text-label-sm\" data-col=\""+esc(u.col)+"\" data-id=\""+esc(u.id)+"\">"+(u.banned?"Unban":"Ban User")+"</button></td></tr>";
-   }).join("");
-   var uh=document.querySelector("#users-section header p");
-   if(uh)uh.textContent="Total "+total.toLocaleString("en-IN")+" users — OBS Studio "+obs.length.toLocaleString("en-IN")+" • Android App "+users.length.toLocaleString("en-IN")+" • Banned "+banned;
-  }
-  /* Live now: mobile heartbeat + OBS presence */
+  var work=(async function(){
+   try{
+    var buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token+":sixcast-presence-v1"));
+    if(c.signal.aborted)return {ok:false};
+    var pt=Array.from(new Uint8Array(buf),function(b){return b.toString(16).padStart(2,"0");}).join("");
+    var r=await fetch("https://sixcast-obs-assets.sixcast.workers.dev/settings/"+pt,{cache:"no-store",signal:c.signal});
+    if(!r.ok)return {ok:false};
+    var d=await r.json().catch(function(){return null;});
+    if(!d||!Number.isFinite(scAge(d.updatedAt,Date.now())))return {ok:false};
+    return {ok:true,data:d};
+   }catch(e){return {ok:false};}
+  })();
+  var deadline=new Promise(function(resolve){timer=setTimeout(function(){c.abort();resolve({ok:false});},limit);});
+  return await Promise.race([work,deadline]);
+ }finally{if(timer!==null)clearTimeout(timer);scControllers.delete(c);}
+}
+async function scScanPresence(epoch){
+ if(!scCache||!scNeedsPresence()||!scCurrent(epoch)||scPresenceCache===scCache)return;
+ var cache=scCache;scPresenceCache=cache; // at most one presence scan for each cached user snapshot
+ var run=++scPresenceRun,entries=cache.entries,rows=[],checked=0,attempted=0,deadline=Date.now()+SC_PRESENCE_BUDGET;
+ scShowPresence(null,"Checking existing presence records… count unknown until complete.");
+ for(var i=0;i<entries.length;i+=25){
+  if(!scCurrent(epoch)||!scNeedsPresence()||run!==scPresenceRun||cache!==scCache)return;
+  var remaining=deadline-Date.now();if(remaining<=0)break;
+  var group=entries.slice(i,i+25);
+  var got=await Promise.all(group.map(function(e){return presence(e.token,Math.max(1,Math.min(SC_PRESENCE_TIMEOUT,remaining)));}));
+  if(!scCurrent(epoch)||!scNeedsPresence()||run!==scPresenceRun||cache!==scCache)return;
+  attempted+=got.length;
   var now=Date.now();
-  var mobileLive=users.filter(function(u){return u.liveActive===true&&u.liveHeartbeatMs&&now-Number(u.liveHeartbeatMs)<=90000;}).length;
-  var tokens=new Map();
-  obs.forEach(function(u){if(u.token)tokens.set(u.token,u);(u.streams||[]).forEach(function(s){if(s&&s.token)tokens.set(s.token,u);});});
-  users.forEach(function(u){if(u.overlayToken)tokens.set(u.overlayToken,u);});
-  var entries=Array.from(tokens.entries()),liveObs=0,liveRows=[];
-  for(var i=0;i<entries.length;i+=25){
-   var got=await Promise.all(entries.slice(i,i+25).map(function(e){return presence(e[0]);}));
-   got.forEach(function(d,j){if(d&&now-Number(d.updatedAt)<=30000&&String(d.card||"").split("|")[1]==="live"){liveObs++;liveRows.push({u:entries[i+j][1],d:d});}});
-  }
-  var liveEl=document.getElementById("kpi-live-count");if(liveEl)liveEl.textContent=String(mobileLive+liveObs);
-  setKpi("Live Streams Now",String(mobileLive+liveObs),"OBS/Web live "+liveObs+" • Android live "+mobileLive);
-  var lt=document.querySelector("#live-streams tbody");
-  if(lt){lt.innerHTML=liveRows.length?liveRows.map(function(x){return "<tr><td class=\"px-3 py-2.5\">"+esc(x.u.name||x.u.email||"Customer")+"</td><td class=\"px-3 py-2.5\">OBS / Web</td><td class=\"px-3 py-2.5\">"+esc(x.d.template||"—")+"</td><td class=\"px-3 py-2.5\">LIVE</td></tr>";}).join(""):'<tr><td class="px-3 py-2.5">No live link right now</td></tr>';}
-  st.textContent="Real data loaded: "+total+" users (OBS "+obs.length+", Android "+users.length+")";
- }catch(e){st.textContent="Data load failed: "+e.message;}
+  got.forEach(function(result,j){
+   if(!result.ok)return;
+   checked++;var d=result.data;
+   if(scAge(d.updatedAt,now)<=30000&&String(d.card||"").split("|")[1]==="live")rows.push({name:group[j].name,template:d.template||"—",updatedAt:Number(d.updatedAt)});
+  });
+ }
+ if(!scCurrent(epoch)||run!==scPresenceRun||cache!==scCache||!scNeedsPresence())return;
+ var now=Date.now(),mobile=cache.mobile.filter(function(t){return scAge(t,now)<=90000;}).length;
+ rows=rows.filter(function(r){return scAge(r.updatedAt,now)<=30000;});
+ scLinkPage=0;
+ scShowPresence({rows:rows,mobile:mobile,checked:checked,total:entries.length,attempted:attempted,complete:attempted===entries.length&&checked===entries.length,observedAt:now});
+}
+function scRefreshUserKPI(){
+ if(!scCache)return;
+ var rows=scCache.rows,banned=rows.filter(function(u){return u.banned;}).length;
+ setKpi("Total Users",rows.length.toLocaleString("en-IN"),"Android App "+scCache.usersCount+" • OBS Studio "+scCache.obsCount+" (Windows/Web)");
+ setKpi("Banned Users",String(banned),"Mobile + OBS banned accounts");
+ var banEl=document.getElementById("kpi-banned-count");if(banEl)banEl.textContent=banned;
+ var uh=document.querySelector("#users-section header p");
+ if(uh)uh.textContent="Total "+rows.length.toLocaleString("en-IN")+" users — OBS Studio "+scCache.obsCount.toLocaleString("en-IN")+" • Android App "+scCache.usersCount.toLocaleString("en-IN")+" • Banned "+banned;
+}
+async function load(reuse,queue){
+ if(!scOwnerKey||!scRelevant())return;
+ if(scBusy){if(queue)scPending=true;return;}
+ scBusy=true;
+ var epoch=scEpoch,st=document.getElementById("sc-admin-status");
+ try{
+  if(!reuse||!scCache||scAge(scCache.loadedAt,Date.now())>=60000){
+   if(!scCurrent(epoch))return;
+   var us=await db.collection("users").get();
+   if(!scCurrent(epoch))return;
+   var os=await db.collection("obsUsers").get();
+   if(!scCurrent(epoch))return;
+   var users=us.docs.map(function(d){return Object.assign({id:d.id},d.data());});
+   var obs=os.docs.map(function(d){return Object.assign({id:d.id},d.data());});
+   var rows=obs.map(function(u){return{id:u.id,col:"obsUsers",name:u.name||"OBS Customer",email:u.email||"",ch:u.channelName||u.channel||"",type:"OBS Studio",banned:u.banned===true};})
+    .concat(users.map(function(u){return{id:u.id,col:"users",name:u.name||"Mobile User",email:u.email||"",ch:u.channelTitle||u.adminChannel||"",type:"Android App",banned:u.banned===true};}));
+   var tokens=new Map();
+   function add(t,u){if(typeof t==="string"&&t)tokens.set(t,{token:t,name:u.name||u.email||"Customer"});}
+   obs.forEach(function(u){add(u.token,u);(Array.isArray(u.streams)?u.streams:[]).forEach(function(s){if(s)add(s.token,u);});});
+   users.forEach(function(u){add(u.overlayToken,u);});
+   scPresenceCache=null;
+   scCache={rows:rows,entries:Array.from(tokens.values()),mobile:users.filter(function(u){return u.liveActive===true;}).map(function(u){return Number(u.liveHeartbeatMs);}),usersCount:users.length,obsCount:obs.length,loadedAt:Date.now()};
+   // Do not retain Firebase snapshots/full document arrays during sequential presence reads.
+   us=null;os=null;users=null;obs=null;tokens=null;rows=null;
+   scRefreshUserKPI();scRenderUsers();scShowPresence(null,"User registry loaded; presence awaiting current checks.");
+  }else{scRenderUsers();}
+  if(!scCurrent(epoch))return;
+  st.textContent="Real user data loaded: "+scCache.rows.length+" users (OBS "+scCache.obsCount+", Android "+scCache.usersCount+")";
+  if(scNeedsPresence())await scScanPresence(epoch);
+ }catch(e){
+  if(scCurrent(epoch)){scClearData("User data unavailable. Retry after owner connection is verified.");st.textContent="Data load failed: "+e.message;}
+ }finally{
+  scBusy=false;
+  if(scPending){scPending=false;if(scOwnerKey&&scRelevant())void load(true,false);}
+ }
 }
 document.addEventListener("click",function(ev){
  var btn=ev.target.closest?ev.target.closest("#users-section .ban-toggle-btn[data-col]"):null;
  if(!btn)return;
  var row=btn.closest(".user-row");var banned=row.getAttribute("data-status")==="banned";
  if(!confirm(banned?"Is user ko Unban karein?":"Is user ko Ban karein?"))return;
+ var e=scEpoch,col=btn.getAttribute("data-col"),id=btn.getAttribute("data-id");
+ if(!scCurrent(e))return;
  btn.disabled=true;btn.textContent="...";
- db.collection(btn.getAttribute("data-col")).doc(btn.getAttribute("data-id")).update({banned:!banned}).then(function(){
+ // Original authorized Firestore write, same collection/document/field.
+ db.collection(col).doc(id).update({banned:!banned}).then(function(){
+  if(!scCurrent(e))return;
+  if(scCache){var u=scCache.rows.find(function(r){return r.col===col&&r.id===id;});if(u)u.banned=!banned;scRefreshUserKPI();}
   row.setAttribute("data-status",banned?"active":"banned");
   var badge=row.querySelector(".user-status-badge");if(badge)badge.textContent=banned?"Active":"Banned";
   btn.disabled=false;btn.textContent=banned?"Ban User":"Unban";
+  scRenderUsers();
  }).catch(function(e){btn.disabled=false;btn.textContent=banned?"Unban":"Ban User";alert("Ban update failed: "+e.message);});
+});
+function scBindPager(kind){
+ var prev=document.getElementById("sc-"+kind+"-prev"),next=document.getElementById("sc-"+kind+"-next");
+ function move(delta){if(kind==="users"){scUserPage+=delta;scRenderUsers();}else{scLinkPage+=delta;scRenderLinks();}}
+ if(prev)prev.addEventListener("click",function(){move(-1);});
+ if(next)next.addEventListener("click",function(){move(1);});
+}
+scBindPager("users");scBindPager("links");
+document.querySelectorAll(".user-filter-btn").forEach(function(btn){btn.addEventListener("click",function(){scUserFilter=btn.getAttribute("data-user-filter");scUserPage=0;if(scActiveView==="users")scRenderUsers();});});
+var scSearch=document.getElementById("global-admin-search");if(scSearch)scSearch.addEventListener("input",function(){scUserPage=0;scLinkPage=0;if(scActiveView==="users")scRenderUsers();if(scActiveView==="links")scRenderLinks();});
+window.addEventListener("sc-admin-view-changed",function(ev){
+ var previous=scActiveView;scActiveView=ev.detail;
+ if(!scNeedsPresence()){scCancelPresence();scDisplayPresence(null,"Presence not checked on this view.");}
+ else if(scPresence)scDisplayPresence(scPresence);
+ else if(scPresenceCache&&scPresenceCache===scCache)scDisplayPresence(null,"Presence unavailable or expired; awaiting the next scheduled owner check.");
+ scRenderUsers();scRenderLinks();
+ if(!scOwnerKey||!scRelevant()||previous===scActiveView)return;
+ if(!scCache||scAge(scCache.loadedAt,Date.now())>=60000)void load(false,true);
+ else if(scNeedsPresence()&&scPresenceCache!==scCache)void load(true,true);
 });
 document.querySelectorAll("#live-streams tbody,#users-section tbody").forEach(function(t){t.innerHTML='<tr><td class="px-3 py-2.5">Loading official data…</td></tr>';});
 auth.onAuthStateChanged(function(user){
- var email=(user&&user.email||"").toLowerCase();
- var btn=document.getElementById("sc-admin-login");
- if(user&&OWNERS.indexOf(email)>-1){btn.style.display="none";load();setInterval(load,60000);}
- else{
+ var key=scKey(user),btn=document.getElementById("sc-admin-login");
+ if(key!==null&&key===scOwnerKey&&scTimer!==null)return; // duplicate auth callback, never duplicate timer
+ if(scTimer!==null){clearInterval(scTimer);scTimer=null;}
+ scEpoch++;scOwnerKey=key;scPending=false;scCancelPresence();
+ scClearData(key?"Loading owner-authorized user data…":"Owner login required — data unknown.");
+ if(key!==null){
+  btn.style.display="none";
+  if(scRelevant())void load(false,true);
+  scTimer=setInterval(function(){if(scRelevant())void load(false,false);},60000);
+ }else{
   btn.style.display="inline-block";
   document.getElementById("sc-admin-status").textContent=user?"This account is not owner.":"Owner login karo, real users dikhenge:";
   setKpi("Total Users","Login","Owner login ke baad real total dikhega");
@@ -2431,6 +2589,7 @@ if(window.firebase&&firebase.auth)firebase.auth().onAuthStateChanged(function(u)
    nav.forEach(function(a){var mapped=pages[a.getAttribute("href")];if(mapped&&mapped[0]===active)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});
    if(heading){heading.textContent=info[1];if(focus)heading.focus({preventScroll:true});}
    if(scroll)window.scrollTo(0,0);
+   window.dispatchEvent(new CustomEvent("sc-admin-view-changed",{detail:active}));
  }
  // Preserve all existing anchors and original sidebar close listeners; only local view presentation changes.
  document.addEventListener("click",function(ev){
