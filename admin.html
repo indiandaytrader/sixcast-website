@@ -127,9 +127,83 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     }
     .live-dot { animation: livePulse — ease-in-out infinite; }
   </style>
-<script>try{Object.assign(globalThis.tailwind.config.theme.extend.colors,{'status-green':'#34D399','on-status-green':'#022C22','status-green-container':'#064E3B','on-status-green-container':'#A7F3D0','status-yellow':'#FBBF24','on-status-yellow':'#451A03','status-yellow-container':'#78350F','on-status-yellow-container':'#FDE68A','status-red':'#F87171','on-status-red':'#450A0A','status-red-container':'#7F1D1D','on-status-red-container':'#FECACA','status-grey':'#94A3B8','on-status-grey':'#0F172A','status-grey-container':'#1E293B','on-status-grey-container':'#CBD5E1'});}catch(e){}</script></head>
+<script>try{Object.assign(globalThis.tailwind.config.theme.extend.colors,{'status-green':'#34D399','on-status-green':'#022C22','status-green-container':'#064E3B','on-status-green-container':'#A7F3D0','status-yellow':'#FBBF24','on-status-yellow':'#451A03','status-yellow-container':'#78350F','on-status-yellow-container':'#FDE68A','status-red':'#F87171','on-status-red':'#450A0A','status-red-container':'#7F1D1D','on-status-red-container':'#FECACA','status-grey':'#94A3B8','on-status-grey':'#0F172A','status-grey-container':'#1E293B','on-status-grey-container':'#CBD5E1'});}catch(e){}</script>
+<style id="sc-ui-layout-css">
+/* UI-only regrouping. Never hide/enable a control's own [hidden] or disabled state. */
+[data-sc-ui-inactive]{display:none!important}
+[data-sc-ui-shell]{min-height:100vh!important;min-width:0;background:radial-gradient(ellipse at 52% 0,#17283f 0,#0c1424 65%)}
+[data-sc-ui-content]{min-width:0;max-width:100%}
+[data-sc-ui-content]>header{background:#101b2eee;border-bottom:1px solid #263950}
+#admin-sidebar{width:min(86vw,260px);min-height:0!important;max-height:100vh;max-height:100dvh;overflow-y:auto;overflow-x:hidden;background:#101a2c;border-right:1px solid #28394e;scrollbar-gutter:stable}
+#admin-sidebar>div{min-width:0;max-width:100%}
+#admin-sidebar nav{gap:5px}
+#admin-sidebar .sidebar-link{display:flex;min-width:0;max-width:100%;align-items:center;gap:10px;padding:11px 10px;border-radius:10px;line-height:1.35;white-space:normal;overflow-wrap:anywhere;border:1px solid transparent!important}
+#admin-sidebar .sidebar-link span{min-width:0;overflow-wrap:anywhere}
+#admin-sidebar .sidebar-link .material-symbols-outlined{flex-shrink:0}
+#admin-sidebar .sidebar-link:not([aria-current="page"]){background:transparent!important;color:#aabbd4!important}
+#admin-sidebar .sidebar-link:hover{background:#1b2b40!important;color:#eff4ff!important}
+#admin-sidebar .sidebar-link[aria-current="page"]{background:#3b3020!important;color:#ffdb88!important;border-color:#775d2e!important;box-shadow:inset 3px 0 #ffd165}
+[data-sc-ui-main]{width:100%;min-width:0;max-width:1510px!important;padding:26px clamp(14px,2.8vw,36px) 84px!important;gap:20px!important}
+#ops-exact{min-width:0;padding:0!important;width:100%;max-width:100%!important;gap:20px!important}
+[data-sc-ui-page]{min-width:0;max-width:100%;overflow-wrap:anywhere}
+[data-sc-ui-page] :where(article,header,footer,div,p,span,h2,h3,button,input,select,textarea,label,a){min-width:0;max-width:100%}
+[data-sc-ui-page] :where(button,label,a,span,p,h2,h3){overflow-wrap:anywhere}
+[data-sc-ui-page] :where(button,label){white-space:normal}
+[data-sc-ui-page] .overflow-x-auto{width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+[data-sc-ui-page] td,[data-sc-ui-page] th{overflow-wrap:anywhere;word-break:normal}
+[data-sc-ui-page] td a{white-space:normal;overflow-wrap:anywhere}
+[data-sc-ui-page] .grid>*{min-width:0;max-width:100%}
+[data-sc-ui-main] [aria-labelledby="section-top-status"]>.grid,
+[data-sc-ui-main] [aria-labelledby="section-live-numbers"]>.grid{
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr))!important}
+[data-sc-ui-main] [aria-labelledby="section-bot-health"]>.grid{
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))!important}
+#ops-msg:empty{display:none}
+.sc-ui-view-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid #35445c;padding:6px 0 12px;min-width:0}
+.sc-ui-kicker{font-size:.68rem;font-weight:800;letter-spacing:.12em;color:#ffd165;margin:0 0 4px}
+.sc-ui-view-heading h2{font-size:clamp(1.45rem,3.5vw,2rem);font-weight:750;letter-spacing:-.025em;line-height:1.2;color:#edf2ff;overflow-wrap:anywhere}
+.sc-ui-layout-label,.sc-ui-unknown-pill{display:inline-flex;align-items:center;padding:6px 10px;border:1px solid #68532c;border-radius:99px;background:#3b3020;color:#ffdb88;font-size:.68rem;font-weight:750;letter-spacing:.035em;line-height:1.35;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.sc-ui-evidence-note{font-size:.83rem;line-height:1.55;color:#c2d1e6;padding:12px 13px;border:1px solid #3a516b;border-radius:10px;background:#13273b;overflow-wrap:anywhere}
+.sc-ui-block{padding:20px;border:1px solid #30425b;border-radius:16px;background:linear-gradient(150deg,#1a2940,#121d30);box-shadow:0 8px 28px #080c1750;display:flex;flex-direction:column;gap:16px;min-width:0}
+.sc-ui-block-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.sc-ui-block h2{color:#ecf2ff;font-size:1.2rem;font-weight:750}
+.sc-ui-block p{font-size:.83rem;line-height:1.55;color:#b3c2d7}
+.sc-ui-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;min-width:0}
+.sc-ui-metrics>div{border:1px solid #31475f;background:#101d30;border-radius:12px;padding:13px;min-width:0}
+.sc-ui-metrics small{color:#c9d4e7;font-size:.76rem;font-weight:700;display:block}
+.sc-ui-metrics strong{font-size:2rem;color:#ffd165;line-height:1.2;display:block;margin:7px 0}
+.sc-ui-metrics p{font-size:.73rem}
+.sc-ui-empty-state{border:1px dashed #435d79;border-radius:12px;padding:16px;background:#101d30;min-width:0}
+.sc-ui-empty-state h3{color:#e5edfb;font-size:.95rem;font-weight:700;margin-bottom:5px}
+.sc-ui-link{display:inline-block;font-size:.84rem;font-weight:700;color:#ffdb88;margin-top:12px;overflow-wrap:anywhere}
+.sc-ui-link:hover{text-decoration:underline}
+#admin-sidebar .sidebar-link:focus-visible,.sc-ui-link:focus-visible,#sc-ui-view-title:focus-visible{outline:2px solid #ffd165;outline-offset:3px}
+[data-sc-ui-content]>header .relative.flex-1{min-width:0!important}
+body>div:has(> #sc-admin-status){max-width:calc(100vw - 32px);overflow-wrap:anywhere}
+@media(min-width:1024px){
+ #admin-sidebar{position:sticky!important;top:0;align-self:flex-start;height:100vh;height:100dvh;transform:none!important;flex-shrink:0}
+}
+@media(max-width:1023px){
+ #admin-sidebar{height:100vh;height:100dvh}
+ [data-sc-ui-main]{padding:18px 15px 90px!important;gap:16px!important}
+ #ops-exact{gap:16px!important}
+}
+@media(max-width:640px){
+ [data-sc-ui-content]>header{padding:10px!important}
+ [data-sc-ui-content]>header>div{gap:9px;flex-wrap:wrap}
+ [data-sc-ui-content]>header>div>div:first-child{flex-basis:100%;min-width:0}
+ [data-sc-ui-content]>header>div>div:last-child{min-width:0;flex-wrap:wrap}
+ [data-sc-ui-page] header{flex-wrap:wrap;align-items:flex-start}
+ [data-sc-ui-page] :where(.justify-between){flex-wrap:wrap}
+ .sc-ui-block{padding:14px;gap:12px}
+ .sc-ui-metrics{grid-template-columns:1fr}
+ .sc-ui-view-heading{align-items:flex-start}
+ body>div:has(> #sc-admin-status){right:8px!important;bottom:8px!important;max-width:calc(100vw - 16px);font-size:12px!important}
+}
+</style>
+</head>
 <body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
-  <div class="min-h-[1024px] flex bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div data-sc-ui-shell class="min-h-[1024px] flex bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
 
     <!-- Mobile Sidebar Backdrop -->
     <div id="sidebar-backdrop" class="fixed inset-0 z-40 bg-surface-dim/80 backdrop-blur-sm lg:hidden" hidden></div>
@@ -157,10 +231,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">dashboard</span>
             <span data-design-text-token="label-sm">Overview</span>
           </a>
+          <a href="#sc-live-streams-evidence" class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded font-label text-label-sm">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">live_tv</span>
+            <span>Live Streams</span>
+          </a>
           <a href="#live-streams" class="sidebar-link flex items-center justify-between gap-2 px-3 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm transition-colors duration-state-change">
             <span class="flex items-center gap-2.5">
               <span class="material-symbols-outlined text-title-md" aria-hidden="true">live_tv</span>
-              <span data-design-text-token="label-sm">Live Streams &amp; Links</span>
+              <span data-design-text-token="label-sm">Secure Links / Presence</span>
             </span>
             <span class="px-1.5 py-0.5 rounded bg-error-container text-on-error-container font-mono text-mono-sm tabular-nums">—</span>
           </a>
@@ -170,7 +248,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </a>
           <a href="#system-health" class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm transition-colors duration-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">monitoring</span>
-            <span data-design-text-token="label-sm">App, Quota &amp; Bots</span>
+            <span data-design-text-token="label-sm">Score Bots &amp; Backups</span>
           </a>
           <a href="#templates-auction" class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm transition-colors duration-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">palette</span>
@@ -196,7 +274,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </a>
           <a href="#security-controls" class="sidebar-link flex items-center gap-2.5 px-3 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-sm transition-colors duration-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">admin_panel_settings</span>
-            <span data-design-text-token="label-sm">Feature Flags &amp; Logs</span>
+            <span data-design-text-token="label-sm">Logs / Health &amp; Flags</span>
           </a>
         </nav>
       </div>
@@ -217,7 +295,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </aside>
 
     <!-- Main Content Column -->
-    <div class="flex-1 min-w-0 flex flex-col">
+    <div data-sc-ui-content class="flex-1 min-w-0 flex flex-col">
 
       <!-- Top Admin Header -->
       <header class="sticky top-0 z-30 bg-surface-dim/95 backdrop-blur-md border-b border-outline-variant px-gutter-md lg:px-gutter-lg py-3">
@@ -254,7 +332,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
       </header>
 
-      <main class="flex-1 px-gutter-md lg:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg max-w-7xl w-full mx-auto">
+      <main data-sc-ui-main class="flex-1 px-gutter-md lg:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg max-w-7xl w-full mx-auto">
 
         <!-- Page Title & Quick Toast -->
         <section id="overview" class="flex flex-wrap items-center justify-between gap-gutter-md">
@@ -267,11 +345,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span id="admin-toast" class="px-3 py-1 rounded-full bg-success-container text-on-success-container border border-success/50 font-label text-label-sm" hidden>Action saved</span>
           </div>
         </section>
+        <div id="sc-ui-view-heading" class="sc-ui-view-heading">
+          <div><p class="sc-ui-kicker">SIXCAST / ADMIN WORKSPACE</p><h2 id="sc-ui-view-title" tabindex="-1" aria-live="polite">Overview</h2></div>
+          <span class="sc-ui-layout-label">ADMIN CONSOLE</span>
+        </div>
+        <p id="sc-ui-search-hint" class="sc-ui-evidence-note" hidden aria-live="polite"></p>
 
 <div id="ops-exact" class="flex-1 max-w-[1440px] w-full mx-auto px-gutter-md md:px-page-margin py-gutter-lg flex flex-col gap-section">
 
       <!-- SECTION 1: TOP STATUS & FAILOVER CONTROL -->
-      <section aria-labelledby="section-top-status" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md md:p-gutter-lg flex flex-col gap-gutter-lg">
+      <section data-sc-ui-page="bots" aria-labelledby="section-top-status" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md md:p-gutter-lg flex flex-col gap-gutter-lg">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-outline-variant pb-gutter-md">
           <div class="flex flex-col gap-1">
             <span class="font-label text-label-sm uppercase text-primary" data-design-text-token="label-sm">Studio Selection &amp; Telemetry</span>
@@ -350,7 +433,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </section>
 
       <!-- SECTION 4: LIVE NUMBERS -->
-      <section aria-labelledby="section-live-numbers" class="flex flex-col gap-gutter-md">
+      <section data-sc-ui-page="overview" aria-labelledby="section-live-numbers" class="flex flex-col gap-gutter-md">
         <div class="flex items-center justify-between gap-4">
           <h2 id="section-live-numbers" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Live Platform Numbers</h2>
           <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Real-time telemetry across all SixCast overlays</span>
@@ -435,7 +518,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </section>
 
       <!-- SECTION 2: BOT HEALTH (ALL 10 BOTS) -->
-      <section aria-labelledby="section-bot-health" class="flex flex-col gap-gutter-md">
+      <section data-sc-ui-page="bots" aria-labelledby="section-bot-health" class="flex flex-col gap-gutter-md">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex flex-col gap-1">
             <h2 id="section-bot-health" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Bot Health</h2>
@@ -747,7 +830,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </section>
 
       <!-- SECTION 3: MAIN BACKUP BOTS & BACKUP 2 BOTS -->
-      <section aria-labelledby="section-clusters" class="flex flex-col gap-gutter-md">
+      <section data-sc-ui-page="bots" aria-labelledby="section-clusters" class="flex flex-col gap-gutter-md">
         <div class="flex items-center justify-between gap-4">
           <h2 id="section-clusters" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Cluster Bot Pools</h2>
           <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Selected Studio variant highlighted in gold; not independent score routing</span>
@@ -931,7 +1014,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </section>
 
       <!-- SECTION 5: RECENT ERRORS FEED -->
-      <section aria-labelledby="section-errors-feed" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md md:p-gutter-lg flex flex-col gap-gutter-md">
+      <section data-sc-ui-page="health" aria-labelledby="section-errors-feed" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md md:p-gutter-lg flex flex-col gap-gutter-md">
         <div class="flex items-center justify-between gap-4 border-b border-outline-variant pb-gutter-md">
           <div class="flex items-center gap-2.5">
             <span class="material-symbols-outlined text-[20px] text-status-red" aria-hidden="true">error</span>
@@ -1032,7 +1115,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 <input type="file" id="bot-fix-file-input" hidden accept=".json,.js,.ts,.py,.txt,.patch,.diff,.log,.html">
 <p id="ops-msg" class="font-body text-body-sm text-on-surface-variant"></p>
         <!-- Primary KPI Stats Cards -->
-        <section aria-label="Key metrics" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md items-stretch">
+        <section data-sc-ui-page="overview" aria-label="Key metrics" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md items-stretch">
           <article class="h-full bg-surface-container border border-primary/30 rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-sm gold-glow-card">
             <div class="flex items-center justify-between gap-2">
               <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Total Users</span>
@@ -1047,10 +1130,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
           <article class="h-full bg-surface-container border border-outline-variant rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-sm">
             <div class="flex items-center justify-between gap-2">
-              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Live Streams Now</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Live Streams Now · presence only</span>
               <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm">
-                <span class="w-1.5 h-1.5 rounded-full bg-white live-dot"></span>
-                LIVE
+                <span class="w-1.5 h-1.5 rounded-full bg-status-grey"></span>
+                NOT VERIFIED
               </span>
             </div>
             <div class="flex items-baseline justify-between gap-2">
@@ -1086,7 +1169,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </section>
 
         <!-- System Health: App Version, YouTube Quota, Tournament Bots Health -->
-        <section id="system-health" class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-md items-stretch">
+        <section data-sc-ui-page="bots" id="system-health" class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-md items-stretch">
           <!-- App Version -->
           <article class="h-full bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-md">
             <div class="flex items-center justify-between gap-2">
@@ -1187,18 +1270,38 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </article>
         </section>
 
+        <!-- Verified live-stream evidence (presentation only; no source or endpoint added) -->
+        <section id="sc-live-streams-evidence" data-sc-ui-page="streams" class="sc-ui-block">
+          <div class="sc-ui-block-head">
+            <div><h2>Live Streams</h2><p>Confirmed broadcast status is separate from link creation and overlay presence.</p></div>
+            <span class="sc-ui-unknown-pill">DATA NOT AVAILABLE</span>
+          </div>
+          <div class="sc-ui-metrics">
+            <div><small>Confirmed live broadcasts</small><strong>—</strong><p>Not verified</p></div>
+            <div><small>Actual serving backend</small><strong>—</strong><p>Not verified per stream</p></div>
+            <div><small>Last score freshness</small><strong>—</strong><p>Not measured per stream</p></div>
+          </div>
+          <p class="sc-ui-evidence-note" role="status">Data not available. This Admin does not have a verified owner-authorized live-video telemetry source. Existing OBS / Android presence and recent Secure Link records are not proof of live streaming; YouTube channel/video, score freshness and active backend are not inferred.</p>
+          <div class="sc-ui-empty-state">
+            <h3>No verified broadcast rows available</h3>
+            <p>User, masked link ID, match, platform, actual backend and score freshness will require the existing authorized source to provide those fields. No new requests or customer-link changes are made by this view.</p>
+            <a class="sc-ui-link" href="#live-streams">Open existing Secure Links / Presence records →</a>
+          </div>
+        </section>
+
         <!-- Live Links List & Active Streams Table -->
-        <section id="live-streams" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md">
+        <section data-sc-ui-page="links" id="live-streams" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md">
           <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
             <div>
-              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Live Links List &amp; Active Streams</h2>
-              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Monitor active OBS / vMix browser sources and Android YouTube streams in real time</p>
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Secure Links &amp; Overlay Presence</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Existing registry and presence indicators for OBS / vMix browser sources and Android. A presence signal is not verified live video.</p>
             </div>
             <div class="flex items-center gap-2">
-              <span class="px-2.5 py-1 rounded bg-surface-container border border-outline-variant font-mono text-mono-sm text-primary">Showing 5 of 42 live</span>
+              <span class="px-2.5 py-1 rounded bg-surface-container border border-outline-variant font-mono text-mono-sm text-primary">Counting bot collecting</span>
             </div>
           </header>
 
+          <p class="sc-ui-evidence-note" role="note">This existing link / presence table is preserved. A link created, overlay heartbeat, watcher count or Android heartbeat does not confirm that a user is broadcasting live. No verified video, actual score-serving backend or score freshness is inferred here.</p>
           <div class="overflow-x-auto rounded border border-outline-variant">
             <table class="w-full text-left border-collapse min-w-[720px]">
               <thead>
@@ -1217,7 +1320,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </section>
 
         <!-- Users & Banned Users Table -->
-        <section id="users-section" style="scroll-margin-top:90px" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md">
+        <section data-sc-ui-page="users" id="users-section" style="scroll-margin-top:90px" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md">
           <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
             <div>
               <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Users &amp; Banned Accounts</h2>
@@ -1247,7 +1350,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </section>
 
         <!-- OBS Strip Templates & Auction Tenants -->
-        <section id="templates-auction" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md items-stretch">
+        <section data-sc-ui-page="templates" id="templates-auction" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md items-stretch">
           <!-- OBS Strip Templates -->
           <article class="h-full bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-md">
             <header class="flex items-center justify-between gap-2">
@@ -1340,7 +1443,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
 
         <!-- Auction Account Requests (real, auction.sixcast.in) -->
-        <section id="auction-requests" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md">
+        <section data-sc-ui-page="auction" id="auction-requests" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md">
           <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
             <div>
               <h2 class="font-headline text-title-lg text-on-surface">Auction Account Requests</h2>
@@ -1357,7 +1460,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </section>
 
         <!-- Revenue / Payments -->
-        <section id="revenue-section" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md">
+        <section data-sc-ui-page="revenue" id="revenue-section" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md">
           <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
             <div>
               <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Revenue &amp; Payments</h2>
@@ -1386,7 +1489,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </section>
 
         <!-- WhatsApp Broadcast & Support Messages -->
-        <section id="whatsapp-support" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md items-stretch">
+        <section data-sc-ui-page="support" id="whatsapp-support" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md items-stretch">
           <!-- WhatsApp Broadcast -->
           <article class="h-full bg-surface-container-low border border-primary/30 rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-md">
             <header class="flex items-center justify-between gap-2">
@@ -1456,7 +1559,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </section>
 
         <!-- Extra Admin Features: System Feature Flags & Audit Logs -->
-        <section id="security-controls" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md items-stretch">
+        <section data-sc-ui-page="health" id="security-controls" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md items-stretch">
           <!-- Feature Flags -->
           <article class="h-full bg-surface-container-low border border-outline-variant rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-md">
             <header class="flex items-center justify-between gap-2">
@@ -2286,6 +2389,67 @@ if(window.firebase&&firebase.auth)firebase.auth().onAuthStateChanged(function(u)
  if(u&&(u.email||"").toLowerCase()==="selgoyt@gmail.com"){scanAllBots();scScanTimer=setInterval(scanAllBots,60000);if(u.emailVerified===true)window.scBackup2Refresh();}
  else msg.textContent="Owner login (selgoyt@gmail.com) required; health unknown.";
 });
+})();
+</script>
+
+<script id="sc-ui-navigation">
+/* Presentation only: no endpoint, auth, storage, score, mutation or control handler calls. */
+(function(){
+ "use strict";
+ var pages=Object.freeze({
+   "#overview": ["overview","Overview"],
+   "#sc-live-streams-evidence": ["streams","Live Streams"],
+   "#live-streams": ["links","Secure Links / Presence"],
+   "#users-section": ["users","Users & Bans"],
+   "#system-health": ["bots","Score Bots & Backups"],
+   "#templates-auction": ["templates","OBS Strips & Auctions"],
+   "#auction-requests": ["auction","Auction Requests"],
+   "#revenue-section": ["revenue","Revenue & Payments"],
+   "#whatsapp-support": ["support","Broadcast & Support"],
+   "#security-controls": ["health","Logs / Health & Flags"]
+ });
+ var sections=Array.prototype.slice.call(document.querySelectorAll("[data-sc-ui-page]"));
+ var nav=Array.prototype.slice.call(document.querySelectorAll("#admin-sidebar .sidebar-link"));
+ var ops=document.getElementById("ops-exact"),heading=document.getElementById("sc-ui-view-title");
+ function resolve(hash){
+   if(Object.prototype.hasOwnProperty.call(pages,hash))return pages[hash];
+   // Keep deep links to original element IDs usable, including bot-card headings.
+   if(hash&&hash.charAt(0)==="#"){
+     var target=null;try{target=document.getElementById(decodeURIComponent(hash.slice(1)));}catch(e){}
+     var section=target&&target.closest&&target.closest("[data-sc-ui-page]");
+     if(section){var key=section.getAttribute("data-sc-ui-page");for(var p in pages)if(pages[p][0]===key)return pages[p];}
+   }
+   return pages["#overview"];
+ }
+ function show(hash,scroll,focus){
+   var info=resolve(hash),active=info[0];
+   sections.forEach(function(section){if(section.getAttribute("data-sc-ui-page")===active)section.removeAttribute("data-sc-ui-inactive");else section.setAttribute("data-sc-ui-inactive","");});
+   if(ops){
+     var hasVisible=sections.some(function(section){return section.getAttribute("data-sc-ui-page")===active&&ops.contains(section);});
+     if(hasVisible)ops.removeAttribute("data-sc-ui-inactive");else ops.setAttribute("data-sc-ui-inactive","");
+   }
+   nav.forEach(function(a){var mapped=pages[a.getAttribute("href")];if(mapped&&mapped[0]===active)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});
+   if(heading){heading.textContent=info[1];if(focus)heading.focus({preventScroll:true});}
+   if(scroll)window.scrollTo(0,0);
+ }
+ // Preserve all existing anchors and original sidebar close listeners; only local view presentation changes.
+ document.addEventListener("click",function(ev){
+   if(ev.defaultPrevented||ev.button!==0||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;
+   var a=ev.target.closest&&ev.target.closest('a[href^="#"]');
+   if(!a)return;
+   var hash=a.getAttribute("href");if(!Object.prototype.hasOwnProperty.call(pages,hash))return;
+   ev.preventDefault();if(location.hash!==hash)history.pushState(null,"",hash);show(hash,true,true);
+ });
+ window.addEventListener("popstate",function(){show(location.hash,true,false);});
+ window.addEventListener("hashchange",function(){show(location.hash,true,false);});
+ // Original global search still filters its original rows. Offer a cross-page hint; do not copy data or re-run handlers.
+ var input=document.getElementById("global-admin-search"),hint=document.getElementById("sc-ui-search-hint");
+ if(input&&hint)input.addEventListener("input",function(){
+   var q=input.value.trim();hint.hidden=!q;
+   if(!q){hint.textContent="";return;}
+   hint.textContent="Global search filters the existing searchable rows. Open Users or Secure Links / Presence in the sidebar to review their matching records.";
+ });
+ show(location.hash,!!pages[location.hash],false);
 })();
 </script>
 </body></html>
