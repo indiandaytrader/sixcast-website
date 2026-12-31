@@ -1342,6 +1342,7 @@ let scSeenLiveMatchId="",scFinishedAt=0,scFinishedMatchId="";
    hoga. Wapas chalu sirf Studio me Scan/Start ki nayi setting se.
    Remove Link ki khaali setting aate hi sab bot turant band. */
 const SC_LINK_IDLE_MS=900000;
+const SC_TOURNAMENT_IDLE_MS=43200000; /* 31 Dec: tournament link poori raat auto, naya match khud uthaye */
 let scLinkRemoved=false,scTournamentStopped=true,scTournamentNoLiveSince=0,scTournamentStopTimer=0;
 let scScoreStoppedId="",scScoreNoLiveSince=0,scScoreNoLiveId="",scLastSettingUpdatedAt=0,scFirstWorkerSetting=true;
 window.__scLinkRemoved=false;window.__scTournamentStopped=true;window.__scClubBotActive=false;
@@ -1358,9 +1359,9 @@ function scStopTournament(reason){
 }
 function scArmTournamentStop(){
  if(scTournamentStopTimer||scTournamentStopped||!scTournamentNoLiveSince)return;
- const wait=Math.max(0,SC_LINK_IDLE_MS-(Date.now()-scTournamentNoLiveSince));
+ const wait=Math.max(0,SC_TOURNAMENT_IDLE_MS-(Date.now()-scTournamentNoLiveSince));
  scTournamentStopTimer=setTimeout(()=>{scTournamentStopTimer=0;
-  if(!scTournamentStopped&&scTournamentNoLiveSince&&Date.now()-scTournamentNoLiveSince>=SC_LINK_IDLE_MS){
+  if(!scTournamentStopped&&scTournamentNoLiveSince&&Date.now()-scTournamentNoLiveSince>=SC_TOURNAMENT_IDLE_MS){
    if(settings.matchId&&scFinishedMatchId===String(settings.matchId))scScoreStoppedId=String(settings.matchId);
    scStopTournament("15m-no-live");
    try{$("waiting").classList.add("show");}catch(e){}
@@ -1369,7 +1370,7 @@ function scArmTournamentStop(){
 function scNoteTournamentNoLive(since){
  if(scTournamentStopped)return;
  if(!scTournamentNoLiveSince)scTournamentNoLiveSince=since||Date.now();
- if(Date.now()-scTournamentNoLiveSince>=SC_LINK_IDLE_MS){scStopTournament("15m-no-live");return;}
+ if(Date.now()-scTournamentNoLiveSince>=SC_TOURNAMENT_IDLE_MS){scStopTournament("12h-no-live");return;}
  scArmTournamentStop();
 }
 function scWakeLink(){
@@ -1460,7 +1461,7 @@ async function fetchScore(){
       tak aisa rahe to score+tournament bot band, Scan par hi wapas. */
    if(scScoreNoLiveId!==String(id)){scScoreNoLiveId=String(id);scScoreNoLiveSince=Date.now();}
    if(autoTournamentUrl)scNoteTournamentNoLive(scScoreNoLiveSince);
-   if(Date.now()-scScoreNoLiveSince>=SC_LINK_IDLE_MS){scScoreStoppedId=String(id);scStopTournament("15m-no-live");settings.matchId="";try{$("waiting").classList.add("show");}catch(e){}return;}
+   if(Date.now()-scScoreNoLiveSince>=(autoTournamentUrl?SC_TOURNAMENT_IDLE_MS:SC_LINK_IDLE_MS)){scScoreStoppedId=String(id);scStopTournament(autoTournamentUrl?"12h-no-live":"15m-no-live");settings.matchId="";try{$("waiting").classList.add("show");}catch(e){}return;}
   }
   if(scFinished){
    if(scSeenLiveMatchId!==String(id)){
@@ -1699,9 +1700,9 @@ async function autoTournamentTick(){
  if(settings.matchId&&score&&score.loaded!==false&&!scIsFinished(score)&&scSeenLiveMatchId===String(settings.matchId)){scTournamentNoLiveSince=0;return;}
  autoBusy=true;
  try{
-  const urls=["https://auction.sixcast.in/api/tournament-live","https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live","https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live"];
+  const urls=["https://auction.sixcast.in/api/tournament-live","https://sixcast-live-score.majisacctv.workers.dev/api/tournament-live"];
   let live=null;
-  for(const u of urls){try{const r=await fetch(u+"?fast=1&tournamentId="+encodeURIComponent(tid)+"&tournamentUrl="+encodeURIComponent(autoTournamentUrl),{cache:"no-store"});
+  for(const u of urls){try{const _c=new AbortController();const _t=setTimeout(()=>_c.abort(),20000);const r=await fetch(u+"?fast=1&tournamentId="+encodeURIComponent(tid)+"&tournamentUrl="+encodeURIComponent(autoTournamentUrl),{cache:"no-store",signal:_c.signal});clearTimeout(_t);
     if(r.ok){const j=await r.json();if(j&&Array.isArray(j.live)){live=j.live;break;}}}catch(e){}}
   if(live===null){scNoteTournamentNoLive();return;}
   const ids=live.map(x=>String(x.matchId));
@@ -1770,7 +1771,7 @@ setInterval(()=>{if(cardMode&&cardUntil&&Date.now()>cardUntil){cardMode="";rende
    ke nahi aata tha. Har 60s apni hi HTML taaza fetch karke script
    versions compare karo; badla ho to khud reload. Permanent link
    waisa hi, customer ko refresh nahi karna padega. */
-const SC_BUILD="zero-20261230";
+const SC_BUILD="tournament-night-20261231";
 (function(){const mine=[...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).filter(s=>/\.js(\?|$)/.test(s)).join('|');
  let lastCheck=0;
  async function check(){if((window.__scLinkRemoved||window.__scTournamentStopped)&&Date.now()-lastCheck<600000)return;lastCheck=Date.now();try{const r=await fetch(location.pathname+'?vcheck='+Date.now(),{cache:'no-store'});
