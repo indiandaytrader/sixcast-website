@@ -289,7 +289,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               </button>
             </div>
 
-            <div style="background:rgba(255,209,101,.14);border:1px solid #FFD165;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.5;color:#FFE9A8"><strong>STEP 1:</strong> Paste your <strong>LIVE match link or tournament link</strong> in the box below. After Scan, a tournament link watches for a live match for 15 minutes, then stops. Use Remove Link to stop it anytime.<br><strong>STEP 2:</strong> Tap <strong>Scan Match</strong>. &nbsp;<strong>STEP 3:</strong> Tap <strong>Start Match</strong>.</div>
+            <div style="background:rgba(255,209,101,.14);border:1px solid #FFD165;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.5;color:#FFE9A8"><strong>STEP 1:</strong> Paste your <strong>LIVE match link</strong> in the box below. You must paste the match link only — do not paste a tournament link. Use Remove Link to stop it anytime.<br><strong>STEP 2:</strong> Tap <strong>Scan Match</strong>. &nbsp;<strong>STEP 3:</strong> Tap <strong>Start Match</strong>.</div>
 
             <!-- Connected Match Status Bar -->
             <div class="flex flex-wrap items-center justify-between gap-gutter-sm px-gutter-md py-2.5 rounded bg-surface-dim border border-success/40">
@@ -1455,7 +1455,7 @@ if(miniBtns.length){
   var scMain=['Points Table','Playing XI','Best Batsman','Best Bowler','MVP / Best Fielder','Top Scorer','▶ Replay','Hide Card'];
   var scOrdered=scMain.concat(miniNames.filter(function(n){return scMain.indexOf(n)<0;}));
   var scNotice=document.createElement('div'); scNotice.id='sc-mini-notice';
-  scNotice.textContent='Paste your LIVE match link or tournament link above, then tap Scan Match, then Start Match.';
+  scNotice.textContent='Paste your LIVE match link above — match link only, not a tournament link — then tap Scan Match, then Start Match.';
   scNotice.style.cssText='margin:0 0 8px;padding:9px 11px;border:1px solid rgba(255,209,101,.45);border-radius:12px;background:rgba(255,209,101,.10);color:#ffe9b0;font:700 12.5px/1.45 system-ui';
   miniParent.parentElement.insertBefore(scNotice,miniParent);
   miniParent.style.cssText='display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px';
