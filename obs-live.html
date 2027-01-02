@@ -932,7 +932,7 @@ async function drawUltra(viewName,V){
  const frame=now=>{if(myId!==scUltraDrawId)return;
   const p=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-p,3);
   c.save();c.resetTransform();c.clearRect(0,0,1920,1080);
-  c.globalAlpha=e;c.drawImage(buf,0,46*(1-e));c.restore();
+  c.globalAlpha=e;if(viewName==="Strip")c.drawImage(buf,0,140*(1-e));else c.drawImage(buf,-300*(1-e),0);c.restore();
   if(p<1)requestAnimationFrame(frame);else scSwap(buf);};
  requestAnimationFrame(frame);}
 function currentView(){
@@ -1094,7 +1094,7 @@ function careerFor(name,bowl){
 window.__scCareerFor=(n,b)=>careerFor(n,b);
 const autoDone=new Set();
 function queueAuto(k,delay=0,name="",extra=null){
- if(!["newbat","newbowl","retbowl","out","need"].includes(k))return;
+ if(!["newbat","newbowl","retbowl","out","need","thisover"].includes(k))return;
  /* Auto Player Cards OFF: player cards sirf manual button par */
  if(k!=="need"&&window.__scAutoCards===false)return;
  const tag=k+"|"+normP(name)+"|"+(score?.innings||"")+"|"+(extra?.tag||"");
@@ -1104,6 +1104,22 @@ function queueAuto(k,delay=0,name="",extra=null){
  if(k==="newbat"||k==="newbowl")careerFor(name,k==="newbowl").then(c=>{item.career=c;});
  autoQueue.push(item);pumpAuto();}
 window.__scCancelAuto=()=>cancelAuto();
+
+/* ULTRA CARDS (2 Jan 2027, video jaisa): Batsman/Bowler/This-Over/Innings
+   card slide-in ke saath, phir apne aap strip par wapas. */
+function showUltraCard(k,item){
+ if(settings.animOn===false&&k!=="need")return true;
+ const bat=(score&&score.batsmen)||[];
+ if(k==="newbat"||k==="out"){
+  const b=bat.find(x=>normP(x.name)===item.name)||bat.find(x=>x.striker)||bat[0]||{name:item.rawName};
+  cardCtx={batsman:b,newBat:k==="newbat",out:k==="out"};cardMode="batsman";}
+ else if(k==="newbowl"||k==="retbowl"){
+  cardCtx={bowler:(score&&score.bowler)||{name:item.rawName}};cardMode="bowler";}
+ else if(k==="thisover"){cardCtx={};cardMode="thisover";}
+ else if(k==="need"){cardCtx={};cardMode="innings";}
+ else return true;
+ cardUntil=Date.now()+(k==="thisover"?4500:6000);
+ lastRenderSig="";render(true);return true;}
 function pumpAuto(){
  if(autoTimer||!autoQueue.length)return;
  const wait=Math.max(0,autoQueue[0].at-Date.now(),autoBusyUntil-Date.now());
@@ -1119,7 +1135,7 @@ function pumpAuto(){
    autoQueue.shift();pumpAuto();return;}
   if(item.name&&(k==="newbowl"||k==="retbowl")&&score&&normP(score.bowler?.name)!==item.name){
    autoQueue.shift();pumpAuto();return;}
-  const ok=atvSelected()?ATVRoyal.auto(k,item.rawName,item.career):SCSeven.isSeven(tplId())?SCSeven.auto(k,item.rawName,item.career,item.extra):SCManual.auto(k,item.rawName,item.career,item.extra);
+  const ok=isUltra()?showUltraCard(k,item):atvSelected()?ATVRoyal.auto(k,item.rawName,item.career):SCSeven.isSeven(tplId())?SCSeven.auto(k,item.rawName,item.career,item.extra):SCManual.auto(k,item.rawName,item.career,item.extra);
   if(ok){autoQueue.shift();autoBusyUntil=Date.now()+(["newbat","out","newbowl","retbowl"].includes(k)?(tplId()==="obs-league"?8120:7200):4700);}
   else if(++item.tries>14)autoQueue.shift();
   else item.at=Date.now()+1500;
@@ -1246,6 +1262,8 @@ function detect(s){
  if((s.innings||1)>=2&&num(s.target)>0&&(s.balls??0)>0&&(s.balls??0)%6===0&&!s.resultText){
   const ov=Math.floor((s.balls??0)/6);
   if(ov!==needCardOver&&(prev.balls??0)<(s.balls??0)){needCardOver=ov;queueAuto("need",900,"ov"+ov);}}
+ if(isUltra()&&(s.balls??0)>0&&(s.balls??0)%6===0&&(prev.balls??0)<(s.balls??0))
+  queueAuto("thisover",1400,"ov"+((s.balls??0)/6),{tag:"ov"+((s.balls??0)/6)});
  prev=s;}
 let scoreRequest=0,scoreApplied=0,staleScoreKey="",staleScoreSince=0
 let scRevHigh={};
