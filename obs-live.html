@@ -288,7 +288,7 @@ const ULTRA=["ultra-cobalt","ultra-emerald","ultra-glacier","ultra-indigo","ultr
 const LEGACY={"premium-classic":"imperial","solar-alloy":"solar","crimson-carbon":"crimson",
  "ultra":"ultra-cobalt","premium":"imperial"};
 const REMOVED_TPL=new Set(["obs-apex-regent", "obs-apex-icebreaker", "obs-apex-pixel-rush", "obs-apex-marina", "obs-apex-blue-willow", "obs-apex-redline", "obs-apex-malachite", "obs-apex-eclipse", "imperial", "aurora", "crimson", "jade", "platinum", "plum", "sapphire", "solar", "stealth", "titanium", "volt", "ultra-cobalt", "ultra-emerald", "ultra-glacier", "ultra-indigo", "ultra-nova", "ultra-ruby", "ultra-volt"]);
-const SC_ULTRA_PRIVATE=new Set(["ultra-indigo","ultra-volt"]);const SC_ULTRA_OWNERS=new Set(["lakshit1601@gmail.com","selgoyt@gmail.com"]);let scOwnerEmail="";function scUltraAllowed(){return SC_ULTRA_OWNERS.has(String(scOwnerEmail||"").trim().toLowerCase());}function normTpl(t){t=String(t||"").toLowerCase();t=LEGACY[t]||t;if(SC_ULTRA_PRIVATE.has(t))return scUltraAllowed()?t:"obs-ispl-01-gold";return REMOVED_TPL.has(t)?"obs-ispl-01-gold":t;}
+const SC_ULTRA_PRIVATE=new Set(["ultra-indigo","ultra-volt"]);const SC_ULTRA_OWNERS=new Set(["lakshit1601@gmail.com","selgoyt@gmail.com"]);let scOwnerEmail="",scUltraLatched=false;function scUltraAllowed(){if(SC_ULTRA_OWNERS.has(String(scOwnerEmail||"").trim().toLowerCase()))scUltraLatched=true;return scUltraLatched;}function normTpl(t){t=String(t||"").toLowerCase();t=LEGACY[t]||t;if(SC_ULTRA_PRIVATE.has(t))return scUltraAllowed()?t:"obs-ispl-01-gold";return REMOVED_TPL.has(t)?"obs-ispl-01-gold":t;}
 const PACKS={D02:"orbit",D03:"impact",D05:"seam",SPLIT:"split",MATCHPLAY:"matchplay",
  orbit:"orbit",impact:"impact",seam:"seam",split:"split",matchplay:"matchplay"};
 const EVENTS=["fifty","four","freehit","hattrick","hundred","noball","replay","runout","six","wicket"];
@@ -826,7 +826,9 @@ function values(s){
  set("bowler.econ",ctxBowl.name?econ(ctxBowl.runs||0,ctxBowl.overs):"");
  if(cardMode==="bowler"){set("bowler.figures",(ctxBowl.wickets??0)+"-"+(ctxBowl.runs??0));
   set("bowler.spell","("+(ctxBowl.overs??"0.0")+")");}
- for(let i=1;i<=6;i++){set("over.ball"+i,thisOver[i-1]||"");set("over.index"+i,i);}
+ const scInOver=balls%6,scLegal=thisOver.filter(c=>!/(WD|NB)/i.test(String(c))).length;
+ const scChips=scInOver>0&&scLegal<scInOver?[...Array(scInOver-scLegal).fill("\u2022"),...thisOver]:thisOver;
+ for(let i=1;i<=6;i++){set("over.ball"+i,scChips[i-1]||"");set("over.index"+i,i);}
  set("over.number","OVER "+(Math.floor(balls/6)+(balls%6?1:0)||1));
  set("over.runs",overRuns+" RUNS");set("over.wickets",overWkts+" WKTS");
  bc.slice(0,11).forEach((b,i)=>{const n=i+1;
@@ -893,17 +895,21 @@ async function drawPremium(viewName,V){
   const cap=fontDef.capRatio||0.7;const px=parseFloat(ctx.font.match(/([\d.]+)px/)[1]);
   ctx.fillText(text,f.anchor[0],f.anchor[1]+px*cap/2);}
  try{ctx.letterSpacing="0px";}catch(e){}scSwap(buf);}
+let scUltraBuf=null,scUltraDrawId=0,scUltraAnimKey="";
 async function drawUltra(viewName,V){
  const t=tplId();const fields=layout.fields[viewName];if(!fields)return;
- const buf=scBuffer();const ctx=buf.getContext("2d");ctx.clearRect(0,0,1920,1080);
+ const myId=++scUltraDrawId;
+ /* BLINK FIX: plate pehle load, buffer baad me clear. Apna alag buffer,
+    purani draw nayi ko clear/swap nahi karegi. */
  const plate=await loadImg(ASSETS+t+"/"+viewName+".webp");
+ if(myId!==scUltraDrawId)return;
+ if(!scUltraBuf){scUltraBuf=document.createElement("canvas");scUltraBuf.width=1920;scUltraBuf.height=1080;}
+ const buf=scUltraBuf;const ctx=buf.getContext("2d");ctx.clearRect(0,0,1920,1080);
  if(plate)ctx.drawImage(plate,0,0,1920,1080);
  for(const f of fields){
   let text=V[f.id];
-  /* V me key hai par khaali hai = jaanboojh kar band (jaise pehli innings
-     me OFF/TARGET label) - sample label wapas mat lao. */
   if(text===""&&Object.prototype.hasOwnProperty.call(V,f.id))continue;
-  if(text===undefined||text===""){ /* labels/columns use sample */
+  if(text===undefined||text===""){
    if(/^(label\.|.*Label$|bat\.column\.|bat\.wide\.|bowl\.column\.|bowl\.wide\.|batter\.title|bowler\.title|over\.title|team\.title|fall\.heading)/.test(f.id)
       &&!/bat\.wide\.(name|status|runs|balls|fours|sixes|sr)|bowl\.wide\.(name|overs|maidens|runs|wickets|econ|dots)/.test(f.id))
     text=f.sample||""; else continue;}
@@ -915,9 +921,20 @@ async function drawUltra(viewName,V){
   ctx.font="700 "+px+"px 'SC-"+f.font+"',Arial";
   try{ctx.letterSpacing=(f.tracking||0)+"px";}catch(e){}
   fitText(ctx,text,px,(f.maxWidth||600)/(f.scaleX||1));
-  ctx.fillStyle=(/^over\.ball\d$/.test(f.id)&&(f.color||"").toLowerCase()==="#ffffff")?"#0a204e":(f.color||"#fff");ctx.textAlign=f.align||"left";ctx.textBaseline="middle";
+  ctx.fillStyle=/^over\.ball\d$/.test(f.id)?"#ffffff":(f.color||"#fff");ctx.textAlign=f.align||"left";ctx.textBaseline="middle";
   ctx.fillText(text,0,1);ctx.restore();}
- try{ctx.letterSpacing="0px";}catch(e){}scSwap(buf);}
+ try{ctx.letterSpacing="0px";}catch(e){}
+ /* ANIMATION: sirf pehli baar / ball badalne par slide-in, baaki stable */
+ const animKey=t+"|"+viewName+"|"+(score?score.balls:"")+"|"+((score&&score.thisOver)||[]).length;
+ if(settings.animOn===false||animKey===scUltraAnimKey){scUltraAnimKey=animKey;scSwap(buf);return;}
+ scUltraAnimKey=animKey;
+ const c=$("cv").getContext("2d"),t0=performance.now(),dur=460;
+ const frame=now=>{if(myId!==scUltraDrawId)return;
+  const p=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-p,3);
+  c.save();c.resetTransform();c.clearRect(0,0,1920,1080);
+  c.globalAlpha=e;c.drawImage(buf,0,46*(1-e));c.restore();
+  if(p<1)requestAnimationFrame(frame);else scSwap(buf);};
+ requestAnimationFrame(frame);}
 function currentView(){
  const card=cardMode&&(cardUntil===0||Date.now()<cardUntil)?cardMode:"";
  if(isUltra()){
@@ -1548,7 +1565,7 @@ let scWorkerSettingsSeen=false,scWorkerMatchSeen=false,scSettingsStartedAt=Date.
 let scLastWorkerAt=+(sessionStorage.getItem("scLastWorkerAt-"+(q.get("t")||""))||0); /* JAD FIX: reload ke baad bhi purani stamp wali Worker copy peeche nahi karegi */
 async function applySettings(d,src){
  if(!d||!Object.keys(d).length)return;
- if(d.ownerEmail!==undefined)scOwnerEmail=String(d.ownerEmail||"");
+ if(d.ownerEmail)scOwnerEmail=String(d.ownerEmail); /* khaali ownerEmail par Ultra flip nahi (blink fix) */
  if(src==="worker"&&(d.matchId!==undefined||d.matchLink!==undefined||d.template)){
    /* 30 Dec 0/0 jad: refresh ke baad sessionStorage ki aage wali
       stamp asal setting ko hamesha rok deti thi, match load hi nahi
