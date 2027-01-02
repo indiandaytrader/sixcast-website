@@ -288,7 +288,7 @@ const ULTRA=["ultra-cobalt","ultra-emerald","ultra-glacier","ultra-indigo","ultr
 const LEGACY={"premium-classic":"imperial","solar-alloy":"solar","crimson-carbon":"crimson",
  "ultra":"ultra-cobalt","premium":"imperial"};
 const REMOVED_TPL=new Set(["obs-apex-regent", "obs-apex-icebreaker", "obs-apex-pixel-rush", "obs-apex-marina", "obs-apex-blue-willow", "obs-apex-redline", "obs-apex-malachite", "obs-apex-eclipse", "imperial", "aurora", "crimson", "jade", "platinum", "plum", "sapphire", "solar", "stealth", "titanium", "volt", "ultra-cobalt", "ultra-emerald", "ultra-glacier", "ultra-indigo", "ultra-nova", "ultra-ruby", "ultra-volt"]);
-function normTpl(t){t=String(t||"").toLowerCase();t=LEGACY[t]||t;return REMOVED_TPL.has(t)?"obs-ispl-01-gold":t;}
+const SC_ULTRA_PRIVATE=new Set(["ultra-indigo","ultra-volt"]);const SC_ULTRA_OWNERS=new Set(["lakshit1601@gmail.com","selgoyt@gmail.com"]);let scOwnerEmail="";function scUltraAllowed(){return SC_ULTRA_OWNERS.has(String(scOwnerEmail||"").trim().toLowerCase());}function normTpl(t){t=String(t||"").toLowerCase();t=LEGACY[t]||t;if(SC_ULTRA_PRIVATE.has(t))return scUltraAllowed()?t:"obs-ispl-01-gold";return REMOVED_TPL.has(t)?"obs-ispl-01-gold":t;}
 const PACKS={D02:"orbit",D03:"impact",D05:"seam",SPLIT:"split",MATCHPLAY:"matchplay",
  orbit:"orbit",impact:"impact",seam:"seam",split:"split",matchplay:"matchplay"};
 const EVENTS=["fifty","four","freehit","hattrick","hundred","noball","replay","runout","six","wicket"];
@@ -1548,6 +1548,7 @@ let scWorkerSettingsSeen=false,scWorkerMatchSeen=false,scSettingsStartedAt=Date.
 let scLastWorkerAt=+(sessionStorage.getItem("scLastWorkerAt-"+(q.get("t")||""))||0); /* JAD FIX: reload ke baad bhi purani stamp wali Worker copy peeche nahi karegi */
 async function applySettings(d,src){
  if(!d||!Object.keys(d).length)return;
+ if(d.ownerEmail!==undefined)scOwnerEmail=String(d.ownerEmail||"");
  if(src==="worker"&&(d.matchId!==undefined||d.matchLink!==undefined||d.template)){
    /* 30 Dec 0/0 jad: refresh ke baad sessionStorage ki aage wali
       stamp asal setting ko hamesha rok deti thi, match load hi nahi
