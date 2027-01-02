@@ -4911,7 +4911,7 @@ window.SIXCAST_DATA = {
     botMessages: [
       {
         from: 'bot',
-        text: 'Welcome to SixCast! I can help you with Studio setup, the Google Play Android app, iPhone/PRISM Live, all original transparent overlays, or connect you straight to WhatsApp (+91 80031 46070).',
+        text: 'Welcome to SixCast! I can help you with Studio setup, the Google Play Android app, iPhone/PRISM Live, all original transparent overlays.',
       },
     ],
     wizard: { step: 0, device: '', source: '', stripId: 'obs-five-royal-garnet' },
@@ -5936,10 +5936,10 @@ window.SIXCAST_DATA = {
   function botReply(q) {
     const t = q.toLowerCase(); const diag=botDiagnosis();
     if(t.includes('report')||t.includes('still not')||t.includes('nahi ho raha')||t.includes('major')||t.includes('team ko bhejo')){
-      return 'Theek hai, ye badi problem team solve karegi. Neeche "📩 Report to Team (WhatsApp)" button dabao — problem, page aur error pehle se bhara milega. Screenshot attach karke bhej do, Bhanu bhai ki team WhatsApp par hi solve karke reply karegi.';
+      state.botShowReport=true; return 'Theek hai, ye badi problem team solve karegi. Neeche "📩 Report to Team (WhatsApp)" button dabao — problem, page aur error pehle se bhara milega. Screenshot attach karke bhej do, Bhanu bhai ki team WhatsApp par hi solve karke reply karegi.';
     }
     for(const [re,ans] of BOT_KB){ if(re.test(t)) return ans; }
-    if(t.includes('problem')||t.includes('error')||t.includes('not working')||t.includes('help me')||t.includes('check my')||t.includes('diagnos')) {
+    state.botProblemCount=(state.botProblemCount||0)+1; if(state.botProblemCount>=3) state.botShowReport=true; if(t.includes('problem')||t.includes('error')||t.includes('not working')||t.includes('help me')||t.includes('check my')||t.includes('diagnos')) {
       return diag || 'Tell me where you are stuck: Scan, Login, Start, Secure Link, or strip not showing in OBS/vMix/PRISM? Tap a button below.';
     }
     if(t.includes('scan')||t.includes('match not')||t.includes('link not')) {
@@ -5963,7 +5963,7 @@ window.SIXCAST_DATA = {
     }
     if (t.includes('auction')) return 'SixCast Auction Arena: open #/auction for live bidding with CricHeroes stats.';
     if (t.includes('whatsapp') || t.includes('human') || t.includes('contact') || t.includes('help')) {
-      return 'WhatsApp par screenshot bhej do, team help karegi: +91 80031 46070, ya email email@sixcast.in.';
+      state.botShowReport=true; return 'Pehle main solve karne ki koshish karta hoon — problem likho. Na ho to neeche Report button se screenshot ke saath team ko bhej dena.';
     }
     return diag || 'Main help kar sakta hoon: Scan problem, Login/Register, OBS, vMix, iPhone/PRISM, Secure Link, strip change, Android update. Neeche button dabao ya apni problem likho.';
   }
@@ -5981,7 +5981,7 @@ window.SIXCAST_DATA = {
           <button type="button" class="bot-chip" data-bot-quick="OBS catalogue transparent PNG">61 Original Strips</button>
           <button type="button" class="bot-chip" data-bot-quick="Auction Arena">Auction Arena</button>
           <a href="${D.brand.playStoreUrl}" target="_blank" rel="noopener noreferrer" class="bot-chip" style="border-color:rgba(242,193,78,0.45);color:var(--brass);">Update on Google Play ↗</a>
-          <a href="${botReportLink(state.lastToast||'')}" target="_blank" rel="noopener noreferrer" class="bot-chip" style="border-color:rgba(37,211,102,0.45);color:#4ADE80;">📩 Report to Team (WhatsApp)</a>
+          ${state.botShowReport?`<a href="${botReportLink(state.lastToast||'')}" target="_blank" rel="noopener noreferrer" class="bot-chip" style="border-color:rgba(37,211,102,0.45);color:#4ADE80;">📩 Report to Team (WhatsApp)</a>`:''}
         </div>
       `;
       body.scrollTop = body.scrollHeight;
