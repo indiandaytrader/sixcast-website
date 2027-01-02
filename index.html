@@ -6655,5 +6655,14 @@ window.SIXCAST_DATA = {
 })();
 
 </script>
+<div id="scBotBubble" style="display:none;position:fixed;right:86px;bottom:26px;z-index:9998;background:#1b2338;color:#fff;border:1px solid rgba(242,193,78,.5);border-radius:14px;padding:10px 12px;font-size:13px;max-width:220px;box-shadow:0 8px 24px rgba(0,0,0,.4);cursor:pointer">👋 Any problem? Yahan tap karo, main help karta hoon <span id="scBotBubbleX" style="float:right;margin-left:8px;opacity:.7">✕</span></div>
+<script>(function(){var n=0,stop=false;try{stop=sessionStorage.getItem('scBubbleStop')==='1'}catch(e){}
+function show(){if(stop||n>=3)return;var b=document.getElementById('scBotBubble');var d=document.getElementById('botDrawer');if(!b||(d&&d.classList.contains('is-open')))return;b.style.display='block';n++;setTimeout(function(){b.style.display='none'},5000);}
+setInterval(show,9000);setTimeout(show,9000);
+document.addEventListener('click',function(e){var b=document.getElementById('scBotBubble');if(!b)return;
+if(e.target.id==='scBotBubbleX'){e.stopPropagation();b.style.display='none';n=3;try{sessionStorage.setItem('scBubbleStop','1')}catch(e){}return;}
+if(e.target.closest&&e.target.closest('#scBotBubble')){b.style.display='none';n=3;try{sessionStorage.setItem('scBubbleStop','1')}catch(e){}var t=document.getElementById('botToggleBtn');if(t)t.click();}
+if(e.target.closest&&e.target.closest('#botToggleBtn')){b.style.display='none';n=3;try{sessionStorage.setItem('scBubbleStop','1')}catch(e){}}
+});})();</script>
 </body>
 </html>
