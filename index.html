@@ -4866,7 +4866,7 @@ window.SIXCAST_DATA = {
 
   const initStreams = Array.isArray(saved.streams) && saved.streams.length ? saved.streams : [defaultStream()];
   initStreams.forEach((st) => {
-    if (!D.strips.some((x) => x.id === st.stripId)) st.stripId = 'obs-five-royal-garnet';
+    if (!D.strips.some((x) => x.id === st.stripId) && st.stripId !== 'ultra-indigo' && st.stripId !== 'ultra-volt') st.stripId = 'obs-five-royal-garnet';
     if (!st.secureLink) st.secureLink = buildSecureLink(st);
   });
 
@@ -4933,7 +4933,22 @@ window.SIXCAST_DATA = {
     return state.streams.find((s) => s.id === state.activeStreamId) || state.streams[0];
   }
   function getStrip(id) {
-    return D.strips.find((s) => s.id === id) || D.strips.find((s) => s.num === '02') || D.strips[0];
+    return scVisibleStrips().find((s) => s.id === id) || D.strips.find((s) => s.num === '02') || D.strips[0];
+  }
+  /* 2 Jan 2027: Ultra Indigo/Volt sirf lakshit1601 + selgoyt ke liye,
+     catalogue/Studio me top 1-2. Baaki users ke liye band, order same. */
+  const SC_ULTRA_PRIVATE_STRIPS = [
+    { num: '01', id: 'ultra-indigo', name: 'Ultra Indigo', desc: 'Ultra Pack', pack: 'Ultra', isNew: true,
+      png: 'https://sixcast-obs-assets.sixcast.workers.dev/ultra-indigo/Strip.webp', w: 1762, h: 124 },
+    { num: '02', id: 'ultra-volt', name: 'Ultra Volt', desc: 'Ultra Pack', pack: 'Ultra', isNew: true,
+      png: 'https://sixcast-obs-assets.sixcast.workers.dev/ultra-volt/Strip.webp', w: 1758, h: 104 },
+  ];
+  function scUltraAllowed() {
+    const e = String((state.user && state.user.email) || '').trim().toLowerCase();
+    return e === 'lakshit1601@gmail.com' || e === 'selgoyt@gmail.com';
+  }
+  function scVisibleStrips() {
+    return scUltraAllowed() ? [...SC_ULTRA_PRIVATE_STRIPS, ...D.strips] : D.strips;
   }
   function getFeedSrc(id) {
     const f = D.cameraFeeds.find((c) => c.id === id) || D.cameraFeeds[0];
@@ -5268,7 +5283,7 @@ window.SIXCAST_DATA = {
 
   function renderGraphics() {
     const packs = ['All', 'Apex (New)', 'Club T10', 'Five Series', 'Matchday Series', 'ISPL Series', 'League Series', 'Pro Series', 'Slim Series', 'Motion Series', 'Diamond Series', 'Apex Series', 'Four Series', 'Editorial Series'];
-    const filtered = D.strips.filter((s) => {
+    const filtered = scVisibleStrips().filter((s) => {
       const packOk = state.catalogPack === 'All' || s.pack === state.catalogPack;
       const q = state.catalogSearch.trim().toLowerCase();
       return packOk && (!q || s.name.toLowerCase().includes(q) || s.num.toLowerCase().includes(q) || s.pack.toLowerCase().includes(q));
@@ -5321,7 +5336,7 @@ window.SIXCAST_DATA = {
     const anim = D.animations.find((a) => a.id === stream.anim) || D.animations[0];
     const activeModCount = D.overlayModules.filter((m) => state.studioModules[m.id]).length;
     const dsQuery = state.designSelectSearch.trim().toLowerCase();
-    const selectableStrips = D.strips.filter((st) => !dsQuery || st.name.toLowerCase().includes(dsQuery) || st.num.toLowerCase().includes(dsQuery) || st.pack.toLowerCase().includes(dsQuery));
+    const selectableStrips = scVisibleStrips().filter((st) => !dsQuery || st.name.toLowerCase().includes(dsQuery) || st.num.toLowerCase().includes(dsQuery) || st.pack.toLowerCase().includes(dsQuery));
     const matchSlug = String(stream.url || '').split('/').filter(Boolean).pop() || '';
     const matchLabel = stream.matchTitle || matchSlug.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
@@ -6327,7 +6342,7 @@ window.SIXCAST_DATA = {
         const st = currentStream();
         if(!st.scanned||!st.matchId){ showToast('Scan match first, then Start'); return; }
         const animCode=(D.animations.find(a=>a.id===st.anim)||D.animations[0]).code;
-        const body={matchId:String(st.matchId),template:st.stripId,animation:animCode,animOn:!st.animOff,noLock:true,linkActive:true,matchLink:st.url,tournamentUrl:'bt:'+demoToken(st),updatedAt:Date.now()};
+        const body={matchId:String(st.matchId),template:st.stripId,ownerEmail:String((state.user&&state.user.email)||''),animation:animCode,animOn:!st.animOff,noLock:true,linkActive:true,matchLink:st.url,tournamentUrl:'bt:'+demoToken(st),updatedAt:Date.now()};
         showToast('Starting…');
         fetch('https://sixcast-obs-assets.sixcast.workers.dev/settings/'+encodeURIComponent(demoToken(st)),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'})
         .then(r=>{ if(!r.ok) throw new Error('Settings '+r.status); st.startedCount=(st.startedCount||0)+1; st.secureLink=buildSecureLink(st); st.lastStartedAt='Updated '+new Date().toLocaleTimeString(); persist(); showToast('Started! Secure Link ready below'); render(false); })
