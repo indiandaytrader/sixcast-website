@@ -4845,7 +4845,7 @@ window.SIXCAST_DATA = {
     lastStartedAt: 'Ready',
   });
 
-  function demoToken(st){ if(!st.token){ const a=new Uint8Array(18); crypto.getRandomValues(a); st.token='demo'+Array.from(a,b=>b.toString(16).padStart(2,'0')).join(''); } return st.token; }
+  function demoToken(st){ if(!st.token){ const a=new Uint8Array(16); crypto.getRandomValues(a); st.token=Array.from(a,b=>b.toString(16).padStart(2,'0')).join(''); } return st.token; }
   function buildSecureLink(st) {
     const animCode = (D.animations.find((a) => a.id === st.anim) || D.animations[0]).code;
     return `https://sixcast.in/obs-live.html?t=${demoToken(st)}&tpl=${st.stripId}&animOn=${st.animOff ? '0' : '1'}&anim=${animCode}&sv=2`;
