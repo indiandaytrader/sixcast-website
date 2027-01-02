@@ -372,7 +372,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 <script>
 /* Backend wiring only — Stitch design unchanged */
 (function(){
-var APK="https://github.com/indiandaytrader/sixcast-website/releases/download/v1.5.141/SixCast.apk", WIN="https://sixcast.in/download/sixcast-studio/SixCast-Studio-Setup-1.0.4.exe?v=2";
+var APK="https://play.google.com/store/apps/details?id=in.sixcast.app", WIN="https://sixcast.in/download/sixcast-studio/SixCast-Studio-Setup-1.0.4.exe?v=2";
 document.querySelectorAll('a,button').forEach(function(el){
   var t=(el.textContent||'').trim();
   if(/Download Android App|Download SixCast\.apk|Download App \(APK\)|Download SixCast Android App/.test(t)){el.addEventListener('click',function(e){e.preventDefault();location.href=APK;});}

@@ -214,7 +214,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
             <a href="#download-apk" class="gold-cta-glow inline-flex items-center gap-gutter-sm px-gutter-lg py-3.5 rounded bg-primary text-on-primary hover:bg-primary-container font-label text-label-lg">
               <span class="material-symbols-outlined text-headline-md" aria-hidden="true">download</span>
-              <span data-design-text-token="label-lg">Download SixCast.apk</span>
+              <span data-design-text-token="label-lg">Get it on Google Play</span>
             </a>
           </div>
         </div>
@@ -289,7 +289,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
         <button type="button" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-3 rounded bg-primary text-on-primary hover:bg-primary-container font-label text-label-lg cursor-pointer">
           <span class="material-symbols-outlined text-headline-md" aria-hidden="true">android</span>
-          <span data-design-text-token="label-lg">Download App (APK)</span>
+          <span data-design-text-token="label-lg">Get it on Google Play</span>
         </button>
       </section>
 
@@ -348,7 +348,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 <script>
 /* Backend wiring only — Stitch design unchanged */
 (function(){
-var APK="https://github.com/indiandaytrader/sixcast-website/releases/download/v1.5.138/SixCast.apk", WIN="https://sixcast.in/download/sixcast-studio/SixCast-Studio-Setup-1.0.4.exe?v=2";
+var APK="https://play.google.com/store/apps/details?id=in.sixcast.app", WIN="https://sixcast.in/download/sixcast-studio/SixCast-Studio-Setup-1.0.4.exe?v=2";
 document.querySelectorAll('a,button').forEach(function(el){
   var t=(el.textContent||'').trim();
   if(/Download Android App|Download SixCast\.apk|Download App \(APK\)|Download SixCast Android App/.test(t)){el.addEventListener('click',function(e){e.preventDefault();location.href=APK;});}
