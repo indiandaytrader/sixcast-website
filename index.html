@@ -4946,7 +4946,7 @@ window.SIXCAST_DATA = {
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
-  function showToast(msg) {
+  function showToast(msg) { state.lastToast=String(msg||''); state.lastToastAt=Date.now();
     const el = $('#toast');
     if (!el) return;
     el.textContent = msg;
@@ -5898,27 +5898,74 @@ window.SIXCAST_DATA = {
   /* =========================================================================
      Working SixCast Support Bot & Setup Wizard Bot
      ========================================================================= */
+  function botContext(){
+    const st=currentStream(); const strip=getStrip(st.stripId);
+    const toast=(state.lastToast&&Date.now()-(state.lastToastAt||0)<300000)?state.lastToast:'';
+    return {route:state.route,user:!!state.user,url:st.url||'',scanned:!!st.scanned,matchTitle:st.matchTitle||'',strip:strip.num+' '+strip.name,anim:st.animOff?'OFF':st.anim,started:(st.startedCount||0)>0,secure:!!st.secureLink,toast};
+  }
+  function botDiagnosis(){
+    const c=botContext(); const t=c.toast.toLowerCase();
+    if(t.includes('match id not found')) return 'I can see the error: "Match ID not found in link". Fix: 1) Open the live match in CricHeroes/CricAce, 2) Share -> Copy link (full match link, not tournament/home page), 3) Paste it in Studio and tap Scan again. Wait 30-60 seconds if the match just started.';
+    if(t.includes('match not loaded')||t.includes('scan failed')) return 'I can see Scan did not load the match yet. Fix: 1) Check the match is LIVE and scoring has started, 2) Wait 30-60 seconds, 3) Tap Scan again. If still failing, paste a fresh match link (not an old one) and scan.';
+    if(t.includes('paste match link')) return 'I can see no match link was pasted. Fix: 1) Copy the live match link from CricHeroes/CricAce, 2) Paste it in the Match Link box, 3) Tap Scan.';
+    if(t.includes('scan match first')) return 'I can see Start was pressed before Scan. Fix: 1) Paste match link, 2) Tap Scan and wait for "Match found", 3) Choose design + animation, 4) Then tap Start.';
+    if(t.includes('start failed')||t.includes('settings ')) return 'I can see Start failed: "'+c.toast+'". Fix: 1) Check internet, 2) Tap Scan again, 3) Tap Start once more. If it repeats, screenshot this error and send on WhatsApp +91 80031 46070.';
+    if(c.route==='login'&&!c.user) return 'You are on the Login page and not signed in. Fix: use Continue with Google, or Register Free with Name, Mobile Number, Email, Password, Confirm Password, then Sign Up. Use the same email every time.';
+    if(c.route==='studio'&&!c.scanned) return 'You are in Studio and no match is scanned yet. Next step: 1) Paste live match link, 2) Tap Scan, 3) Wait for Match found, 4) Choose design ('+c.strip+' selected) + animation ('+c.anim+'), 5) Tap Start, 6) Copy Secure Link below.';
+    if(c.route==='studio'&&c.scanned&&!c.started) return 'Match found: '+c.matchTitle+'. Design '+c.strip+', animation '+c.anim+'. Next step: tap Start, then copy the Secure Link below Start and paste it in OBS/vMix/PRISM.';
+    if(c.route==='studio'&&c.started) return 'All ready: '+c.matchTitle+', design '+c.strip+', animation '+c.anim+'. Copy the Secure Link below Start. To change strip during match: pick new design, tap Start once, strip updates automatically — do not paste a new link.';
+    return '';
+  }
+
+  const BOT_KB=[
+   [/price|cost|free|charge|paid/,'SixCast is 100% FREE — Studio, OBS/vMix strip, Android app, sab free. Koi payment nahi.'],
+   [/download|install/,'Android: Google Play se install karo https://play.google.com/store/apps/details?id=in.sixcast.app . Windows Studio: sixcast.in par Windows page. iPhone: PRISM Live app + Secure Link.'],
+   [/youtube|live kaise|go live/,'Live: Android app me camera + match select karke Go Live, ya OBS/vMix/PRISM me Secure Link laga ke apne YouTube par live karo.'],
+   [/tournament link/,'Tournament link Scan karo — live match khud uth jayega. Match live na ho to match link paste karo.'],
+   [/score late|delay|slow|score nahi badh/,'Score late ho to: 1) CricHeroes me scoring chal raha hai check karo, 2) Studio me Scan+Start dobara dabao, 3) OBS Browser source refresh karo. Phir bhi late ho to "Report problem" dabao, screenshot ke saath team ko bhejo.'],
+   [/animation off/,'Animation OFF: Studio me Animation OFF button dabao, phir Start dabao. Animation band rahegi.'],
+   [/points table|toss|squad|playing/,'Extra cards (Points Table/Toss/Squad) Studio ke toggles folder me hain — open karo, on karo, folder close karo, phir Start dabao.'],
+   [/auction/,'Auction Arena: #/auction open karo, tournament banao, players add karo, live bidding chalegi.'],
+   [/windows|pc studio/,'Windows Studio website ke Windows page se milega. OBS/vMix ke liye Secure Link hi kaafi hai.'],
+  ];
+  function botReportLink(problem){
+    const c=botContext();
+    const msg='SixCast Problem Report\nProblem: '+(problem||'Not solved by bot')+'\nPage: '+c.route+'\nError shown: '+(c.toast||'none')+'\nMatch: '+(c.matchTitle||'not scanned')+'\nDesign: '+c.strip+' | Animation: '+c.anim+'\nStarted: '+(c.started?'yes':'no')+'\n(Screenshot attach kar raha hoon)';
+    return 'https://wa.me/918003146070?text='+encodeURIComponent(msg);
+  }
   function botReply(q) {
-    const t = q.toLowerCase();
+    const t = q.toLowerCase(); const diag=botDiagnosis();
+    if(t.includes('report')||t.includes('still not')||t.includes('nahi ho raha')||t.includes('major')||t.includes('team ko bhejo')){
+      return 'Theek hai, ye badi problem team solve karegi. Neeche "📩 Report to Team (WhatsApp)" button dabao — problem, page aur error pehle se bhara milega. Screenshot attach karke bhej do, Bhanu bhai ki team WhatsApp par hi solve karke reply karegi.';
+    }
+    for(const [re,ans] of BOT_KB){ if(re.test(t)) return ans; }
+    if(t.includes('problem')||t.includes('error')||t.includes('not working')||t.includes('help me')||t.includes('check my')||t.includes('diagnos')) {
+      return diag || 'Tell me where you are stuck: Scan, Login, Start, Secure Link, or strip not showing in OBS/vMix/PRISM? Tap a button below.';
+    }
+    if(t.includes('scan')||t.includes('match not')||t.includes('link not')) {
+      return (diag&&diag.includes('Scan')?diag+' ':'')+'Scan fix: 1) Paste the full LIVE match link (CricHeroes/CricAce Share -> Copy link), 2) Tap Scan, 3) Wait for Match found. Tournament link works only when a match is live in it. If "Match not loaded yet", wait 30-60 seconds and scan again.';
+    }
+    if(t.includes('vmix')) return 'vMix setup: 1) Studio me match Scan karo, design+animation choose karke Start dabao, 2) Secure Link Copy karo, 3) vMix -> Add Input -> Web Browser, 4) Paste link, Width 1920 Height 1080, OK. Strip na dikhe to: link fresh copy karo, input ko top layer par rakho, aur Start ek baar phir dabao.';
+    if(t.includes('obs')&&!t.includes('catalogue')) return 'OBS setup: 1) Studio me Scan -> design -> animation -> Start, 2) Secure Link Copy, 3) OBS -> Sources + -> Browser, 4) Paste link, Width 1920 Height 1080, OK. Strip na dikhe to Browser source ko sabse upar rakho, refresh dabao, aur check karo Start press hua tha.';
+    if(t.includes('iphone')||t.includes('ios')||t.includes('prism')) return 'iPhone/PRISM: 1) Studio se Secure Link Copy karo, 2) PRISM Live -> My Studio -> Widget -> Web, 3) Paste link. Strip bottom me aayegi. Na dikhe to widget size full screen karo aur link dobara paste karo.';
+    if(t.includes('login')||t.includes('register')||t.includes('sign up')||t.includes('account')||t.includes('password')) return 'Login/Register: Continue with Google use karo, ya Register Free me Name, Mobile Number, Email, Password, Confirm Password bhar ke Sign Up dabao. Password mismatch aaye to dono password same rakho. Login ke baad Account par click karke Sign out hota hai.';
+    if(t.includes('secure')||t.includes('copy link')) return 'Secure Link: pehle Scan se Match found karo, design+animation choose karo, phir Start dabao — Secure Link Start ke just neeche milega, Copy Link dabao. Match ke beech strip badalna ho to nayi design choose karke Start ek baar dabao, naya link paste mat karo.';
+    if(t.includes('strip')&&(t.includes('change')||t.includes('badal'))) return 'Strip change during match: Studio me nayi design choose karo, phir Start ek baar dabao. Strip OBS/vMix/PRISM me khud badal jayegi — naya link paste karne ki zaroorat nahi.';
+    if(t.includes('not showing')||t.includes('nahi dikh')||t.includes('blank')||t.includes('waiting')) return 'Strip not showing fix: 1) Studio me Match found + Start press confirm karo, 2) Secure Link fresh Copy karke OBS/vMix/PRISM me dobara paste karo, 3) Browser source refresh karo, 4) Source ko top layer par rakho. "Waiting" dikhe to match live scoring check karke Scan+Start dobara karo.';
     if (t.includes('play') || t.includes('android') || t.includes('app') || t.includes('update')) {
-      return `Install or update SixCast: Cricket Live Stream directly on Google Play: https://play.google.com/store/apps/details?id=in.sixcast.app (listing: in.sixcast.app). Zero watermarks, free forever.`;
+      return 'Install or update SixCast from Google Play: https://play.google.com/store/apps/details?id=in.sixcast.app — Update button dabao, app khud update ho jayegi. 100% FREE hai.';
     }
-    if (t.includes('studio') || t.includes('start') || t.includes('secure') || t.includes('change strip')) {
-      return `In SixCast Studio, follow the Start flow: 1) Pick a Design from the collapsible select, 2) Choose an Animation (or Animation OFF), 3) Click Start to generate your Secure Link. To change the strip during a live match, pick the new strip and click Start again.`;
+    if (t.includes('studio') || t.includes('start')) {
+      return diag || 'Studio flow: 1) Match Link paste karo, 2) Scan, 3) Match found, 4) Design choose karo, 5) Animation ya Animation OFF, 6) Start, 7) Neeche Secure Link Copy karo.';
     }
-    if (t.includes('iphone') || t.includes('ios') || t.includes('prism')) {
-      return `SixCast for iPhone is OPEN for everyone — no invite needed. Copy your Secure Link from Studio, open PRISM Live Studio → My Studio → Widget → Web, paste the link, and go live.`;
+    if (t.includes('strip') || t.includes('catalogue') || t.includes('catalog') || t.includes('transparent') || t.includes('png')) {
+      return 'All 61 original SixCast strips are in the Catalogue (#/graphics), watermark-free. Studio me design choose karke Start dabao.';
     }
-    if (t.includes('strip') || t.includes('catalogue') || t.includes('catalog') || t.includes('obs') || t.includes('transparent') || t.includes('png')) {
-      return `All 61 original SixCast overlays (8 NEW Apex N1–N8 at top + all 53 numbered 01–53) are included as true transparent alpha PNGs with zero background box. Check the Catalogue page (#/graphics) to verify transparency or download PNGs.`;
-    }
-    if (t.includes('auction')) {
-      return `SixCast Auction Arena gives your tournament a live bidding stage with CricHeroes career stats, server timer, digital captain paddles, and automatic squad purse updates. Open #/auction to try it live.`;
-    }
+    if (t.includes('auction')) return 'SixCast Auction Arena: open #/auction for live bidding with CricHeroes stats.';
     if (t.includes('whatsapp') || t.includes('human') || t.includes('contact') || t.includes('help')) {
-      return `Tap the WhatsApp Support chip below to chat directly with SixCast at +91 80031 46070, or email email@sixcast.in.`;
+      return 'WhatsApp par screenshot bhej do, team help karegi: +91 80031 46070, ya email email@sixcast.in.';
     }
-    return `I can help with: Studio Start flow, Android app (Google Play), iPhone / PRISM Live, the 61 original transparent overlays, Auction Arena, or direct WhatsApp handoff (+91 80031 46070). Tap a quick reply below!`;
+    return diag || 'Main help kar sakta hoon: Scan problem, Login/Register, OBS, vMix, iPhone/PRISM, Secure Link, strip change, Android update. Neeche button dabao ya apni problem likho.';
   }
 
   function renderBotBody() {
@@ -5928,13 +5975,13 @@ window.SIXCAST_DATA = {
       body.innerHTML = `
         ${state.botMessages.map((m) => `<div class="bot-msg bot-msg--${m.from}">${m.text}</div>`).join('')}
         <div class="bot-replies">
-          <button type="button" class="bot-chip" data-bot-quick="Studio Start flow">Studio Start flow</button>
+          <button type="button" class="bot-chip" data-bot-quick="Check my problem">🔍 Check my problem</button><button type="button" class="bot-chip" data-bot-quick="Scan failed match not found">Scan failed</button><button type="button" class="bot-chip" data-bot-quick="Strip not showing waiting">Strip not showing</button><button type="button" class="bot-chip" data-bot-quick="OBS setup">OBS setup</button><button type="button" class="bot-chip" data-bot-quick="vMix setup">vMix setup</button><button type="button" class="bot-chip" data-bot-quick="Login register problem">Login / Register</button><button type="button" class="bot-chip" data-bot-quick="Studio Start flow">Studio Start flow</button>
           <button type="button" class="bot-chip" data-bot-quick="Android app on Google Play">Android (Play Store)</button>
           <button type="button" class="bot-chip" data-bot-quick="iPhone Prism Live setup">iPhone / Prism</button>
           <button type="button" class="bot-chip" data-bot-quick="OBS catalogue transparent PNG">61 Original Strips</button>
           <button type="button" class="bot-chip" data-bot-quick="Auction Arena">Auction Arena</button>
           <a href="${D.brand.playStoreUrl}" target="_blank" rel="noopener noreferrer" class="bot-chip" style="border-color:rgba(242,193,78,0.45);color:var(--brass);">Update on Google Play ↗</a>
-          <a href="${D.brand.whatsappUrl}" target="_blank" rel="noopener noreferrer" class="bot-chip" style="border-color:rgba(37,211,102,0.45);color:#4ADE80;">WhatsApp +91 80031 46070 ↗</a>
+          <a href="${botReportLink(state.lastToast||'')}" target="_blank" rel="noopener noreferrer" class="bot-chip" style="border-color:rgba(37,211,102,0.45);color:#4ADE80;">📩 Report to Team (WhatsApp)</a>
         </div>
       `;
       body.scrollTop = body.scrollHeight;
@@ -6126,7 +6173,7 @@ window.SIXCAST_DATA = {
     dr.classList.toggle('is-open', state.botOpen);
     dr.setAttribute('aria-hidden', String(!state.botOpen));
     $('#botToggleBtn').setAttribute('aria-expanded', String(state.botOpen));
-    if (state.botOpen) renderBotBody();
+    if (state.botOpen) { const d=botDiagnosis(); if(d && state.botMessages[state.botMessages.length-1].text!==d) state.botMessages.push({from:'bot',text:d}); renderBotBody(); }
   }
 
   function startTimers() {
