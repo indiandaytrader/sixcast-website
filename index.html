@@ -3512,6 +3512,7 @@ a { color: inherit; text-decoration: none; }
   .url-box .btn{width:100%;box-sizing:border-box;white-space:normal}
 }
 </style>
+<script src="sc-auth.js?v=20261230-auth2"></script>
 </head>
 <body>
   <!-- Scroll progress hairline -->
@@ -5875,10 +5876,10 @@ window.SIXCAST_DATA = {
 
   function renderLogin() {
     if (state.user) {
-      return `<div class="page-enter"><section class="page-hero" style="min-height:76vh;display:flex;align-items:center;"><div class="container" style="max-width:620px;"><div class="panel"><span class="eyebrow eyebrow--brass">Signed In (Local Session)</span><h1 class="h2-section">${state.user.email}</h1><p class="lead">Your saved Studio streams (${state.streams.length}) and overlay settings are stored locally.</p><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="#/studio" class="btn btn--brass">Open My Studio →</a><button type="button" class="btn btn--ghost" id="signOutBtn">Sign Out</button></div></div></div></section></div>`;
+      return `<div class="page-enter"><section class="page-hero" style="min-height:76vh;display:flex;align-items:center;"><div class="container" style="max-width:620px;"><div class="panel"><span class="eyebrow eyebrow--brass">Signed In</span><h1 class="h2-section">${state.user.email}</h1><p class="lead">Your saved Studio streams (${state.streams.length}) and overlay settings are ready.</p><div style="display:flex;gap:10px;flex-wrap:wrap;"><a href="#/studio" class="btn btn--brass">Open My Studio →</a><button type="button" class="btn btn--ghost" id="signOutBtn">Sign Out</button></div></div></div></section></div>`;
     }
     const isLogin = state.authTab === 'login';
-    return `<div class="page-enter"><section class="page-hero" style="min-height:82vh;display:flex;align-items:center;border-bottom:none;"><div class="container"><div class="auction-split"><div style="display:flex;flex-direction:column;gap:18px;"><span class="eyebrow eyebrow--brass">One Account • Studio, Mobile &amp; Mini Panel</span><h1 class="h1-page">Stream cricket 100% free.</h1><p class="lead">Access all 61 original overlays (8 new Apex + 53 01–53), 5 animation packs, and synced Studio streams.</p></div><div class="panel" style="max-width:440px;width:100%;margin-left:auto;"><div class="filter-pills" style="width:100%;display:grid;grid-template-columns:1fr 1fr;"><button type="button" class="filter-pill ${isLogin ? 'is-active' : ''}" data-auth-tab="login">Login</button><button type="button" class="filter-pill ${!isLogin ? 'is-active' : ''}" data-auth-tab="register">Register Free</button></div><form id="authPreviewForm" style="display:flex;flex-direction:column;gap:14px;"><label style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--ink-2);">Email address<input type="email" name="email" class="search-input" required placeholder="you@gmail.com" /></label><label style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--ink-2);">Password<input type="password" name="password" class="search-input" required placeholder="••••••••" /></label><button type="submit" class="btn btn--brass">${isLogin ? 'Sign in with Email' : 'Create Free Account'}</button><button type="button" class="btn btn--ghost" id="demoGoogleLogin">Continue with Google (Local Demo)</button></form></div></div></div></section></div>`;
+    return `<div class="page-enter"><section class="page-hero" style="min-height:82vh;display:flex;align-items:center;border-bottom:none;"><div class="container"><div class="auction-split"><div style="display:flex;flex-direction:column;gap:18px;"><span class="eyebrow eyebrow--brass">One Account • Studio, Mobile &amp; Mini Panel</span><h1 class="h1-page">Stream cricket 100% free.</h1><p class="lead">Access all 61 original overlays (8 new Apex + 53 01–53), 5 animation packs, and synced Studio streams.</p></div><div class="panel" style="max-width:440px;width:100%;margin-left:auto;"><div class="filter-pills" style="width:100%;display:grid;grid-template-columns:1fr 1fr;"><button type="button" class="filter-pill ${isLogin ? 'is-active' : ''}" data-auth-tab="login">Login</button><button type="button" class="filter-pill ${!isLogin ? 'is-active' : ''}" data-auth-tab="register">Register Free</button></div><form id="authForm" style="display:flex;flex-direction:column;gap:14px;">${isLogin ? '' : `<label style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--ink-2);">Name<input type="text" name="name" class="search-input" required placeholder="Your name" autocomplete="name" /></label><label style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--ink-2);">Mobile Number<input type="tel" name="mobile" class="search-input" required placeholder="98765 43210" autocomplete="tel" inputmode="tel" /></label>`}<label style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--ink-2);">Email<input type="email" name="email" class="search-input" required placeholder="you@gmail.com" autocomplete="email" /></label><label style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--ink-2);">Password<input type="password" name="password" class="search-input" required placeholder="••••••••" autocomplete="${isLogin ? 'current-password' : 'new-password'}" /></label>${isLogin ? '' : `<label style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--ink-2);">Confirm Password<input type="password" name="confirmPassword" class="search-input" required placeholder="••••••••" autocomplete="new-password" /></label>`}<p id="authError" style="display:none;margin:0;font-size:13px;color:#ff8a8a;"></p><button type="submit" class="btn btn--brass" id="authSubmitBtn">${isLogin ? 'Sign in with Email' : 'Sign Up'}</button><button type="button" class="btn btn--ghost" id="googleLoginBtn">Continue with Google</button></form></div></div></div></section></div>`;
   }
 
   function renderAbout() {
@@ -6369,8 +6370,21 @@ window.SIXCAST_DATA = {
       if (postEl) { openPostModal(postEl.dataset.openPost); return; }
       const authTab = t.closest('[data-auth-tab]');
       if (authTab) { state.authTab = authTab.dataset.authTab; render(false); return; }
-      if (t.closest('#demoGoogleLogin')) { state.user = { email: 'operator@sixcast.in' }; persist(); showToast('Signed in locally'); render(false); return; }
-      if (t.closest('#signOutBtn')) { state.user = null; persist(); showToast('Signed out'); render(false); return; }
+      if (t.closest('#googleLoginBtn')) {
+        const errBox = document.getElementById('authError');
+        const showErr = (m) => { if (errBox) { errBox.textContent = m; errBox.style.display = 'block'; } showToast(m); };
+        if (!window.SCAUTH) { showErr('Login could not load. Please check your internet connection and refresh the page.'); return; }
+        window.SCAUTH.google({}).then((u) => {
+          state.user = { email: u.email || '', name: u.displayName || '' }; persist();
+          showToast('Signed in'); render(false);
+        }).catch((e) => showErr(window.SCAUTH.errorText(e)));
+        return;
+      }
+      if (t.closest('#signOutBtn')) {
+        const done = () => { state.user = null; persist(); showToast('Signed out'); render(false); };
+        if (window.SCAUTH) window.SCAUTH.signOut().then(done).catch(done); else done();
+        return;
+      }
 
       // Bots interactions
       const botTab = t.closest('.sc-bot-tab');
@@ -6434,10 +6448,37 @@ window.SIXCAST_DATA = {
     });
 
     document.addEventListener('submit', (e) => {
-      if (e.target.id === 'authPreviewForm') {
+      if (e.target.id === 'authForm') {
         e.preventDefault();
-        state.user = { email: String(new FormData(e.target).get('email') || 'operator@sixcast.in') };
-        persist(); showToast('Signed in locally'); render(false);
+        const fd = new FormData(e.target);
+        const isLogin = state.authTab === 'login';
+        const email = String(fd.get('email') || '').trim();
+        const password = String(fd.get('password') || '');
+        const name = String(fd.get('name') || '').trim();
+        const mobile = String(fd.get('mobile') || '').trim();
+        const errBox = document.getElementById('authError');
+        const showErr = (m) => { if (errBox) { errBox.textContent = m; errBox.style.display = 'block'; } showToast(m); };
+        if (!isLogin) {
+          if (!name) { showErr('Please enter your name.'); return; }
+          if (mobile.replace(/\D/g, '').length < 10) { showErr('Please enter a valid mobile number.'); return; }
+          if (password !== String(fd.get('confirmPassword') || '')) { showErr('Password and Confirm Password do not match.'); return; }
+        }
+        if (!window.SCAUTH) { showErr('Login could not load. Please check your internet connection and refresh the page.'); return; }
+        const btn = document.getElementById('authSubmitBtn');
+        if (btn) { btn.disabled = true; btn.textContent = isLogin ? 'Signing in…' : 'Signing up…'; }
+        window.SCAUTH.email(isLogin ? 'login' : 'register', email, password, isLogin ? '' : name).then((u) => {
+          state.user = { email: u.email || email, name: u.displayName || name, mobile: mobile }; persist();
+          if (!isLogin && mobile && u.getIdToken) {
+            u.getIdToken().then((idt) => fetch('https://firestore.googleapis.com/v1/projects/sixcast-b9af2/databases/(default)/documents/obsUsers/' + encodeURIComponent(u.uid) + '?updateMask.fieldPaths=mobile&updateMask.fieldPaths=name', {
+              method: 'PATCH', headers: { Authorization: 'Bearer ' + idt, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ fields: { mobile: { stringValue: mobile }, name: { stringValue: name } } }), keepalive: true
+            })).catch(() => {});
+          }
+          showToast(isLogin ? 'Signed in' : 'Account created'); render(false);
+        }).catch((err) => {
+          if (btn) { btn.disabled = false; btn.textContent = isLogin ? 'Sign in with Email' : 'Sign Up'; }
+          showErr(window.SCAUTH.errorText(err));
+        });
       }
       if (e.target.id === 'contactForm') {
         e.preventDefault(); e.target.reset();
@@ -6454,6 +6495,14 @@ window.SIXCAST_DATA = {
   initUpdateNotice();
   bindEvents();
   render(false);
+  if (window.SCAUTH) {
+    window.SCAUTH.onUser((u) => {
+      const next = u ? { email: u.email || '', name: u.displayName || (state.user && state.user.name) || '', mobile: (state.user && state.user.mobile) || '' } : null;
+      const changed = JSON.stringify(next) !== JSON.stringify(state.user);
+      state.user = next; persist();
+      if (changed) render(false);
+    });
+  }
   startTimers();
 })();
 
